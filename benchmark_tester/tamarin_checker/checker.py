@@ -1,0 +1,389 @@
+"""Tamarin invocation, result classification, metrics, and report writing."""
+
+from __future__ import annotations
+
+import csv
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import asdict, dataclass
+from enum import Enum
+from pathlib import Path
+from typing import Iterable, Sequence
+
+
+ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+
+PARSE_ERROR_PATTERNS = (
+    re.compile(r"\bparse\s+error\b", re.IGNORECASE),
+    re.compile(r"\berror\s+parsing\b", re.IGNORECASE),
+    re.compile(r"\bcannot\s+parse\b", re.IGNORECASE),
+    re.compile(r"\blex(?:er|ical)\s+error\b", re.IGNORECASE),
+    re.compile(r"\bunexpected\s+(?:token|character|keyword|end|input)\b", re.IGNORECASE),
+    re.compile(r"\bunexpected\b.*\bexpect(?:ed|ing)\b", re.IGNORECASE),
+)
+
+WELLFORMED_ERROR_PATTERNS = (
+    re.compile(r"well[- ]?formedness\s+checks?\s+failed", re.IGNORECASE),
+    re.compile(r"well[- ]?formedness\s+(?:error|warning)", re.IGNORECASE),
+    re.compile(r"the following wellformedness checks failed", re.IGNORECASE),
+)
+
+
+class CheckStatus(str, Enum):
+    PASSED = "passed"
+    PARSE_ERROR = "parse_error"
+    WELLFORMED_ERROR = "wellformed_error"
+    TIMEOUT = "timeout"
+    TOOL_ERROR = "tool_error"
+
+
+@dataclass(frozen=True)
+class CheckConfig:
+    tamarin: str
+    timeout_seconds: float = 60.0
+    extra_args: tuple[str, ...] = ()
+    output_tail_lines: int = 80
+
+
+@dataclass
+class CheckResult:
+    path: str
+    status: str
+    syntax_ok: bool | None
+    wellformed_ok: bool | None
+    return_code: int | None
+    duration_seconds: float
+    command: list[str]
+    diagnostic: str
+    stdout: str
+    stderr: str
+
+    @property
+    def is_unknown(self) -> bool:
+        return self.status in {CheckStatus.TIMEOUT.value, CheckStatus.TOOL_ERROR.value}
+
+
+@dataclass
+class Summary:
+    total_files: int
+    scorable_files: int
+    unknown_files: int
+    parse_passed: int
+    wellformed_passed: int
+    parse_errors: int
+    wellformed_errors: int
+    timeouts: int
+    tool_errors: int
+    pr: float | None
+    wfr_overall: float | None
+    wfr_given_parse: float | None
+    ssr: float | None
+    pr_lower_bound: float | None
+    ssr_lower_bound: float | None
+
+
+def _clean_output(text: str | bytes | None) -> str:
+    if text is None:
+        return ""
+    if isinstance(text, bytes):
+        text = text.decode("utf-8", errors="replace")
+    return ANSI_RE.sub("", text).replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _tail(text: str, line_count: int) -> str:
+    lines = text.splitlines()
+    return "\n".join(lines[-line_count:])
+
+
+def _matches_any(text: str, patterns: Sequence[re.Pattern[str]]) -> bool:
+    return any(pattern.search(text) for pattern in patterns)
+
+
+def _diagnostic_excerpt(text: str, patterns: Sequence[re.Pattern[str]], radius: int = 4) -> str:
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if any(pattern.search(line) for pattern in patterns):
+            start = max(0, index - radius)
+            end = min(len(lines), index + radius + 1)
+            return "\n".join(lines[start:end]).strip()
+    nonempty = [line.strip() for line in lines if line.strip()]
+    return "\n".join(nonempty[-8:])
+
+
+def resolve_tamarin_binary(value: str | None = None) -> str:
+    candidate = value or os.environ.get("TAMARIN_PROVER") or "tamarin-prover"
+    candidate_path = Path(candidate).expanduser()
+    if candidate_path.is_file():
+        return str(candidate_path.resolve())
+    resolved = shutil.which(candidate)
+    if resolved:
+        return resolved
+    raise FileNotFoundError(
+        "未找到 tamarin-prover。请安装 Tamarin，或使用 --tamarin 指定可执行文件路径，"
+        "也可以设置 TAMARIN_PROVER 环境变量。"
+    )
+
+
+def get_tamarin_version(tamarin: str, timeout_seconds: float = 10.0) -> str:
+    try:
+        completed = subprocess.run(
+            [tamarin, "--version"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout_seconds,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"unknown ({type(exc).__name__}: {exc})"
+    output = _clean_output((completed.stdout or "") + "\n" + (completed.stderr or "")).strip()
+    return output.splitlines()[0] if output else "unknown"
+
+
+def classify_result(return_code: int, stdout: str, stderr: str) -> tuple[CheckStatus, bool | None, bool | None, str]:
+    combined = f"{stderr}\n{stdout}".strip()
+    has_wellformed_error = _matches_any(combined, WELLFORMED_ERROR_PATTERNS)
+    has_parse_error = _matches_any(combined, PARSE_ERROR_PATTERNS)
+
+    # Canonical well-formedness warnings are stronger evidence than generic
+    # parser words that may also occur inside a candidate model's comments.
+    if has_wellformed_error:
+        return (
+            CheckStatus.WELLFORMED_ERROR,
+            True,
+            False,
+            _diagnostic_excerpt(combined, WELLFORMED_ERROR_PATTERNS),
+        )
+    if return_code == 0:
+        return CheckStatus.PASSED, True, True, "Tamarin 解析和良构检查均通过。"
+    if has_parse_error:
+        return (
+            CheckStatus.PARSE_ERROR,
+            False,
+            False,
+            _diagnostic_excerpt(combined, PARSE_ERROR_PATTERNS),
+        )
+    return (
+        CheckStatus.TOOL_ERROR,
+        None,
+        None,
+        _diagnostic_excerpt(combined, ()) or f"Tamarin 异常退出，return code={return_code}",
+    )
+
+
+def check_file(path: str | Path, config: CheckConfig) -> CheckResult:
+    source = Path(path).resolve()
+    command = [config.tamarin, source.name, "--quit-on-warning", *config.extra_args]
+    start = time.perf_counter()
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=source.parent,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=config.timeout_seconds,
+            check=False,
+        )
+        duration = time.perf_counter() - start
+        stdout = _clean_output(completed.stdout)
+        stderr = _clean_output(completed.stderr)
+        status, syntax_ok, wellformed_ok, diagnostic = classify_result(
+            completed.returncode, stdout, stderr
+        )
+        return CheckResult(
+            path=str(source),
+            status=status.value,
+            syntax_ok=syntax_ok,
+            wellformed_ok=wellformed_ok,
+            return_code=completed.returncode,
+            duration_seconds=round(duration, 6),
+            command=command,
+            diagnostic=diagnostic,
+            stdout=_tail(stdout, config.output_tail_lines),
+            stderr=_tail(stderr, config.output_tail_lines),
+        )
+    except subprocess.TimeoutExpired as exc:
+        duration = time.perf_counter() - start
+        stdout = _clean_output(exc.stdout)
+        stderr = _clean_output(exc.stderr)
+        return CheckResult(
+            path=str(source),
+            status=CheckStatus.TIMEOUT.value,
+            syntax_ok=None,
+            wellformed_ok=None,
+            return_code=None,
+            duration_seconds=round(duration, 6),
+            command=command,
+            diagnostic=f"超过 {config.timeout_seconds:g} 秒，无法判定语法或良构结果。",
+            stdout=_tail(stdout, config.output_tail_lines),
+            stderr=_tail(stderr, config.output_tail_lines),
+        )
+    except OSError as exc:
+        duration = time.perf_counter() - start
+        return CheckResult(
+            path=str(source),
+            status=CheckStatus.TOOL_ERROR.value,
+            syntax_ok=None,
+            wellformed_ok=None,
+            return_code=None,
+            duration_seconds=round(duration, 6),
+            command=command,
+            diagnostic=f"无法启动 Tamarin：{type(exc).__name__}: {exc}",
+            stdout="",
+            stderr="",
+        )
+
+
+def discover_spthy_files(
+    inputs: Iterable[str | Path],
+    *,
+    recursive: bool = True,
+    all_spthy: bool = False,
+    entry_name: str = "main.spthy",
+) -> list[Path]:
+    discovered: set[Path] = set()
+    for raw in inputs:
+        path = Path(raw).expanduser().resolve()
+        if path.is_file():
+            if path.suffix.lower() != ".spthy":
+                raise ValueError(f"不是 .spthy 文件：{path}")
+            discovered.add(path)
+            continue
+        if not path.is_dir():
+            raise FileNotFoundError(f"输入路径不存在：{path}")
+        iterator = path.rglob("*.spthy") if recursive else path.glob("*.spthy")
+        candidates = sorted(p.resolve() for p in iterator if p.is_file())
+        if all_spthy:
+            discovered.update(candidates)
+            continue
+        entries = [p for p in candidates if p.name.lower() == entry_name.lower()]
+        # A benchmark root containing modular projects should evaluate the
+        # project entry points, not fragment files that lack theory/begin/end.
+        discovered.update(entries if entries else candidates)
+    return sorted(discovered, key=lambda item: str(item).lower())
+
+
+def evaluate(files: Sequence[Path], config: CheckConfig, jobs: int = 1) -> list[CheckResult]:
+    if jobs <= 1:
+        return [check_file(path, config) for path in files]
+
+    results_by_path: dict[str, CheckResult] = {}
+    with ThreadPoolExecutor(max_workers=jobs) as executor:
+        futures = {executor.submit(check_file, path, config): path for path in files}
+        for future in as_completed(futures):
+            result = future.result()
+            results_by_path[result.path] = result
+    return [results_by_path[str(path.resolve())] for path in files]
+
+
+def _rate(numerator: int, denominator: int) -> float | None:
+    return round(numerator / denominator, 6) if denominator else None
+
+
+def summarize(results: Sequence[CheckResult]) -> Summary:
+    counts = {status.value: 0 for status in CheckStatus}
+    for result in results:
+        counts[result.status] += 1
+
+    passed = counts[CheckStatus.PASSED.value]
+    wellformed_errors = counts[CheckStatus.WELLFORMED_ERROR.value]
+    parse_errors = counts[CheckStatus.PARSE_ERROR.value]
+    timeouts = counts[CheckStatus.TIMEOUT.value]
+    tool_errors = counts[CheckStatus.TOOL_ERROR.value]
+    parse_passed = passed + wellformed_errors
+    scorable = passed + wellformed_errors + parse_errors
+    total = len(results)
+
+    return Summary(
+        total_files=total,
+        scorable_files=scorable,
+        unknown_files=timeouts + tool_errors,
+        parse_passed=parse_passed,
+        wellformed_passed=passed,
+        parse_errors=parse_errors,
+        wellformed_errors=wellformed_errors,
+        timeouts=timeouts,
+        tool_errors=tool_errors,
+        pr=_rate(parse_passed, scorable),
+        wfr_overall=_rate(passed, scorable),
+        wfr_given_parse=_rate(passed, parse_passed),
+        ssr=_rate(passed, scorable),
+        pr_lower_bound=_rate(parse_passed, total),
+        ssr_lower_bound=_rate(passed, total),
+    )
+
+
+def _safe_log_name(index: int, path: str) -> str:
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(path).stem).strip("._") or "case"
+    return f"{index:04d}_{stem}.log"
+
+
+def write_reports(
+    output_dir: str | Path,
+    results: Sequence[CheckResult],
+    summary: Summary,
+    *,
+    tamarin_version: str,
+    config: CheckConfig,
+    write_logs: bool = True,
+) -> None:
+    out = Path(output_dir).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    metadata = {
+        "tamarin_version": tamarin_version,
+        "tamarin_binary": config.tamarin,
+        "timeout_seconds": config.timeout_seconds,
+        "extra_args": list(config.extra_args),
+    }
+    (out / "summary.json").write_text(
+        json.dumps(
+            {"metadata": metadata, "summary": asdict(summary)},
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    with (out / "per_file.jsonl").open("w", encoding="utf-8", newline="\n") as handle:
+        for result in results:
+            handle.write(json.dumps(asdict(result), ensure_ascii=False) + "\n")
+
+    fieldnames = [
+        "path",
+        "status",
+        "syntax_ok",
+        "wellformed_ok",
+        "return_code",
+        "duration_seconds",
+        "diagnostic",
+    ]
+    with (out / "results.csv").open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        for result in results:
+            row = asdict(result)
+            writer.writerow({name: row[name] for name in fieldnames})
+
+    if write_logs:
+        logs_dir = out / "logs"
+        logs_dir.mkdir(exist_ok=True)
+        for index, result in enumerate(results, start=1):
+            content = (
+                f"path: {result.path}\n"
+                f"status: {result.status}\n"
+                f"command: {shlex.join(result.command)}\n"
+                f"return_code: {result.return_code}\n"
+                f"duration_seconds: {result.duration_seconds}\n"
+                f"diagnostic:\n{result.diagnostic}\n\n"
+                f"----- stdout (tail) -----\n{result.stdout}\n\n"
+                f"----- stderr (tail) -----\n{result.stderr}\n"
+            )
+            (logs_dir / _safe_log_name(index, result.path)).write_text(content, encoding="utf-8")
