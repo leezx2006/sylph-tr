@@ -1,6 +1,8 @@
 # Local SSH credentials used only to administer the Tamarin VM.
 .vm_tamarin_ed25519
 .vm_tamarin_ed25519.pub
+.env
+.env.*
 
 # Generated screenshots and document/PDF render previews.
 /vm-*.png
@@ -9,3 +11,27 @@
 /tmp/**/*.jpeg
 /tmp/**/*.gif
 /tmp/**/*.webp
+
+# Python build and test caches.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+build/
+dist/
+*.egg-info/
+
+# Generated experiment and evaluation outputs.
+/artifacts/
+/checkpoints/
+/runs/
+/wandb/
+/tamarin_check_results/
+
+# Model weights belong in a model registry or release storage.
+*.safetensors
+*.ckpt
+*.pth
+adapter_model.bin
