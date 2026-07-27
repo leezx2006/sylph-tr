@@ -3,6 +3,9 @@
 Sylph-TR benchmark 的 Web 前端，用于浏览协议语料、漏洞变体和三层验证基线，
 导入已有评测报告，以及生成本地 Tamarin 运行命令。
 
+完整操作说明见
+[Benchmark Console 使用手册](../../docs/benchmark-web-manual.md)。
+
 ## 功能
 
 - 展示 7 个参考案例、6 个最小漏洞变体和三层验证链；

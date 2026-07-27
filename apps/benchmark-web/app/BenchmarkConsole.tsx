@@ -283,15 +283,15 @@ export function BenchmarkConsole() {
 
   const command = [
     "sylph-tr benchmark run benchmark/cases",
-    includeVariants ? "  --include-variants" : "",
-    `  --timeout ${timeout}`,
-    `  --jobs ${jobs}`,
-    "  --output-dir artifacts/benchmark-console",
-    "  --fail-on-case-failure",
-    "  --fail-on-unknown",
+    includeVariants ? "--include-variants" : "",
+    `--timeout ${timeout}`,
+    `--jobs ${jobs}`,
+    "--output-dir artifacts/benchmark-console",
+    "--fail-on-case-failure",
+    "--fail-on-unknown",
   ]
     .filter(Boolean)
-    .join(" \\\n");
+    .join(" ");
 
   async function parseFiles(files: FileList | File[]) {
     const file = Array.from(files)[0];
