@@ -822,10 +822,9 @@ export function BenchmarkConsole() {
           <span>TR</span>
         </button>
         <nav aria-label="主导航">
-          <button onClick={() => scrollTo("overview")}>总览</button>
-          <button onClick={() => scrollTo("corpus")}>协议集</button>
-          <button onClick={() => scrollTo("runs")}>运行台</button>
+          <button onClick={() => scrollTo("runs")}>开始检查</button>
           <button onClick={() => scrollTo("results")}>结果</button>
+          <button onClick={() => scrollTo("corpus")}>Benchmark 案例</button>
         </nav>
         <div className="environment">
           <i aria-hidden="true" />
@@ -836,22 +835,18 @@ export function BenchmarkConsole() {
       <main>
         <section className="hero" id="overview">
           <div className="hero-copy">
-            <p className="eyebrow">FORMAL VERIFICATION BENCHMARK</p>
-            <h1>
-              证明，
-              <br />
-              <em>不靠猜。</em>
-            </h1>
+            <p className="eyebrow">SYLPH-TR · TAMARIN WORKBENCH</p>
+            <h1>检查 Tamarin 协议</h1>
             <p className="hero-summary">
-              面向 Tamarin 代码生成模型的验证控制台。把语法、可执行性和安全性质
-              放进一条可复现、可审计的证据链。
+              上传协议代码，查看语法、良构、可达性和安全性质证据。
+              任意协议使用通用检查；模型输出使用 Benchmark 任务评测。
             </p>
             <div className="hero-actions">
-              <button className="primary-action" onClick={() => scrollTo("corpus")}>
-                检查协议集 <span aria-hidden="true">↘</span>
+              <button className="primary-action" onClick={() => scrollTo("runs")}>
+                开始检查 <span aria-hidden="true">↓</span>
               </button>
-              <button className="text-action" onClick={() => scrollTo("runs")}>
-                评测候选代码
+              <button className="text-action" onClick={() => scrollTo("corpus")}>
+                查看 Benchmark 案例
               </button>
             </div>
           </div>
@@ -863,7 +858,7 @@ export function BenchmarkConsole() {
             </div>
             <div className="score-circle">
               <strong>{percent(summary.pipeline_pass_rate)}</strong>
-              <span>全链通过</span>
+              <span>当前结果</span>
             </div>
             <div className="board-footer">
               <span>{summary.passed_cases} PASSED</span>
@@ -872,42 +867,10 @@ export function BenchmarkConsole() {
           </div>
         </section>
 
-        <section className="metric-strip" aria-label="核心指标">
-          <article>
-            <span>验证目标</span>
-            <strong>
-              {summary.passed_cases}
-              <small> / {summary.total_cases}</small>
-            </strong>
-            <p>参考模型 + 漏洞变体</p>
-          </article>
-          <article>
-            <span>可达性</span>
-            <strong>
-              {summary.reachability_verified}
-              <small> / {summary.reachability_total}</small>
-            </strong>
-            <p>exists-trace obligations</p>
-          </article>
-          <article>
-            <span>性质裁决</span>
-            <strong>
-              {summary.property_correct}
-              <small> / {summary.property_total}</small>
-            </strong>
-            <p>oracle verdict 匹配</p>
-          </article>
-          <article className="metric-accent">
-            <span>攻击发现率</span>
-            <strong>{percent(summary.adr)}</strong>
-            <p>ADR · 负向能力</p>
-          </article>
-        </section>
-
         <section className="pipeline-section">
           <div className="section-heading">
-            <p className="eyebrow">THE EVIDENCE CHAIN</p>
-            <h2>每个通过，都有三层证据。</h2>
+            <p className="eyebrow">验证流程</p>
+            <h2>结果来自三步检查</h2>
           </div>
           <div className="pipeline">
             <article>
@@ -942,8 +905,8 @@ export function BenchmarkConsole() {
 
         <section className="corpus-section" id="corpus">
           <div className="section-heading light-heading">
-            <p className="eyebrow">PROTOCOL CORPUS</p>
-            <h2>六个协议家族，六种最小缺陷。</h2>
+            <p className="eyebrow">Benchmark 案例</p>
+            <h2>任务接口与漏洞变体</h2>
             <p>
               参考模型证明“会做对”，漏洞变体检验评测器是否真的“看得出错”。
             </p>
@@ -1062,11 +1025,11 @@ export function BenchmarkConsole() {
 
         <section className="run-section" id="runs">
           <div className="section-heading">
-            <p className="eyebrow">RUN DESK</p>
-            <h2>先选检查目标，再提交 Tamarin 代码。</h2>
+            <p className="eyebrow">检查工作台</p>
+            <h2>上传代码，获得验证结果</h2>
             <p>
-              任意协议先用“通用检查”；只有实现了指定 Action 接口的模型，才进入
-              Benchmark 隐藏 Oracle 评测。
+              通用检查不绑定案例；Benchmark 任务评测要求候选实现指定 Action
+              接口。
             </p>
           </div>
 
@@ -1270,7 +1233,11 @@ export function BenchmarkConsole() {
               </button>
             </div>
 
-            <div className="command-builder">
+            <details className="command-builder">
+              <summary>
+                <span>本地 / CI 命令</span>
+                <small>展开高级设置</small>
+              </summary>
               <div className="builder-header">
                 <div>
                   <span>LOCAL COMMAND</span>
@@ -1322,7 +1289,7 @@ export function BenchmarkConsole() {
                 这里生成语料自检命令；批量评测模型输出时，请在 CLI 中使用
                 `--candidates`。
               </div>
-            </div>
+            </details>
           </div>
 
           <div
@@ -1689,7 +1656,7 @@ export function BenchmarkConsole() {
           <span>TR</span>
         </div>
         <p>LLM → Tamarin → Evidence</p>
-        <span>Benchmark Console · v0.5</span>
+        <span>Benchmark Console · v0.6</span>
       </footer>
     </div>
   );

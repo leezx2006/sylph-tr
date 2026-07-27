@@ -32,10 +32,10 @@ test("server-renders the Sylph-TR benchmark console", async () => {
 
   const html = await response.text();
   assert.match(html, /<title>Sylph-TR Benchmark Console<\/title>/i);
-  assert.match(html, /证明/);
+  assert.match(html, /检查 Tamarin 协议/);
   assert.match(html, /13/);
   assert.match(html, /Tamarin 1\.12/);
-  assert.match(html, /协议集/);
+  assert.match(html, /Benchmark 案例/);
   assert.match(html, /检测后端连接/);
   assert.match(html, /Oracle VM 执行端/);
   assert.match(html, /通用检查/);
@@ -58,11 +58,11 @@ test("removes starter metadata and keeps product assets wired", async () => {
 
   assert.match(page, /BenchmarkConsole/);
   assert.match(layout, /Sylph-TR Benchmark Console/);
-  assert.match(layout, /\/og\.png/);
+  assert.match(layout, /\/og-v2\.png/);
   assert.doesNotMatch(layout, /codex-preview|Starter Project|_sites-preview/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
 
-  await access(new URL("../public/og.png", import.meta.url));
+  await access(new URL("../public/og-v2.png", import.meta.url));
   await assert.rejects(
     access(new URL("../app/_sites-preview", templateRoot)),
   );

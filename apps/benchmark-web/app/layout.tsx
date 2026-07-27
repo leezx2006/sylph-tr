@@ -12,23 +12,23 @@ export async function generateMetadata(): Promise<Metadata> {
     requestHeaders.get("x-forwarded-proto") ??
     (host.startsWith("localhost") ? "http" : "https");
   const base = new URL(`${protocol}://${host}`);
-  const socialImage = new URL("/og.png", base).toString();
+  const socialImage = new URL("/og-v2.png", base).toString();
 
   return {
     metadataBase: base,
     title: "Sylph-TR Benchmark Console",
     description:
-      "面向 Tamarin 代码生成模型的三层验证、协议语料与漏洞变体控制台。",
+      "上传 Tamarin 协议代码，查看语法、良构、可达性与安全性质证据。",
     openGraph: {
       title: "Sylph-TR Benchmark Console",
-      description: "13 个目标，三层验证链，真实 Tamarin 基线。",
+      description: "Tamarin 协议检查与 Benchmark 任务评测。",
       type: "website",
       images: [{ url: socialImage, width: 1672, height: 909 }],
     },
     twitter: {
       card: "summary_large_image",
       title: "Sylph-TR Benchmark Console",
-      description: "13 个目标，三层验证链，真实 Tamarin 基线。",
+      description: "Tamarin 协议检查与 Benchmark 任务评测。",
       images: [socialImage],
     },
   };
