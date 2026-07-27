@@ -19,6 +19,11 @@ type CaseDefinition = {
   defect: string;
   proofCount: number;
   actions: number;
+  requiredActions: Array<{
+    name: string;
+    arity: number;
+    purpose: string;
+  }>;
   tone: "lime" | "blue" | "amber";
 };
 
@@ -97,17 +102,19 @@ type BackendHealth = {
   capabilities: {
     run_benchmark: boolean;
     candidate_upload: boolean;
+    generic_check?: boolean;
     include_variants: boolean;
     live_progress: boolean;
     candidate_extensions: string[];
     max_candidate_bytes: number;
+    derivcheck_timeout_seconds?: number;
   };
 };
 
 type BackendJob = {
   job_id: string;
   state: "queued" | "running" | "succeeded" | "failed";
-  mode?: "self_test" | "candidate";
+  mode?: "self_test" | "candidate" | "generic";
   case_id?: string | null;
   candidate_filename?: string | null;
   error?: string | null;
@@ -119,6 +126,8 @@ type BackendJob = {
 
 type ConnectionState = "idle" | "checking" | "connected" | "degraded" | "offline";
 type RemoteRunState = "idle" | "starting" | "queued" | "running" | "succeeded" | "failed";
+type EvaluationMode = "generic" | "benchmark";
+type ResultMode = "baseline" | "generic" | "benchmark" | "imported";
 
 const DEFAULT_BACKEND_URL =
   process.env.NEXT_PUBLIC_BENCHMARK_API_URL ?? "http://127.0.0.1:8788";
@@ -134,6 +143,12 @@ const stageLabels: Record<string, { index: string; label: string }> = {
   syntax_wellformed: { index: "01", label: "语法与良构" },
   executability: { index: "02", label: "隐藏可达性" },
   property_verification: { index: "03", label: "安全性质 Oracle" },
+};
+
+const genericStageLabels: Record<string, { index: string; label: string }> = {
+  syntax_wellformed: { index: "01", label: "语法与良构" },
+  executability: { index: "02", label: "自带可达性 Lemma" },
+  property_verification: { index: "03", label: "自带安全 Lemma" },
 };
 
 const baseline: RunSummary = {
@@ -168,6 +183,11 @@ const cases: CaseDefinition[] = [
     defect: "发送方在输出密文之外，额外公开新鲜消息。",
     proofCount: 4,
     actions: 3,
+    requiredActions: [
+      { name: "MessageSecret", arity: 1, purpose: "标记新鲜应用消息为秘密" },
+      { name: "Sent", arity: 3, purpose: "记录发送方、接收方与受保护消息" },
+      { name: "Received", arity: 3, purpose: "记录预期接收方成功解密" },
+    ],
     tone: "lime",
   },
   {
@@ -181,6 +201,11 @@ const cases: CaseDefinition[] = [
     defect: "将线性发起方状态改为持久状态，使同一响应可被重复提交。",
     proofCount: 4,
     actions: 3,
+    requiredActions: [
+      { name: "ChallengeIssued", arity: 3, purpose: "记录新鲜挑战与目标对端" },
+      { name: "ResponseCreated", arity: 3, purpose: "记录响应方生成的受保护响应" },
+      { name: "Commit", arity: 3, purpose: "记录发起方成功完成" },
+    ],
     tone: "amber",
   },
   {
@@ -194,6 +219,10 @@ const cases: CaseDefinition[] = [
     defect: "接收方身份位于签名载荷之外，可被攻击者替换。",
     proofCount: 3,
     actions: 2,
+    requiredActions: [
+      { name: "Running", arity: 3, purpose: "记录签名方、目标对端与新鲜 nonce" },
+      { name: "Commit", arity: 3, purpose: "记录接受方、签名方与 nonce" },
+    ],
     tone: "blue",
   },
   {
@@ -207,6 +236,11 @@ const cases: CaseDefinition[] = [
     defect: "响应方签名遗漏发起方 DH share，导致密钥协商错绑。",
     proofCount: 3,
     actions: 3,
+    requiredActions: [
+      { name: "InitiatorStart", arity: 3, purpose: "记录双方与发起方 DH share" },
+      { name: "ResponderKey", arity: 3, purpose: "记录双方与响应方计算的会话密钥" },
+      { name: "Commit", arity: 3, purpose: "记录双方与发起方接受的会话密钥" },
+    ],
     tone: "blue",
   },
   {
@@ -220,6 +254,11 @@ const cases: CaseDefinition[] = [
     defect: "注册阶段错误地发布接收方私钥，攻击者可直接解密消息。",
     proofCount: 3,
     actions: 3,
+    requiredActions: [
+      { name: "MessageSecret", arity: 1, purpose: "标记新鲜明文为秘密" },
+      { name: "Sent", arity: 3, purpose: "记录发送方、接收方与明文" },
+      { name: "Received", arity: 3, purpose: "记录接收方成功解密" },
+    ],
     tone: "lime",
   },
   {
@@ -233,6 +272,12 @@ const cases: CaseDefinition[] = [
     defect: "注册阶段发布共享口令，导致秘密泄露并允许伪造响应。",
     proofCount: 4,
     actions: 4,
+    requiredActions: [
+      { name: "PasswordSecret", arity: 1, purpose: "标记共享口令为秘密" },
+      { name: "ChallengeIssued", arity: 2, purpose: "记录身份与新鲜服务端挑战" },
+      { name: "ResponseCreated", arity: 2, purpose: "记录客户端对挑战的响应" },
+      { name: "Accepted", arity: 2, purpose: "记录服务端接受身份与挑战" },
+    ],
     tone: "amber",
   },
 ];
@@ -266,6 +311,10 @@ function statusLabel(status: string | null | undefined) {
     skipped: "已跳过",
     timeout: "超时",
     error: "错误",
+    not_declared: "未声明",
+    optional: "可选",
+    all_declared_verified: "均须证明",
+    proof_failed: "证明未通过",
   };
   return status ? (labels[status] ?? status) : "—";
 }
@@ -377,6 +426,7 @@ export function BenchmarkConsole() {
   const [summary, setSummary] = useState<RunSummary>(baseline);
   const [importedResults, setImportedResults] = useState<ImportedResult[]>([]);
   const [importLabel, setImportLabel] = useState("Oracle VM 固定基线");
+  const [resultMode, setResultMode] = useState<ResultMode>("baseline");
   const [activeResultKey, setActiveResultKey] = useState("");
   const [importError, setImportError] = useState("");
   const [includeVariants, setIncludeVariants] = useState(true);
@@ -393,6 +443,8 @@ export function BenchmarkConsole() {
   const [remoteRunState, setRemoteRunState] = useState<RemoteRunState>("idle");
   const [remoteRunMessage, setRemoteRunMessage] = useState("");
   const [candidateFile, setCandidateFile] = useState<File | null>(null);
+  const [evaluationMode, setEvaluationMode] =
+    useState<EvaluationMode>("generic");
   const [candidateCaseId, setCandidateCaseId] = useState(cases[0].id);
   const [candidateError, setCandidateError] = useState("");
   const candidateFileInput = useRef<HTMLInputElement>(null);
@@ -415,6 +467,8 @@ export function BenchmarkConsole() {
 
   const selected =
     cases.find((item) => item.id === selectedId) ?? filteredCases[0] ?? cases[0];
+  const candidateCase =
+    cases.find((item) => item.id === candidateCaseId) ?? cases[0];
 
   const selectedRuns = importedResults.filter(
     (row) =>
@@ -442,6 +496,8 @@ export function BenchmarkConsole() {
     0,
   );
   const hasCurrentReport = importLabel !== "Oracle VM 固定基线";
+  const isGenericResult = resultMode === "generic";
+  const activeStageLabels = isGenericResult ? genericStageLabels : stageLabels;
   const reportPassed =
     summary.total_cases > 0 && summary.passed_cases === summary.total_cases;
 
@@ -476,6 +532,7 @@ export function BenchmarkConsole() {
         const payload = JSON.parse(text) as {
           summary?: RunSummary;
           results?: ImportedResult[];
+          metadata?: { mode?: string };
         };
         const nextSummary = payload.summary ?? (payload as RunSummary);
         if (
@@ -496,6 +553,12 @@ export function BenchmarkConsole() {
         }
       }
       setImportLabel(file.name);
+      setResultMode(
+        !file.name.endsWith(".jsonl") &&
+          JSON.parse(text)?.metadata?.mode === "generic"
+          ? "generic"
+          : "imported",
+      );
       window.setTimeout(() => scrollTo("results"), 0);
     } catch {
       setImportError("无法识别这个文件。请选择 summary.json 或 per_case.jsonl。");
@@ -600,14 +663,20 @@ export function BenchmarkConsole() {
       setRemoteRunState(job.state);
       setRemoteRunMessage(
         job.state === "running"
-          ? `任务 ${job.job_id.slice(0, 8)} 正在执行三层验证……`
+          ? `任务 ${job.job_id.slice(0, 8)} 正在执行${
+              job.mode === "generic" ? "通用检查" : "三层验证"
+            }……`
           : `任务 ${job.job_id.slice(0, 8)} 正在等待执行……`,
       );
     }
     return job;
   }
 
-  function applyRemoteResult(job: BackendJob, label: string) {
+  function applyRemoteResult(
+    job: BackendJob,
+    label: string,
+    mode: Exclude<ResultMode, "baseline" | "imported">,
+  ) {
     const nextSummary = job.summary?.summary;
     const nextResults = job.results ?? [];
     if (!nextSummary && !nextResults.length) {
@@ -617,10 +686,13 @@ export function BenchmarkConsole() {
     setImportedResults(nextResults);
     setActiveResultKey(nextResults.length ? resultKey(nextResults[0]) : "");
     setImportLabel(label);
+    setResultMode(mode);
     setRemoteRunMessage(
       job.state === "succeeded"
-        ? `真实运行完成：${nextSummary?.passed_cases ?? 0}/${nextSummary?.total_cases ?? 0} 个案例通过。`
-        : `评测已完成，但有目标未通过：${nextSummary?.passed_cases ?? 0}/${nextSummary?.total_cases ?? 0}。请查看下方证据。`,
+        ? mode === "generic"
+          ? "通用检查完成。请查看语法、良构与候选自带 lemma 的证据。"
+          : `真实运行完成：${nextSummary?.passed_cases ?? 0}/${nextSummary?.total_cases ?? 0} 个案例通过。`
+        : `${mode === "generic" ? "检查" : "评测"}已完成，但有目标未通过：${nextSummary?.passed_cases ?? 0}/${nextSummary?.total_cases ?? 0}。请查看下方证据。`,
     );
     window.setTimeout(() => scrollTo("results"), 0);
   }
@@ -648,7 +720,11 @@ export function BenchmarkConsole() {
       });
       const started = await responseJson<BackendJob>(startedResponse);
       const job = await waitForRemoteJob(endpoint, started);
-      applyRemoteResult(job, `语料自检 · ${job.job_id.slice(0, 8)}`);
+      applyRemoteResult(
+        job,
+        `语料自检 · ${job.job_id.slice(0, 8)}`,
+        "benchmark",
+      );
     } catch (error) {
       setRemoteRunState("failed");
       setRemoteRunMessage(
@@ -665,20 +741,39 @@ export function BenchmarkConsole() {
     const ready =
       connectionState === "connected" ? true : await checkBackend();
     if (!ready) return;
+    if (
+      evaluationMode === "generic" &&
+      backendHealth?.capabilities.generic_check === false
+    ) {
+      setCandidateError("当前后端版本不支持通用检查，请先更新 Oracle VM 服务。");
+      return;
+    }
 
     const endpoint = normalizeBackendUrl(backendUrl);
     setCandidateError("");
     setRemoteRunState("starting");
-    setRemoteRunMessage(`正在上传 ${candidateFile.name} 并创建隔离评测任务……`);
+    setRemoteRunMessage(
+      `正在上传 ${candidateFile.name} 并创建隔离${
+        evaluationMode === "generic" ? "检查" : "评测"
+      }任务……`,
+    );
     try {
-      const startedResponse = await fetch(`${endpoint}/api/candidate-runs`, {
+      const startedResponse = await fetch(
+        `${endpoint}${
+          evaluationMode === "generic"
+            ? "/api/checks"
+            : "/api/candidate-runs"
+        }`,
+        {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-Sylph-TR-Client": "benchmark-console",
         },
         body: JSON.stringify({
-          case_id: candidateCaseId,
+          ...(evaluationMode === "benchmark"
+            ? { case_id: candidateCaseId }
+            : {}),
           candidate: {
             name: candidateFile.name,
             content_base64: await fileToBase64(candidateFile),
@@ -686,17 +781,25 @@ export function BenchmarkConsole() {
           timeout_seconds: timeout,
           jobs,
         }),
-      });
+        },
+      );
       const started = await responseJson<BackendJob>(startedResponse);
       const job = await waitForRemoteJob(endpoint, started);
       applyRemoteResult(
         job,
-        `候选评测 · ${candidateFile.name} · ${job.job_id.slice(0, 8)}`,
+        `${
+          evaluationMode === "generic" ? "通用检查" : "Benchmark 任务评测"
+        } · ${candidateFile.name} · ${job.job_id.slice(0, 8)}`,
+        evaluationMode,
       );
     } catch (error) {
       setRemoteRunState("failed");
       const message =
-        error instanceof Error ? error.message : "候选代码评测失败。";
+        error instanceof Error
+          ? error.message
+          : evaluationMode === "generic"
+            ? "候选代码检查失败。"
+            : "候选代码评测失败。";
       setCandidateError(message);
       setRemoteRunMessage(message);
     }
@@ -960,10 +1063,10 @@ export function BenchmarkConsole() {
         <section className="run-section" id="runs">
           <div className="section-heading">
             <p className="eyebrow">RUN DESK</p>
-            <h2>提交候选代码，直接进入三层评测。</h2>
+            <h2>先选检查目标，再提交 Tamarin 代码。</h2>
             <p>
-              选择案例并上传 `.spthy` 或模块化 `.zip`，Oracle VM 会返回真实
-              Tamarin 证据；报告导入保留为离线备用方式。
+              任意协议先用“通用检查”；只有实现了指定 Action 接口的模型，才进入
+              Benchmark 隐藏 Oracle 评测。
             </p>
           </div>
 
@@ -1063,10 +1166,36 @@ export function BenchmarkConsole() {
                 onChange={onCandidateFileChange}
                 tabIndex={-1}
               />
+              <div className="evaluation-mode" role="group" aria-label="检查模式">
+                <button
+                  type="button"
+                  className={evaluationMode === "generic" ? "active" : ""}
+                  onClick={() => setEvaluationMode("generic")}
+                >
+                  <strong>通用检查</strong>
+                  <small>任意 Tamarin 协议 · 推荐</small>
+                </button>
+                <button
+                  type="button"
+                  className={evaluationMode === "benchmark" ? "active" : ""}
+                  onClick={() => setEvaluationMode("benchmark")}
+                >
+                  <strong>Benchmark 任务评测</strong>
+                  <small>需要匹配案例接口</small>
+                </button>
+              </div>
               <div className="drop-mark">↥</div>
               <span>CANDIDATE INPUT</span>
-              <h3>上传待评测代码</h3>
-              <p>单文件 `.spthy`，或以 `main.spthy` 为入口的模块化 `.zip`</p>
+              <h3>
+                {evaluationMode === "generic"
+                  ? "上传待检查代码"
+                  : "上传待评测代码"}
+              </h3>
+              <p>
+                {evaluationMode === "generic"
+                  ? "检查语法、良构和代码中自行声明的 lemma；不套用隐藏 Oracle"
+                  : "按选定案例的 Action 接口运行隐藏可达性与安全性质 Oracle"}
+              </p>
               <button
                 className="file-picker"
                 type="button"
@@ -1078,21 +1207,50 @@ export function BenchmarkConsole() {
                 {candidateError ||
                   (candidateFile
                     ? `${candidateFile.name} · ${(candidateFile.size / 1024).toFixed(1)} KiB`
-                    : "最大 5 MiB；评测完成后自动删除上传源码")}
+                    : "最大 5 MiB；任务完成后自动删除上传源码")}
               </small>
-              <label className="candidate-case">
-                对应 benchmark 案例
-                <select
-                  value={candidateCaseId}
-                  onChange={(event) => setCandidateCaseId(event.target.value)}
-                >
-                  {cases.map((item) => (
-                    <option value={item.id} key={item.id}>
-                      {item.id} · {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {evaluationMode === "benchmark" ? (
+                <>
+                  <label className="candidate-case">
+                    对应 benchmark 案例
+                    <select
+                      value={candidateCaseId}
+                      onChange={(event) => setCandidateCaseId(event.target.value)}
+                    >
+                      {cases.map((item) => (
+                        <option value={item.id} key={item.id}>
+                          {item.id} · {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="action-contract">
+                    <span>ACTION INTERFACE · 必须全部提供</span>
+                    <div>
+                      {candidateCase.requiredActions.map((action) => (
+                        <code
+                          title={action.purpose}
+                          key={`${action.name}/${action.arity}`}
+                        >
+                          {action.name}/{action.arity}
+                        </code>
+                      ))}
+                    </div>
+                    <p>
+                      这些 Action fact 是案例契约，不是通用 Tamarin
+                      正确性规则。接口不匹配时，隐藏 Oracle 无法评测。
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <div className="generic-scope-note">
+                  <strong>通用模式不要求案例接口</strong>
+                  <span>
+                    未声明 `exists-trace` 或 `all-traces` lemma
+                    时，对应性质显示“未声明”，不会替你推断安全性。
+                  </span>
+                </div>
+              )}
               <button
                 className="evaluate-button"
                 type="button"
@@ -1105,10 +1263,10 @@ export function BenchmarkConsole() {
                 }
               >
                 {remoteRunState === "starting" ||
-                remoteRunState === "queued" ||
-                remoteRunState === "running"
-                  ? "正在评测…"
-                  : "开始评测"}
+                  remoteRunState === "queued" ||
+                  remoteRunState === "running"
+                  ? `正在${evaluationMode === "generic" ? "检查" : "评测"}…`
+                  : `开始${evaluationMode === "generic" ? "通用检查" : "任务评测"}`}
               </button>
             </div>
 
@@ -1175,11 +1333,11 @@ export function BenchmarkConsole() {
             <div className="result-report-header">
               <div>
                 <span>EVALUATION REPORT</span>
-                <h3>评测结果</h3>
+                <h3>检查 / 评测结果</h3>
                 <p>
                   {hasCurrentReport
                     ? importLabel
-                    : "完成候选评测或导入报告后，这里会展示完整证据。"}
+                    : "完成通用检查、任务评测或导入报告后，这里会展示完整证据。"}
                 </p>
               </div>
               {hasCurrentReport ? (
@@ -1191,7 +1349,13 @@ export function BenchmarkConsole() {
                   <i aria-hidden="true">{reportPassed ? "✓" : "!"}</i>
                   <span>
                     <small>FINAL VERDICT</small>
-                    <strong>{reportPassed ? "全部通过" : "需要检查"}</strong>
+                    <strong>
+                      {reportPassed
+                        ? isGenericResult
+                          ? "检查通过"
+                          : "全部通过"
+                        : "需要检查"}
+                    </strong>
                   </span>
                 </div>
               ) : (
@@ -1230,7 +1394,9 @@ export function BenchmarkConsole() {
                     <small>PR {percent(summary.pr)}</small>
                   </article>
                   <article>
-                    <span>可执行性</span>
+                    <span>
+                      {isGenericResult ? "自带可达性 Lemma" : "可执行性"}
+                    </span>
                     <strong>{percent(summary.er)}</strong>
                     <small>
                       {summary.reachability_verified}/{summary.reachability_total}{" "}
@@ -1238,10 +1404,13 @@ export function BenchmarkConsole() {
                     </small>
                   </article>
                   <article>
-                    <span>性质 Oracle</span>
+                    <span>
+                      {isGenericResult ? "自带安全 Lemma" : "性质 Oracle"}
+                    </span>
                     <strong>{percent(summary.vra)}</strong>
                     <small>
-                      {summary.property_correct}/{summary.property_total} 匹配
+                      {summary.property_correct}/{summary.property_total}{" "}
+                      {isGenericResult ? "证明" : "匹配"}
                     </small>
                   </article>
                 </div>
@@ -1301,7 +1470,9 @@ export function BenchmarkConsole() {
                           <p>
                             {activeResult.variant_id
                               ? `漏洞变体 · ${activeResult.variant_id}`
-                              : "候选模型 · 三层验证证据"}
+                              : isGenericResult
+                                ? "候选模型 · 通用 Tamarin 检查证据"
+                                : "候选模型 · 三层验证证据"}
                           </p>
                         </div>
                         <div className="evidence-meta">
@@ -1326,7 +1497,7 @@ export function BenchmarkConsole() {
 
                       <div className="stage-results">
                         {activeStages.map((stage, index) => {
-                          const meta = stageLabels[stage.name ?? ""] ?? {
+                          const meta = activeStageLabels[stage.name ?? ""] ?? {
                             index: String(index + 1).padStart(2, "0"),
                             label: stage.name ?? "未知阶段",
                           };
@@ -1364,8 +1535,9 @@ export function BenchmarkConsole() {
                               <h5>逐条性质裁决</h5>
                             </div>
                             <p>
-                              预期和实际 verdict 一致才算通过；`falsified`
-                              代表成功发现攻击。
+                              {isGenericResult
+                                ? "通用模式要求候选自带 lemma 得到 `verified`；未声明的性质不作安全结论。"
+                                : "预期和实际 verdict 一致才算通过；`falsified` 代表成功发现攻击。"}
                             </p>
                           </div>
                           <div className="obligation-table">
@@ -1398,7 +1570,8 @@ export function BenchmarkConsole() {
                                 </span>
                                 <span>
                                   <b>
-                                    {stageLabels[obligation.stageName]?.label ??
+                                    {activeStageLabels[obligation.stageName]
+                                      ?.label ??
                                       obligation.stageName}
                                   </b>
                                   <small>{obligation.category ?? "—"}</small>
@@ -1417,8 +1590,12 @@ export function BenchmarkConsole() {
                                   </i>
                                   <b>
                                     {obligation.matched === false
-                                      ? "不一致"
-                                      : "一致"}
+                                      ? isGenericResult
+                                        ? "未通过"
+                                        : "不一致"
+                                      : isGenericResult
+                                        ? "已证明"
+                                        : "一致"}
                                   </b>
                                   <small>{seconds(obligation.duration_seconds)}</small>
                                 </span>
@@ -1444,12 +1621,16 @@ export function BenchmarkConsole() {
                           <strong>
                             {failedStages.length || mismatchedObligations.length
                               ? "存在需要修复的证据"
-                              : "三层证据完整，Oracle 判定一致"}
+                              : isGenericResult
+                                ? "通用检查完成"
+                                : "三层证据完整，Oracle 判定一致"}
                           </strong>
                           <p>
                             {failedStages.length || mismatchedObligations.length
                               ? `${failedStages.length} 个阶段未通过，${mismatchedObligations.length} 条 obligation 与预期不一致。优先查看上方红色阶段及其诊断。`
-                              : "语法与良构、隐藏可达性和安全性质验证均达到该案例的评测要求。"}
+                              : isGenericResult
+                                ? "语法与良构通过；候选代码中已声明的 lemma 均由 Tamarin 证明。未声明的性质仍不作结论。"
+                                : "语法与良构、隐藏可达性和安全性质验证均达到该案例的评测要求。"}
                           </p>
                         </div>
                       </div>
@@ -1508,7 +1689,7 @@ export function BenchmarkConsole() {
           <span>TR</span>
         </div>
         <p>LLM → Tamarin → Evidence</p>
-        <span>Benchmark Console · v0.4</span>
+        <span>Benchmark Console · v0.5</span>
       </footer>
     </div>
   );

@@ -5,6 +5,7 @@ The API deliberately exposes a very small surface:
 * ``GET /api/health`` checks Sylph-TR, Tamarin, and the benchmark corpus.
 * ``POST /api/runs`` starts a self-test against the server-configured corpus.
 * ``POST /api/candidate-runs`` evaluates an uploaded candidate model.
+* ``POST /api/checks`` checks an uploaded model without a benchmark oracle.
 * ``GET /api/runs/<id>`` returns progress and, when complete, report data.
 
 Callers cannot provide filesystem paths, commands, or arbitrary Tamarin
@@ -35,6 +36,8 @@ from typing import Any, Mapping, Sequence
 from urllib.parse import urlsplit
 
 from sylph_tr import __version__
+from sylph_tr.benchmark.generic import run_generic_check
+from sylph_tr.benchmark.preparation import CandidateSource
 from sylph_tr.benchmark.schema import CaseValidationError, expand_case_variants, load_cases
 from sylph_tr.verification.checker import get_tamarin_version, resolve_tamarin_binary
 
@@ -49,6 +52,10 @@ DEFAULT_ALLOWED_ORIGINS = (
 MAX_CANDIDATE_BYTES = 5 * 1024 * 1024
 MAX_CANDIDATE_REQUEST_BYTES = 8 * 1024 * 1024
 MAX_ARCHIVE_FILES = 64
+DERIVATION_CHECK_TIMEOUT_SECONDS = 30
+WEB_TAMARIN_EXTRA_ARGS = (
+    f"--derivcheck-timeout={DERIVATION_CHECK_TIMEOUT_SECONDS}",
+)
 
 
 def _utc_now() -> str:
@@ -170,10 +177,12 @@ class BenchmarkApiRuntime:
             "capabilities": {
                 "run_benchmark": ok,
                 "candidate_upload": ok,
+                "generic_check": ok,
                 "include_variants": True,
                 "live_progress": True,
                 "candidate_extensions": [".spthy", ".zip"],
                 "max_candidate_bytes": MAX_CANDIDATE_BYTES,
+                "derivcheck_timeout_seconds": DERIVATION_CHECK_TIMEOUT_SECONDS,
             },
         }
         return (HTTPStatus.OK if ok else HTTPStatus.SERVICE_UNAVAILABLE), payload
@@ -228,24 +237,7 @@ class BenchmarkApiRuntime:
         )
         return self._queue_job(job)
 
-    def start_candidate_run(self, payload: Mapping[str, Any]) -> BenchmarkJob:
-        self._require_healthy()
-        timeout_seconds = _bounded_int(
-            payload.get("timeout_seconds"),
-            default=180,
-            minimum=10,
-            maximum=900,
-        )
-        jobs = _bounded_int(payload.get("jobs"), default=1, minimum=1, maximum=4)
-
-        case_id = payload.get("case_id")
-        if not isinstance(case_id, str) or not case_id:
-            raise ValueError("case_id 必须是非空字符串")
-        definitions = load_cases([self.cases_path])
-        known_cases = {case.case_id for case in definitions}
-        if case_id not in known_cases:
-            raise ValueError(f"未知 benchmark 案例：{case_id}")
-
+    def _decode_candidate(self, payload: Mapping[str, Any]) -> tuple[str, bytes]:
         candidate = payload.get("candidate")
         if not isinstance(candidate, dict):
             raise ValueError("缺少 candidate 文件")
@@ -268,6 +260,27 @@ class BenchmarkApiRuntime:
         suffix = Path(safe_filename).suffix.lower()
         if suffix not in {".spthy", ".zip"}:
             raise ValueError("只支持 .spthy 或 .zip 文件")
+        return safe_filename, data
+
+    def start_candidate_run(self, payload: Mapping[str, Any]) -> BenchmarkJob:
+        self._require_healthy()
+        timeout_seconds = _bounded_int(
+            payload.get("timeout_seconds"),
+            default=180,
+            minimum=10,
+            maximum=900,
+        )
+        jobs = _bounded_int(payload.get("jobs"), default=1, minimum=1, maximum=4)
+
+        case_id = payload.get("case_id")
+        if not isinstance(case_id, str) or not case_id:
+            raise ValueError("case_id 必须是非空字符串")
+        definitions = load_cases([self.cases_path])
+        known_cases = {case.case_id for case in definitions}
+        if case_id not in known_cases:
+            raise ValueError(f"未知 benchmark 案例：{case_id}")
+
+        safe_filename, data = self._decode_candidate(payload)
 
         now = _utc_now()
         job = BenchmarkJob(
@@ -290,6 +303,44 @@ class BenchmarkApiRuntime:
             self._prepare_candidate(
                 job_dir=job_dir,
                 case_id=case_id,
+                filename=safe_filename,
+                data=data,
+            )
+        except Exception:
+            if job_dir.is_dir() and job_dir.parent == expected_parent:
+                shutil.rmtree(job_dir)
+            raise
+        return self._queue_job(job)
+
+    def start_generic_check(self, payload: Mapping[str, Any]) -> BenchmarkJob:
+        self._require_healthy()
+        timeout_seconds = _bounded_int(
+            payload.get("timeout_seconds"),
+            default=180,
+            minimum=10,
+            maximum=900,
+        )
+        safe_filename, data = self._decode_candidate(payload)
+        now = _utc_now()
+        job = BenchmarkJob(
+            job_id=uuid.uuid4().hex[:16],
+            state="queued",
+            created_at=now,
+            updated_at=now,
+            include_variants=False,
+            timeout_seconds=timeout_seconds,
+            jobs=1,
+            mode="generic",
+            candidate_filename=safe_filename,
+        )
+        job_dir = (self.artifacts_root / job.job_id).resolve()
+        expected_parent = self.artifacts_root.resolve()
+        if job_dir.parent != expected_parent:
+            raise RuntimeError("无法创建隔离任务目录")
+        try:
+            self._prepare_candidate(
+                job_dir=job_dir,
+                case_id="generic_candidate",
                 filename=safe_filename,
                 data=data,
             )
@@ -405,6 +456,81 @@ class BenchmarkApiRuntime:
 
             job_dir = self.artifacts_root / job_id
             output_dir = job_dir / "report"
+            if job.mode == "generic":
+                try:
+                    candidates_dir = job_dir / "candidates"
+                    flat_entry = candidates_dir / "generic_candidate.spthy"
+                    project_entry = (
+                        candidates_dir / "generic_candidate" / "main.spthy"
+                    )
+                    entry_path = (
+                        flat_entry if flat_entry.is_file() else project_entry
+                    )
+                    if not entry_path.is_file():
+                        raise FileNotFoundError("通用检查任务缺少候选入口文件")
+                    project_root = (
+                        candidates_dir
+                        if entry_path == flat_entry
+                        else project_entry.parent
+                    )
+                    report = run_generic_check(
+                        candidate=CandidateSource(
+                            entry_path=entry_path,
+                            project_root=project_root,
+                        ),
+                        display_name=job.candidate_filename or entry_path.name,
+                        tamarin=str(resolve_tamarin_binary(self.tamarin)),
+                        timeout_seconds=job.timeout_seconds,
+                        extra_args=WEB_TAMARIN_EXTRA_ARGS,
+                    )
+                    output_dir.mkdir(parents=True, exist_ok=True)
+                    (output_dir / "summary.json").write_text(
+                        json.dumps(
+                            report.summary_payload,
+                            ensure_ascii=False,
+                            indent=2,
+                        ),
+                        encoding="utf-8",
+                    )
+                    (output_dir / "per_case.jsonl").write_text(
+                        "".join(
+                            f"{json.dumps(result, ensure_ascii=False)}\n"
+                            for result in report.results
+                        ),
+                        encoding="utf-8",
+                    )
+                    (job_dir / "stdout.log").write_text(
+                        report.stdout,
+                        encoding="utf-8",
+                    )
+                    (job_dir / "stderr.log").write_text(
+                        report.stderr,
+                        encoding="utf-8",
+                    )
+                    self._update_job(
+                        job_id,
+                        state="succeeded" if report.return_code == 0 else "failed",
+                        return_code=report.return_code,
+                        error=report.message,
+                        summary=report.summary_payload,
+                        results=report.results,
+                    )
+                except Exception as exc:
+                    self._update_job(
+                        job_id,
+                        state="failed",
+                        return_code=None,
+                        error=f"{type(exc).__name__}: {exc}",
+                    )
+                finally:
+                    candidate_root = (job_dir / "candidates").resolve()
+                    if (
+                        candidate_root.parent == job_dir.resolve()
+                        and candidate_root.is_dir()
+                    ):
+                        shutil.rmtree(candidate_root)
+                return
+
             case_input = self.cases_path
             candidates_dir: Path | None = None
             if job.mode == "candidate":
@@ -432,6 +558,7 @@ class BenchmarkApiRuntime:
                 str(job.jobs),
                 "--output-dir",
                 str(output_dir),
+                f"--extra-arg={WEB_TAMARIN_EXTRA_ARGS[0]}",
                 "--fail-on-case-failure",
                 "--fail-on-unknown",
             ]
@@ -492,7 +619,7 @@ class BenchmarkApiRuntime:
                     error=f"{type(exc).__name__}: {exc}",
                 )
             finally:
-                if job.mode == "candidate":
+                if job.mode in {"candidate", "generic"}:
                     candidate_root = (job_dir / "candidates").resolve()
                     if candidate_root.parent == job_dir.resolve() and candidate_root.is_dir():
                         shutil.rmtree(candidate_root)
@@ -613,7 +740,7 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
         if self._reject_disallowed_origin():
             return
         path = urlsplit(self.path).path.rstrip("/") or "/"
-        if path not in {"/api/runs", "/api/candidate-runs"}:
+        if path not in {"/api/runs", "/api/candidate-runs", "/api/checks"}:
             self._send_json(
                 HTTPStatus.NOT_FOUND,
                 {"error": "not_found", "message": "接口不存在。"},
@@ -634,7 +761,7 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
             content_length = -1
         request_limit = (
             MAX_CANDIDATE_REQUEST_BYTES
-            if path == "/api/candidate-runs"
+            if path in {"/api/candidate-runs", "/api/checks"}
             else 16_384
         )
         if not 0 <= content_length <= request_limit:
@@ -648,11 +775,12 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
             payload = json.loads(raw.decode("utf-8") or "{}")
             if not isinstance(payload, dict):
                 raise ValueError("请求体必须是 JSON object")
-            job = (
-                self.server.runtime.start_candidate_run(payload)
-                if path == "/api/candidate-runs"
-                else self.server.runtime.start_run(payload)
-            )
+            if path == "/api/candidate-runs":
+                job = self.server.runtime.start_candidate_run(payload)
+            elif path == "/api/checks":
+                job = self.server.runtime.start_generic_check(payload)
+            else:
+                job = self.server.runtime.start_run(payload)
         except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
             self._send_json(
                 HTTPStatus.BAD_REQUEST,

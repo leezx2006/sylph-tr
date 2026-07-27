@@ -15,6 +15,7 @@ if str(SRC) not in sys.path:
 from sylph_tr.verification.checker import (
     CheckConfig,
     CheckStatus,
+    classify_result,
     discover_spthy_files,
     evaluate,
     summarize,
@@ -123,6 +124,20 @@ class SylphTRCheckerTests(unittest.TestCase):
         result = evaluate([FIXTURES / "timeout.spthy"], config)[0]
         self.assertEqual(result.status, CheckStatus.TIMEOUT.value)
         self.assertIsNone(result.return_code)
+
+    def test_internal_derivation_timeout_is_unknown_not_wellformed_error(self) -> None:
+        status, syntax_ok, wellformed_ok, diagnostic = classify_result(
+            1,
+            "",
+            (
+                "WARNING: the following wellformedness checks failed!\n"
+                "Derivation checks timed out. Use --derivcheck-timeout=N."
+            ),
+        )
+        self.assertEqual(status, CheckStatus.TIMEOUT)
+        self.assertTrue(syntax_ok)
+        self.assertIsNone(wellformed_ok)
+        self.assertIn("Derivation checks timed out", diagnostic)
 
     def test_reports_are_written(self) -> None:
         config = CheckConfig(tamarin=self.fake_command(), timeout_seconds=5)

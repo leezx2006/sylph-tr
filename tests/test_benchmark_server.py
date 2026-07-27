@@ -95,6 +95,11 @@ class BenchmarkApiTests(unittest.TestCase):
         self.assertTrue(payload["checks"]["sylph_tr"]["ok"])
         self.assertTrue(payload["checks"]["tamarin"]["ok"])
         self.assertTrue(payload["checks"]["corpus"]["ok"])
+        self.assertTrue(payload["capabilities"]["generic_check"])
+        self.assertEqual(
+            payload["capabilities"]["derivcheck_timeout_seconds"],
+            30,
+        )
         self.assertEqual(
             headers["Access-Control-Allow-Origin"],
             "https://console.example",
@@ -198,6 +203,54 @@ class BenchmarkApiTests(unittest.TestCase):
         completed = self.wait_for_job(started["job_id"])
         self.assertEqual(completed["state"], "succeeded")
         self.assertEqual(completed["summary"]["summary"]["passed_cases"], 1)
+
+    def test_checks_generic_candidate_without_benchmark_case(self) -> None:
+        candidate = b"""theory GenericCandidate
+begin
+
+rule Create:
+  [ Fr(~value) ]
+  --[ Created(~value) ]->
+  [ Out(~value) ]
+
+lemma HasTrace:
+  exists-trace
+  "Ex value #i. Created(value) @ i"
+
+lemma CreatedValuesMayBeKnown:
+  "All value #i. Created(value) @ i ==> not (K(value) @ i)"
+
+end
+"""
+        status, started, _ = self.request(
+            "/api/checks",
+            method="POST",
+            payload={
+                "candidate": {
+                    "name": "unrelated_protocol.spthy",
+                    "content_base64": base64.b64encode(candidate).decode("ascii"),
+                },
+                "timeout_seconds": 10,
+            },
+            client_header=True,
+        )
+        self.assertEqual(status, 202)
+        completed = self.wait_for_job(started["job_id"])
+        self.assertEqual(completed["state"], "succeeded")
+        self.assertEqual(completed["mode"], "generic")
+        self.assertIsNone(completed["case_id"])
+        self.assertEqual(
+            len(completed["summary"]["metadata"]["declared_lemmas"]),
+            2,
+        )
+        stages = completed["results"][0]["stages"]
+        self.assertEqual(
+            [stage["observed_status"] for stage in stages],
+            ["passed", "verified", "verified"],
+        )
+        self.assertFalse(
+            (self.artifacts_root / started["job_id"] / "candidates").exists()
+        )
 
     def test_rejects_zip_path_traversal(self) -> None:
         archive_buffer = io.BytesIO()

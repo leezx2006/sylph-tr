@@ -732,11 +732,50 @@ button.wordmark {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 430px;
+  min-height: 560px;
   padding: 40px;
   border: 1px dashed #9ca097;
   background: var(--paper-2);
   text-align: center;
+}
+
+.evaluation-mode {
+  display: grid;
+  width: min(100%, 440px);
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 26px;
+}
+
+.drop-zone .evaluation-mode button {
+  display: flex;
+  min-height: 70px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  padding: 12px 14px;
+  border-color: var(--line);
+  background: var(--paper);
+  text-align: left;
+}
+
+.drop-zone .evaluation-mode button.active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.evaluation-mode strong {
+  font-size: 11px;
+}
+
+.drop-zone .evaluation-mode small {
+  margin: 0;
+  color: inherit;
+  font-size: 9px;
+  opacity: 0.72;
 }
 
 .drop-zone:hover {
@@ -828,6 +867,61 @@ button.wordmark {
   color: var(--ink);
   font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
   font-size: 10px;
+}
+
+.action-contract,
+.generic-scope-note {
+  width: min(100%, 440px);
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  text-align: left;
+}
+
+.action-contract > span {
+  color: var(--muted);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+
+.action-contract > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.action-contract code {
+  padding: 5px 7px;
+  border: 1px solid #b9bdb4;
+  background: var(--paper-2);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.drop-zone .action-contract p {
+  margin-top: 10px;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.generic-scope-note {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-left: 3px solid var(--lime-deep);
+}
+
+.generic-scope-note strong {
+  font-size: 10px;
+}
+
+.generic-scope-note span {
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.55;
 }
 
 .drop-zone .evaluate-button {
@@ -2118,6 +2212,10 @@ button.wordmark {
   .command-builder {
     min-height: 390px;
     padding: 24px;
+  }
+
+  .evaluation-mode {
+    grid-template-columns: 1fr;
   }
 
   .report-fallback {

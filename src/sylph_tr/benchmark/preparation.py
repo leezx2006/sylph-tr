@@ -226,20 +226,21 @@ def prepare_candidate(
     source: CandidateSource,
     *,
     hidden_fragments: Sequence[Path] = (),
-    reserved_prefix: str = "SylphTR_",
+    reserved_prefix: str | None = "SylphTR_",
 ) -> Iterator[PreparedCandidate]:
     """Copy the include closure into a temporary directory and inject evaluator lemmas."""
 
     entry = source.entry_path.resolve()
     root = source.project_root.resolve()
     files = _collect_include_graph(source)
-    prefix_pattern = re.compile(rf"\b{re.escape(reserved_prefix)}", re.IGNORECASE)
-    for path, text in files.items():
-        if prefix_pattern.search(_strip_comments(text)):
-            raise CandidatePreparationError(
-                "reserved_name",
-                f"候选文件 {path} 使用了评测器保留前缀 {reserved_prefix!r}。",
-            )
+    if reserved_prefix:
+        prefix_pattern = re.compile(rf"\b{re.escape(reserved_prefix)}", re.IGNORECASE)
+        for path, text in files.items():
+            if prefix_pattern.search(_strip_comments(text)):
+                raise CandidatePreparationError(
+                    "reserved_name",
+                    f"候选文件 {path} 使用了评测器保留前缀 {reserved_prefix!r}。",
+                )
 
     fragment_texts: list[tuple[str, str]] = []
     fragment_hashes: dict[str, str] = {}

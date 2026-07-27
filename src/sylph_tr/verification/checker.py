@@ -40,6 +40,10 @@ WELLFORMED_ERROR_PATTERNS = (
     re.compile(r"the following wellformedness checks failed", re.IGNORECASE),
 )
 
+DERIVATION_TIMEOUT_PATTERNS = (
+    re.compile(r"derivation\s+checks?\s+timed\s+out", re.IGNORECASE),
+)
+
 
 class CheckStatus(str, Enum):
     PASSED = "passed"
@@ -176,8 +180,20 @@ def get_tamarin_version(tamarin: str, timeout_seconds: float = 10.0) -> str:
 
 def classify_result(return_code: int, stdout: str, stderr: str) -> tuple[CheckStatus, bool | None, bool | None, str]:
     combined = f"{stderr}\n{stdout}".strip()
+    has_derivation_timeout = _matches_any(combined, DERIVATION_TIMEOUT_PATTERNS)
     has_wellformed_error = _matches_any(combined, WELLFORMED_ERROR_PATTERNS)
     has_parse_error = _matches_any(combined, PARSE_ERROR_PATTERNS)
+
+    # Tamarin prints an internal derivation-check timeout as a well-formedness
+    # warning. It is inconclusive, not proof that the submitted theory is
+    # malformed, so preserve it as an unknown result.
+    if has_derivation_timeout:
+        return (
+            CheckStatus.TIMEOUT,
+            True,
+            None,
+            _diagnostic_excerpt(combined, DERIVATION_TIMEOUT_PATTERNS),
+        )
 
     # Canonical well-formedness warnings are stronger evidence than generic
     # parser words that may also occur inside a candidate model's comments.
