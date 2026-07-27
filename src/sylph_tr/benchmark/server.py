@@ -178,6 +178,8 @@ class BenchmarkApiRuntime:
                 "run_benchmark": ok,
                 "candidate_upload": ok,
                 "generic_check": ok,
+                "semantic_contract": ok,
+                "benchmark_layers": 4,
                 "include_variants": True,
                 "live_progress": True,
                 "candidate_extensions": [".spthy", ".zip"],
@@ -507,6 +509,12 @@ class BenchmarkApiRuntime:
                         report.stderr,
                         encoding="utf-8",
                     )
+                    candidate_root = (job_dir / "candidates").resolve()
+                    if (
+                        candidate_root.parent == job_dir.resolve()
+                        and candidate_root.is_dir()
+                    ):
+                        shutil.rmtree(candidate_root)
                     self._update_job(
                         job_id,
                         state="succeeded" if report.return_code == 0 else "failed",
@@ -603,6 +611,13 @@ class BenchmarkApiRuntime:
                     state = "failed"
                     diagnostic = completed.stderr.strip() or completed.stdout.strip()
                     error = diagnostic[-2000:] or f"benchmark 退出码 {completed.returncode}"
+                if job.mode in {"candidate", "generic"}:
+                    candidate_root = (job_dir / "candidates").resolve()
+                    if (
+                        candidate_root.parent == job_dir.resolve()
+                        and candidate_root.is_dir()
+                    ):
+                        shutil.rmtree(candidate_root)
                 self._update_job(
                     job_id,
                     state=state,

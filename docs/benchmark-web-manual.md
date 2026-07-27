@@ -67,7 +67,8 @@ npm run dev
 - 6/6 漏洞变体被识别；
 - 26/26 可达性 obligations 验证成功；
 - 20/20 安全性质 verdict 与 oracle 一致；
-- 全链通过率和 ADR 均为 100%。
+- 56/56 语义约束与预期一致；
+- 全链通过率、ADR 和 SC 均为 100%。
 
 右侧圆形区域显示当前全链通过率。候选评测完成或导入已有报告后，这里的数字会
 替换为当前结果。
@@ -76,12 +77,12 @@ npm run dev
 
 | 指标 | 含义 |
 |---|---|
-| 验证目标 | 完整通过三层流水线的目标数 / 总目标数 |
+| 验证目标 | 完整通过四层流水线的目标数 / 总目标数 |
 | 可达性 | 被证明可达的 exists-trace obligations / 总可达性 obligations |
 | 性质裁决 | 与 oracle 预期一致的性质 / 总性质数 |
-| 攻击发现率 | 应当被攻破的性质中实际找到攻击的比例，即 ADR |
+| 语义契约 | 与契约预期一致的结构和数据流约束 / 总语义约束 |
 
-## 5. 三层证据链
+## 5. 四层证据链
 
 ### 第一层：语法与良构
 
@@ -107,6 +108,16 @@ npm run dev
 
 第三层不是把所有 `verified` 都视为正确。对于已知漏洞变体，找到攻击并得到
 `falsified` 才是正确结果。
+
+### 第四层：语义契约
+
+对应 `semantic_fidelity`。评测器解析候选规则、事实和项，核对密码学 builtin、
+新鲜值来源、一次性状态是否线性、身份与 nonce 是否进入签名载荷，以及秘密或
+长期密钥是否被直接送入 `Out`。每条约束都会展示预期布尔值、实际布尔值、
+匹配状态和诊断证据。
+
+第四层不额外启动 Tamarin 证明，因此通常很快；它补充前三层无法回答的
+“候选是否仍在实现同一个协议”问题。
 
 ## 6. 协议集
 
@@ -438,7 +449,8 @@ sylph-tr benchmark run benchmark/cases --candidates runs/model-output --timeout 
 | VRA | 先计算每个案例的 property oracle 匹配率，再对案例取平均 |
 | PSR | 预期为 `verified` 的性质中，实际证明成功的比例 |
 | ADR | 预期为 `falsified` 的性质中，实际发现攻击的比例 |
-| 全链通过率 | 三个 stage 全部通过的案例比例 |
+| SC | 逐案例语义约束匹配率的宏平均 |
+| 全链通过率 | 四个 stage 全部通过的案例比例 |
 
 查看 LLM 生成能力时，不应只看 PSR：
 
@@ -504,7 +516,7 @@ artifacts/<run>/per_case.jsonl
 artifacts/<run>/logs/<case_id>.log
 ```
 
-判断是语法失败、可达性失败、oracle 不匹配还是未知结论。
+判断是语法失败、可达性失败、oracle 不匹配、语义契约不一致还是未知结论。
 
 ## 13. 当前限制与后续方向
 
@@ -522,6 +534,6 @@ artifacts/<run>/logs/<case_id>.log
 ## 14. 相关文档
 
 - [Benchmark 协议语料与漏洞变体](benchmark-corpus.md)
-- [三层验证与评测说明手册](validation-manual.md)
+- [四层验证与评测说明手册](validation-manual.md)
 - [Benchmark 总体设计](benchmark-design.md)
 - [前端开发说明](../apps/benchmark-web/README.md)

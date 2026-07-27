@@ -185,20 +185,32 @@ P_buggy ：最小错误变异，目标性质应被 Tamarin 攻击推翻
 第 4 层：协议语义约束检查
 ```
 
-当前工程实现状态：统一案例契约、隔离准备、stage 编排和报告链已完成；第 1 层语法/良构、第 2 层隐藏 `exists-trace` 多目标门禁和第 3 层隐藏安全 lemma oracle 对照已经接入。第 4 层将复用同一 pipeline 接口继续扩展。
+当前工程实现状态：统一案例契约、隔离准备、stage 编排和报告链已完成；第 1 层
+语法/良构、第 2 层隐藏 `exists-trace` 多目标门禁、第 3 层隐藏安全 lemma
+oracle 对照和第 4 层 AST-lite 语义契约均已接入同一顺序门禁 pipeline。
 
 ### 6.2 语义约束示例
 
 ```yaml
-must_have:
-  - fresh_nonce: n
-  - long_term_key: k
-  - encrypted_message: senc(n,k)
-  - action_event: Sent(n)
-  - action_event: Received(n)
-must_not_have:
-  - public_leak_of: k
+schema_version: "2.0"
+constraints:
+  - id: nonce_is_fresh
+    type: action_arg_fresh
+    description: Running records a nonce created with Fr.
+    parameters: {action: Running, arg: 2}
+  - id: signature_binds_peer
+    type: action_args_in_function
+    description: The signature binds both identities and the nonce.
+    parameters: {action: Running, args: [0, 1, 2], function: sign}
+  - id: long_term_key_not_public
+    type: fact_arg_not_directly_output
+    description: The private key is not a direct network output.
+    parameters: {fact: Ltk, arg: 1}
 ```
+
+实现使用平衡括号和规则区段解析提取 facts、terms、builtin、`Fr`、`Out` 与
+函数载荷关系。当前约束是有限、可解释、确定性的语义近似，不宣称等价于完整
+Tamarin AST 或自然语言协议等价判定。
 
 ### 6.3 为什么必须检查可执行性与语义
 

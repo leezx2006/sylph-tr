@@ -29,6 +29,7 @@ from sylph_tr.benchmark.schema import (
     expand_case_variants,
     load_cases,
 )
+from sylph_tr.benchmark.semantic import SemanticFidelityStage
 from sylph_tr.benchmark.stages import (
     ExecutabilityStage,
     PropertyVerificationStage,
@@ -82,6 +83,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
                 SyntaxWellformedStage(CheckConfig(tamarin=command, timeout_seconds=5)),
                 ExecutabilityStage(proof),
                 PropertyVerificationStage(proof),
+                SemanticFidelityStage(),
             ]
         )
 
@@ -93,7 +95,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
         self.assertEqual(results[0].overall_outcome, StageOutcome.PASSED.value)
         self.assertEqual(
             [stage.observed_status for stage in results[0].stages],
-            ["passed", "verified", "matched"],
+            ["passed", "verified", "matched", "matched"],
         )
         summary = summarize_run(results)
         self.assertEqual(summary.passed_cases, 1)
@@ -103,6 +105,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
         self.assertEqual(summary.vra, 1.0)
         self.assertEqual(summary.psr, 1.0)
         self.assertEqual(summary.adr, 1.0)
+        self.assertEqual(summary.sc, 1.0)
         self.assertEqual(summary.property_correct, 2)
         self.assertEqual(summary.reference_passed, 1)
         self.assertEqual(summary.variant_cases, 0)
@@ -124,6 +127,11 @@ class BenchmarkPipelineTests(unittest.TestCase):
         }
         self.assertEqual(verdicts["message_secrecy"], "falsified")
         self.assertEqual(verdicts["receive_authenticity"], "verified")
+        semantic = {
+            constraint.constraint_id: constraint.expected
+            for constraint in plaintext.semantic_constraints
+        }
+        self.assertFalse(semantic["message_not_public"])
 
     def test_variant_hash_mismatch_is_rejected(self) -> None:
         source = CASES / "shared_key_message"
@@ -157,6 +165,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
         self.assertEqual(result.overall_outcome, StageOutcome.FAILED.value)
         self.assertEqual(result.stages[1].observed_status, "oracle_mismatch")
         self.assertEqual(result.stages[2].outcome, StageOutcome.SKIPPED.value)
+        self.assertEqual(result.stages[3].outcome, StageOutcome.SKIPPED.value)
 
     def test_reachability_timeout_is_unknown_and_gates_properties(self) -> None:
         case = smoke_case()
@@ -173,6 +182,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
                 PropertyVerificationStage(
                     ProofConfig(tamarin=command, timeout_seconds=0.1)
                 ),
+                SemanticFidelityStage(),
             ]
         )
         with tempfile.TemporaryDirectory() as temp:
@@ -188,6 +198,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
             result = pipeline.run([case], candidates_dir=temp)[0]
         self.assertEqual(result.stages[1].outcome, StageOutcome.UNKNOWN.value)
         self.assertEqual(result.stages[2].outcome, StageOutcome.SKIPPED.value)
+        self.assertEqual(result.stages[3].outcome, StageOutcome.SKIPPED.value)
 
     def test_layer_one_failure_gates_downstream_layers(self) -> None:
         case = smoke_case()
@@ -202,6 +213,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
         self.assertEqual(result.stages[0].observed_status, "parse_error")
         self.assertEqual(result.stages[1].outcome, StageOutcome.SKIPPED.value)
         self.assertEqual(result.stages[2].outcome, StageOutcome.SKIPPED.value)
+        self.assertEqual(result.stages[3].outcome, StageOutcome.SKIPPED.value)
         summary = summarize_run([result])
         self.assertEqual(summary.reachability_total, 2)
         self.assertEqual(summary.property_total, 2)
@@ -286,7 +298,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
         )
         self.assertTrue(result.project_sha256)
 
-    def test_reports_contain_three_layers_and_toolchain(self) -> None:
+    def test_reports_contain_four_layers_and_toolchain(self) -> None:
         results = self.pipeline().run(load_cases([CASES]))
         summary = summarize_run(results)
         with tempfile.TemporaryDirectory() as temp:
@@ -306,13 +318,71 @@ class BenchmarkPipelineTests(unittest.TestCase):
                 (Path(temp) / "summary.json").read_text(encoding="utf-8")
             )
             self.assertEqual(payload["summary"]["vra"], 1.0)
+            self.assertEqual(payload["summary"]["sc"], 1.0)
             self.assertEqual(
                 payload["metadata"]["pipeline_stages"],
-                ["syntax_wellformed", "executability", "property_verification"],
+                [
+                    "syntax_wellformed",
+                    "executability",
+                    "property_verification",
+                    "semantic_fidelity",
+                ],
             )
             self.assertTrue((Path(temp) / "per_case.jsonl").is_file())
             self.assertTrue((Path(temp) / "results.csv").is_file())
             self.assertTrue((Path(temp) / "logs" / "smoke_executable.log").is_file())
+
+    def test_semantic_layer_detects_plaintext_leak_for_base_contract(self) -> None:
+        case = next(
+            case
+            for case in load_cases([CASES])
+            if case.case_id == "shared_key_message"
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            candidate = Path(temp) / f"{case.case_id}.spthy"
+            candidate.write_text(
+                (case.root / "buggy_plaintext_leak.spthy").read_text(
+                    encoding="utf-8"
+                ),
+                encoding="utf-8",
+            )
+            stage = SemanticFidelityStage().run(
+                type(
+                    "Context",
+                    (),
+                    {"case": case, "candidate": case.resolve_candidate(temp)},
+                )()
+            )
+        self.assertEqual(stage.outcome, StageOutcome.FAILED.value)
+        self.assertEqual(stage.observed_status, "contract_mismatch")
+        mismatch = next(
+            item
+            for item in stage.details["obligations"]
+            if item["id"] == "message_not_public"
+        )
+        self.assertFalse(mismatch["observed"])
+        self.assertFalse(mismatch["matched"])
+
+    def test_semantic_contract_matches_references_and_expected_variants(self) -> None:
+        cases = expand_case_variants(load_cases([CASES]))
+        results = [
+            SemanticFidelityStage().run(
+                type(
+                    "Context",
+                    (),
+                    {"case": case, "candidate": case.resolve_candidate()},
+                )()
+            )
+            for case in cases
+        ]
+        self.assertEqual(
+            [
+                cases[index].case_id
+                for index, result in enumerate(results)
+                if result.outcome != StageOutcome.PASSED.value
+            ],
+            [],
+        )
 
     def test_cli_runs_the_full_pipeline(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

@@ -5,7 +5,7 @@
 契约和真实 Tamarin 验收结果见
 [协议语料与漏洞变体说明](../docs/benchmark-corpus.md)。
 
-Benchmark 是 Sylph-TR 专用 LLM 的内部评价系统，不是项目本体。当前 v0.3 实现三层确定性验证：
+Benchmark 是 Sylph-TR 专用 LLM 的内部评价系统，不是项目本体。当前实现四层确定性验证：
 
 ```text
 案例契约与候选安全检查
@@ -15,6 +15,8 @@ Benchmark 是 Sylph-TR 专用 LLM 的内部评价系统，不是项目本体。�
 第 2 层：隐藏 exists-trace 多目标可达性
         ↓ 仅通过时继续
 第 3 层：隐藏 all-traces 安全性质与 oracle 对照
+        ↓ 仅通过时继续
+第 4 层：AST-lite 结构与数据流语义契约
         ↓
 summary.json + per_case.jsonl + results.csv + raw logs
 ```
@@ -33,7 +35,7 @@ python -m pip install -e .
 sylph-tr benchmark validate benchmark/cases
 ```
 
-对参考模型执行三层自检：
+对参考模型执行四层自检：
 
 ```bash
 sylph-tr benchmark run benchmark/cases \
@@ -60,7 +62,8 @@ sylph-tr benchmark run benchmark/cases \
 - `VRA`：先计算每个案例的 property oracle 匹配率，再对案例取平均；
 - `PSR`：预期 `verified` 的性质中实际验证成功的比例；
 - `ADR`：预期 `falsified` 的性质中实际发现攻击的比例；
-- `pipeline_pass_rate`：前三层全部通过的案例比例。
+- `SC`：逐案例语义约束匹配率的宏平均；
+- `pipeline_pass_rate`：四层全部通过的案例比例。
 
 `timeout`、`tool_error` 和无法解析的结论不会被当成失败证明或成功攻击，而是单独记为未知。
 

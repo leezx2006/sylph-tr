@@ -17,7 +17,7 @@ type CaseDefinition = {
   variantId: string | null;
   variantName: string;
   defect: string;
-  proofCount: number;
+  obligationCount: number;
   actions: number;
   requiredActions: Array<{
     name: string;
@@ -32,8 +32,8 @@ type ObligationResult = {
   lemma?: string;
   category?: string;
   mandatory?: boolean;
-  expected?: string;
-  observed?: string;
+  expected?: string | boolean;
+  observed?: string | boolean;
   matched?: boolean;
   duration_seconds?: number;
   steps?: number | null;
@@ -84,6 +84,9 @@ type RunSummary = {
   vra: number | null;
   psr: number | null;
   adr: number | null;
+  semantic_total: number;
+  semantic_correct: number;
+  sc: number | null;
   pipeline_pass_rate: number | null;
 };
 
@@ -108,6 +111,8 @@ type BackendHealth = {
     candidate_extensions: string[];
     max_candidate_bytes: number;
     derivcheck_timeout_seconds?: number;
+    semantic_contract?: boolean;
+    benchmark_layers?: number;
   };
 };
 
@@ -143,6 +148,7 @@ const stageLabels: Record<string, { index: string; label: string }> = {
   syntax_wellformed: { index: "01", label: "语法与良构" },
   executability: { index: "02", label: "隐藏可达性" },
   property_verification: { index: "03", label: "安全性质 Oracle" },
+  semantic_fidelity: { index: "04", label: "语义契约" },
 };
 
 const genericStageLabels: Record<string, { index: string; label: string }> = {
@@ -162,12 +168,15 @@ const baseline: RunSummary = {
   reachability_verified: 26,
   property_total: 20,
   property_correct: 20,
+  semantic_total: 56,
+  semantic_correct: 56,
   pr: 1,
   wfr: 1,
   er: 1,
   vra: 1,
   psr: 1,
   adr: 1,
+  sc: 1,
   pipeline_pass_rate: 1,
 };
 
@@ -181,7 +190,7 @@ const cases: CaseDefinition[] = [
     variantId: "plaintext_leak",
     variantName: "明文泄露",
     defect: "发送方在输出密文之外，额外公开新鲜消息。",
-    proofCount: 4,
+    obligationCount: 8,
     actions: 3,
     requiredActions: [
       { name: "MessageSecret", arity: 1, purpose: "标记新鲜应用消息为秘密" },
@@ -199,7 +208,7 @@ const cases: CaseDefinition[] = [
     variantId: "reusable_state",
     variantName: "状态复用",
     defect: "将线性发起方状态改为持久状态，使同一响应可被重复提交。",
-    proofCount: 4,
+    obligationCount: 7,
     actions: 3,
     requiredActions: [
       { name: "ChallengeIssued", arity: 3, purpose: "记录新鲜挑战与目标对端" },
@@ -217,7 +226,7 @@ const cases: CaseDefinition[] = [
     variantId: "identity_misbinding",
     variantName: "身份错绑",
     defect: "接收方身份位于签名载荷之外，可被攻击者替换。",
-    proofCount: 3,
+    obligationCount: 8,
     actions: 2,
     requiredActions: [
       { name: "Running", arity: 3, purpose: "记录签名方、目标对端与新鲜 nonce" },
@@ -234,7 +243,7 @@ const cases: CaseDefinition[] = [
     variantId: "unbound_initiator_share",
     variantName: "Share 未绑定",
     defect: "响应方签名遗漏发起方 DH share，导致密钥协商错绑。",
-    proofCount: 3,
+    obligationCount: 9,
     actions: 3,
     requiredActions: [
       { name: "InitiatorStart", arity: 3, purpose: "记录双方与发起方 DH share" },
@@ -252,7 +261,7 @@ const cases: CaseDefinition[] = [
     variantId: "private_key_leak",
     variantName: "私钥泄露",
     defect: "注册阶段错误地发布接收方私钥，攻击者可直接解密消息。",
-    proofCount: 3,
+    obligationCount: 7,
     actions: 3,
     requiredActions: [
       { name: "MessageSecret", arity: 1, purpose: "标记新鲜明文为秘密" },
@@ -270,7 +279,7 @@ const cases: CaseDefinition[] = [
     variantId: "password_leak",
     variantName: "口令泄露",
     defect: "注册阶段发布共享口令，导致秘密泄露并允许伪造响应。",
-    proofCount: 4,
+    obligationCount: 8,
     actions: 4,
     requiredActions: [
       { name: "PasswordSecret", arity: 1, purpose: "标记共享口令为秘密" },
@@ -300,7 +309,7 @@ function stagePassed(stage: StageResult) {
   );
 }
 
-function statusLabel(status: string | null | undefined) {
+function statusLabel(status: string | boolean | null | undefined) {
   const labels: Record<string, string> = {
     passed: "通过",
     verified: "已证明",
@@ -315,8 +324,13 @@ function statusLabel(status: string | null | undefined) {
     optional: "可选",
     all_declared_verified: "均须证明",
     proof_failed: "证明未通过",
+    contract_mismatch: "契约不一致",
+    true: "满足",
+    false: "不满足",
   };
-  return status ? (labels[status] ?? status) : "—";
+  if (status === null || status === undefined) return "—";
+  const key = String(status);
+  return labels[key] ?? key;
 }
 
 function seconds(value: number | null | undefined) {
@@ -363,6 +377,11 @@ function summarizeResults(rows: ImportedResult[]): RunSummary {
       .filter((stage) => stage.name === "property_verification")
       .flatMap((stage) => stage.details?.obligations ?? []),
   );
+  const semantic = valid.flatMap((row) =>
+    (row.stages ?? [])
+      .filter((stage) => stage.name === "semantic_fidelity")
+      .flatMap((stage) => stage.details?.obligations ?? []),
+  );
   const matched = properties.filter((item) => item.matched).length;
   const expectedVerified = properties.filter(
     (item) => item.expected === "verified",
@@ -388,6 +407,8 @@ function summarizeResults(rows: ImportedResult[]): RunSummary {
     ).length,
     property_total: properties.length,
     property_correct: matched,
+    semantic_total: semantic.length,
+    semantic_correct: semantic.filter((item) => item.matched).length,
     pr: ratio(
       syntaxStages.filter((stage) => stage.observed_status === "passed").length,
       valid.length,
@@ -414,6 +435,10 @@ function summarizeResults(rows: ImportedResult[]): RunSummary {
     adr: ratio(
       expectedFalsified.filter((item) => item.matched).length,
       expectedFalsified.length,
+    ),
+    sc: ratio(
+      semantic.filter((item) => item.matched).length,
+      semantic.length,
     ),
     pipeline_pass_rate: ratio(valid.filter(passed).length, valid.length),
   };
@@ -664,7 +689,7 @@ export function BenchmarkConsole() {
       setRemoteRunMessage(
         job.state === "running"
           ? `任务 ${job.job_id.slice(0, 8)} 正在执行${
-              job.mode === "generic" ? "通用检查" : "三层验证"
+              job.mode === "generic" ? "通用检查" : "四层验证"
             }……`
           : `任务 ${job.job_id.slice(0, 8)} 正在等待执行……`,
       );
@@ -882,7 +907,7 @@ export function BenchmarkConsole() {
             <article>
               <span>全链通过</span>
               <strong>{percent(summary.pipeline_pass_rate)}</strong>
-              <small>三层均满足要求</small>
+              <small>四层均满足要求</small>
             </article>
             <article>
               <span>可达性</span>
@@ -899,9 +924,11 @@ export function BenchmarkConsole() {
               <small>与预期结论一致</small>
             </article>
             <article className="metric-accent">
-              <span>攻击发现率</span>
-              <strong>{percent(summary.adr)}</strong>
-              <small>识别已知漏洞变体</small>
+              <span>语义契约</span>
+              <strong>
+                {summary.semantic_correct}/{summary.semantic_total}
+              </strong>
+              <small>结构与数据流一致</small>
             </article>
           </div>
         </section>
@@ -938,6 +965,15 @@ export function BenchmarkConsole() {
                 <p>逐条检查 lemma，记录证明结果或攻击轨迹。</p>
               </div>
               <b>{percent(summary.vra)}</b>
+            </article>
+            <article>
+              <div className="stage-number">04</div>
+              <div>
+                <span>semantic_fidelity</span>
+                <h3>语义契约</h3>
+                <p>核对原语、新鲜性、状态线性与敏感数据流。</p>
+              </div>
+              <b>{percent(summary.sc)}</b>
             </article>
           </div>
         </section>
@@ -1023,7 +1059,7 @@ export function BenchmarkConsole() {
             <aside className="case-detail">
               <div className="detail-kicker">
                 <span>{selected.code}</span>
-                <span>{selected.proofCount} OBLIGATIONS</span>
+                <span>{selected.obligationCount} OBLIGATIONS</span>
               </div>
               <h3>{selected.name}</h3>
               <code>{selected.id}</code>
@@ -1196,7 +1232,7 @@ export function BenchmarkConsole() {
               <p>
                 {evaluationMode === "generic"
                   ? "检查语法、良构和代码中自行声明的 lemma；不套用隐藏 Oracle"
-                  : "按选定案例的 Action 接口运行隐藏可达性与安全性质 Oracle"}
+                  : "按选定案例运行隐藏 Oracle 与第四层语义契约"}
               </p>
               <button
                 className="file-picker"
@@ -1419,6 +1455,15 @@ export function BenchmarkConsole() {
                       {isGenericResult ? "证明" : "匹配"}
                     </small>
                   </article>
+                  {!isGenericResult ? (
+                    <article>
+                      <span>语义契约</span>
+                      <strong>{percent(summary.sc)}</strong>
+                      <small>
+                        {summary.semantic_correct}/{summary.semantic_total} 匹配
+                      </small>
+                    </article>
+                  ) : null}
                 </div>
 
                 {activeResult ? (
@@ -1478,7 +1523,7 @@ export function BenchmarkConsole() {
                               ? `漏洞变体 · ${activeResult.variant_id}`
                               : isGenericResult
                                 ? "候选模型 · 通用 Tamarin 检查证据"
-                                : "候选模型 · 三层验证证据"}
+                                : "候选模型 · 四层验证证据"}
                           </p>
                         </div>
                         <div className="evidence-meta">
@@ -1537,13 +1582,13 @@ export function BenchmarkConsole() {
                         <div className="obligation-panel">
                           <div className="obligation-heading">
                             <div>
-                              <span>PROOF OBLIGATIONS</span>
-                              <h5>逐条性质裁决</h5>
+                              <span>EVALUATION OBLIGATIONS</span>
+                              <h5>逐条证明与语义约束</h5>
                             </div>
                             <p>
                               {isGenericResult
                                 ? "通用模式要求候选自带 lemma 得到 `verified`；未声明的性质不作安全结论。"
-                                : "预期和实际 verdict 一致才算通过；`falsified` 代表成功发现攻击。"}
+                                : "前三层核对证明 verdict；第四层核对原语、状态和数据流是否符合语义契约。"}
                             </p>
                           </div>
                           <div className="obligation-table">
@@ -1629,7 +1674,7 @@ export function BenchmarkConsole() {
                               ? "存在需要修复的证据"
                               : isGenericResult
                                 ? "通用检查完成"
-                                : "三层证据完整，Oracle 判定一致"}
+                                : "四层证据完整，Oracle 与语义契约均一致"}
                           </strong>
                           <p>
                             {failedStages.length || mismatchedObligations.length
@@ -1647,7 +1692,7 @@ export function BenchmarkConsole() {
                     <i aria-hidden="true">i</i>
                     <p>
                       这个文件只有汇总指标。导入 `per_case.jsonl`
-                      才能查看三层状态、逐条 obligation 和失败诊断。
+                      才能查看四层状态、逐条 obligation 和失败诊断。
                     </p>
                   </div>
                 )}
@@ -1659,7 +1704,7 @@ export function BenchmarkConsole() {
                 <span>02</span>
                 <i aria-hidden="true" />
                 <span>03</span>
-                <p>等待语法、可执行性与安全性质证据</p>
+                <p>等待语法、可执行性、安全性质与语义契约证据</p>
               </div>
             )}
           </div>
@@ -1695,7 +1740,7 @@ export function BenchmarkConsole() {
           <span>TR</span>
         </div>
         <p>LLM → Tamarin → Evidence</p>
-        <span>Benchmark Console · v0.7</span>
+        <span>Benchmark Console · v0.8</span>
       </footer>
     </div>
   );

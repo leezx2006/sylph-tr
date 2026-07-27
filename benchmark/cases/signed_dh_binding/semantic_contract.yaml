@@ -1,8 +1,31 @@
-schema_version: "1.0"
-must_have:
+schema_version: "2.0"
+summary: Fresh Diffie-Hellman shares and both identities are bound by the responder signature.
+vocabulary:
   roles: [initiator, responder]
   fresh_values: [initiator_exponent, responder_exponent]
   primitives: [diffie-hellman, signing]
-  message_bindings: [initiator, responder, initiator_share, responder_share]
-must_not_have:
-  unsigned_values: [initiator_share]
+constraints:
+  - id: diffie_hellman_declared
+    type: required_builtin
+    description: The protocol declares the Diffie-Hellman builtin.
+    parameters: {name: diffie-hellman}
+  - id: signing_declared
+    type: required_builtin
+    description: The protocol declares the signing builtin.
+    parameters: {name: signing}
+  - id: initiator_share_from_fresh
+    type: action_arg_derived_from_fresh
+    description: The initiator share recorded by InitiatorStart depends on a fresh exponent.
+    parameters: {action: InitiatorStart, arg: 2}
+  - id: responder_key_from_fresh
+    type: action_arg_derived_from_fresh
+    description: The responder key recorded by ResponderKey depends on a fresh exponent.
+    parameters: {action: ResponderKey, arg: 2}
+  - id: responder_identities_signed
+    type: action_args_in_function
+    description: ResponderKey identities are included in a signature processed by the same rule.
+    parameters: {action: ResponderKey, args: [0, 1], function: sign}
+  - id: signed_payload_complete
+    type: function_payload_min_arity
+    description: Every signature binds both identities and both Diffie-Hellman shares.
+    parameters: {function: sign, argument: 0, min_arity: 4}

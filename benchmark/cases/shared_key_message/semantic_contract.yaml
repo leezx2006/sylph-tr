@@ -1,8 +1,23 @@
-schema_version: "1.0"
-must_have:
+schema_version: "2.0"
+summary: A fresh message is protected by a shared key and never sent in plaintext.
+vocabulary:
   roles: [A, B]
   fresh_values: [message]
   primitives: [symmetric-encryption]
-  message_bindings: [sender, receiver, message]
-must_not_have:
-  public_values: [shared_key, secret_message]
+constraints:
+  - id: symmetric_encryption_declared
+    type: required_builtin
+    description: The protocol declares symmetric encryption.
+    parameters: {name: symmetric-encryption}
+  - id: message_is_fresh
+    type: action_arg_fresh
+    description: MessageSecret identifies a message created with Fr.
+    parameters: {action: MessageSecret, arg: 0}
+  - id: message_not_public
+    type: action_arg_not_directly_output
+    description: The secret message is not directly emitted on the network.
+    parameters: {action: MessageSecret, arg: 0}
+  - id: shared_key_not_public
+    type: fact_arg_not_directly_output
+    description: The key argument of SharedKey is never directly emitted.
+    parameters: {fact: SharedKey, arg: 2}

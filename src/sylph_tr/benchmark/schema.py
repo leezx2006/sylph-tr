@@ -52,12 +52,23 @@ class ProofObligation:
 
 
 @dataclass(frozen=True)
+class SemanticConstraint:
+    constraint_id: str
+    check_type: str
+    description: str
+    expected: bool
+    mandatory: bool
+    parameters: dict[str, Any]
+
+
+@dataclass(frozen=True)
 class VariantDefinition:
     variant_id: str
     model_path: Path
     description: str
     source_sha256: str
     property_overrides: dict[str, str]
+    semantic_overrides: dict[str, bool]
 
 
 @dataclass(frozen=True)
@@ -70,6 +81,8 @@ class BenchmarkCase:
     oracle_sha256: str
     action_interface_path: Path
     semantic_contract_path: Path
+    semantic_contract_sha256: str
+    semantic_constraints: tuple[SemanticConstraint, ...]
     provenance_path: Path
     protocol_plan_path: Path | None
     reserved_prefix: str
@@ -295,9 +308,85 @@ def _parse_action_interface(
     return prefix, tuple(actions)
 
 
+SEMANTIC_CHECK_TYPES = {
+    "required_builtin",
+    "action_arg_fresh",
+    "action_arg_derived_from_fresh",
+    "action_arg_directly_output",
+    "action_arg_not_directly_output",
+    "action_args_in_function",
+    "fact_arg_not_directly_output",
+    "required_linear_fact",
+    "function_payload_min_arity",
+}
+
+
+def _parse_semantic_contract(
+    path: Path,
+    errors: list[str],
+) -> tuple[SemanticConstraint, ...]:
+    document = _load_mapping(path, errors)
+    _validate_schema(document, path, "2.0", errors)
+    raw_constraints = document.get("constraints")
+    if not isinstance(raw_constraints, list) or not raw_constraints:
+        errors.append(f"{path}: constraints 必须是非空列表")
+        return ()
+
+    constraints: list[SemanticConstraint] = []
+    seen: set[str] = set()
+    for index, raw in enumerate(raw_constraints):
+        label = f"{path}: constraints[{index}]"
+        if not isinstance(raw, dict):
+            errors.append(f"{label} 必须是 mapping")
+            continue
+        constraint_id = raw.get("id")
+        check_type = raw.get("type")
+        description = raw.get("description")
+        expected = raw.get("expected", True)
+        mandatory = raw.get("mandatory", True)
+        parameters = raw.get("parameters", {})
+        if not isinstance(constraint_id, str) or not CASE_ID_RE.fullmatch(constraint_id):
+            errors.append(f"{label}.id 格式无效")
+            continue
+        if constraint_id in seen:
+            errors.append(f"{label}.id 重复：{constraint_id}")
+        seen.add(constraint_id)
+        if check_type not in SEMANTIC_CHECK_TYPES:
+            errors.append(
+                f"{label}.type 必须是 {sorted(SEMANTIC_CHECK_TYPES)} 之一"
+            )
+            continue
+        if not isinstance(description, str) or not description.strip():
+            errors.append(f"{label}.description 必须是非空字符串")
+            description = ""
+        if not isinstance(expected, bool):
+            errors.append(f"{label}.expected 必须是布尔值")
+            expected = True
+        if not isinstance(mandatory, bool):
+            errors.append(f"{label}.mandatory 必须是布尔值")
+            mandatory = True
+        if not isinstance(parameters, dict):
+            errors.append(f"{label}.parameters 必须是 mapping")
+            parameters = {}
+        constraints.append(
+            SemanticConstraint(
+                constraint_id=constraint_id,
+                check_type=str(check_type),
+                description=description,
+                expected=expected,
+                mandatory=mandatory,
+                parameters=dict(parameters),
+            )
+        )
+    if constraints and not any(item.mandatory for item in constraints):
+        errors.append(f"{path}: constraints 至少需要一个 mandatory=true")
+    return tuple(constraints)
+
+
 def _parse_variants(
     case_dir: Path,
     property_obligations: tuple[ProofObligation, ...],
+    semantic_constraints: tuple[SemanticConstraint, ...],
     errors: list[str],
 ) -> tuple[VariantDefinition, ...]:
     path = case_dir / "variants.yaml"
@@ -326,6 +415,7 @@ def _parse_variants(
         description = raw.get("description")
         declared_hash = raw.get("source_sha256")
         overrides = raw.get("property_overrides")
+        semantic_overrides = raw.get("semantic_overrides", {})
         if not isinstance(variant_id, str) or not CASE_ID_RE.fullmatch(variant_id):
             errors.append(f"{label}.id 格式无效")
             continue
@@ -379,6 +469,30 @@ def _parse_variants(
                     f"{label}.{obligation_id} 未改变参考模型的 expected verdict"
                 )
             normalized[str(obligation_id)] = str(expected)
+        if not isinstance(semantic_overrides, dict):
+            errors.append(f"{label}.semantic_overrides 必须是 mapping")
+            semantic_overrides = {}
+        semantic_ids = {
+            constraint.constraint_id: constraint.expected
+            for constraint in semantic_constraints
+        }
+        normalized_semantic: dict[str, bool] = {}
+        for constraint_id, expected in semantic_overrides.items():
+            if constraint_id not in semantic_ids:
+                errors.append(
+                    f"{label}: 未知 semantic constraint：{constraint_id!r}"
+                )
+                continue
+            if not isinstance(expected, bool):
+                errors.append(
+                    f"{label}.{constraint_id} 的语义预期必须是布尔值"
+                )
+                continue
+            if expected == semantic_ids[constraint_id]:
+                errors.append(
+                    f"{label}.{constraint_id} 未改变参考模型的语义预期"
+                )
+            normalized_semantic[str(constraint_id)] = expected
         parsed.append(
             VariantDefinition(
                 variant_id=variant_id,
@@ -386,6 +500,7 @@ def _parse_variants(
                 description=description,
                 source_sha256=actual_hash,
                 property_overrides=normalized,
+                semantic_overrides=normalized_semantic,
             )
         )
     return tuple(parsed)
@@ -455,9 +570,8 @@ def _load_case(case_dir: Path) -> BenchmarkCase:
 
     semantic_path = case_dir / "semantic_contract.yaml"
     provenance_path = case_dir / "provenance.yaml"
-    semantic = _load_mapping(semantic_path, errors)
+    semantic_constraints = _parse_semantic_contract(semantic_path, errors)
     provenance = _load_mapping(provenance_path, errors)
-    _validate_schema(semantic, semantic_path, "1.0", errors)
     _validate_schema(provenance, provenance_path, "1.0", errors)
     for field in ("origin", "author", "license", "version", "source_sha256"):
         if not isinstance(provenance.get(field), str) or not provenance[field].strip():
@@ -484,7 +598,12 @@ def _load_case(case_dir: Path) -> BenchmarkCase:
 
     if errors:
         raise CaseValidationError(errors)
-    variants = _parse_variants(case_dir, property_obligations, errors)
+    variants = _parse_variants(
+        case_dir,
+        property_obligations,
+        semantic_constraints,
+        errors,
+    )
     if errors:
         raise CaseValidationError(errors)
     return BenchmarkCase(
@@ -496,6 +615,8 @@ def _load_case(case_dir: Path) -> BenchmarkCase:
         oracle_sha256=sha256_file(oracle_path),
         action_interface_path=action_path.resolve(),
         semantic_contract_path=semantic_path.resolve(),
+        semantic_contract_sha256=sha256_file(semantic_path),
+        semantic_constraints=semantic_constraints,
         provenance_path=provenance_path.resolve(),
         protocol_plan_path=protocol_plan.resolve() if protocol_plan.is_file() else None,
         reserved_prefix=reserved_prefix,
@@ -581,6 +702,16 @@ def expand_case_variants(
                 )
                 for obligation in case.property_obligations
             )
+            semantic_constraints = tuple(
+                replace(
+                    constraint,
+                    expected=variant.semantic_overrides.get(
+                        constraint.constraint_id,
+                        constraint.expected,
+                    ),
+                )
+                for constraint in case.semantic_constraints
+            )
             digest = hashlib.sha256()
             digest.update(case.oracle_path.read_bytes())
             variants_path = case.root / "variants.yaml"
@@ -593,6 +724,7 @@ def expand_case_variants(
                     reference_model=variant.model_path,
                     oracle_sha256=digest.hexdigest(),
                     property_obligations=obligations,
+                    semantic_constraints=semantic_constraints,
                     variants=(),
                     variant_id=variant.variant_id,
                 )

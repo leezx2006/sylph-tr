@@ -13,6 +13,7 @@ if str(SRC) not in sys.path:
 
 from sylph_tr.benchmark.pipeline import BenchmarkPipeline, StageOutcome
 from sylph_tr.benchmark.schema import expand_case_variants, load_cases
+from sylph_tr.benchmark.semantic import SemanticFidelityStage
 from sylph_tr.benchmark.stages import (
     ExecutabilityStage,
     PropertyVerificationStage,
@@ -31,7 +32,7 @@ def _real_tamarin() -> str | None:
 
 @unittest.skipUnless(_real_tamarin(), "real tamarin-prover is not configured")
 class RealTamarinIntegrationTests(unittest.TestCase):
-    def test_reference_and_variant_cases_match_all_three_layers(self) -> None:
+    def test_reference_and_variant_cases_match_all_four_layers(self) -> None:
         tamarin = _real_tamarin()
         assert tamarin is not None
         proof = ProofConfig(tamarin=tamarin, timeout_seconds=120)
@@ -42,6 +43,7 @@ class RealTamarinIntegrationTests(unittest.TestCase):
                 ),
                 ExecutabilityStage(proof),
                 PropertyVerificationStage(proof),
+                SemanticFidelityStage(),
             ]
         )
         cases = load_cases([ROOT / "benchmark" / "cases"])

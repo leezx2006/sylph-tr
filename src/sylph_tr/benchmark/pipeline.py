@@ -90,12 +90,15 @@ class BenchmarkRunSummary:
     verified_correct: int
     falsified_expected: int
     falsified_correct: int
+    semantic_total: int
+    semantic_correct: int
     pr: float | None
     wfr: float | None
     er: float | None
     vra: float | None
     psr: float | None
     adr: float | None
+    sc: float | None
     pipeline_pass_rate: float | None
 
 
@@ -122,6 +125,19 @@ def _skipped_obligations(
         obligations = case.reachability_obligations
     elif stage_name == "property_verification":
         obligations = case.property_obligations
+    elif stage_name == "semantic_fidelity":
+        return [
+            {
+                "id": constraint.constraint_id,
+                "type": constraint.check_type,
+                "category": "semantic_contract",
+                "mandatory": constraint.mandatory,
+                "expected": constraint.expected,
+                "observed": "not_run",
+                "matched": False,
+            }
+            for constraint in case.semantic_constraints
+        ]
     else:
         return []
     return [
@@ -261,6 +277,9 @@ def summarize_run(results: Sequence[BenchmarkCaseResult]) -> BenchmarkRunSummary
     verified_correct = 0
     falsified_expected = 0
     falsified_correct = 0
+    semantic_total = 0
+    semantic_correct = 0
+    case_semantic_scores: list[float] = []
     case_property_scores: list[float] = []
 
     for result in results:
@@ -307,10 +326,23 @@ def summarize_run(results: Sequence[BenchmarkCaseResult]) -> BenchmarkRunSummary
                 elif item.get("expected") == "falsified":
                     falsified_expected += 1
                     falsified_correct += int(bool(item.get("matched")))
+        layer4 = stages.get("semantic_fidelity")
+        if layer4:
+            obligations = layer4.details.get("obligations", [])
+            semantic_total += len(obligations)
+            correct = sum(bool(item.get("matched")) for item in obligations)
+            semantic_correct += correct
+            if obligations:
+                case_semantic_scores.append(correct / len(obligations))
 
     vra = (
         round(sum(case_property_scores) / len(case_property_scores), 6)
         if case_property_scores
+        else None
+    )
+    sc = (
+        round(sum(case_semantic_scores) / len(case_semantic_scores), 6)
+        if case_semantic_scores
         else None
     )
     return BenchmarkRunSummary(
@@ -335,12 +367,15 @@ def summarize_run(results: Sequence[BenchmarkCaseResult]) -> BenchmarkRunSummary
         verified_correct=verified_correct,
         falsified_expected=falsified_expected,
         falsified_correct=falsified_correct,
+        semantic_total=semantic_total,
+        semantic_correct=semantic_correct,
         pr=_rate(syntax_passed, total),
         wfr=_rate(wellformed_passed, total),
         er=_rate(executable_cases, total),
         vra=vra,
         psr=_rate(verified_correct, verified_expected),
         adr=_rate(falsified_correct, falsified_expected),
+        sc=sc,
         pipeline_pass_rate=_rate(overall[StageOutcome.PASSED.value], total),
     )
 
@@ -397,6 +432,7 @@ def write_run_reports(
         "syntax_wellformed",
         "executability",
         "property_verification",
+        "semantic_fidelity",
     ]
     with (out / "results.csv").open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
@@ -415,6 +451,7 @@ def write_run_reports(
                     "syntax_wellformed": stages.get("syntax_wellformed", ""),
                     "executability": stages.get("executability", ""),
                     "property_verification": stages.get("property_verification", ""),
+                    "semantic_fidelity": stages.get("semantic_fidelity", ""),
                 }
             )
 

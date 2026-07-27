@@ -45,7 +45,8 @@ test("server-renders the Sylph-TR benchmark console", async () => {
   assert.match(html, /开始通用检查/);
   assert.match(html, /通用模式不要求案例接口/);
   assert.match(html, /检查 \/ 评测结果/);
-  assert.match(html, /等待语法、可执行性与安全性质证据/);
+  assert.match(html, /语义契约/);
+  assert.match(html, /等待语法、可执行性、安全性质与语义契约证据/);
   assert.match(html, /导入已有报告（备用）/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
 });

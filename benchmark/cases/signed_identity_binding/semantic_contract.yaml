@@ -1,8 +1,27 @@
-schema_version: "1.0"
-must_have:
+schema_version: "2.0"
+summary: The signature binds the signer, accepting peer and fresh nonce.
+vocabulary:
   roles: [signer, accepting_peer]
   fresh_values: [nonce]
   primitives: [signing]
-  message_bindings: [signer, accepting_peer, nonce]
-must_not_have:
-  unsigned_values: [accepting_peer]
+constraints:
+  - id: signing_declared
+    type: required_builtin
+    description: The protocol declares the signing builtin.
+    parameters: {name: signing}
+  - id: nonce_is_fresh
+    type: action_arg_fresh
+    description: Running identifies a nonce created with Fr.
+    parameters: {action: Running, arg: 2}
+  - id: signature_binds_running_fields
+    type: action_args_in_function
+    description: The send rule signs the signer, peer and nonce recorded by Running.
+    parameters: {action: Running, args: [0, 1, 2], function: sign}
+  - id: signature_binds_commit_fields
+    type: action_args_in_function
+    description: The accept rule verifies a signature covering the identities and nonce in Commit.
+    parameters: {action: Commit, args: [0, 1, 2], function: sign}
+  - id: signature_binds_all_fields
+    type: function_payload_min_arity
+    description: Every signature payload carries signer, accepting peer and nonce.
+    parameters: {function: sign, argument: 0, min_arity: 3}

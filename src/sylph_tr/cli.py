@@ -15,6 +15,7 @@ from .benchmark.stages import (
     PropertyVerificationStage,
     SyntaxWellformedStage,
 )
+from .benchmark.semantic import SemanticFidelityStage
 from .verification.checker import (
     CheckConfig,
     CheckStatus,
@@ -201,7 +202,7 @@ def build_parser() -> argparse.ArgumentParser:
     validate_parser.add_argument("cases", nargs="+", help="案例目录或 oracle.yaml 文件")
     run_parser = benchmark_commands.add_parser(
         "run",
-        help="运行语法/良构、隐藏可达性和隐藏安全性质三个 stage",
+        help="运行语法/良构、隐藏可达性、安全性质和语义契约四个 stage",
     )
     _add_benchmark_run_arguments(run_parser)
     serve_parser = benchmark_commands.add_parser(
@@ -304,6 +305,7 @@ def _run_benchmark_validate(args: argparse.Namespace) -> int:
             f"[OK] {case.case_id}: model={case.reference_model.name}, "
             f"reachability={len(case.reachability_obligations)}, "
             f"properties={len(case.property_obligations)}, "
+            f"semantic={len(case.semantic_constraints)}, "
             f"variants={len(case.variants)}"
         )
     return 0
@@ -352,6 +354,7 @@ def _run_benchmark(args: argparse.Namespace) -> int:
                         max_output_chars=args.max_output_chars,
                     )
                 ),
+                SemanticFidelityStage(),
             ]
         )
         results = pipeline.run(
@@ -407,9 +410,14 @@ def _run_benchmark(args: argparse.Namespace) -> int:
     print(f"  性质结果准确率 VRA:     {_percentage(summary.vra)}")
     print(f"  正向证明成功率 PSR:     {_percentage(summary.psr)}")
     print(f"  攻击发现率 ADR:         {_percentage(summary.adr)}")
+    print(f"  语义契约得分 SC:        {_percentage(summary.sc)}")
     print(
         f"  性质 oracle 匹配:       "
         f"{summary.property_correct}/{summary.property_total}"
+    )
+    print(
+        f"  语义约束匹配:           "
+        f"{summary.semantic_correct}/{summary.semantic_total}"
     )
     print(f"  全链通过率:             {_percentage(summary.pipeline_pass_rate)}")
     print(f"  第二层跳过:             {summary.executability_skipped}")

@@ -1,16 +1,15 @@
-# Sylph-TR 三层验证与评测说明手册
+# Sylph-TR 四层验证与评测说明手册
 
 ## 1. 手册范围
 
-本文说明 Sylph-TR benchmark v0.3 的安装、使用、案例制作、结果解释和核心实现技术。
+本文说明 Sylph-TR benchmark 四层评测器的安装、使用、案例制作、结果解释和核心实现技术。
 
-当前评测器回答三个问题：
+当前评测器回答四个问题：
 
 1. LLM 生成的 Tamarin 工程能否安全地被读取，并通过语法与良构检查？
 2. 协议的关键正常执行路径是否真实可达？
 3. 保密性、认证性等安全性质的 Tamarin verdict 是否与 benchmark oracle 一致？
-
-第四层“协议语义契约”尚未实现，因此前三层全部通过仍不等于模型完全忠实于自然语言协议。
+4. 模型使用的密码学原语、新鲜值、状态线性、签名绑定和敏感数据流是否符合协议语义契约？
 
 ## 2. 信任边界
 
@@ -27,6 +26,7 @@
 - `action_interface.yaml`；
 - evaluator-held reachability 和 property lemmas；
 - `oracle.yaml`；
+- `semantic_contract.yaml`；
 - 固定版本的 Tamarin、Maude 和 Graphviz。
 
 候选只负责实现协议规则和规定的 action facts。候选自带的同名安全 lemma 不参与评分，而且候选不得使用 `SylphTR_` 保留前缀。
@@ -44,13 +44,13 @@
                 ↓
         临时目录隔离副本
                 ↓
-    ┌───────────┼────────────────┐
-    │           │                │
-第 1 层      第 2 层          第 3 层
-原始候选     注入 reachability  注入 properties
-语法/良构    exists-trace      all-traces
-    │           │                │
-    └───────────┴────────────────┘
+    ┌───────────┼────────────────┬────────────────┐
+    │           │                │                │
+第 1 层      第 2 层          第 3 层          第 4 层
+原始候选     注入 reachability  注入 properties  AST-lite 解析
+语法/良构    exists-trace      all-traces       结构与数据流契约
+    │           │                │                │
+    └───────────┴────────────────┴────────────────┘
                 ↓
        oracle 对照、指标与报告
 ```
@@ -256,7 +256,33 @@ oracle 可使用任意非空 `category`，推荐：
 
 当前初版保存 verdict、步骤数、运行时间、命令和 stdout/stderr。攻击轨迹结构化 JSON、语义解释和跨 lemma 依赖仍待后续实现。
 
-## 9. 案例契约
+## 9. 第四层：语义契约
+
+第四层对应 `semantic_fidelity`。它读取 `semantic_contract.yaml v2`，对候选的
+规则、事实和项进行平衡括号解析，提取 builtin、`Fr` 新鲜值、线性/持久事实、
+action 参数、`Out` 数据流、函数调用和签名载荷元数。检查不依赖空白、注释或
+规则名称，也不会通过简单全文字符串相等来判断。
+
+当前支持的约束类型：
+
+- `required_builtin`：必须声明指定密码学 builtin；
+- `action_arg_fresh`：action 参数必须直接来自同一规则的 `Fr`；
+- `action_arg_derived_from_fresh`：action 参数必须依赖新鲜值；
+- `action_arg_directly_output`：指定公开值必须直接进入 `Out`；
+- `action_arg_not_directly_output`：指定秘密不得直接进入 `Out`；
+- `action_args_in_function`：身份、nonce 等 action 参数必须被签名等函数绑定；
+- `fact_arg_not_directly_output`：长期密钥事实的敏感参数不得直接公开；
+- `required_linear_fact`：一次性状态事实不得持久化；
+- `function_payload_min_arity`：签名载荷必须包含足够的绑定字段。
+
+每条 constraint 记录 `expected`、`observed`、`matched`、诊断和结构化 evidence。
+漏洞变体可在 `variants.yaml` 中用 `semantic_overrides` 声明预期的语义偏差，
+因此评测器自检可以证明“正常模型通过，同时已知缺陷被准确识别”。
+
+第四层只做有界、可解释的结构语义判定；它不能替代第三层 Tamarin 证明。
+两层组合后，既防止“语法正确但协议偷换”，也防止“结构看似正确但性质不安全”。
+
+## 10. 案例契约
 
 ```text
 case_id/
@@ -285,25 +311,28 @@ case_id/
 - 正式可执行性期待 `falsified`；
 - provenance hash 不一致。
 
-## 10. 核心技术
+## 11. 核心技术
 
-### 10.1 Python dataclass 与 Protocol
+### 11.1 Python dataclass 与 Protocol
 
-案例、obligation、stage 结果和汇总使用 dataclass。stage 只需实现统一 `name + run(context)` Protocol，因此第四层可以在不重写 pipeline 的情况下接入。
+案例、obligation、stage 结果和汇总使用 dataclass。stage 只需实现统一
+`name + run(context)` Protocol；第四层通过相同接口接入，没有改写门禁编排。
 
-### 10.2 PyYAML 安全读取与版本化 schema
+### 11.2 PyYAML 安全读取与版本化 schema
 
-使用 `yaml.safe_load`，并显式校验顶层类型、字段类型、唯一性和 `schema_version`。oracle v2 与 action interface v1 分别版本化，避免静默接受旧语义。
+使用 `yaml.safe_load`，并显式校验顶层类型、字段类型、唯一性和
+`schema_version`。oracle v2、semantic contract v2 与 action interface v1
+分别版本化，避免静默接受旧语义。
 
-### 10.3 include 闭包与路径规范化
+### 11.3 include 闭包与路径规范化
 
 使用 `Path.resolve()`、`relative_to()` 和 `PurePosixPath` 校验候选文件边界；递归构建 include graph，只复制需要的源文件。
 
-### 10.4 临时副本与隐藏 lemma 注入
+### 11.4 临时副本与隐藏 lemma 注入
 
 使用 `tempfile.TemporaryDirectory` 创建 stage 级隔离目录。评测器定位入口唯一的最终 `end`，将 evaluator fragment 插入其前方。原候选文件从不修改。
 
-### 10.5 SHA-256 内容寻址
+### 11.5 SHA-256 内容寻址
 
 报告记录：
 
@@ -316,13 +345,13 @@ case_id/
 
 这些 hash 用于确认两次运行是否评测了相同代码、相同裁判和相同工具。
 
-### 10.6 进程隔离、timeout 与进程树终止
+### 11.6 进程隔离、timeout 与进程树终止
 
 每条 lemma 使用独立 `subprocess.Popen`。POSIX 创建独立 session，Windows 创建新 process group；超时后终止整个进程树，避免 Tamarin 或子进程残留。
 
 当前实现提供 wall-clock timeout 和输出大小上限；跨平台硬内存限制尚未实现，生产运行仍建议放入容器、受限 VM 或作业调度器。
 
-### 10.7 Tamarin 摘要解析
+### 11.7 Tamarin 摘要解析
 
 解析器绑定“精确 lemma 名 + 精确 trace quantifier”，识别：
 
@@ -334,11 +363,11 @@ Lemma (all-traces): analysis incomplete
 
 不会把正常退出但缺少目标 lemma 摘要的运行猜成成功。
 
-### 10.8 Oracle 驱动评分
+### 11.8 Oracle 与契约驱动评分
 
 每条 proof 记录 `expected`、`observed` 和 `matched`。mandatory mismatch 使 stage 失败；timeout、tool error 和 incomplete 使 stage 未知；上游失败阻断下游。
 
-### 10.9 结构化报告
+### 11.9 结构化报告
 
 - `summary.json`：工具链指纹、运行参数和汇总指标；
 - `per_case.jsonl`：逐案例、逐 stage、逐 obligation 数据；
@@ -347,12 +376,12 @@ Lemma (all-traces): analysis incomplete
 
 单个证明输出超过 `--max-output-chars` 时保留头尾并标记 `output_truncated`。
 
-### 10.10 双层测试
+### 11.10 双层测试
 
 - fake Tamarin：快速覆盖状态机、报告、路径攻击和 oracle 逻辑；
 - Oracle VM 真实 Tamarin：验证真实 parser、proof summary 和工具链兼容性。
 
-## 11. 指标定义
+## 12. 指标定义
 
 设总案例数为 \(N\)：
 
@@ -392,15 +421,23 @@ ADR =
 {\text{预期 falsified}}
 \]
 
-第四层完成前，不报告 FCR，避免把三层通过误称为“完全正确”。
+\[
+SC = \frac{1}{N}\sum_i
+\frac{\text{第 i 个案例语义约束匹配数}}
+{\text{第 i 个案例语义约束总数}}
+\]
 
-## 12. 输出解释
+当前 `pipeline_pass_rate` 要求四层全部通过；它是工程上的完全通过率。论文中若
+使用 FCR，应同时说明语义约束覆盖范围，避免把有限约束误称为完整自然语言等价。
+
+## 13. 输出解释
 
 ```text
 [PASSED ] case:
   syntax_wellformed=passed,
   executability=verified,
-  property_verification=matched
+  property_verification=matched,
+  semantic_fidelity=matched
 ```
 
 表示：
@@ -408,6 +445,7 @@ ADR =
 - 候选工程安全检查、语法和良构通过；
 - 所有 mandatory 可达性目标验证成功；
 - 所有 mandatory 安全性质与 oracle 一致。
+- 所有 mandatory 语义约束与契约预期一致。
 
 如果第三层显示 `oracle_mismatch`，应查看：
 
@@ -418,7 +456,7 @@ artifacts/<run>/logs/<case_id>.log
 
 确认是哪条 lemma 的 observed verdict 与 expected 不同。
 
-## 13. 真实 Tamarin 验证基线
+## 14. 真实 Tamarin 验证基线
 
 开发时已在 Oracle VirtualBox VM 验证 smoke 案例：
 
@@ -428,21 +466,23 @@ artifacts/<run>/logs/<case_id>.log
 - 两条 reachability lemmas 均 `verified`；
 - 私密值性质 `verified`；
 - 公开值保密性质按 oracle `falsified - found trace`；
-- PR、WFR、ER、VRA、PSR、ADR 均为 100%。
+- PR、WFR、ER、VRA、PSR、ADR、SC 均为 100%。
 
-该结果证明三层链路和最小案例可运行，不代表 benchmark 已具有统计显著性。正式实验需要更多真实协议、漏洞配对案例和 ID/OOD split。
+当前 7 个参考模型和 6 个最小漏洞变体共 13 个目标通过四层自检。该结果证明
+评测链路可运行，不代表 benchmark 已具有统计显著性。正式实验仍需要更多真实
+协议、漏洞配对案例和 ID/OOD split。
 
-## 14. 已知限制
+## 15. 已知限制
 
-1. 当前只有最小 smoke 黄金案例；
+1. 当前只有 7 个参考案例和 6 个最小漏洞变体，规模仍小；
 2. 第三层尚未导出结构化攻击轨迹；
 3. action interface 提取器是面向 Tamarin action block 的受限解析器，不是完整 Tamarin AST；
 4. 尚未实现跨平台硬内存上限；
-5. 尚未实现第四层语义契约；
+5. 第四层是 AST-lite 受限解析器，不覆盖完整 Tamarin 语法，也不证明自然语言等价；
 6. 公开开发案例的 evaluator files 对仓库读者可见，正式盲测必须在受控环境中保管；
 7. Tamarin 输出格式变更时需要增加真实输出回归 fixture。
 
-## 15. 开发与回归
+## 16. 开发与回归
 
 本地测试：
 

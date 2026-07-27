@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: base,
     title: "Sylph-TR Benchmark Console",
     description:
-      "上传 Tamarin 协议代码，查看语法、良构、可达性与安全性质证据。",
+      "上传 Tamarin 协议代码，查看语法、可达性、安全性质与语义契约证据。",
     openGraph: {
       title: "Sylph-TR Benchmark Console",
       description: "Tamarin 协议检查与 Benchmark 任务评测。",
