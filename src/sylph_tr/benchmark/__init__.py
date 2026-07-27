@@ -12,6 +12,8 @@ from .schema import (
     BenchmarkCase,
     CaseValidationError,
     ProofObligation,
+    VariantDefinition,
+    expand_case_variants,
     load_cases,
 )
 
@@ -23,6 +25,8 @@ __all__ = [
     "CaseValidationError",
     "ActionFact",
     "ProofObligation",
+    "VariantDefinition",
+    "expand_case_variants",
     "StageOutcome",
     "StageResult",
     "load_cases",

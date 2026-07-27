@@ -1,0 +1,8 @@
+schema_version: "1.0"
+must_have:
+  roles: [initiator, responder]
+  fresh_values: [initiator_exponent, responder_exponent]
+  primitives: [diffie-hellman, signing]
+  message_bindings: [initiator, responder, initiator_share, responder_share]
+must_not_have:
+  unsigned_values: [initiator_share]

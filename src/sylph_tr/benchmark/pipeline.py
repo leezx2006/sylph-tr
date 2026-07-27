@@ -57,6 +57,7 @@ class BenchmarkStage(Protocol):
 @dataclass
 class BenchmarkCaseResult:
     case_id: str
+    variant_id: str | None
     case_root: str
     model_path: str
     source_sha256: str
@@ -72,6 +73,10 @@ class BenchmarkRunSummary:
     passed_cases: int
     failed_cases: int
     unknown_cases: int
+    reference_cases: int
+    reference_passed: int
+    variant_cases: int
+    variant_passed: int
     syntax_passed: int
     wellformed_passed: int
     reachability_total: int
@@ -204,6 +209,7 @@ class BenchmarkPipeline:
             project_sha256 = str(stage.details.get("project_sha256", project_sha256))
         return BenchmarkCaseResult(
             case_id=case.case_id,
+            variant_id=case.variant_id,
             case_root=str(case.root),
             model_path=str(candidate.entry_path.resolve()),
             source_sha256=source_sha256,
@@ -238,6 +244,10 @@ class BenchmarkPipeline:
 def summarize_run(results: Sequence[BenchmarkCaseResult]) -> BenchmarkRunSummary:
     total = len(results)
     overall = {outcome.value: 0 for outcome in StageOutcome}
+    reference_cases = 0
+    reference_passed = 0
+    variant_cases = 0
+    variant_passed = 0
     syntax_passed = 0
     wellformed_passed = 0
     reach_total = 0
@@ -255,6 +265,13 @@ def summarize_run(results: Sequence[BenchmarkCaseResult]) -> BenchmarkRunSummary
 
     for result in results:
         overall[result.overall_outcome] += 1
+        passed = result.overall_outcome == StageOutcome.PASSED.value
+        if result.variant_id is None:
+            reference_cases += 1
+            reference_passed += int(passed)
+        else:
+            variant_cases += 1
+            variant_passed += int(passed)
         stages = {stage.name: stage for stage in result.stages}
         layer1 = stages.get("syntax_wellformed")
         if layer1:
@@ -301,6 +318,10 @@ def summarize_run(results: Sequence[BenchmarkCaseResult]) -> BenchmarkRunSummary
         passed_cases=overall[StageOutcome.PASSED.value],
         failed_cases=overall[StageOutcome.FAILED.value],
         unknown_cases=overall[StageOutcome.UNKNOWN.value],
+        reference_cases=reference_cases,
+        reference_passed=reference_passed,
+        variant_cases=variant_cases,
+        variant_passed=variant_passed,
         syntax_passed=syntax_passed,
         wellformed_passed=wellformed_passed,
         reachability_total=reach_total,
@@ -367,6 +388,7 @@ def write_run_reports(
 
     fieldnames = [
         "case_id",
+        "variant_id",
         "model_path",
         "source_sha256",
         "project_sha256",
@@ -384,6 +406,7 @@ def write_run_reports(
             writer.writerow(
                 {
                     "case_id": result.case_id,
+                    "variant_id": result.variant_id or "",
                     "model_path": result.model_path,
                     "source_sha256": result.source_sha256,
                     "project_sha256": result.project_sha256,
@@ -405,6 +428,7 @@ def write_run_reports(
     for result in results:
         sections = [
             f"case_id: {result.case_id}",
+            f"variant_id: {result.variant_id or ''}",
             f"model_path: {result.model_path}",
             f"source_sha256: {result.source_sha256}",
             f"project_sha256: {result.project_sha256}",

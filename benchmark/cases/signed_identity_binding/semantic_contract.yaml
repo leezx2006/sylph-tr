@@ -1,0 +1,8 @@
+schema_version: "1.0"
+must_have:
+  roles: [signer, accepting_peer]
+  fresh_values: [nonce]
+  primitives: [signing]
+  message_bindings: [signer, accepting_peer, nonce]
+must_not_have:
+  unsigned_values: [accepting_peer]

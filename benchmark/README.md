@@ -1,5 +1,10 @@
 # Sylph-TR Benchmark
 
+当前语料包含 7 个参考案例和 6 个最小漏洞变体。使用
+`--include-variants` 可以在一次运行中验证全部 13 个目标；协议覆盖、变体
+契约和真实 Tamarin 验收结果见
+[协议语料与漏洞变体说明](../docs/benchmark-corpus.md)。
+
 Benchmark 是 Sylph-TR 专用 LLM 的内部评价系统，不是项目本体。当前 v0.3 实现三层确定性验证：
 
 ```text

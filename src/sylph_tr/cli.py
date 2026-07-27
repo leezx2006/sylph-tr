@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import __version__
 from .benchmark.pipeline import BenchmarkPipeline, summarize_run, write_run_reports
-from .benchmark.schema import CaseValidationError, load_cases
+from .benchmark.schema import CaseValidationError, expand_case_variants, load_cases
 from .benchmark.stages import (
     ExecutabilityStage,
     PropertyVerificationStage,
@@ -89,6 +89,11 @@ def _add_benchmark_run_arguments(parser: argparse.ArgumentParser) -> None:
             "生成模型目录；支持 <case_id>.spthy、<case_id>/main.spthy 或 "
             "<case_id>/reference.spthy。省略时自检参考模型"
         ),
+    )
+    parser.add_argument(
+        "--include-variants",
+        action="store_true",
+        help="自检参考模型时同时评测 variants.yaml 中的漏洞变体",
     )
     parser.add_argument(
         "--tamarin",
@@ -263,7 +268,8 @@ def _run_benchmark_validate(args: argparse.Namespace) -> int:
         print(
             f"[OK] {case.case_id}: model={case.reference_model.name}, "
             f"reachability={len(case.reachability_obligations)}, "
-            f"properties={len(case.property_obligations)}"
+            f"properties={len(case.property_obligations)}, "
+            f"variants={len(case.variants)}"
         )
     return 0
 
@@ -280,6 +286,10 @@ def _run_benchmark(args: argparse.Namespace) -> int:
         return 2
     try:
         cases = _load_benchmark_cases(args.cases)
+        if args.include_variants and args.candidates:
+            raise ValueError("--include-variants 不能与 --candidates 同时使用")
+        if args.include_variants:
+            cases = expand_case_variants(cases)
         tamarin = resolve_tamarin_binary(args.tamarin)
         pipeline = BenchmarkPipeline(
             [
@@ -343,6 +353,15 @@ def _run_benchmark(args: argparse.Namespace) -> int:
 
     print("\n端到端汇总")
     print(f"  通过案例:               {summary.passed_cases}/{summary.total_cases}")
+    print(
+        f"  参考模型通过:           "
+        f"{summary.reference_passed}/{summary.reference_cases}"
+    )
+    if summary.variant_cases:
+        print(
+            f"  漏洞变体识别:           "
+            f"{summary.variant_passed}/{summary.variant_cases}"
+        )
     print(f"  语法通过率 PR:          {_percentage(summary.pr)}")
     print(f"  良构通过率 WFR:         {_percentage(summary.wfr)}")
     print(f"  可执行率 ER:            {_percentage(summary.er)}")

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +52,15 @@ class ProofObligation:
 
 
 @dataclass(frozen=True)
+class VariantDefinition:
+    variant_id: str
+    model_path: Path
+    description: str
+    source_sha256: str
+    property_overrides: dict[str, str]
+
+
+@dataclass(frozen=True)
 class BenchmarkCase:
     case_id: str
     root: Path
@@ -68,6 +78,8 @@ class BenchmarkCase:
     reachability_obligations: tuple[ProofObligation, ...]
     property_lemmas_path: Path
     property_obligations: tuple[ProofObligation, ...]
+    variants: tuple[VariantDefinition, ...]
+    variant_id: str | None = None
 
     def resolve_candidate(
         self,
@@ -283,6 +295,102 @@ def _parse_action_interface(
     return prefix, tuple(actions)
 
 
+def _parse_variants(
+    case_dir: Path,
+    property_obligations: tuple[ProofObligation, ...],
+    errors: list[str],
+) -> tuple[VariantDefinition, ...]:
+    path = case_dir / "variants.yaml"
+    if not path.exists():
+        return ()
+    document = _load_mapping(path, errors)
+    _validate_schema(document, path, "1.0", errors)
+    raw_variants = document.get("variants")
+    if not isinstance(raw_variants, list) or not raw_variants:
+        errors.append(f"{path}: variants 必须是非空列表")
+        return ()
+    property_ids = {
+        obligation.obligation_id: obligation.expected
+        for obligation in property_obligations
+    }
+    parsed: list[VariantDefinition] = []
+    seen_ids: set[str] = set()
+    seen_models: set[str] = set()
+    for index, raw in enumerate(raw_variants):
+        label = f"{path}: variants[{index}]"
+        if not isinstance(raw, dict):
+            errors.append(f"{label} 必须是 mapping")
+            continue
+        variant_id = raw.get("id")
+        model_name = raw.get("model")
+        description = raw.get("description")
+        declared_hash = raw.get("source_sha256")
+        overrides = raw.get("property_overrides")
+        if not isinstance(variant_id, str) or not CASE_ID_RE.fullmatch(variant_id):
+            errors.append(f"{label}.id 格式无效")
+            continue
+        if variant_id in seen_ids:
+            errors.append(f"{label}.id 重复：{variant_id}")
+        seen_ids.add(variant_id)
+        if (
+            not isinstance(model_name, str)
+            or Path(model_name).name != model_name
+            or not model_name.endswith(".spthy")
+        ):
+            errors.append(f"{label}.model 必须是案例根目录内的 .spthy 文件名")
+            continue
+        if model_name in seen_models:
+            errors.append(f"{label}.model 重复：{model_name}")
+        seen_models.add(model_name)
+        model_path = case_dir / model_name
+        if not model_path.is_file():
+            errors.append(f"{label}.model 文件不存在：{model_path}")
+            continue
+        if not isinstance(description, str) or not description.strip():
+            errors.append(f"{label}.description 必须是非空字符串")
+            description = ""
+        actual_hash = sha256_file(model_path)
+        if (
+            not isinstance(declared_hash, str)
+            or not re.fullmatch(r"[0-9a-fA-F]{64}", declared_hash)
+        ):
+            errors.append(f"{label}.source_sha256 必须是 64 位十六进制 SHA-256")
+            declared_hash = actual_hash
+        elif declared_hash.lower() != actual_hash:
+            errors.append(
+                f"{label}.source_sha256 与 {model_name} 不一致；实际为 {actual_hash}"
+            )
+        if not isinstance(overrides, dict) or not overrides:
+            errors.append(f"{label}.property_overrides 必须是非空 mapping")
+            overrides = {}
+        normalized: dict[str, str] = {}
+        for obligation_id, expected in overrides.items():
+            if obligation_id not in property_ids:
+                errors.append(f"{label}: 未知 property obligation：{obligation_id!r}")
+                continue
+            if expected not in EXPECTED_PROPERTY_RESULTS:
+                errors.append(
+                    f"{label}.{obligation_id} 必须是 "
+                    f"{sorted(EXPECTED_PROPERTY_RESULTS)} 之一"
+                )
+                continue
+            if expected == property_ids[obligation_id]:
+                errors.append(
+                    f"{label}.{obligation_id} 未改变参考模型的 expected verdict"
+                )
+            normalized[str(obligation_id)] = str(expected)
+        parsed.append(
+            VariantDefinition(
+                variant_id=variant_id,
+                model_path=model_path.resolve(),
+                description=description,
+                source_sha256=actual_hash,
+                property_overrides=normalized,
+            )
+        )
+    return tuple(parsed)
+
+
 def _load_case(case_dir: Path) -> BenchmarkCase:
     errors: list[str] = []
     for filename in REQUIRED_FILES:
@@ -376,6 +484,9 @@ def _load_case(case_dir: Path) -> BenchmarkCase:
 
     if errors:
         raise CaseValidationError(errors)
+    variants = _parse_variants(case_dir, property_obligations, errors)
+    if errors:
+        raise CaseValidationError(errors)
     return BenchmarkCase(
         case_id=case_id,
         root=case_dir.resolve(),
@@ -393,6 +504,7 @@ def _load_case(case_dir: Path) -> BenchmarkCase:
         reachability_obligations=reachability,
         property_lemmas_path=property_path.resolve(),
         property_obligations=property_obligations,
+        variants=variants,
     )
 
 
@@ -442,3 +554,47 @@ def load_cases(inputs: list[str | Path]) -> list[BenchmarkCase]:
     if errors:
         raise CaseValidationError(errors)
     return cases
+
+
+def expand_case_variants(
+    cases: list[BenchmarkCase],
+    *,
+    include_references: bool = True,
+) -> list[BenchmarkCase]:
+    expanded: list[BenchmarkCase] = list(cases) if include_references else []
+    expanded_ids = {case.case_id for case in expanded}
+    for case in cases:
+        for variant in case.variants:
+            expanded_id = f"{case.case_id}__{variant.variant_id}"
+            if expanded_id in expanded_ids:
+                raise CaseValidationError(
+                    [f"展开后的 case_id 重复：{expanded_id!r}"]
+                )
+            expanded_ids.add(expanded_id)
+            obligations = tuple(
+                replace(
+                    obligation,
+                    expected=variant.property_overrides.get(
+                        obligation.obligation_id,
+                        obligation.expected,
+                    ),
+                )
+                for obligation in case.property_obligations
+            )
+            digest = hashlib.sha256()
+            digest.update(case.oracle_path.read_bytes())
+            variants_path = case.root / "variants.yaml"
+            digest.update(variants_path.read_bytes())
+            digest.update(variant.variant_id.encode("utf-8"))
+            expanded.append(
+                replace(
+                    case,
+                    case_id=expanded_id,
+                    reference_model=variant.model_path,
+                    oracle_sha256=digest.hexdigest(),
+                    property_obligations=obligations,
+                    variants=(),
+                    variant_id=variant.variant_id,
+                )
+            )
+    return expanded

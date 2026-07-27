@@ -24,7 +24,11 @@ from sylph_tr.benchmark.preparation import (
     CandidateSource,
     prepare_candidate,
 )
-from sylph_tr.benchmark.schema import load_cases
+from sylph_tr.benchmark.schema import (
+    CaseValidationError,
+    expand_case_variants,
+    load_cases,
+)
 from sylph_tr.benchmark.stages import (
     ExecutabilityStage,
     PropertyVerificationStage,
@@ -41,6 +45,14 @@ from sylph_tr.verification.proofs import (
 
 CASES = ROOT / "benchmark" / "cases"
 FAKE_TAMARIN = ROOT / "tests" / "fake_tamarin.py"
+
+
+def smoke_case():
+    return next(
+        case
+        for case in load_cases([CASES])
+        if case.case_id == "smoke_executable"
+    )
 
 
 class BenchmarkPipelineTests(unittest.TestCase):
@@ -75,8 +87,9 @@ class BenchmarkPipelineTests(unittest.TestCase):
 
     def test_case_contract_and_reference_end_to_end(self) -> None:
         cases = load_cases([CASES])
-        self.assertEqual([case.case_id for case in cases], ["smoke_executable"])
-        results = self.pipeline().run(cases)
+        self.assertEqual(len(cases), 7)
+        self.assertEqual(sum(len(case.variants) for case in cases), 6)
+        results = self.pipeline().run([smoke_case()])
         self.assertEqual(results[0].overall_outcome, StageOutcome.PASSED.value)
         self.assertEqual(
             [stage.observed_status for stage in results[0].stages],
@@ -91,9 +104,48 @@ class BenchmarkPipelineTests(unittest.TestCase):
         self.assertEqual(summary.psr, 1.0)
         self.assertEqual(summary.adr, 1.0)
         self.assertEqual(summary.property_correct, 2)
+        self.assertEqual(summary.reference_passed, 1)
+        self.assertEqual(summary.variant_cases, 0)
+
+    def test_variant_contract_expands_expected_verdicts(self) -> None:
+        cases = load_cases([CASES])
+        expanded = expand_case_variants(cases)
+        self.assertEqual(len(expanded), 13)
+        variants = [case for case in expanded if case.variant_id is not None]
+        self.assertEqual(len(variants), 6)
+        plaintext = next(
+            case
+            for case in variants
+            if case.case_id == "shared_key_message__plaintext_leak"
+        )
+        verdicts = {
+            obligation.obligation_id: obligation.expected
+            for obligation in plaintext.property_obligations
+        }
+        self.assertEqual(verdicts["message_secrecy"], "falsified")
+        self.assertEqual(verdicts["receive_authenticity"], "verified")
+
+    def test_variant_hash_mismatch_is_rejected(self) -> None:
+        source = CASES / "shared_key_message"
+        with tempfile.TemporaryDirectory() as temp:
+            copied = Path(temp) / source.name
+            shutil.copytree(source, copied)
+            variants_path = copied / "variants.yaml"
+            text = variants_path.read_text(encoding="utf-8")
+            variants_path.write_text(
+                text.replace(
+                    "450bd7f4c426e78d76a8bec8a80a0c95"
+                    "e571d66946eac1f523cc64a5d4e9a976",
+                    "0" * 64,
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaises(CaseValidationError) as caught:
+                load_cases([copied])
+        self.assertIn("source_sha256", str(caught.exception))
 
     def test_falsified_reachability_fails_and_gates_properties(self) -> None:
-        case = load_cases([CASES])[0]
+        case = smoke_case()
         source = case.reference_model.read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as temp:
             candidate = Path(temp) / f"{case.case_id}.spthy"
@@ -107,7 +159,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
         self.assertEqual(result.stages[2].outcome, StageOutcome.SKIPPED.value)
 
     def test_reachability_timeout_is_unknown_and_gates_properties(self) -> None:
-        case = load_cases([CASES])[0]
+        case = smoke_case()
         source = case.reference_model.read_text(encoding="utf-8")
         command = str(self._adapter)
         pipeline = BenchmarkPipeline(
@@ -138,7 +190,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
         self.assertEqual(result.stages[2].outcome, StageOutcome.SKIPPED.value)
 
     def test_layer_one_failure_gates_downstream_layers(self) -> None:
-        case = load_cases([CASES])[0]
+        case = smoke_case()
         source = case.reference_model.read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as temp:
             candidate = Path(temp) / f"{case.case_id}.spthy"
@@ -156,7 +208,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
         self.assertEqual(summary.vra, 0.0)
 
     def test_missing_required_action_is_an_interface_error(self) -> None:
-        case = load_cases([CASES])[0]
+        case = smoke_case()
         source = case.reference_model.read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as temp:
             candidate = Path(temp) / f"{case.case_id}.spthy"
@@ -170,7 +222,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
         self.assertIn("Published/1", result.stages[1].diagnostic)
 
     def test_hidden_lemma_is_injected_without_modifying_source(self) -> None:
-        case = load_cases([CASES])[0]
+        case = smoke_case()
         original = case.reference_model.read_text(encoding="utf-8")
         self.assertNotIn("SylphTR_Reach_Generated", original)
         with prepare_candidate(
@@ -209,7 +261,7 @@ class BenchmarkPipelineTests(unittest.TestCase):
             self.assertEqual(caught.exception.code, "reserved_name")
 
     def test_modular_candidate_include_closure_is_hashed(self) -> None:
-        case = load_cases([CASES])[0]
+        case = smoke_case()
         with tempfile.TemporaryDirectory() as temp:
             candidates = Path(temp)
             project = candidates / case.case_id

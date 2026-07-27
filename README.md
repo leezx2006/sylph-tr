@@ -1,5 +1,9 @@
 # Sylph-TR
 
+> 当前 benchmark 已包含 6 个“安全参考模型 + 最小漏洞变体”协议家族，
+> 并在真实 Tamarin 1.12.0 环境完成 13/13 端到端验收。范围、变体契约和
+> 运行方法见 [Benchmark 协议语料与漏洞变体](docs/benchmark-corpus.md)。
+
 Sylph-TR 是一个面向 Tamarin Prover 的专用大语言模型项目，目标是通过微调让模型把自然语言安全协议、威胁模型和安全目标转换为可验证、语义忠实的 `.spthy` 代码。
 
 项目中的 benchmark 是 Sylph-TR 的内部评价系统，用来测量代码生成、性质形式化、Tamarin 验证、错误修复和跨协议泛化能力；它不是项目本体。

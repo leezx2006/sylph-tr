@@ -1,0 +1,10 @@
+schema_version: "1.0"
+must_have:
+  roles: [sender, receiver]
+  fresh_values: [message]
+  primitives: [asymmetric-encryption]
+  message_bindings: [sender, message]
+  security_goals: [message_secrecy]
+must_not_have:
+  public_values: [private_key, secret_message]
+  security_claims: [sender_authentication]
