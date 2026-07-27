@@ -7,7 +7,13 @@ from .pipeline import (
     StageOutcome,
     StageResult,
 )
-from .schema import BenchmarkCase, CaseValidationError, load_cases
+from .schema import (
+    ActionFact,
+    BenchmarkCase,
+    CaseValidationError,
+    ProofObligation,
+    load_cases,
+)
 
 __all__ = [
     "BenchmarkCase",
@@ -15,6 +21,8 @@ __all__ = [
     "BenchmarkPipeline",
     "BenchmarkRunSummary",
     "CaseValidationError",
+    "ActionFact",
+    "ProofObligation",
     "StageOutcome",
     "StageResult",
     "load_cases",

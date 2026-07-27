@@ -118,6 +118,12 @@ class SylphTRCheckerTests(unittest.TestCase):
         self.assertAlmostEqual(summary.pr or 0, 1 / 2, places=6)
         self.assertAlmostEqual(summary.pr_scorable or 0, 1.0, places=6)
 
+    def test_timeout_is_classified_and_process_tree_is_terminated(self) -> None:
+        config = CheckConfig(tamarin=self.fake_command(), timeout_seconds=0.1)
+        result = evaluate([FIXTURES / "timeout.spthy"], config)[0]
+        self.assertEqual(result.status, CheckStatus.TIMEOUT.value)
+        self.assertIsNone(result.return_code)
+
     def test_reports_are_written(self) -> None:
         config = CheckConfig(tamarin=self.fake_command(), timeout_seconds=5)
         results = evaluate([FIXTURES / "valid.spthy"], config)

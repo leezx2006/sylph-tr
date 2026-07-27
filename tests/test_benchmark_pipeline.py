@@ -19,15 +19,23 @@ from sylph_tr.benchmark.pipeline import (
     summarize_run,
     write_run_reports,
 )
+from sylph_tr.benchmark.preparation import (
+    CandidatePreparationError,
+    CandidateSource,
+    prepare_candidate,
+)
 from sylph_tr.benchmark.schema import load_cases
-from sylph_tr.benchmark.stages import ExecutabilityStage, SyntaxWellformedStage
+from sylph_tr.benchmark.stages import (
+    ExecutabilityStage,
+    PropertyVerificationStage,
+    SyntaxWellformedStage,
+)
 from sylph_tr.cli import main as cli_main
 from sylph_tr.verification.checker import CheckConfig
-from sylph_tr.verification.executability import (
-    ExecutabilityConfig,
-    ExecutabilityStatus,
-    classify_executability_output,
-    inspect_executability_lemma,
+from sylph_tr.verification.proofs import (
+    ProofConfig,
+    ProofStatus,
+    classify_proof_output,
 )
 
 
@@ -56,12 +64,12 @@ class BenchmarkPipelineTests(unittest.TestCase):
 
     def pipeline(self) -> BenchmarkPipeline:
         command = str(self._adapter)
+        proof = ProofConfig(tamarin=command, timeout_seconds=5)
         return BenchmarkPipeline(
             [
                 SyntaxWellformedStage(CheckConfig(tamarin=command, timeout_seconds=5)),
-                ExecutabilityStage(
-                    ExecutabilityConfig(tamarin=command, timeout_seconds=5)
-                ),
+                ExecutabilityStage(proof),
+                PropertyVerificationStage(proof),
             ]
         )
 
@@ -72,15 +80,19 @@ class BenchmarkPipelineTests(unittest.TestCase):
         self.assertEqual(results[0].overall_outcome, StageOutcome.PASSED.value)
         self.assertEqual(
             [stage.observed_status for stage in results[0].stages],
-            ["passed", "verified"],
+            ["passed", "verified", "matched"],
         )
         summary = summarize_run(results)
         self.assertEqual(summary.passed_cases, 1)
         self.assertEqual(summary.pr, 1.0)
         self.assertEqual(summary.wfr, 1.0)
         self.assertEqual(summary.er, 1.0)
+        self.assertEqual(summary.vra, 1.0)
+        self.assertEqual(summary.psr, 1.0)
+        self.assertEqual(summary.adr, 1.0)
+        self.assertEqual(summary.property_correct, 2)
 
-    def test_falsified_candidate_fails_against_oracle(self) -> None:
+    def test_falsified_reachability_fails_and_gates_properties(self) -> None:
         case = load_cases([CASES])[0]
         source = case.reference_model.read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as temp:
@@ -91,10 +103,41 @@ class BenchmarkPipelineTests(unittest.TestCase):
             )
             result = self.pipeline().run([case], candidates_dir=temp)[0]
         self.assertEqual(result.overall_outcome, StageOutcome.FAILED.value)
-        self.assertEqual(result.stages[1].observed_status, "falsified")
-        self.assertEqual(result.stages[1].expected_status, "verified")
+        self.assertEqual(result.stages[1].observed_status, "oracle_mismatch")
+        self.assertEqual(result.stages[2].outcome, StageOutcome.SKIPPED.value)
 
-    def test_layer_one_failure_gates_layer_two(self) -> None:
+    def test_reachability_timeout_is_unknown_and_gates_properties(self) -> None:
+        case = load_cases([CASES])[0]
+        source = case.reference_model.read_text(encoding="utf-8")
+        command = str(self._adapter)
+        pipeline = BenchmarkPipeline(
+            [
+                SyntaxWellformedStage(
+                    CheckConfig(tamarin=command, timeout_seconds=2)
+                ),
+                ExecutabilityStage(
+                    ProofConfig(tamarin=command, timeout_seconds=0.1)
+                ),
+                PropertyVerificationStage(
+                    ProofConfig(tamarin=command, timeout_seconds=0.1)
+                ),
+            ]
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            candidate = Path(temp) / f"{case.case_id}.spthy"
+            candidate.write_text(
+                source.replace(
+                    "begin",
+                    "begin\n// PROOF_TIMEOUT:SylphTR_Reach_Generated",
+                    1,
+                ),
+                encoding="utf-8",
+            )
+            result = pipeline.run([case], candidates_dir=temp)[0]
+        self.assertEqual(result.stages[1].outcome, StageOutcome.UNKNOWN.value)
+        self.assertEqual(result.stages[2].outcome, StageOutcome.SKIPPED.value)
+
+    def test_layer_one_failure_gates_downstream_layers(self) -> None:
         case = load_cases([CASES])[0]
         source = case.reference_model.read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as temp:
@@ -106,9 +149,92 @@ class BenchmarkPipelineTests(unittest.TestCase):
             result = self.pipeline().run([case], candidates_dir=temp)[0]
         self.assertEqual(result.stages[0].observed_status, "parse_error")
         self.assertEqual(result.stages[1].outcome, StageOutcome.SKIPPED.value)
-        self.assertEqual(result.stages[1].observed_status, "not_run")
+        self.assertEqual(result.stages[2].outcome, StageOutcome.SKIPPED.value)
+        summary = summarize_run([result])
+        self.assertEqual(summary.reachability_total, 2)
+        self.assertEqual(summary.property_total, 2)
+        self.assertEqual(summary.vra, 0.0)
 
-    def test_reports_contain_stage_results(self) -> None:
+    def test_missing_required_action_is_an_interface_error(self) -> None:
+        case = load_cases([CASES])[0]
+        source = case.reference_model.read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as temp:
+            candidate = Path(temp) / f"{case.case_id}.spthy"
+            candidate.write_text(
+                source.replace(", Published(~public)", ""),
+                encoding="utf-8",
+            )
+            result = self.pipeline().run([case], candidates_dir=temp)[0]
+        self.assertEqual(result.stages[0].outcome, StageOutcome.PASSED.value)
+        self.assertEqual(result.stages[1].observed_status, "interface_error")
+        self.assertIn("Published/1", result.stages[1].diagnostic)
+
+    def test_hidden_lemma_is_injected_without_modifying_source(self) -> None:
+        case = load_cases([CASES])[0]
+        original = case.reference_model.read_text(encoding="utf-8")
+        self.assertNotIn("SylphTR_Reach_Generated", original)
+        with prepare_candidate(
+            case.resolve_candidate(),
+            hidden_fragments=[case.reachability_lemmas_path],
+        ) as prepared:
+            injected = prepared.entry_path.read_text(encoding="utf-8")
+            self.assertIn("SylphTR_Reach_Generated", injected)
+            self.assertNotEqual(prepared.source_sha256, prepared.prepared_sha256)
+        self.assertEqual(
+            case.reference_model.read_text(encoding="utf-8"),
+            original,
+        )
+
+    def test_unsafe_include_and_reserved_prefix_are_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            unsafe = root / "unsafe.spthy"
+            unsafe.write_text(
+                'theory X\nbegin\n#include "../secret.spthy"\nend\n',
+                encoding="utf-8",
+            )
+            with self.assertRaises(CandidatePreparationError) as caught:
+                with prepare_candidate(CandidateSource(unsafe, root)):
+                    pass
+            self.assertEqual(caught.exception.code, "unsafe_include")
+
+            reserved = root / "reserved.spthy"
+            reserved.write_text(
+                "theory X\nbegin\nlemma SylphTR_Cheat: \"not F\"\nend\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(CandidatePreparationError) as caught:
+                with prepare_candidate(CandidateSource(reserved, root)):
+                    pass
+            self.assertEqual(caught.exception.code, "reserved_name")
+
+    def test_modular_candidate_include_closure_is_hashed(self) -> None:
+        case = load_cases([CASES])[0]
+        with tempfile.TemporaryDirectory() as temp:
+            candidates = Path(temp)
+            project = candidates / case.case_id
+            modules = project / "modules"
+            modules.mkdir(parents=True)
+            (project / "main.spthy").write_text(
+                'theory Smoke_Executable\nbegin\n#include "modules/rule.spthy"\nend\n',
+                encoding="utf-8",
+            )
+            (modules / "rule.spthy").write_text(
+                "rule Generate:\n"
+                "  [ Fr(~secret), Fr(~public) ]\n"
+                "  --[ Generated(~secret), Published(~public) ]->\n"
+                "  [ Out(~public) ]\n",
+                encoding="utf-8",
+            )
+            result = self.pipeline().run([case], candidates_dir=candidates)[0]
+        self.assertEqual(result.overall_outcome, StageOutcome.PASSED.value)
+        self.assertEqual(
+            result.stages[0].details["included_files"],
+            ["modules/rule.spthy"],
+        )
+        self.assertTrue(result.project_sha256)
+
+    def test_reports_contain_three_layers_and_toolchain(self) -> None:
         results = self.pipeline().run(load_cases([CASES]))
         summary = summarize_run(results)
         with tempfile.TemporaryDirectory() as temp:
@@ -116,8 +242,10 @@ class BenchmarkPipelineTests(unittest.TestCase):
                 temp,
                 results,
                 summary,
-                tamarin_version="fake",
-                tamarin_binary=str(self._adapter),
+                toolchain={
+                    "tamarin_binary": str(self._adapter),
+                    "tamarin_version_full": "fake",
+                },
                 timeout_seconds=5,
                 extra_args=[],
                 candidates_dir=None,
@@ -125,7 +253,11 @@ class BenchmarkPipelineTests(unittest.TestCase):
             payload = json.loads(
                 (Path(temp) / "summary.json").read_text(encoding="utf-8")
             )
-            self.assertEqual(payload["summary"]["er"], 1.0)
+            self.assertEqual(payload["summary"]["vra"], 1.0)
+            self.assertEqual(
+                payload["metadata"]["pipeline_stages"],
+                ["syntax_wellformed", "executability", "property_verification"],
+            )
             self.assertTrue((Path(temp) / "per_case.jsonl").is_file())
             self.assertTrue((Path(temp) / "results.csv").is_file())
             self.assertTrue((Path(temp) / "logs" / "smoke_executable.log").is_file())
@@ -150,32 +282,25 @@ class BenchmarkPipelineTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertTrue((Path(temp) / "summary.json").is_file())
 
-    def test_proof_summary_parser_requires_named_exists_trace(self) -> None:
-        status, executable, _ = classify_executability_output(
-            "executable",
+    def test_proof_summary_parser_supports_both_quantifiers(self) -> None:
+        status, steps, _ = classify_proof_output(
+            "SylphTR_Reach",
+            "exists-trace",
             0,
-            "executable (exists-trace): verified (3 steps)",
+            "SylphTR_Reach (exists-trace): verified (3 steps)",
             "",
         )
-        self.assertEqual(status, ExecutabilityStatus.VERIFIED)
-        self.assertTrue(executable)
-
-    def test_multiline_exists_trace_declaration_is_accepted(self) -> None:
-        source = """
-        theory X
-        begin
-        lemma executable
-          [reuse]
-          :
-          exists-trace
-          "Ex #i. Init() @ i"
-        end
-        """
-        self.assertIsNone(inspect_executability_lemma(source, "executable"))
-        self.assertEqual(
-            inspect_executability_lemma(source, "missing"),
-            ExecutabilityStatus.MISSING_LEMMA,
+        self.assertEqual(status, ProofStatus.VERIFIED)
+        self.assertEqual(steps, 3)
+        status, steps, _ = classify_proof_output(
+            "SylphTR_Secret",
+            "all-traces",
+            0,
+            "SylphTR_Secret (all-traces): falsified - found trace (7 steps)",
+            "",
         )
+        self.assertEqual(status, ProofStatus.FALSIFIED)
+        self.assertEqual(steps, 7)
 
 
 if __name__ == "__main__":

@@ -13,12 +13,8 @@ from .checker import (
     summarize,
     write_reports,
 )
-from .executability import (
-    ExecutabilityConfig,
-    ExecutabilityResult,
-    ExecutabilityStatus,
-    check_executability,
-)
+from .environment import collect_toolchain_fingerprint
+from .proofs import ProofConfig, ProofResult, ProofStatus, run_proof
 
 __all__ = [
     "CheckConfig",
@@ -32,8 +28,9 @@ __all__ = [
     "resolve_tamarin_binary",
     "summarize",
     "write_reports",
-    "ExecutabilityConfig",
-    "ExecutabilityResult",
-    "ExecutabilityStatus",
-    "check_executability",
+    "ProofConfig",
+    "ProofResult",
+    "ProofStatus",
+    "run_proof",
+    "collect_toolchain_fingerprint",
 ]

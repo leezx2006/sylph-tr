@@ -10,7 +10,11 @@ from pathlib import Path
 from . import __version__
 from .benchmark.pipeline import BenchmarkPipeline, summarize_run, write_run_reports
 from .benchmark.schema import CaseValidationError, load_cases
-from .benchmark.stages import ExecutabilityStage, SyntaxWellformedStage
+from .benchmark.stages import (
+    ExecutabilityStage,
+    PropertyVerificationStage,
+    SyntaxWellformedStage,
+)
 from .verification.checker import (
     CheckConfig,
     CheckStatus,
@@ -21,7 +25,8 @@ from .verification.checker import (
     summarize,
     write_reports,
 )
-from .verification.executability import ExecutabilityConfig
+from .verification.environment import collect_toolchain_fingerprint
+from .verification.proofs import ProofConfig
 
 
 def _percentage(value: float | None) -> str:
@@ -89,7 +94,12 @@ def _add_benchmark_run_arguments(parser: argparse.ArgumentParser) -> None:
         "--tamarin",
         help="tamarin-prover 可执行文件；默认读取 TAMARIN_PROVER 或 PATH",
     )
-    parser.add_argument("--timeout", type=float, default=120.0, help="每个 stage 超时秒数")
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=120.0,
+        help="每次 Tamarin 调用的超时秒数",
+    )
     parser.add_argument(
         "--jobs",
         type=int,
@@ -106,6 +116,12 @@ def _add_benchmark_run_arguments(parser: argparse.ArgumentParser) -> None:
         action="append",
         default=[],
         help="额外传递给 Tamarin 的单个参数，可重复使用",
+    )
+    parser.add_argument(
+        "--max-output-chars",
+        type=int,
+        default=1_000_000,
+        help="每个 lemma、每个输出流最多保留的字符数，默认 1000000",
     )
     parser.add_argument("--no-logs", action="store_true", help="不保存逐案例 stage 日志")
     parser.add_argument(
@@ -150,7 +166,7 @@ def build_parser() -> argparse.ArgumentParser:
     validate_parser.add_argument("cases", nargs="+", help="案例目录或 oracle.yaml 文件")
     run_parser = benchmark_commands.add_parser(
         "run",
-        help="依次运行语法/良构和 exists-trace 可执行性 stage",
+        help="运行语法/良构、隐藏可达性和隐藏安全性质三个 stage",
     )
     _add_benchmark_run_arguments(run_parser)
     return parser
@@ -246,8 +262,8 @@ def _run_benchmark_validate(args: argparse.Namespace) -> int:
     for case in cases:
         print(
             f"[OK] {case.case_id}: model={case.reference_model.name}, "
-            f"exists-trace={case.executability_lemma}, "
-            f"expected={case.expected_executability}"
+            f"reachability={len(case.reachability_obligations)}, "
+            f"properties={len(case.property_obligations)}"
         )
     return 0
 
@@ -259,6 +275,9 @@ def _run_benchmark(args: argparse.Namespace) -> int:
     if args.jobs <= 0:
         print("错误：--jobs 必须大于 0。", file=sys.stderr)
         return 2
+    if args.max_output_chars <= 0:
+        print("错误：--max-output-chars 必须大于 0。", file=sys.stderr)
+        return 2
     try:
         cases = _load_benchmark_cases(args.cases)
         tamarin = resolve_tamarin_binary(args.tamarin)
@@ -269,13 +288,23 @@ def _run_benchmark(args: argparse.Namespace) -> int:
                         tamarin=tamarin,
                         timeout_seconds=args.timeout,
                         extra_args=tuple(args.extra_arg),
+                        max_output_chars=args.max_output_chars,
                     )
                 ),
                 ExecutabilityStage(
-                    ExecutabilityConfig(
+                    ProofConfig(
                         tamarin=tamarin,
                         timeout_seconds=args.timeout,
                         extra_args=tuple(args.extra_arg),
+                        max_output_chars=args.max_output_chars,
+                    )
+                ),
+                PropertyVerificationStage(
+                    ProofConfig(
+                        tamarin=tamarin,
+                        timeout_seconds=args.timeout,
+                        extra_args=tuple(args.extra_arg),
+                        max_output_chars=args.max_output_chars,
                     )
                 ),
             ]
@@ -290,14 +319,14 @@ def _run_benchmark(args: argparse.Namespace) -> int:
             print(f"错误：{exc}", file=sys.stderr)
         return 2
 
-    version = get_tamarin_version(tamarin)
+    toolchain = collect_toolchain_fingerprint(tamarin)
+    version = str(toolchain["tamarin_version_full"]).splitlines()[0]
     summary = summarize_run(results)
     write_run_reports(
         args.output_dir,
         results,
         summary,
-        tamarin_version=version,
-        tamarin_binary=tamarin,
+        toolchain=toolchain,
         timeout_seconds=args.timeout,
         extra_args=args.extra_arg,
         candidates_dir=args.candidates,
@@ -317,7 +346,18 @@ def _run_benchmark(args: argparse.Namespace) -> int:
     print(f"  语法通过率 PR:          {_percentage(summary.pr)}")
     print(f"  良构通过率 WFR:         {_percentage(summary.wfr)}")
     print(f"  可执行率 ER:            {_percentage(summary.er)}")
-    print(f"  ER（仅已得结论）:       {_percentage(summary.er_evaluated)}")
+    print(
+        f"  可达性 obligations:     "
+        f"{summary.reachability_verified}/{summary.reachability_total}"
+    )
+    print(f"  性质结果准确率 VRA:     {_percentage(summary.vra)}")
+    print(f"  正向证明成功率 PSR:     {_percentage(summary.psr)}")
+    print(f"  攻击发现率 ADR:         {_percentage(summary.adr)}")
+    print(
+        f"  性质 oracle 匹配:       "
+        f"{summary.property_correct}/{summary.property_total}"
+    )
+    print(f"  全链通过率:             {_percentage(summary.pipeline_pass_rate)}")
     print(f"  第二层跳过:             {summary.executability_skipped}")
     print(f"  未知案例:               {summary.unknown_cases}")
     print(f"报告目录: {Path(args.output_dir).resolve()}")

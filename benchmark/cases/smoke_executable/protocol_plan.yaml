@@ -2,10 +2,13 @@ schema_version: "1.0"
 roles:
   - Generator
 fresh_values:
-  - x
+  - secret
+  - public
 messages:
   - sender: Generator
     receiver: network
-    payload: x
+    payload: public
 properties:
   - executability
+  - generated_secret_not_known
+  - published_value_not_known

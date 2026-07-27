@@ -1,55 +1,107 @@
-# Benchmark 案例契约
+# Benchmark v2 案例契约
 
-每个正式案例应使用独立目录：
+每个正式案例使用独立目录：
 
 ```text
 case_id/
 ├── spec.md
 ├── protocol_plan.yaml
 ├── reference.spthy
+├── action_interface.yaml
+├── hidden_reachability.spthy.inc
+├── hidden_properties.spthy.inc
 ├── oracle.yaml
 ├── semantic_contract.yaml
-├── provenance.yaml
-├── buggy.spthy          # 可选
-├── failure.log          # 可选
-└── repair.patch         # 可选
+└── provenance.yaml
 ```
 
-必需约束：
+## 文件职责
 
-- `spec.md` 是模型可见的协议描述，不包含参考答案；
-- `reference.spthy` 必须由固定 Tamarin 版本验证；
-- `oracle.yaml` 必须声明 `schema_version`、与目录同名的 `case_id`，以及第二层使用的 `executability` oracle；
-- `semantic_contract.yaml` 描述不可由单纯证明结果替代的语义约束；
-- `provenance.yaml` 记录来源、许可、作者、版本和文件 hash；
-- 错误变体必须说明唯一预期缺陷，尽量保持最小修改。
+- `spec.md`：模型可见的自然语言任务，不包含参考答案；
+- `protocol_plan.yaml`：人工标注的结构化协议计划；
+- `reference.spthy`：经过固定 Tamarin 版本验证的参考模型；
+- `action_interface.yaml`：候选必须产生的 action facts 及其元数；
+- `hidden_reachability.spthy.inc`：评测器持有的 `exists-trace` lemmas；
+- `hidden_properties.spthy.inc`：评测器持有的默认 `all-traces` 安全 lemmas；
+- `oracle.yaml`：每条隐藏 lemma 的预期 verdict；
+- `semantic_contract.yaml`：第四层将使用的语义约束；
+- `provenance.yaml`：来源、许可、版本和参考模型 SHA-256。
 
-最小 `oracle.yaml`：
+“隐藏”表示文件不提供给被测模型、prompt 或测试阶段 RAG。公开仓库中的开发案例用于验证评测器；正式盲测集应将隐藏文件放在受控评测环境中。
+
+## action interface
 
 ```yaml
 schema_version: "1.0"
-case_id: example_case
-executability:
-  lemma: executable
-  expected: verified
-properties: []
+reserved_prefix: SylphTR_
+actions:
+  - name: Commit
+    arity: 3
+    purpose: Responder accepted a session with a peer and session identifier.
 ```
 
-其中 `executability.lemma` 必须指向候选模型中显式声明为 `exists-trace` 的 lemma。第二层不会自动注入或改写候选代码，以免评测器改变被测模型语义。
+候选不得定义名称以 `SylphTR_` 开头的 fact、rule 或 lemma。
 
-评测生成模型时，候选目录支持以下三种布局；同一个案例只能出现一种：
+## oracle v2
+
+```yaml
+schema_version: "2.0"
+case_id: example_case
+
+executability:
+  hidden_lemmas: hidden_reachability.spthy.inc
+  obligations:
+    - id: initiator_complete
+      lemma: SylphTR_Reach_InitiatorComplete
+      expected: verified
+      category: executability
+      mandatory: true
+
+properties:
+  hidden_lemmas: hidden_properties.spthy.inc
+  obligations:
+    - id: session_key_secrecy
+      lemma: SylphTR_SessionKeySecrecy
+      expected: verified
+      category: secrecy
+      mandatory: true
+    - id: replay_attack_detected
+      lemma: SylphTR_InjectiveAgreement
+      expected: falsified
+      category: authentication
+      mandatory: true
+```
+
+可执行性是硬门禁，因此正式案例的 `executability.*.expected` 只能是 `verified`。第三层性质允许 `verified` 或 `falsified`，评测的是实际 verdict 是否与 oracle 一致。
+
+## 候选目录
+
+支持三种入口布局；同一案例只能出现一种：
 
 ```text
-candidates/
-├── example_case.spthy
-
-candidates/
-└── example_case/
-    └── main.spthy
-
-candidates/
-└── example_case/
-    └── reference.spthy
+candidates/example_case.spthy
+candidates/example_case/main.spthy
+candidates/example_case/reference.spthy
 ```
+
+模块化模型从入口使用相对路径：
+
+```tamarin
+#include "modules/initiator.spthy"
+```
+
+被 include 的文件必须位于候选工程根目录内、扩展名为 `.spthy`，并使用 `/` 路径分隔符。
+
+## 案例发布检查
+
+1. `case_id` 与目录名一致；
+2. 所有 obligation ID 和 lemma 名唯一；
+3. evaluator lemma 使用 `SylphTR_` 前缀；
+4. reachability lemmas 明确声明 `exists-trace`；
+5. property lemmas 使用默认 `all-traces`；
+6. action interface 覆盖所有隐藏 lemma 引用的协议事件；
+7. `provenance.yaml` 的参考模型 hash 与文件一致；
+8. 参考模型在固定真实 Tamarin 环境中得到全部 oracle verdict；
+9. `spec.md`、训练语料和 RAG 索引不泄露隐藏 lemma。
 
 `tests/fixtures/` 只测试评测器实现，不属于正式 benchmark。

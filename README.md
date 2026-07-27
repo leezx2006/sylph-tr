@@ -32,7 +32,7 @@ Sylph-TR 目前处于工程原型阶段。仓库只对已经完成的能力做�
 | 模块 | 状态 | 说明 |
 |---|---|---|
 | 项目与 benchmark 设计 | 已有 | 包含任务、指标、数据切分与实验方案 |
-| Tamarin 分层验证器 | 可运行 | 第一层检查语法/良构，第二层验证 `exists-trace` 可执行性 |
+| Tamarin 分层验证器 | 可运行 | 第一层检查语法/良构，第二层验证隐藏可达性，第三层对照隐藏安全性质 oracle |
 | 数据集契约 | 建设中 | 案例契约可自动校验，已有 smoke 案例；正式语料和固定 split 尚待扩充 |
 | 微调训练 | 待实现 | 尚未选择并固化基座模型、训练框架和正式配置 |
 | 模型推理 | 待实现 | 尚未发布 Sylph-TR adapter 或推理服务 |
@@ -78,7 +78,7 @@ sylph-tr check path/to/models --timeout 60 --jobs 4
 sylph-tr benchmark validate benchmark/cases
 ```
 
-运行参考模型自检，依次执行语法/良构和可执行性验证：
+运行参考模型自检，依次执行语法/良构、可执行性和安全性质验证：
 
 ```bash
 sylph-tr benchmark run benchmark/cases \
@@ -102,7 +102,7 @@ sylph-tr check path/to/models \
   --output-dir artifacts/syntax-check
 ```
 
-`check` 命令只负责第一层批量检查；`benchmark run` 使用案例 oracle 驱动完整 stage 链。详细说明见 [benchmark/README.md](benchmark/README.md)。
+`check` 命令只负责第一层批量检查；`benchmark run` 使用案例 oracle 和 evaluator-held lemmas 驱动三层 stage 链。完整操作、案例制作和核心技术说明见 [验证与评测说明手册](docs/validation-manual.md)。
 
 ## 文档
 
@@ -111,6 +111,7 @@ sylph-tr check path/to/models \
 - [数据卡与防泄漏要求](docs/dataset-card.md)
 - [Benchmark 案例契约](benchmark/cases/README.md)
 - [Benchmark 切分规则](benchmark/splits/README.md)
+- [验证与评测说明手册](docs/validation-manual.md)
 
 ## 近期工程里程碑
 
@@ -118,7 +119,7 @@ sylph-tr check path/to/models \
 2. 建立可追溯的数据转换流水线与首批完整案例；
 3. 提供 LoRA/QLoRA 训练入口和可复现配置；
 4. 提供自然语言协议到 `.spthy` 的推理入口；
-5. 在现有可执行性 stage 后继续实现安全 lemma 结果和语义契约；
+5. 扩充真实协议案例，并在现有三层验证后实现语义契约；
 6. 接入验证日志驱动的自动修复循环；
 7. 发布模型卡、数据卡、adapter 和基准实验结果。
 

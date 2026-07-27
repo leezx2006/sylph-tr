@@ -8,6 +8,7 @@ import json
 import os
 import platform
 import re
+import signal
 import shlex
 import shutil
 import subprocess
@@ -54,6 +55,7 @@ class CheckConfig:
     timeout_seconds: float = 60.0
     extra_args: tuple[str, ...] = ()
     output_tail_lines: int = 80
+    max_output_chars: int = 1_000_000
 
 
 @dataclass
@@ -69,6 +71,7 @@ class CheckResult:
     diagnostic: str
     stdout: str
     stderr: str
+    output_truncated: bool
 
     @property
     def is_unknown(self) -> bool:
@@ -103,8 +106,18 @@ def _clean_output(text: str | bytes | None) -> str:
 
 
 def _tail(text: str, line_count: int) -> str:
+    if line_count <= 0:
+        return text
     lines = text.splitlines()
     return "\n".join(lines[-line_count:])
+
+
+def _clip_output(text: str, limit: int) -> tuple[str, bool]:
+    if limit <= 0 or len(text) <= limit:
+        return text, False
+    half = max(1, limit // 2)
+    marker = "\n... [output truncated by Sylph-TR] ...\n"
+    return f"{text[:half]}{marker}{text[-half:]}", True
 
 
 def _matches_any(text: str, patterns: Sequence[re.Pattern[str]]) -> bool:
@@ -192,27 +205,61 @@ def classify_result(return_code: int, stdout: str, stderr: str) -> tuple[CheckSt
     )
 
 
+def _terminate_process_tree(process: subprocess.Popen[str]) -> None:
+    if process.poll() is not None:
+        return
+    if os.name == "nt":
+        subprocess.run(
+            ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+            capture_output=True,
+            check=False,
+        )
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    try:
+        process.kill()
+    except OSError:
+        pass
+
+
 def check_file(path: str | Path, config: CheckConfig) -> CheckResult:
     source = Path(path).resolve()
     source_sha256 = _sha256_file(source)
     command = [config.tamarin, source.name, "--quit-on-warning", *config.extra_args]
     start = time.perf_counter()
+    popen_kwargs: dict[str, object] = {}
+    if os.name == "nt":
+        popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+    else:
+        popen_kwargs["start_new_session"] = True
     try:
-        completed = subprocess.run(
+        process = subprocess.Popen(
             command,
             cwd=source.parent,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=config.timeout_seconds,
-            check=False,
+            **popen_kwargs,
         )
+        stdout_raw, stderr_raw = process.communicate(timeout=config.timeout_seconds)
         duration = time.perf_counter() - start
-        stdout = _clean_output(completed.stdout)
-        stderr = _clean_output(completed.stderr)
+        stdout = _clean_output(stdout_raw)
+        stderr = _clean_output(stderr_raw)
         status, syntax_ok, wellformed_ok, diagnostic = classify_result(
-            completed.returncode, stdout, stderr
+            process.returncode, stdout, stderr
+        )
+        stored_stdout, stdout_truncated = _clip_output(
+            _tail(stdout, config.output_tail_lines),
+            config.max_output_chars,
+        )
+        stored_stderr, stderr_truncated = _clip_output(
+            _tail(stderr, config.output_tail_lines),
+            config.max_output_chars,
         )
         return CheckResult(
             path=str(source),
@@ -220,17 +267,28 @@ def check_file(path: str | Path, config: CheckConfig) -> CheckResult:
             status=status.value,
             syntax_ok=syntax_ok,
             wellformed_ok=wellformed_ok,
-            return_code=completed.returncode,
+            return_code=process.returncode,
             duration_seconds=round(duration, 6),
             command=command,
             diagnostic=diagnostic,
-            stdout=_tail(stdout, config.output_tail_lines),
-            stderr=_tail(stderr, config.output_tail_lines),
+            stdout=stored_stdout,
+            stderr=stored_stderr,
+            output_truncated=stdout_truncated or stderr_truncated,
         )
-    except subprocess.TimeoutExpired as exc:
+    except subprocess.TimeoutExpired:
+        _terminate_process_tree(process)
+        stdout_raw, stderr_raw = process.communicate()
         duration = time.perf_counter() - start
-        stdout = _clean_output(exc.stdout)
-        stderr = _clean_output(exc.stderr)
+        stdout = _clean_output(stdout_raw)
+        stderr = _clean_output(stderr_raw)
+        stored_stdout, stdout_truncated = _clip_output(
+            _tail(stdout, config.output_tail_lines),
+            config.max_output_chars,
+        )
+        stored_stderr, stderr_truncated = _clip_output(
+            _tail(stderr, config.output_tail_lines),
+            config.max_output_chars,
+        )
         return CheckResult(
             path=str(source),
             source_sha256=source_sha256,
@@ -241,8 +299,9 @@ def check_file(path: str | Path, config: CheckConfig) -> CheckResult:
             duration_seconds=round(duration, 6),
             command=command,
             diagnostic=f"超过 {config.timeout_seconds:g} 秒，无法判定语法或良构结果。",
-            stdout=_tail(stdout, config.output_tail_lines),
-            stderr=_tail(stderr, config.output_tail_lines),
+            stdout=stored_stdout,
+            stderr=stored_stderr,
+            output_truncated=stdout_truncated or stderr_truncated,
         )
     except OSError as exc:
         duration = time.perf_counter() - start
@@ -258,6 +317,7 @@ def check_file(path: str | Path, config: CheckConfig) -> CheckResult:
             diagnostic=f"无法启动 Tamarin：{type(exc).__name__}: {exc}",
             stdout="",
             stderr="",
+            output_truncated=False,
         )
 
 
@@ -424,6 +484,7 @@ def write_reports(
                 f"command: {shlex.join(result.command)}\n"
                 f"return_code: {result.return_code}\n"
                 f"duration_seconds: {result.duration_seconds}\n"
+                f"output_truncated: {result.output_truncated}\n"
                 f"diagnostic:\n{result.diagnostic}\n\n"
                 f"----- stdout (tail) -----\n{result.stdout}\n\n"
                 f"----- stderr (tail) -----\n{result.stderr}\n"

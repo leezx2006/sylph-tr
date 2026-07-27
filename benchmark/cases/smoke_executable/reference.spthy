@@ -2,11 +2,8 @@ theory Smoke_Executable
 begin
 
 rule Generate:
-  [ Fr(~x) ]
-  --[ Generated(~x) ]->
-  [ Out(~x) ]
-
-lemma executable: exists-trace
-  "Ex x #i. Generated(x) @ i"
+  [ Fr(~secret), Fr(~public) ]
+  --[ Generated(~secret), Published(~public) ]->
+  [ Out(~public) ]
 
 end
