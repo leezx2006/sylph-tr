@@ -438,7 +438,7 @@ export function BenchmarkConsole() {
     useState<ConnectionState>("idle");
   const [backendHealth, setBackendHealth] = useState<BackendHealth | null>(null);
   const [connectionMessage, setConnectionMessage] = useState(
-    "尚未检测。请先启动 Oracle VM，再检测完整链路。",
+    "检测连接后即可提交代码或运行基线自检。",
   );
   const [remoteRunState, setRemoteRunState] = useState<RemoteRunState>("idle");
   const [remoteRunMessage, setRemoteRunMessage] = useState("");
@@ -614,7 +614,7 @@ export function BenchmarkConsole() {
       return false;
     }
     setConnectionState("checking");
-    setConnectionMessage("正在检查 API、Sylph-TR、Tamarin 与语料……");
+    setConnectionMessage("正在检查验证环境……");
     try {
       const response = await fetch(`${endpoint}/api/health`, {
         headers: { Accept: "application/json" },
@@ -626,7 +626,7 @@ export function BenchmarkConsole() {
       setBackendHealth(payload);
       if (response.ok && payload.status === "ok") {
         setConnectionState("connected");
-        setConnectionMessage("前后端已打通，执行环境可以运行 benchmark。");
+        setConnectionMessage("后端已连接，可以提交检查任务。");
         return true;
       }
       setConnectionState("degraded");
@@ -704,7 +704,7 @@ export function BenchmarkConsole() {
 
     const endpoint = normalizeBackendUrl(backendUrl);
     setRemoteRunState("starting");
-    setRemoteRunMessage("正在向 Oracle VM 提交受控 benchmark 任务……");
+    setRemoteRunMessage("正在提交 Benchmark 基线自检……");
     try {
       const startedResponse = await fetch(`${endpoint}/api/runs`, {
         method: "POST",
@@ -822,9 +822,10 @@ export function BenchmarkConsole() {
           <span>TR</span>
         </button>
         <nav aria-label="主导航">
-          <button onClick={() => scrollTo("runs")}>开始检查</button>
+          <button onClick={() => scrollTo("overview")}>概览</button>
+          <button onClick={() => scrollTo("runs")}>工作台</button>
           <button onClick={() => scrollTo("results")}>结果</button>
-          <button onClick={() => scrollTo("corpus")}>Benchmark 案例</button>
+          <button onClick={() => scrollTo("corpus")}>案例</button>
         </nav>
         <div className="environment">
           <i aria-hidden="true" />
@@ -838,8 +839,8 @@ export function BenchmarkConsole() {
             <p className="eyebrow">SYLPH-TR · TAMARIN WORKBENCH</p>
             <h1>检查 Tamarin 协议</h1>
             <p className="hero-summary">
-              上传协议代码，查看语法、良构、可达性和安全性质证据。
-              任意协议使用通用检查；模型输出使用 Benchmark 任务评测。
+              上传协议代码，获得语法、良构、可达性与安全性质证据。
+              支持任意协议检查，也支持按任务接口评测模型输出。
             </p>
             <div className="hero-actions">
               <button className="primary-action" onClick={() => scrollTo("runs")}>
@@ -867,10 +868,48 @@ export function BenchmarkConsole() {
           </div>
         </section>
 
+        <section className="baseline-summary" aria-label="当前 Benchmark 基线">
+          <div className="baseline-summary-heading">
+            <div>
+              <span>当前 Benchmark 基线</span>
+              <small>参考模型与漏洞变体</small>
+            </div>
+            <strong>
+              {summary.passed_cases}/{summary.total_cases} 目标通过
+            </strong>
+          </div>
+          <div className="baseline-metrics">
+            <article>
+              <span>全链通过</span>
+              <strong>{percent(summary.pipeline_pass_rate)}</strong>
+              <small>三层均满足要求</small>
+            </article>
+            <article>
+              <span>可达性</span>
+              <strong>
+                {summary.reachability_verified}/{summary.reachability_total}
+              </strong>
+              <small>关键正常路径</small>
+            </article>
+            <article>
+              <span>性质裁决</span>
+              <strong>
+                {summary.property_correct}/{summary.property_total}
+              </strong>
+              <small>与预期结论一致</small>
+            </article>
+            <article className="metric-accent">
+              <span>攻击发现率</span>
+              <strong>{percent(summary.adr)}</strong>
+              <small>识别已知漏洞变体</small>
+            </article>
+          </div>
+        </section>
+
         <section className="pipeline-section">
           <div className="section-heading">
-            <p className="eyebrow">验证流程</p>
-            <h2>结果来自三步检查</h2>
+            <p className="eyebrow">02 · 验证结构</p>
+            <h2>每个结论都有对应证据</h2>
           </div>
           <div className="pipeline">
             <article>
@@ -878,7 +917,7 @@ export function BenchmarkConsole() {
               <div>
                 <span>syntax_wellformed</span>
                 <h3>语法与良构</h3>
-                <p>隔离 include 闭包，检查解析、绑定、元数与保留前缀。</p>
+                <p>检查解析、变量绑定、fact 元数与 include。</p>
               </div>
               <b>{percent(summary.wfr)}</b>
             </article>
@@ -886,8 +925,8 @@ export function BenchmarkConsole() {
               <div className="stage-number">02</div>
               <div>
                 <span>executability</span>
-                <h3>隐藏可达性</h3>
-                <p>注入 evaluator 持有的 exists-trace，多目标验证协议能运行。</p>
+                <h3>可达性</h3>
+                <p>确认协议的关键正常执行路径真实可达。</p>
               </div>
               <b>{percent(summary.er)}</b>
             </article>
@@ -895,8 +934,8 @@ export function BenchmarkConsole() {
               <div className="stage-number">03</div>
               <div>
                 <span>property_verification</span>
-                <h3>安全性质 Oracle</h3>
-                <p>逐条对照 all-traces verdict，同时衡量证明与攻击发现能力。</p>
+                <h3>安全性质</h3>
+                <p>逐条检查 lemma，记录证明结果或攻击轨迹。</p>
               </div>
               <b>{percent(summary.vra)}</b>
             </article>
@@ -905,10 +944,10 @@ export function BenchmarkConsole() {
 
         <section className="corpus-section" id="corpus">
           <div className="section-heading light-heading">
-            <p className="eyebrow">Benchmark 案例</p>
+            <p className="eyebrow">03 · Benchmark 案例</p>
             <h2>任务接口与漏洞变体</h2>
             <p>
-              参考模型证明“会做对”，漏洞变体检验评测器是否真的“看得出错”。
+              查看每个任务要求的协议接口，以及用于验证检测能力的最小漏洞变体。
             </p>
           </div>
 
@@ -1025,7 +1064,7 @@ export function BenchmarkConsole() {
 
         <section className="run-section" id="runs">
           <div className="section-heading">
-            <p className="eyebrow">检查工作台</p>
+            <p className="eyebrow">01 · 检查工作台</p>
             <h2>上传代码，获得验证结果</h2>
             <p>
               通用检查不绑定案例；Benchmark 任务评测要求候选实现指定 Action
@@ -1037,7 +1076,7 @@ export function BenchmarkConsole() {
             <div className="bridge-header">
               <div>
                 <span>BACKEND BRIDGE</span>
-                <h3>Oracle VM 执行端</h3>
+                <h3>验证后端</h3>
               </div>
               <div className="bridge-status" role="status" aria-live="polite">
                 <i aria-hidden="true" />
@@ -1054,7 +1093,7 @@ export function BenchmarkConsole() {
             </div>
             <div className="bridge-controls">
               <label>
-                Benchmark API
+                API 地址
                 <input
                   value={backendUrl}
                   onChange={(event) => setBackendUrl(event.target.value)}
@@ -1068,7 +1107,7 @@ export function BenchmarkConsole() {
                 onClick={() => void checkBackend()}
                 disabled={connectionState === "checking"}
               >
-                {connectionState === "checking" ? "正在检测…" : "检测后端连接"}
+                {connectionState === "checking" ? "正在检测…" : "检测连接"}
               </button>
               <button
                 className="run-button"
@@ -1083,8 +1122,8 @@ export function BenchmarkConsole() {
                 {remoteRunState === "starting" ||
                 remoteRunState === "queued" ||
                 remoteRunState === "running"
-                  ? "Benchmark 运行中…"
-                  : "运行语料自检"}
+                  ? "基线运行中…"
+                  : "运行基线自检"}
               </button>
             </div>
             <p className="bridge-message">{connectionMessage}</p>
@@ -1656,7 +1695,7 @@ export function BenchmarkConsole() {
           <span>TR</span>
         </div>
         <p>LLM → Tamarin → Evidence</p>
-        <span>Benchmark Console · v0.6</span>
+        <span>Benchmark Console · v0.7</span>
       </footer>
     </div>
   );
