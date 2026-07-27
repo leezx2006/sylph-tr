@@ -3,7 +3,8 @@
 The API deliberately exposes a very small surface:
 
 * ``GET /api/health`` checks Sylph-TR, Tamarin, and the benchmark corpus.
-* ``POST /api/runs`` starts a run against the server-configured corpus.
+* ``POST /api/runs`` starts a self-test against the server-configured corpus.
+* ``POST /api/candidate-runs`` evaluates an uploaded candidate model.
 * ``GET /api/runs/<id>`` returns progress and, when complete, report data.
 
 Callers cannot provide filesystem paths, commands, or arbitrary Tamarin
@@ -13,17 +14,23 @@ general-purpose remote execution service.
 
 from __future__ import annotations
 
+import base64
+import binascii
+import io
 import json
 import os
+import shutil
+import stat
 import subprocess
 import sys
 import threading
 import uuid
+import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Mapping, Sequence
 from urllib.parse import urlsplit
 
@@ -39,6 +46,9 @@ DEFAULT_ALLOWED_ORIGINS = (
     "http://127.0.0.1:5173",
     "http://localhost:5173",
 )
+MAX_CANDIDATE_BYTES = 5 * 1024 * 1024
+MAX_CANDIDATE_REQUEST_BYTES = 8 * 1024 * 1024
+MAX_ARCHIVE_FILES = 64
 
 
 def _utc_now() -> str:
@@ -64,6 +74,9 @@ class BenchmarkJob:
     include_variants: bool
     timeout_seconds: int
     jobs: int
+    mode: str = "self_test"
+    case_id: str | None = None
+    candidate_filename: str | None = None
     return_code: int | None = None
     error: str | None = None
     summary: dict[str, Any] | None = None
@@ -76,6 +89,9 @@ class BenchmarkJob:
             "state": self.state,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
+            "mode": self.mode,
+            "case_id": self.case_id,
+            "candidate_filename": self.candidate_filename,
             "options": {
                 "include_variants": self.include_variants,
                 "timeout_seconds": self.timeout_seconds,
@@ -153,11 +169,37 @@ class BenchmarkApiRuntime:
             "checks": checks,
             "capabilities": {
                 "run_benchmark": ok,
+                "candidate_upload": ok,
                 "include_variants": True,
                 "live_progress": True,
+                "candidate_extensions": [".spthy", ".zip"],
+                "max_candidate_bytes": MAX_CANDIDATE_BYTES,
             },
         }
         return (HTTPStatus.OK if ok else HTTPStatus.SERVICE_UNAVAILABLE), payload
+
+    def _require_healthy(self) -> None:
+        health_status, health = self.health()
+        if health_status == HTTPStatus.OK:
+            return
+        failed = [
+            item["message"]
+            for item in health["checks"].values()
+            if not item["ok"]
+        ]
+        raise RuntimeError("；".join(failed))
+
+    def _queue_job(self, job: BenchmarkJob) -> BenchmarkJob:
+        with self._lock:
+            self._jobs[job.job_id] = job
+        worker = threading.Thread(
+            target=self._execute_run,
+            args=(job.job_id,),
+            name=f"benchmark-{job.job_id}",
+            daemon=True,
+        )
+        worker.start()
+        return job
 
     def start_run(self, payload: Mapping[str, Any]) -> BenchmarkJob:
         include_variants = payload.get("include_variants", True)
@@ -171,14 +213,7 @@ class BenchmarkApiRuntime:
         )
         jobs = _bounded_int(payload.get("jobs"), default=1, minimum=1, maximum=4)
 
-        health_status, health = self.health()
-        if health_status != HTTPStatus.OK:
-            failed = [
-                item["message"]
-                for item in health["checks"].values()
-                if not item["ok"]
-            ]
-            raise RuntimeError("；".join(failed))
+        self._require_healthy()
 
         now = _utc_now()
         job = BenchmarkJob(
@@ -189,18 +224,158 @@ class BenchmarkApiRuntime:
             include_variants=include_variants,
             timeout_seconds=timeout_seconds,
             jobs=jobs,
+            mode="self_test",
         )
-        with self._lock:
-            self._jobs[job.job_id] = job
+        return self._queue_job(job)
 
-        worker = threading.Thread(
-            target=self._execute_run,
-            args=(job.job_id,),
-            name=f"benchmark-{job.job_id}",
-            daemon=True,
+    def start_candidate_run(self, payload: Mapping[str, Any]) -> BenchmarkJob:
+        self._require_healthy()
+        timeout_seconds = _bounded_int(
+            payload.get("timeout_seconds"),
+            default=180,
+            minimum=10,
+            maximum=900,
         )
-        worker.start()
-        return job
+        jobs = _bounded_int(payload.get("jobs"), default=1, minimum=1, maximum=4)
+
+        case_id = payload.get("case_id")
+        if not isinstance(case_id, str) or not case_id:
+            raise ValueError("case_id 必须是非空字符串")
+        definitions = load_cases([self.cases_path])
+        known_cases = {case.case_id for case in definitions}
+        if case_id not in known_cases:
+            raise ValueError(f"未知 benchmark 案例：{case_id}")
+
+        candidate = payload.get("candidate")
+        if not isinstance(candidate, dict):
+            raise ValueError("缺少 candidate 文件")
+        filename = candidate.get("name")
+        encoded = candidate.get("content_base64")
+        if not isinstance(filename, str) or not filename.strip():
+            raise ValueError("候选文件名无效")
+        if not isinstance(encoded, str) or not encoded:
+            raise ValueError("候选文件内容为空")
+        try:
+            data = base64.b64decode(encoded, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError("候选文件不是有效的 Base64 数据") from exc
+        if not data:
+            raise ValueError("候选文件内容为空")
+        if len(data) > MAX_CANDIDATE_BYTES:
+            raise ValueError("候选文件不能超过 5 MiB")
+
+        safe_filename = Path(filename).name
+        suffix = Path(safe_filename).suffix.lower()
+        if suffix not in {".spthy", ".zip"}:
+            raise ValueError("只支持 .spthy 或 .zip 文件")
+
+        now = _utc_now()
+        job = BenchmarkJob(
+            job_id=uuid.uuid4().hex[:16],
+            state="queued",
+            created_at=now,
+            updated_at=now,
+            include_variants=False,
+            timeout_seconds=timeout_seconds,
+            jobs=jobs,
+            mode="candidate",
+            case_id=case_id,
+            candidate_filename=safe_filename,
+        )
+        job_dir = (self.artifacts_root / job.job_id).resolve()
+        expected_parent = self.artifacts_root.resolve()
+        if job_dir.parent != expected_parent:
+            raise RuntimeError("无法创建隔离任务目录")
+        try:
+            self._prepare_candidate(
+                job_dir=job_dir,
+                case_id=case_id,
+                filename=safe_filename,
+                data=data,
+            )
+        except Exception:
+            if job_dir.is_dir() and job_dir.parent == expected_parent:
+                shutil.rmtree(job_dir)
+            raise
+        return self._queue_job(job)
+
+    def _prepare_candidate(
+        self,
+        *,
+        job_dir: Path,
+        case_id: str,
+        filename: str,
+        data: bytes,
+    ) -> None:
+        candidates_dir = job_dir / "candidates"
+        suffix = Path(filename).suffix.lower()
+        if suffix == ".spthy":
+            candidates_dir.mkdir(parents=True)
+            (candidates_dir / f"{case_id}.spthy").write_bytes(data)
+            return
+
+        project_dir = candidates_dir / case_id
+        project_dir.mkdir(parents=True)
+        try:
+            archive = zipfile.ZipFile(io.BytesIO(data))
+        except zipfile.BadZipFile as exc:
+            raise ValueError("ZIP 文件损坏或格式无效") from exc
+
+        with archive:
+            entries = [
+                info
+                for info in archive.infolist()
+                if not info.is_dir()
+                and not info.filename.replace("\\", "/").startswith("__MACOSX/")
+            ]
+            if not entries:
+                raise ValueError("ZIP 中没有候选代码")
+            if len(entries) > MAX_ARCHIVE_FILES:
+                raise ValueError(f"ZIP 最多允许 {MAX_ARCHIVE_FILES} 个文件")
+            if sum(info.file_size for info in entries) > MAX_CANDIDATE_BYTES:
+                raise ValueError("ZIP 解压后的候选代码不能超过 5 MiB")
+
+            parsed: list[tuple[zipfile.ZipInfo, PurePosixPath]] = []
+            for info in entries:
+                if info.flag_bits & 0x1:
+                    raise ValueError("不允许加密 ZIP")
+                unix_mode = info.external_attr >> 16
+                if stat.S_ISLNK(unix_mode):
+                    raise ValueError("ZIP 中不允许符号链接")
+                raw_name = info.filename.replace("\\", "/")
+                path = PurePosixPath(raw_name)
+                if path.is_absolute() or ".." in path.parts or not path.parts:
+                    raise ValueError("ZIP 中包含不安全路径")
+                if path.suffix.lower() != ".spthy":
+                    raise ValueError(f"ZIP 中只允许 .spthy 文件：{raw_name}")
+                parsed.append((info, path))
+
+            first_parts = {path.parts[0] for _, path in parsed if len(path.parts) > 1}
+            has_root_file = any(len(path.parts) == 1 for _, path in parsed)
+            strip_prefix = len(first_parts) == 1 and not has_root_file
+            written: set[PurePosixPath] = set()
+            for info, archive_path in parsed:
+                relative = (
+                    PurePosixPath(*archive_path.parts[1:])
+                    if strip_prefix
+                    else archive_path
+                )
+                if not relative.parts or relative in written:
+                    raise ValueError("ZIP 中包含重复或无效路径")
+                written.add(relative)
+                target = (project_dir / Path(*relative.parts)).resolve()
+                if project_dir.resolve() not in target.parents:
+                    raise ValueError("ZIP 文件路径越出候选工程")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(archive.read(info))
+
+        main_path = project_dir / "main.spthy"
+        if not main_path.is_file():
+            files = list(project_dir.rglob("*.spthy"))
+            if len(files) == 1:
+                files[0].replace(main_path)
+            else:
+                raise ValueError("模块化 ZIP 根目录必须包含 main.spthy")
 
     def get_job(self, job_id: str) -> BenchmarkJob | None:
         with self._lock:
@@ -230,13 +405,25 @@ class BenchmarkApiRuntime:
 
             job_dir = self.artifacts_root / job_id
             output_dir = job_dir / "report"
+            case_input = self.cases_path
+            candidates_dir: Path | None = None
+            if job.mode == "candidate":
+                if not job.case_id:
+                    self._update_job(job_id, state="failed", error="任务缺少 case_id")
+                    return
+                case_input = next(
+                    case.root
+                    for case in load_cases([self.cases_path])
+                    if case.case_id == job.case_id
+                )
+                candidates_dir = job_dir / "candidates"
             command = [
                 sys.executable,
                 "-m",
                 "sylph_tr",
                 "benchmark",
                 "run",
-                str(self.cases_path),
+                str(case_input),
                 "--tamarin",
                 str(resolve_tamarin_binary(self.tamarin)),
                 "--timeout",
@@ -248,7 +435,9 @@ class BenchmarkApiRuntime:
                 "--fail-on-case-failure",
                 "--fail-on-unknown",
             ]
-            if job.include_variants:
+            if candidates_dir is not None:
+                command.extend(["--candidates", str(candidates_dir)])
+            elif job.include_variants:
                 command.append("--include-variants")
 
             try:
@@ -302,6 +491,11 @@ class BenchmarkApiRuntime:
                     return_code=None,
                     error=f"{type(exc).__name__}: {exc}",
                 )
+            finally:
+                if job.mode == "candidate":
+                    candidate_root = (job_dir / "candidates").resolve()
+                    if candidate_root.parent == job_dir.resolve() and candidate_root.is_dir():
+                        shutil.rmtree(candidate_root)
 
 
 class BenchmarkApiServer(ThreadingHTTPServer):
@@ -419,7 +613,7 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
         if self._reject_disallowed_origin():
             return
         path = urlsplit(self.path).path.rstrip("/") or "/"
-        if path != "/api/runs":
+        if path not in {"/api/runs", "/api/candidate-runs"}:
             self._send_json(
                 HTTPStatus.NOT_FOUND,
                 {"error": "not_found", "message": "接口不存在。"},
@@ -438,7 +632,12 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
             content_length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             content_length = -1
-        if not 0 <= content_length <= 16_384:
+        request_limit = (
+            MAX_CANDIDATE_REQUEST_BYTES
+            if path == "/api/candidate-runs"
+            else 16_384
+        )
+        if not 0 <= content_length <= request_limit:
             self._send_json(
                 HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
                 {"error": "request_too_large", "message": "请求体过大。"},
@@ -449,7 +648,11 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
             payload = json.loads(raw.decode("utf-8") or "{}")
             if not isinstance(payload, dict):
                 raise ValueError("请求体必须是 JSON object")
-            job = self.server.runtime.start_run(payload)
+            job = (
+                self.server.runtime.start_candidate_run(payload)
+                if path == "/api/candidate-runs"
+                else self.server.runtime.start_run(payload)
+            )
         except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
             self._send_json(
                 HTTPStatus.BAD_REQUEST,

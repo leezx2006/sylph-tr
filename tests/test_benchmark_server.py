@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import base64
+import io
 import json
 import sys
 import tempfile
 import threading
 import time
 import unittest
+import zipfile
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -23,6 +26,7 @@ class BenchmarkApiTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.temp_dir = tempfile.TemporaryDirectory()
         temp_root = Path(cls.temp_dir.name)
+        cls.artifacts_root = temp_root / "artifacts"
         if sys.platform == "win32":
             cls.tamarin = temp_root / "tamarin-prover.cmd"
             cls.tamarin.write_text(
@@ -40,7 +44,7 @@ class BenchmarkApiTests(unittest.TestCase):
         runtime = BenchmarkApiRuntime(
             repository_root=ROOT,
             cases_path=SMOKE_CASE,
-            artifacts_root=temp_root / "artifacts",
+            artifacts_root=cls.artifacts_root,
             tamarin=str(cls.tamarin),
             allowed_origins=frozenset({"https://console.example"}),
         )
@@ -127,6 +131,95 @@ class BenchmarkApiTests(unittest.TestCase):
         self.assertEqual(completed["state"], "succeeded")
         self.assertEqual(completed["summary"]["summary"]["total_cases"], 1)
         self.assertEqual(len(completed["results"]), 1)
+
+    def wait_for_job(self, job_id: str) -> dict:
+        completed = None
+        for _ in range(100):
+            status, current, _ = self.request(f"/api/runs/{job_id}")
+            self.assertEqual(status, 200)
+            if current["state"] in {"succeeded", "failed"}:
+                completed = current
+                break
+            time.sleep(0.05)
+        self.assertIsNotNone(completed)
+        return completed
+
+    def test_evaluates_uploaded_single_file_candidate(self) -> None:
+        candidate = (SMOKE_CASE / "reference.spthy").read_bytes()
+        status, started, _ = self.request(
+            "/api/candidate-runs",
+            method="POST",
+            payload={
+                "case_id": "smoke_executable",
+                "candidate": {
+                    "name": "generated.spthy",
+                    "content_base64": base64.b64encode(candidate).decode("ascii"),
+                },
+                "timeout_seconds": 10,
+                "jobs": 1,
+            },
+            client_header=True,
+        )
+        self.assertEqual(status, 202)
+        completed = self.wait_for_job(started["job_id"])
+        self.assertEqual(completed["state"], "succeeded")
+        self.assertEqual(completed["mode"], "candidate")
+        self.assertEqual(completed["case_id"], "smoke_executable")
+        self.assertEqual(completed["summary"]["summary"]["total_cases"], 1)
+        self.assertEqual(len(completed["results"]), 1)
+        self.assertFalse(
+            (self.artifacts_root / started["job_id"] / "candidates").exists()
+        )
+
+    def test_evaluates_uploaded_modular_zip_candidate(self) -> None:
+        archive_buffer = io.BytesIO()
+        with zipfile.ZipFile(archive_buffer, "w") as archive:
+            archive.writestr(
+                "generated/main.spthy",
+                (SMOKE_CASE / "reference.spthy").read_bytes(),
+            )
+        status, started, _ = self.request(
+            "/api/candidate-runs",
+            method="POST",
+            payload={
+                "case_id": "smoke_executable",
+                "candidate": {
+                    "name": "generated.zip",
+                    "content_base64": base64.b64encode(
+                        archive_buffer.getvalue()
+                    ).decode("ascii"),
+                },
+                "timeout_seconds": 10,
+                "jobs": 1,
+            },
+            client_header=True,
+        )
+        self.assertEqual(status, 202)
+        completed = self.wait_for_job(started["job_id"])
+        self.assertEqual(completed["state"], "succeeded")
+        self.assertEqual(completed["summary"]["summary"]["passed_cases"], 1)
+
+    def test_rejects_zip_path_traversal(self) -> None:
+        archive_buffer = io.BytesIO()
+        with zipfile.ZipFile(archive_buffer, "w") as archive:
+            archive.writestr("../main.spthy", "theory Unsafe begin end")
+        status, payload, _ = self.request(
+            "/api/candidate-runs",
+            method="POST",
+            payload={
+                "case_id": "smoke_executable",
+                "candidate": {
+                    "name": "unsafe.zip",
+                    "content_base64": base64.b64encode(
+                        archive_buffer.getvalue()
+                    ).decode("ascii"),
+                },
+            },
+            client_header=True,
+        )
+        self.assertEqual(status, 400)
+        self.assertEqual(payload["error"], "invalid_request")
+        self.assertIn("不安全路径", payload["message"])
 
 
 if __name__ == "__main__":

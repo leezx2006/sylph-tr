@@ -3,7 +3,6 @@
 import {
   ChangeEvent,
   DragEvent,
-  KeyboardEvent,
   useMemo,
   useRef,
   useState,
@@ -75,14 +74,20 @@ type BackendHealth = {
   checks: Record<"api" | "sylph_tr" | "tamarin" | "corpus", BackendCheck>;
   capabilities: {
     run_benchmark: boolean;
+    candidate_upload: boolean;
     include_variants: boolean;
     live_progress: boolean;
+    candidate_extensions: string[];
+    max_candidate_bytes: number;
   };
 };
 
 type BackendJob = {
   job_id: string;
   state: "queued" | "running" | "succeeded" | "failed";
+  mode?: "self_test" | "candidate";
+  case_id?: string | null;
+  candidate_filename?: string | null;
   error?: string | null;
   summary?: {
     summary?: RunSummary;
@@ -215,6 +220,18 @@ function normalizeBackendUrl(value: string) {
   return value.trim().replace(/\/+$/, "");
 }
 
+async function fileToBase64(file: File) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const chunks: string[] = [];
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    chunks.push(
+      String.fromCharCode(...bytes.subarray(offset, offset + chunkSize)),
+    );
+  }
+  return window.btoa(chunks.join(""));
+}
+
 async function responseJson<T>(response: Response): Promise<T> {
   const payload = (await response.json()) as T & { message?: string };
   if (!response.ok) {
@@ -228,9 +245,6 @@ function summarizeResults(rows: ImportedResult[]): RunSummary {
   const references = valid.filter((row) => !row.variant_id);
   const variants = valid.filter((row) => Boolean(row.variant_id));
   const passed = (row: ImportedResult) => row.overall_outcome === "passed";
-  const obligations = valid.flatMap((row) =>
-    (row.stages ?? []).flatMap((stage) => stage.details?.obligations ?? []),
-  );
   const reachability = valid.flatMap((row) =>
     (row.stages ?? [])
       .filter((stage) => stage.name === "executability")
@@ -318,7 +332,11 @@ export function BenchmarkConsole() {
   );
   const [remoteRunState, setRemoteRunState] = useState<RemoteRunState>("idle");
   const [remoteRunMessage, setRemoteRunMessage] = useState("");
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [candidateFile, setCandidateFile] = useState<File | null>(null);
+  const [candidateCaseId, setCandidateCaseId] = useState(cases[0].id);
+  const [candidateError, setCandidateError] = useState("");
+  const candidateFileInput = useRef<HTMLInputElement>(null);
+  const reportFileInput = useRef<HTMLInputElement>(null);
 
   const filteredCases = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -393,20 +411,39 @@ export function BenchmarkConsole() {
     }
   }
 
-  function onDrop(event: DragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    void parseFiles(event.dataTransfer.files);
-  }
-
-  function onFileChange(event: ChangeEvent<HTMLInputElement>) {
+  function onReportFileChange(event: ChangeEvent<HTMLInputElement>) {
     void parseFiles(event.target.files ?? []);
   }
 
-  function onDropKey(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      fileInput.current?.click();
+  function selectCandidate(files: FileList | File[]) {
+    const file = Array.from(files)[0];
+    if (!file) return;
+    const suffix = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+    if (![".spthy", ".zip"].includes(suffix)) {
+      setCandidateFile(null);
+      setCandidateError("只支持单文件 .spthy 或模块化工程 .zip。");
+      return;
     }
+    if (file.size > 5 * 1024 * 1024) {
+      setCandidateFile(null);
+      setCandidateError("候选代码不能超过 5 MiB。");
+      return;
+    }
+    setCandidateFile(file);
+    setCandidateError("");
+    const stem = file.name.slice(0, file.name.lastIndexOf("."));
+    if (cases.some((item) => item.id === stem)) {
+      setCandidateCaseId(stem);
+    }
+  }
+
+  function onCandidateFileChange(event: ChangeEvent<HTMLInputElement>) {
+    selectCandidate(event.target.files ?? []);
+  }
+
+  function onCandidateDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    selectCandidate(event.dataTransfer.files);
   }
 
   async function copyCommand() {
@@ -457,7 +494,43 @@ export function BenchmarkConsole() {
     }
   }
 
-  async function runRemoteBenchmark() {
+  async function waitForRemoteJob(endpoint: string, started: BackendJob) {
+    let job = started;
+    setRemoteRunState(job.state);
+    setRemoteRunMessage(`任务 ${job.job_id.slice(0, 8)} 已进入执行队列。`);
+
+    while (job.state === "queued" || job.state === "running") {
+      await new Promise((resolve) => window.setTimeout(resolve, 1500));
+      const statusResponse = await fetch(
+        `${endpoint}/api/runs/${encodeURIComponent(job.job_id)}`,
+        { headers: { Accept: "application/json" }, cache: "no-store" },
+      );
+      job = await responseJson<BackendJob>(statusResponse);
+      setRemoteRunState(job.state);
+      setRemoteRunMessage(
+        job.state === "running"
+          ? `任务 ${job.job_id.slice(0, 8)} 正在执行三层验证……`
+          : `任务 ${job.job_id.slice(0, 8)} 正在等待执行……`,
+      );
+    }
+    return job;
+  }
+
+  function applyRemoteResult(job: BackendJob, label: string) {
+    if (job.state !== "succeeded") {
+      throw new Error(job.error || "Benchmark 运行失败。");
+    }
+    const nextSummary = job.summary?.summary;
+    const nextResults = job.results ?? [];
+    if (nextSummary) setSummary(nextSummary);
+    if (nextResults.length) setImportedResults(nextResults);
+    setImportLabel(label);
+    setRemoteRunMessage(
+      `真实运行完成：${nextSummary?.passed_cases ?? 0}/${nextSummary?.total_cases ?? 0} 个案例通过。`,
+    );
+  }
+
+  async function runCorpusSelfTest() {
     const ready =
       connectionState === "connected" ? true : await checkBackend();
     if (!ready) return;
@@ -478,42 +551,59 @@ export function BenchmarkConsole() {
           jobs,
         }),
       });
-      let job = await responseJson<BackendJob>(startedResponse);
-      setRemoteRunState(job.state);
-      setRemoteRunMessage(`任务 ${job.job_id.slice(0, 8)} 已进入执行队列。`);
-
-      while (job.state === "queued" || job.state === "running") {
-        await new Promise((resolve) => window.setTimeout(resolve, 1500));
-        const statusResponse = await fetch(
-          `${endpoint}/api/runs/${encodeURIComponent(job.job_id)}`,
-          { headers: { Accept: "application/json" }, cache: "no-store" },
-        );
-        job = await responseJson<BackendJob>(statusResponse);
-        setRemoteRunState(job.state);
-        setRemoteRunMessage(
-          job.state === "running"
-            ? `任务 ${job.job_id.slice(0, 8)} 正在执行三层验证……`
-            : `任务 ${job.job_id.slice(0, 8)} 正在等待执行……`,
-        );
-      }
-
-      if (job.state === "succeeded") {
-        const nextSummary = job.summary?.summary;
-        const nextResults = job.results ?? [];
-        if (nextSummary) setSummary(nextSummary);
-        if (nextResults.length) setImportedResults(nextResults);
-        setImportLabel(`Oracle VM · ${job.job_id.slice(0, 8)}`);
-        setRemoteRunMessage(
-          `真实运行完成：${nextSummary?.passed_cases ?? 0}/${nextSummary?.total_cases ?? 0} 个案例通过。`,
-        );
-        return;
-      }
-      throw new Error(job.error || "Benchmark 运行失败。");
+      const started = await responseJson<BackendJob>(startedResponse);
+      const job = await waitForRemoteJob(endpoint, started);
+      applyRemoteResult(job, `语料自检 · ${job.job_id.slice(0, 8)}`);
     } catch (error) {
       setRemoteRunState("failed");
       setRemoteRunMessage(
         error instanceof Error ? error.message : "Benchmark 运行失败。",
       );
+    }
+  }
+
+  async function evaluateCandidate() {
+    if (!candidateFile) {
+      setCandidateError("请先选择待评测的 .spthy 或 .zip 文件。");
+      return;
+    }
+    const ready =
+      connectionState === "connected" ? true : await checkBackend();
+    if (!ready) return;
+
+    const endpoint = normalizeBackendUrl(backendUrl);
+    setCandidateError("");
+    setRemoteRunState("starting");
+    setRemoteRunMessage(`正在上传 ${candidateFile.name} 并创建隔离评测任务……`);
+    try {
+      const startedResponse = await fetch(`${endpoint}/api/candidate-runs`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Sylph-TR-Client": "benchmark-console",
+        },
+        body: JSON.stringify({
+          case_id: candidateCaseId,
+          candidate: {
+            name: candidateFile.name,
+            content_base64: await fileToBase64(candidateFile),
+          },
+          timeout_seconds: timeout,
+          jobs,
+        }),
+      });
+      const started = await responseJson<BackendJob>(startedResponse);
+      const job = await waitForRemoteJob(endpoint, started);
+      applyRemoteResult(
+        job,
+        `候选评测 · ${candidateFile.name} · ${job.job_id.slice(0, 8)}`,
+      );
+    } catch (error) {
+      setRemoteRunState("failed");
+      const message =
+        error instanceof Error ? error.message : "候选代码评测失败。";
+      setCandidateError(message);
+      setRemoteRunMessage(message);
     }
   }
 
@@ -562,7 +652,7 @@ export function BenchmarkConsole() {
                 检查协议集 <span aria-hidden="true">↘</span>
               </button>
               <button className="text-action" onClick={() => scrollTo("runs")}>
-                导入新报告
+                评测候选代码
               </button>
             </div>
           </div>
@@ -774,9 +864,10 @@ export function BenchmarkConsole() {
         <section className="run-section" id="runs">
           <div className="section-heading">
             <p className="eyebrow">RUN DESK</p>
-            <h2>连接后端，带入一次真实运行。</h2>
+            <h2>提交候选代码，直接进入三层评测。</h2>
             <p>
-              先检测 Oracle VM 的完整执行链，也可以保留本地报告导入作为离线方式。
+              选择案例并上传 `.spthy` 或模块化 `.zip`，Oracle VM 会返回真实
+              Tamarin 证据；报告导入保留为离线备用方式。
             </p>
           </div>
 
@@ -820,7 +911,7 @@ export function BenchmarkConsole() {
               <button
                 className="run-button"
                 type="button"
-                onClick={() => void runRemoteBenchmark()}
+                onClick={() => void runCorpusSelfTest()}
                 disabled={
                   remoteRunState === "starting" ||
                   remoteRunState === "queued" ||
@@ -831,7 +922,7 @@ export function BenchmarkConsole() {
                 remoteRunState === "queued" ||
                 remoteRunState === "running"
                   ? "Benchmark 运行中…"
-                  : "在 VM 上运行"}
+                  : "运行语料自检"}
               </button>
             </div>
             <p className="bridge-message">{connectionMessage}</p>
@@ -866,28 +957,63 @@ export function BenchmarkConsole() {
           <div className="run-grid">
             <div
               className="drop-zone"
-              role="button"
-              tabIndex={0}
-              onDrop={onDrop}
+              onDrop={onCandidateDrop}
               onDragOver={(event) => event.preventDefault()}
-              onClick={() => fileInput.current?.click()}
-              onKeyDown={onDropKey}
             >
               <input
-                ref={fileInput}
+                ref={candidateFileInput}
                 type="file"
-                accept=".json,.jsonl,application/json"
-                onChange={onFileChange}
+                accept=".spthy,.zip,application/zip"
+                onChange={onCandidateFileChange}
                 tabIndex={-1}
               />
               <div className="drop-mark">↥</div>
-              <span>IMPORT RESULT</span>
-              <h3>拖入评测报告</h3>
-              <p>`summary.json` 或 `per_case.jsonl`</p>
-              <button type="button">选择文件</button>
-              <small className={importError ? "import-error" : ""}>
-                {importError || `当前：${importLabel}`}
+              <span>CANDIDATE INPUT</span>
+              <h3>上传待评测代码</h3>
+              <p>单文件 `.spthy`，或以 `main.spthy` 为入口的模块化 `.zip`</p>
+              <button
+                className="file-picker"
+                type="button"
+                onClick={() => candidateFileInput.current?.click()}
+              >
+                {candidateFile ? "更换代码" : "选择代码"}
+              </button>
+              <small className={candidateError ? "import-error" : ""}>
+                {candidateError ||
+                  (candidateFile
+                    ? `${candidateFile.name} · ${(candidateFile.size / 1024).toFixed(1)} KiB`
+                    : "最大 5 MiB；评测完成后自动删除上传源码")}
               </small>
+              <label className="candidate-case">
+                对应 benchmark 案例
+                <select
+                  value={candidateCaseId}
+                  onChange={(event) => setCandidateCaseId(event.target.value)}
+                >
+                  {cases.map((item) => (
+                    <option value={item.id} key={item.id}>
+                      {item.id} · {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                className="evaluate-button"
+                type="button"
+                onClick={() => void evaluateCandidate()}
+                disabled={
+                  !candidateFile ||
+                  remoteRunState === "starting" ||
+                  remoteRunState === "queued" ||
+                  remoteRunState === "running"
+                }
+              >
+                {remoteRunState === "starting" ||
+                remoteRunState === "queued" ||
+                remoteRunState === "running"
+                  ? "正在评测…"
+                  : "开始评测"}
+              </button>
             </div>
 
             <div className="command-builder">
@@ -939,9 +1065,32 @@ export function BenchmarkConsole() {
               </pre>
               <div className="builder-note">
                 <span>!</span>
-                后端不可用时，可复制命令到本地或 Oracle VM 手动运行。
+                这里生成语料自检命令；批量评测模型输出时，请在 CLI 中使用
+                `--candidates`。
               </div>
             </div>
+          </div>
+
+          <div className="report-fallback">
+            <div>
+              <span>OFFLINE FALLBACK</span>
+              <p>已有结果仍可在浏览器本地解析，不会上传到后端。</p>
+            </div>
+            <input
+              ref={reportFileInput}
+              type="file"
+              accept=".json,.jsonl,application/json"
+              onChange={onReportFileChange}
+            />
+            <button
+              type="button"
+              onClick={() => reportFileInput.current?.click()}
+            >
+              导入已有报告（备用）
+            </button>
+            <small className={importError ? "import-error" : ""}>
+              {importError || `当前结果：${importLabel}`}
+            </small>
           </div>
         </section>
       </main>
@@ -953,7 +1102,7 @@ export function BenchmarkConsole() {
           <span>TR</span>
         </div>
         <p>LLM → Tamarin → Evidence</p>
-        <span>Benchmark Console · v0.2</span>
+        <span>Benchmark Console · v0.3</span>
       </footer>
     </div>
   );

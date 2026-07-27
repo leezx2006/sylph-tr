@@ -1,7 +1,7 @@
 # Sylph-TR Benchmark Console
 
 Sylph-TR benchmark 的 Web 前端，用于浏览协议语料、漏洞变体和三层验证基线，
-导入已有评测报告，以及生成本地 Tamarin 运行命令。
+直接上传 LLM 生成的 Tamarin 代码进行评测，以及生成本地 Tamarin 运行命令。
 
 完整操作说明见
 [Benchmark Console 使用手册](../../docs/benchmark-web-manual.md)。
@@ -11,7 +11,8 @@ Sylph-TR benchmark 的 Web 前端，用于浏览协议语料、漏洞变体和�
 - 展示 7 个参考案例、6 个最小漏洞变体和三层验证链；
 - 按安全性质筛选协议案例并查看变体缺陷；
 - 检测 Benchmark API、Sylph-TR、Tamarin 和语料是否完整连通；
-- 向 Oracle VM 提交受控 benchmark 任务并自动加载运行报告；
+- 上传单文件 `.spthy` 或模块化 `.zip`，在 Oracle VM 中运行三层评测；
+- 向 Oracle VM 提交完整语料自检任务并自动加载运行报告；
 - 在浏览器本地解析 `summary.json` 和 `per_case.jsonl`，作为离线备用方式；
 - 根据并发数、超时和变体选项生成 CLI 命令；
 - 响应式布局，支持键盘操作和移动端。
@@ -32,7 +33,10 @@ sylph-tr benchmark serve \
   --cases benchmark/cases
 ```
 
-接口只允许固定语料、是否包含变体、超时和并发数，不接受任意命令或文件路径。
+候选评测接口只接受案例 ID、`.spthy`/`.zip` 文件、超时和并发数，不接受任意
+命令、文件路径或 Tamarin 参数。上传上限为 5 MiB；ZIP 仅允许 `.spthy` 文件，
+会拒绝路径穿越、符号链接、加密文件和异常文件数量。每次运行使用独立目录，
+评测结束后删除上传源码，报告保留在 VM 的 artifacts 目录中。
 
 ## 本地运行
 

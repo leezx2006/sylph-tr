@@ -4,9 +4,9 @@
 > 并在真实 Tamarin 1.12.0 环境完成 13/13 端到端验收。范围、变体契约和
 > 运行方法见 [Benchmark 协议语料与漏洞变体](docs/benchmark-corpus.md)。
 
-Benchmark Web 控制台位于 `apps/benchmark-web/`，支持协议浏览、报告导入、
-指标重算和 CLI 命令生成。在线版本用于查看与分析，Tamarin 证明仍在本地或
-Oracle VM 中执行。操作说明见
+Benchmark Web 控制台位于 `apps/benchmark-web/`，支持协议浏览、候选
+`.spthy`/`.zip` 上传评测、报告导入、指标重算和 CLI 命令生成。在线前端通过
+受限 API 把评测交给本地或 Oracle VM 中的 Tamarin 执行。操作说明见
 [Benchmark Console 使用手册](docs/benchmark-web-manual.md)。
 
 Sylph-TR 是一个面向 Tamarin Prover 的专用大语言模型项目，目标是通过微调让模型把自然语言安全协议、威胁模型和安全目标转换为可验证、语义忠实的 `.spthy` 代码。

@@ -736,15 +736,11 @@ button.wordmark {
   padding: 40px;
   border: 1px dashed #9ca097;
   background: var(--paper-2);
-  cursor: pointer;
   text-align: center;
 }
 
-.drop-zone:hover,
-.drop-zone:focus-visible {
+.drop-zone:hover {
   border-color: var(--ink);
-  outline: 2px solid var(--lime-deep);
-  outline-offset: 4px;
 }
 
 .drop-zone input {
@@ -790,6 +786,17 @@ button.wordmark {
   font-size: 11px;
 }
 
+.drop-zone button:focus-visible,
+.drop-zone select:focus-visible {
+  outline: 2px solid var(--lime-deep);
+  outline-offset: 3px;
+}
+
+.drop-zone button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .drop-zone small {
   margin-top: 18px;
   color: var(--lime-deep);
@@ -797,6 +804,85 @@ button.wordmark {
 }
 
 .drop-zone small.import-error {
+  color: #b84f39;
+}
+
+.candidate-case {
+  display: flex;
+  width: min(100%, 360px);
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.candidate-case select {
+  width: 100%;
+  padding: 10px 30px 10px 11px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 10px;
+}
+
+.drop-zone .evaluate-button {
+  width: min(100%, 360px);
+  margin-top: 12px;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.report-fallback {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(180px, auto);
+  align-items: center;
+  gap: 18px;
+  margin-top: 18px;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+}
+
+.report-fallback input {
+  display: none;
+}
+
+.report-fallback span {
+  color: var(--muted);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.report-fallback p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.report-fallback button {
+  padding: 10px 14px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.report-fallback small {
+  color: var(--lime-deep);
+  font-size: 10px;
+  text-align: right;
+}
+
+.report-fallback small.import-error {
   color: #b84f39;
 }
 
@@ -1340,6 +1426,18 @@ button.wordmark {
   .command-builder {
     min-height: 390px;
     padding: 24px;
+  }
+
+  .report-fallback {
+    grid-template-columns: 1fr;
+  }
+
+  .report-fallback button {
+    width: 100%;
+  }
+
+  .report-fallback small {
+    text-align: left;
   }
 
   .backend-bridge {
