@@ -141,6 +141,36 @@ def _add_benchmark_run_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_benchmark_serve_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--host", default="127.0.0.1", help="监听地址，默认仅本机")
+    parser.add_argument("--port", type=int, default=8788, help="监听端口，默认 8788")
+    parser.add_argument(
+        "--repository-root",
+        default=".",
+        help="Sylph-TR 仓库根目录，默认当前目录",
+    )
+    parser.add_argument(
+        "--cases",
+        default="benchmark/cases",
+        help="服务端固定 benchmark 语料目录",
+    )
+    parser.add_argument(
+        "--artifacts-dir",
+        default="artifacts/benchmark-api",
+        help="API 运行产物目录",
+    )
+    parser.add_argument(
+        "--tamarin",
+        help="tamarin-prover 可执行文件；默认读取 TAMARIN_PROVER 或 PATH",
+    )
+    parser.add_argument(
+        "--allowed-origin",
+        action="append",
+        default=[],
+        help="额外允许访问 API 的前端 Origin，可重复使用",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sylph-tr",
@@ -174,6 +204,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="运行语法/良构、隐藏可达性和隐藏安全性质三个 stage",
     )
     _add_benchmark_run_arguments(run_parser)
+    serve_parser = benchmark_commands.add_parser(
+        "serve",
+        help="启动供 Benchmark Console 使用的受限 HTTP API",
+    )
+    _add_benchmark_serve_arguments(serve_parser)
     return parser
 
 
@@ -388,6 +423,40 @@ def _run_benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_benchmark_serve(args: argparse.Namespace) -> int:
+    if not 1 <= args.port <= 65535:
+        print("错误：--port 必须在 1 到 65535 之间。", file=sys.stderr)
+        return 2
+
+    repository_root = Path(args.repository_root).resolve()
+    cases_path = Path(args.cases)
+    if not cases_path.is_absolute():
+        cases_path = repository_root / cases_path
+    artifacts_dir = Path(args.artifacts_dir)
+    if not artifacts_dir.is_absolute():
+        artifacts_dir = repository_root / artifacts_dir
+
+    from .benchmark.server import (
+        allowed_origins_from_environment,
+        serve_benchmark_api,
+    )
+
+    try:
+        serve_benchmark_api(
+            host=args.host,
+            port=args.port,
+            repository_root=repository_root,
+            cases_path=cases_path,
+            artifacts_root=artifacts_dir,
+            tamarin=args.tamarin,
+            allowed_origins=allowed_origins_from_environment(args.allowed_origin),
+        )
+    except (OSError, ValueError) as exc:
+        print(f"错误：Benchmark API 启动失败：{exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "check":
@@ -397,6 +466,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_benchmark_validate(args)
         if args.benchmark_command == "run":
             return _run_benchmark(args)
+        if args.benchmark_command == "serve":
+            return _run_benchmark_serve(args)
     raise AssertionError(f"unsupported command: {args.command}")
 
 

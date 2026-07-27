@@ -36,6 +36,8 @@ test("server-renders the Sylph-TR benchmark console", async () => {
   assert.match(html, /13/);
   assert.match(html, /Tamarin 1\.12/);
   assert.match(html, /协议集/);
+  assert.match(html, /检测后端连接/);
+  assert.match(html, /Oracle VM 执行端/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
 });
 

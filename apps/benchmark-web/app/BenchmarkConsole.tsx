@@ -61,6 +61,48 @@ type RunSummary = {
   pipeline_pass_rate: number | null;
 };
 
+type BackendCheck = {
+  ok: boolean;
+  message: string;
+  version?: string;
+  reference_cases?: number;
+  total_with_variants?: number;
+};
+
+type BackendHealth = {
+  status: "ok" | "degraded";
+  checked_at: string;
+  checks: Record<"api" | "sylph_tr" | "tamarin" | "corpus", BackendCheck>;
+  capabilities: {
+    run_benchmark: boolean;
+    include_variants: boolean;
+    live_progress: boolean;
+  };
+};
+
+type BackendJob = {
+  job_id: string;
+  state: "queued" | "running" | "succeeded" | "failed";
+  error?: string | null;
+  summary?: {
+    summary?: RunSummary;
+  } | null;
+  results?: ImportedResult[] | null;
+};
+
+type ConnectionState = "idle" | "checking" | "connected" | "degraded" | "offline";
+type RemoteRunState = "idle" | "starting" | "queued" | "running" | "succeeded" | "failed";
+
+const DEFAULT_BACKEND_URL =
+  process.env.NEXT_PUBLIC_BENCHMARK_API_URL ?? "http://127.0.0.1:8788";
+
+const backendCheckLabels: Record<keyof BackendHealth["checks"], string> = {
+  api: "API",
+  sylph_tr: "Sylph-TR",
+  tamarin: "Tamarin",
+  corpus: "Benchmark 语料",
+};
+
 const baseline: RunSummary = {
   total_cases: 13,
   passed_cases: 13,
@@ -169,6 +211,18 @@ function percent(value: number | null | undefined) {
   return `${Math.round(value * 100)}%`;
 }
 
+function normalizeBackendUrl(value: string) {
+  return value.trim().replace(/\/+$/, "");
+}
+
+async function responseJson<T>(response: Response): Promise<T> {
+  const payload = (await response.json()) as T & { message?: string };
+  if (!response.ok) {
+    throw new Error(payload.message || `HTTP ${response.status}`);
+  }
+  return payload;
+}
+
 function summarizeResults(rows: ImportedResult[]): RunSummary {
   const valid = rows.filter((row) => typeof row.case_id === "string");
   const references = valid.filter((row) => !row.variant_id);
@@ -255,6 +309,15 @@ export function BenchmarkConsole() {
   const [timeout, setTimeoutValue] = useState(180);
   const [jobs, setJobs] = useState(1);
   const [copied, setCopied] = useState(false);
+  const [backendUrl, setBackendUrl] = useState(DEFAULT_BACKEND_URL);
+  const [connectionState, setConnectionState] =
+    useState<ConnectionState>("idle");
+  const [backendHealth, setBackendHealth] = useState<BackendHealth | null>(null);
+  const [connectionMessage, setConnectionMessage] = useState(
+    "尚未检测。请先启动 Oracle VM，再检测完整链路。",
+  );
+  const [remoteRunState, setRemoteRunState] = useState<RemoteRunState>("idle");
+  const [remoteRunMessage, setRemoteRunMessage] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
 
   const filteredCases = useMemo(() => {
@@ -350,6 +413,108 @@ export function BenchmarkConsole() {
     await navigator.clipboard.writeText(command);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1600);
+  }
+
+  async function checkBackend() {
+    const endpoint = normalizeBackendUrl(backendUrl);
+    if (!endpoint) {
+      setConnectionState("offline");
+      setConnectionMessage("请填写 Benchmark API 地址。");
+      return false;
+    }
+    setConnectionState("checking");
+    setConnectionMessage("正在检查 API、Sylph-TR、Tamarin 与语料……");
+    try {
+      const response = await fetch(`${endpoint}/api/health`, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
+      const payload = (await response.json()) as BackendHealth & {
+        message?: string;
+      };
+      setBackendHealth(payload);
+      if (response.ok && payload.status === "ok") {
+        setConnectionState("connected");
+        setConnectionMessage("前后端已打通，执行环境可以运行 benchmark。");
+        return true;
+      }
+      setConnectionState("degraded");
+      const failed = Object.values(payload.checks ?? {})
+        .filter((item) => !item.ok)
+        .map((item) => item.message)
+        .join("；");
+      setConnectionMessage(failed || payload.message || "后端部分组件不可用。");
+      return false;
+    } catch (error) {
+      setBackendHealth(null);
+      setConnectionState("offline");
+      setConnectionMessage(
+        error instanceof Error
+          ? `无法连接后端：${error.message}`
+          : "无法连接后端。",
+      );
+      return false;
+    }
+  }
+
+  async function runRemoteBenchmark() {
+    const ready =
+      connectionState === "connected" ? true : await checkBackend();
+    if (!ready) return;
+
+    const endpoint = normalizeBackendUrl(backendUrl);
+    setRemoteRunState("starting");
+    setRemoteRunMessage("正在向 Oracle VM 提交受控 benchmark 任务……");
+    try {
+      const startedResponse = await fetch(`${endpoint}/api/runs`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Sylph-TR-Client": "benchmark-console",
+        },
+        body: JSON.stringify({
+          include_variants: includeVariants,
+          timeout_seconds: timeout,
+          jobs,
+        }),
+      });
+      let job = await responseJson<BackendJob>(startedResponse);
+      setRemoteRunState(job.state);
+      setRemoteRunMessage(`任务 ${job.job_id.slice(0, 8)} 已进入执行队列。`);
+
+      while (job.state === "queued" || job.state === "running") {
+        await new Promise((resolve) => window.setTimeout(resolve, 1500));
+        const statusResponse = await fetch(
+          `${endpoint}/api/runs/${encodeURIComponent(job.job_id)}`,
+          { headers: { Accept: "application/json" }, cache: "no-store" },
+        );
+        job = await responseJson<BackendJob>(statusResponse);
+        setRemoteRunState(job.state);
+        setRemoteRunMessage(
+          job.state === "running"
+            ? `任务 ${job.job_id.slice(0, 8)} 正在执行三层验证……`
+            : `任务 ${job.job_id.slice(0, 8)} 正在等待执行……`,
+        );
+      }
+
+      if (job.state === "succeeded") {
+        const nextSummary = job.summary?.summary;
+        const nextResults = job.results ?? [];
+        if (nextSummary) setSummary(nextSummary);
+        if (nextResults.length) setImportedResults(nextResults);
+        setImportLabel(`Oracle VM · ${job.job_id.slice(0, 8)}`);
+        setRemoteRunMessage(
+          `真实运行完成：${nextSummary?.passed_cases ?? 0}/${nextSummary?.total_cases ?? 0} 个案例通过。`,
+        );
+        return;
+      }
+      throw new Error(job.error || "Benchmark 运行失败。");
+    } catch (error) {
+      setRemoteRunState("failed");
+      setRemoteRunMessage(
+        error instanceof Error ? error.message : "Benchmark 运行失败。",
+      );
+    }
   }
 
   function scrollTo(id: string) {
@@ -609,10 +774,93 @@ export function BenchmarkConsole() {
         <section className="run-section" id="runs">
           <div className="section-heading">
             <p className="eyebrow">RUN DESK</p>
-            <h2>带入一次真实运行。</h2>
+            <h2>连接后端，带入一次真实运行。</h2>
             <p>
-              报告只在当前浏览器解析，不会上传。导入后，页面指标和协议状态会立即更新。
+              先检测 Oracle VM 的完整执行链，也可以保留本地报告导入作为离线方式。
             </p>
+          </div>
+
+          <div className={`backend-bridge bridge-${connectionState}`}>
+            <div className="bridge-header">
+              <div>
+                <span>BACKEND BRIDGE</span>
+                <h3>Oracle VM 执行端</h3>
+              </div>
+              <div className="bridge-status" role="status" aria-live="polite">
+                <i aria-hidden="true" />
+                {connectionState === "connected"
+                  ? "已连接"
+                  : connectionState === "checking"
+                    ? "检测中"
+                    : connectionState === "degraded"
+                      ? "组件异常"
+                      : connectionState === "offline"
+                        ? "未连接"
+                        : "待检测"}
+              </div>
+            </div>
+            <div className="bridge-controls">
+              <label>
+                Benchmark API
+                <input
+                  value={backendUrl}
+                  onChange={(event) => setBackendUrl(event.target.value)}
+                  spellCheck={false}
+                  aria-label="Benchmark API 地址"
+                />
+              </label>
+              <button
+                className="connection-button"
+                type="button"
+                onClick={() => void checkBackend()}
+                disabled={connectionState === "checking"}
+              >
+                {connectionState === "checking" ? "正在检测…" : "检测后端连接"}
+              </button>
+              <button
+                className="run-button"
+                type="button"
+                onClick={() => void runRemoteBenchmark()}
+                disabled={
+                  remoteRunState === "starting" ||
+                  remoteRunState === "queued" ||
+                  remoteRunState === "running"
+                }
+              >
+                {remoteRunState === "starting" ||
+                remoteRunState === "queued" ||
+                remoteRunState === "running"
+                  ? "Benchmark 运行中…"
+                  : "在 VM 上运行"}
+              </button>
+            </div>
+            <p className="bridge-message">{connectionMessage}</p>
+            {backendHealth ? (
+              <div className="bridge-checks">
+                {(
+                  Object.entries(backendHealth.checks) as Array<
+                    [keyof BackendHealth["checks"], BackendCheck]
+                  >
+                ).map(([key, check]) => (
+                  <div className={check.ok ? "check-ok" : "check-failed"} key={key}>
+                    <i aria-hidden="true">{check.ok ? "✓" : "×"}</i>
+                    <span>
+                      <b>{backendCheckLabels[key]}</b>
+                      <small>{check.message}</small>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {remoteRunMessage ? (
+              <p
+                className={`remote-run-message run-${remoteRunState}`}
+                role="status"
+                aria-live="polite"
+              >
+                {remoteRunMessage}
+              </p>
+            ) : null}
           </div>
 
           <div className="run-grid">
@@ -691,7 +939,7 @@ export function BenchmarkConsole() {
               </pre>
               <div className="builder-note">
                 <span>!</span>
-                在线控制台不执行 Tamarin；复制命令到本地或 Oracle VM 后运行。
+                后端不可用时，可复制命令到本地或 Oracle VM 手动运行。
               </div>
             </div>
           </div>
@@ -705,7 +953,7 @@ export function BenchmarkConsole() {
           <span>TR</span>
         </div>
         <p>LLM → Tamarin → Evidence</p>
-        <span>Benchmark Console · v0.1</span>
+        <span>Benchmark Console · v0.2</span>
       </footer>
     </div>
   );

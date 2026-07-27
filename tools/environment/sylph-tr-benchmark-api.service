@@ -1,0 +1,16 @@
+[Unit]
+Description=Sylph-TR Benchmark API
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/sylph-tr-runner
+Environment=PYTHONUNBUFFERED=1
+Environment=TAMARIN_PROVER=%h/.local/bin/tamarin-prover
+Environment=PYTHONPATH=%h/sylph-tr-runner/src
+ExecStart=/usr/bin/python3 -m sylph_tr benchmark serve --host 0.0.0.0 --port 8788 --repository-root %h/sylph-tr-runner --cases benchmark/cases --artifacts-dir artifacts/benchmark-api
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

@@ -7,12 +7,14 @@ Sylph-TR Benchmark Console 是 benchmark 的浏览与分析前端。它用于：
 - 查看当前固定基线；
 - 理解三层验证链；
 - 浏览协议家族、安全性质和最小漏洞变体；
+- 检测 Oracle VM 上的 API、Sylph-TR、Tamarin 与 benchmark 语料；
+- 从前端提交受控 benchmark 任务并自动加载结果；
 - 导入已有运行报告并重新展示指标；
 - 生成可复制的本地 benchmark 命令。
 
-在线控制台不直接执行 Tamarin，也不会连接 Oracle VM。真实证明仍由
-`sylph-tr benchmark run` 在本地、Oracle VM、容器或 CI 中完成，前端负责
-展示结果和辅助生成命令。
+在线控制台通过本机 `http://127.0.0.1:8788` 连接 Oracle VM 中的
+Benchmark API。Tamarin 仍在 VM 内执行，浏览器只负责提交白名单参数、查询状态
+和展示报告。若 VM 或 API 没有运行，文件导入和命令生成器仍可离线使用。
 
 ## 2. 访问方式
 
@@ -144,9 +146,55 @@ npm run dev
 `public_key_encryption` 不声称发送者认证，因为任何知道公钥的人都能构造新的
 密文。这个案例只验证公钥加密实际能够保证的机密性边界。
 
-## 7. 导入运行报告
+## 7. 连接 Oracle VM 后端
 
-### 7.1 支持的文件
+### 7.1 检测完整链路
+
+1. 启动 Oracle VM；
+2. 打开前端“运行台”；
+3. 保持默认 API 地址 `http://127.0.0.1:8788`；
+4. 点击“检测后端连接”。
+
+检测成功时，页面会显示“已连接”，并分别给出四项结果：
+
+| 检测项 | 含义 |
+|---|---|
+| API | 浏览器能够访问 VM 内的受限 HTTP 服务 |
+| Sylph-TR | 后端能够加载当前 Sylph-TR 版本 |
+| Tamarin | `tamarin-prover` 存在并能返回版本 |
+| Benchmark 语料 | `oracle.yaml` 等案例契约可以加载 |
+
+四项全部通过才表示前端到真实验证环境的链路完整。
+
+### 7.2 从前端运行
+
+检测成功后，选择“包含漏洞变体”、并发数和超时，然后点击“在 VM 上运行”。
+页面会依次显示排队、执行和完成状态。完成后，后端返回的 `summary.json` 与
+`per_case.jsonl` 数据会自动进入页面，无须手动下载或导入。
+
+后端只接受这三个参数，不允许浏览器传入命令、候选路径、Tamarin 参数或输出
+目录。API 同一时间只执行一个任务，防止多个 Tamarin 批次耗尽 VM 内存。
+
+### 7.3 手动启动 API
+
+如果 VM 中的后台服务没有启动，可以在仓库根目录运行：
+
+```bash
+sylph-tr benchmark serve \
+  --host 0.0.0.0 \
+  --port 8788 \
+  --repository-root . \
+  --cases benchmark/cases \
+  --tamarin ~/.local/bin/tamarin-prover
+```
+
+VM 使用 NAT 时，还需要把宿主机 `127.0.0.1:8788` 转发到虚拟机
+`8788` 端口。仓库提供的 VM 安装会注册
+`sylph-tr-benchmark-api.service` 自动启动该服务。
+
+## 8. 导入运行报告
+
+### 8.1 支持的文件
 
 运行台支持两个文件：
 
@@ -157,7 +205,7 @@ npm run dev
 
 当前不直接导入 `results.csv` 或 `logs/*.log`。
 
-### 7.2 两种文件的区别
+### 8.2 两种文件的区别
 
 导入标准 `summary.json` 后：
 
@@ -175,7 +223,7 @@ npm run dev
 如果一个自定义 JSON 同时包含 `summary` 和 `results` 数组，前端也会读取
 `results` 作为逐案例数据。
 
-### 7.3 数据处理边界
+### 8.3 数据处理边界
 
 报告解析完全发生在当前浏览器中：
 
@@ -187,7 +235,7 @@ npm run dev
 因此导入功能适合查看可能包含本地路径和运行诊断信息的报告，但仍建议不要向
 不受信任的网站提供敏感文件。
 
-### 7.4 导入失败
+### 8.4 导入失败
 
 出现“无法识别这个文件”时，依次检查：
 
@@ -197,12 +245,12 @@ npm run dev
 4. 文件是否为空或被截断；
 5. 是否误选了 `results.csv` 或原始 `.log` 文件。
 
-## 8. 命令生成器
+## 9. 命令生成器
 
 运行台右侧用于生成单行 CLI 命令。单行格式可以直接用于 PowerShell、CMD
 和 Bash。
 
-### 8.1 包含漏洞变体
+### 9.1 包含漏洞变体
 
 打开“包含漏洞变体”后，命令增加：
 
@@ -215,13 +263,13 @@ npm run dev
 `--include-variants` 不能与 `--candidates` 一起使用。评测 LLM 生成结果时需要
 关闭变体自检，并手动添加 `--candidates`。
 
-### 8.2 并发数
+### 9.2 并发数
 
 - `1`：最稳定，建议 Oracle VM 或内存较小的环境使用；
 - `2`：适合普通开发机；
 - `4`：速度更快，但同时运行多个 Tamarin 进程会占用更多内存。
 
-### 8.3 超时
+### 9.3 超时
 
 可选择 60、120、180 或 300 秒。该值是每次 Tamarin 调用的 wall-clock
 上限，不是整批 benchmark 的总时间上限。
@@ -229,7 +277,7 @@ npm run dev
 复杂协议证明不完整时可以增加超时，但增加超时不能修复不可终止的证明策略或
 错误模型。
 
-### 8.4 严格退出状态
+### 9.4 严格退出状态
 
 生成的命令默认包含：
 
@@ -244,7 +292,7 @@ npm run dev
 
 这些选项适合 CI 和正式基线验收。
 
-## 9. 推荐工作流
+## 10. 推荐工作流
 
 ### 工作流 A：查看当前基线
 
@@ -258,16 +306,15 @@ npm run dev
 ### 工作流 B：重新运行完整语料
 
 1. 打开“运行台”；
-2. 保持“包含漏洞变体”开启；
-3. Oracle VM 建议并发数选择 1；
-4. 超时选择 180 秒；
-5. 点击“复制命令”；
-6. 在安装了 Tamarin 的环境执行；
-7. 运行结束后打开 `artifacts/benchmark-console/`；
-8. 把 `summary.json` 或 `per_case.jsonl` 导入前端；
-9. 比较新结果与固定基线。
+2. 点击“检测后端连接”，确认四项均为绿色；
+3. 保持“包含漏洞变体”开启；
+4. Oracle VM 建议并发数选择 1；
+5. 超时选择 180 秒；
+6. 点击“在 VM 上运行”；
+7. 等待页面显示真实运行结果；
+8. 比较新结果与固定基线。
 
-等价命令为：
+后端不可用时，可以使用等价命令：
 
 ```bash
 sylph-tr benchmark run benchmark/cases --include-variants --timeout 180 --jobs 1 --output-dir artifacts/benchmark-console --fail-on-case-failure --fail-on-unknown
@@ -292,7 +339,7 @@ sylph-tr benchmark run benchmark/cases --candidates runs/model-output --timeout 
 生成模型通常不会全部通过，因此探索阶段可以暂时不使用
 `--fail-on-case-failure`；在 CI 或正式比较实验中应启用。
 
-## 10. 指标解释
+## 11. 指标解释
 
 | 指标 | 解释 |
 |---|---|
@@ -310,13 +357,19 @@ sylph-tr benchmark run benchmark/cases --candidates runs/model-output --timeout 
 - ADR 高但 ER 低，可能只是生成了不能正常执行的死协议；
 - PR 高但 VRA 低，说明语法能力已具备，但协议语义或安全性质仍有问题。
 
-## 11. 常见问题
+## 12. 常见问题
 
-### 为什么在线页面不能直接运行 Tamarin？
+### 为什么点击“检测后端连接”显示未连接？
 
-当前站点是托管的浏览与分析界面，而 Tamarin、Maude 和 Oracle VM 位于独立的
-受控运行环境。直接执行需要增加带身份校验的后端任务队列、Oracle VM 执行代理
-以及日志流式接口。
+依次确认：
+
+1. Oracle VM 正在运行；
+2. VM 内 `sylph-tr-benchmark-api.service` 状态为 active；
+3. VirtualBox 已将宿主机 `127.0.0.1:8788` 转发到 VM 的 8788 端口；
+4. 浏览器中的 API 地址仍是 `http://127.0.0.1:8788`。
+
+前端不会在边缘 Web 环境执行 Tamarin。浏览器通过本机端口访问 VM，实际
+Python pipeline 和 Tamarin 进程始终留在 VM 内。
 
 ### 为什么导入 `summary.json` 后案例行没有全部变化？
 
@@ -353,22 +406,20 @@ artifacts/<run>/logs/<case_id>.log
 
 判断是语法失败、可达性失败、oracle 不匹配还是未知结论。
 
-## 12. 当前限制与后续方向
+## 13. 当前限制与后续方向
 
 当前版本不包含：
 
-- 直接启动、暂停或取消 Tamarin 作业；
-- Oracle VM 在线状态检测；
+- 暂停或取消正在运行的 Tamarin 作业；
 - 实时 stdout/stderr 日志；
 - 攻击轨迹图形化；
 - 多次运行的持久化对比；
 - 用户与项目级权限；
 - `results.csv` 的可视化导入。
 
-建议下一版优先增加一个本地执行后端，让前端通过受限 API 调用现有 Python
-pipeline，并以只读方式流式展示 stage 和 obligation 状态。
+下一版可以优先增加任务取消、逐 stage 进度、日志流和历史运行对比。
 
-## 13. 相关文档
+## 14. 相关文档
 
 - [Benchmark 协议语料与漏洞变体](benchmark-corpus.md)
 - [三层验证与评测说明手册](validation-manual.md)

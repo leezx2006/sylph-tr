@@ -800,6 +800,211 @@ button.wordmark {
   color: #b84f39;
 }
 
+.backend-bridge {
+  margin-bottom: 18px;
+  padding: 24px 28px;
+  border: 1px solid var(--line);
+  background: #f4f5ef;
+}
+
+.bridge-header,
+.bridge-controls,
+.bridge-status,
+.bridge-checks > div {
+  display: flex;
+  align-items: center;
+}
+
+.bridge-header {
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.bridge-header > div:first-child > span {
+  color: var(--muted);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.bridge-header h3 {
+  margin: 6px 0 0;
+  font-size: 24px;
+  letter-spacing: -0.04em;
+}
+
+.bridge-status {
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 10px;
+}
+
+.bridge-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #92978e;
+}
+
+.bridge-connected .bridge-status i {
+  background: #5e8e2f;
+  box-shadow: 0 0 0 3px rgba(94, 142, 47, 0.13);
+}
+
+.bridge-checking .bridge-status i {
+  background: #ba842a;
+  animation: status-pulse 900ms ease-in-out infinite alternate;
+}
+
+.bridge-degraded .bridge-status i,
+.bridge-offline .bridge-status i {
+  background: #b84f39;
+}
+
+@keyframes status-pulse {
+  to {
+    opacity: 0.35;
+  }
+}
+
+.bridge-controls {
+  align-items: end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.bridge-controls label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bridge-controls input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  outline: none;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 11px;
+}
+
+.bridge-controls input:focus {
+  border-color: var(--ink);
+}
+
+.bridge-controls button {
+  min-height: 39px;
+  padding: 0 16px;
+  border: 1px solid var(--ink);
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.bridge-controls button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.connection-button {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.run-button {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.bridge-message {
+  margin: 13px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.bridge-checks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.bridge-checks > div {
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.bridge-checks i {
+  display: grid;
+  place-items: center;
+  flex: 0 0 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: white;
+  font-style: normal;
+  font-size: 10px;
+}
+
+.bridge-checks .check-ok i {
+  background: #5e8e2f;
+}
+
+.bridge-checks .check-failed i {
+  background: #b84f39;
+}
+
+.bridge-checks span {
+  min-width: 0;
+}
+
+.bridge-checks b,
+.bridge-checks small {
+  display: block;
+}
+
+.bridge-checks b {
+  font-size: 10px;
+}
+
+.bridge-checks small {
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remote-run-message {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid #ba842a;
+  background: #ebece5;
+  color: #5c6157;
+  font-size: 11px;
+}
+
+.remote-run-message.run-succeeded {
+  border-left-color: #5e8e2f;
+}
+
+.remote-run-message.run-failed {
+  border-left-color: #b84f39;
+  color: #8e3928;
+}
+
 .command-builder {
   min-height: 430px;
   padding: 28px;
@@ -970,6 +1175,10 @@ button.wordmark {
     max-width: 900px;
   }
 
+  .bridge-checks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .proof-board {
     min-height: auto;
   }
@@ -1131,6 +1340,27 @@ button.wordmark {
   .command-builder {
     min-height: 390px;
     padding: 24px;
+  }
+
+  .backend-bridge {
+    padding: 22px;
+  }
+
+  .bridge-header {
+    align-items: flex-start;
+  }
+
+  .bridge-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .bridge-controls button {
+    width: 100%;
+  }
+
+  .bridge-checks {
+    grid-template-columns: 1fr;
   }
 
   .control-row {
