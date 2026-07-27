@@ -13,6 +13,7 @@ Sylph-TR benchmark 的 Web 前端，用于浏览协议语料、漏洞变体和�
 - 检测 Benchmark API、Sylph-TR、Tamarin 和语料是否完整连通；
 - 上传单文件 `.spthy` 或模块化 `.zip`，在 Oracle VM 中运行三层评测；
 - 向 Oracle VM 提交完整语料自检任务并自动加载运行报告；
+- 展示最终判定、三层状态、逐条 obligation 预期/实际 verdict 和失败诊断；
 - 在浏览器本地解析 `summary.json` 和 `per_case.jsonl`，作为离线备用方式；
 - 根据并发数、超时和变体选项生成 CLI 命令；
 - 响应式布局，支持键盘操作和移动端。

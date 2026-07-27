@@ -22,22 +22,44 @@ type CaseDefinition = {
   tone: "lime" | "blue" | "amber";
 };
 
+type ObligationResult = {
+  id?: string;
+  lemma?: string;
+  category?: string;
+  mandatory?: boolean;
+  expected?: string;
+  observed?: string;
+  matched?: boolean;
+  duration_seconds?: number;
+  steps?: number | null;
+  diagnostic?: string;
+};
+
+type StageResult = {
+  name?: string;
+  outcome?: string;
+  observed_status?: string;
+  expected_status?: string;
+  duration_seconds?: number;
+  diagnostic?: string;
+  return_code?: number | null;
+  details?: {
+    obligations?: ObligationResult[];
+    syntax_ok?: boolean;
+    wellformed_ok?: boolean;
+    included_files?: string[];
+    action_arities?: Record<string, number[]>;
+    output_truncated?: boolean;
+  };
+};
+
 type ImportedResult = {
   case_id: string;
   variant_id?: string | null;
+  source_sha256?: string;
+  project_sha256?: string;
   overall_outcome?: string;
-  stages?: Array<{
-    name?: string;
-    observed_status?: string;
-    details?: {
-      obligations?: Array<{
-        id?: string;
-        expected?: string;
-        observed?: string;
-        matched?: boolean;
-      }>;
-    };
-  }>;
+  stages?: StageResult[];
 };
 
 type RunSummary = {
@@ -106,6 +128,12 @@ const backendCheckLabels: Record<keyof BackendHealth["checks"], string> = {
   sylph_tr: "Sylph-TR",
   tamarin: "Tamarin",
   corpus: "Benchmark 语料",
+};
+
+const stageLabels: Record<string, { index: string; label: string }> = {
+  syntax_wellformed: { index: "01", label: "语法与良构" },
+  executability: { index: "02", label: "隐藏可达性" },
+  property_verification: { index: "03", label: "安全性质 Oracle" },
 };
 
 const baseline: RunSummary = {
@@ -216,6 +244,37 @@ function percent(value: number | null | undefined) {
   return `${Math.round(value * 100)}%`;
 }
 
+function resultKey(result: ImportedResult) {
+  return `${result.case_id}::${result.variant_id ?? "reference"}`;
+}
+
+function stagePassed(stage: StageResult) {
+  return (
+    stage.outcome === "passed" ||
+    ["passed", "verified", "matched"].includes(stage.observed_status ?? "")
+  );
+}
+
+function statusLabel(status: string | null | undefined) {
+  const labels: Record<string, string> = {
+    passed: "通过",
+    verified: "已证明",
+    falsified: "发现攻击",
+    matched: "符合 Oracle",
+    failed: "未通过",
+    unknown: "未知",
+    skipped: "已跳过",
+    timeout: "超时",
+    error: "错误",
+  };
+  return status ? (labels[status] ?? status) : "—";
+}
+
+function seconds(value: number | null | undefined) {
+  if (value === null || value === undefined) return "—";
+  return `${value.toFixed(value < 10 ? 2 : 1)}s`;
+}
+
 function normalizeBackendUrl(value: string) {
   return value.trim().replace(/\/+$/, "");
 }
@@ -318,6 +377,7 @@ export function BenchmarkConsole() {
   const [summary, setSummary] = useState<RunSummary>(baseline);
   const [importedResults, setImportedResults] = useState<ImportedResult[]>([]);
   const [importLabel, setImportLabel] = useState("Oracle VM 固定基线");
+  const [activeResultKey, setActiveResultKey] = useState("");
   const [importError, setImportError] = useState("");
   const [includeVariants, setIncludeVariants] = useState(true);
   const [timeout, setTimeoutValue] = useState(180);
@@ -362,6 +422,29 @@ export function BenchmarkConsole() {
       row.case_id === `${selected.id}__${selected.variantId}`,
   );
 
+  const activeResult =
+    importedResults.find((row) => resultKey(row) === activeResultKey) ??
+    importedResults[0] ??
+    null;
+  const activeStages = activeResult?.stages ?? [];
+  const activeObligations = activeStages.flatMap((stage) =>
+    (stage.details?.obligations ?? []).map((obligation) => ({
+      ...obligation,
+      stageName: stage.name ?? "unknown",
+    })),
+  );
+  const failedStages = activeStages.filter((stage) => !stagePassed(stage));
+  const mismatchedObligations = activeObligations.filter(
+    (obligation) => obligation.matched === false,
+  );
+  const activeDuration = activeStages.reduce(
+    (total, stage) => total + (stage.duration_seconds ?? 0),
+    0,
+  );
+  const hasCurrentReport = importLabel !== "Oracle VM 固定基线";
+  const reportPassed =
+    summary.total_cases > 0 && summary.passed_cases === summary.total_cases;
+
   const command = [
     "sylph-tr benchmark run benchmark/cases",
     includeVariants ? "--include-variants" : "",
@@ -387,6 +470,7 @@ export function BenchmarkConsole() {
           .map((line) => JSON.parse(line) as ImportedResult);
         if (!rows.length) throw new Error("empty");
         setImportedResults(rows);
+        setActiveResultKey(resultKey(rows[0]));
         setSummary(summarizeResults(rows));
       } else {
         const payload = JSON.parse(text) as {
@@ -403,9 +487,16 @@ export function BenchmarkConsole() {
         setSummary(nextSummary);
         if (Array.isArray(payload.results)) {
           setImportedResults(payload.results);
+          setActiveResultKey(
+            payload.results.length ? resultKey(payload.results[0]) : "",
+          );
+        } else {
+          setImportedResults([]);
+          setActiveResultKey("");
         }
       }
       setImportLabel(file.name);
+      window.setTimeout(() => scrollTo("results"), 0);
     } catch {
       setImportError("无法识别这个文件。请选择 summary.json 或 per_case.jsonl。");
     }
@@ -517,17 +608,21 @@ export function BenchmarkConsole() {
   }
 
   function applyRemoteResult(job: BackendJob, label: string) {
-    if (job.state !== "succeeded") {
-      throw new Error(job.error || "Benchmark 运行失败。");
-    }
     const nextSummary = job.summary?.summary;
     const nextResults = job.results ?? [];
+    if (!nextSummary && !nextResults.length) {
+      throw new Error(job.error || "Benchmark 运行失败。");
+    }
     if (nextSummary) setSummary(nextSummary);
-    if (nextResults.length) setImportedResults(nextResults);
+    setImportedResults(nextResults);
+    setActiveResultKey(nextResults.length ? resultKey(nextResults[0]) : "");
     setImportLabel(label);
     setRemoteRunMessage(
-      `真实运行完成：${nextSummary?.passed_cases ?? 0}/${nextSummary?.total_cases ?? 0} 个案例通过。`,
+      job.state === "succeeded"
+        ? `真实运行完成：${nextSummary?.passed_cases ?? 0}/${nextSummary?.total_cases ?? 0} 个案例通过。`
+        : `评测已完成，但有目标未通过：${nextSummary?.passed_cases ?? 0}/${nextSummary?.total_cases ?? 0}。请查看下方证据。`,
     );
+    window.setTimeout(() => scrollTo("results"), 0);
   }
 
   async function runCorpusSelfTest() {
@@ -627,6 +722,7 @@ export function BenchmarkConsole() {
           <button onClick={() => scrollTo("overview")}>总览</button>
           <button onClick={() => scrollTo("corpus")}>协议集</button>
           <button onClick={() => scrollTo("runs")}>运行台</button>
+          <button onClick={() => scrollTo("results")}>结果</button>
         </nav>
         <div className="environment">
           <i aria-hidden="true" />
@@ -1071,6 +1167,316 @@ export function BenchmarkConsole() {
             </div>
           </div>
 
+          <div
+            className={`result-report ${hasCurrentReport ? "has-report" : "result-empty"}`}
+            id="results"
+            aria-live="polite"
+          >
+            <div className="result-report-header">
+              <div>
+                <span>EVALUATION REPORT</span>
+                <h3>评测结果</h3>
+                <p>
+                  {hasCurrentReport
+                    ? importLabel
+                    : "完成候选评测或导入报告后，这里会展示完整证据。"}
+                </p>
+              </div>
+              {hasCurrentReport ? (
+                <div
+                  className={`report-verdict ${
+                    reportPassed ? "verdict-pass" : "verdict-review"
+                  }`}
+                >
+                  <i aria-hidden="true">{reportPassed ? "✓" : "!"}</i>
+                  <span>
+                    <small>FINAL VERDICT</small>
+                    <strong>{reportPassed ? "全部通过" : "需要检查"}</strong>
+                  </span>
+                </div>
+              ) : (
+                <div className="report-awaiting">
+                  <span>AWAITING EVIDENCE</span>
+                  <i aria-hidden="true" />
+                  <i aria-hidden="true" />
+                  <i aria-hidden="true" />
+                </div>
+              )}
+            </div>
+
+            {hasCurrentReport ? (
+              <>
+                <div className="result-score-grid">
+                  <article className="score-primary">
+                    <span>全链通过率</span>
+                    <strong>{percent(summary.pipeline_pass_rate)}</strong>
+                    <div className="score-track" aria-hidden="true">
+                      <i
+                        style={{
+                          width: `${Math.max(
+                            0,
+                            Math.min(100, (summary.pipeline_pass_rate ?? 0) * 100),
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <small>
+                      {summary.passed_cases} / {summary.total_cases} 个评测目标通过
+                    </small>
+                  </article>
+                  <article>
+                    <span>语法与良构</span>
+                    <strong>{percent(summary.wfr)}</strong>
+                    <small>PR {percent(summary.pr)}</small>
+                  </article>
+                  <article>
+                    <span>可执行性</span>
+                    <strong>{percent(summary.er)}</strong>
+                    <small>
+                      {summary.reachability_verified}/{summary.reachability_total}{" "}
+                      可达
+                    </small>
+                  </article>
+                  <article>
+                    <span>性质 Oracle</span>
+                    <strong>{percent(summary.vra)}</strong>
+                    <small>
+                      {summary.property_correct}/{summary.property_total} 匹配
+                    </small>
+                  </article>
+                </div>
+
+                {activeResult ? (
+                  <div
+                    className={`result-detail-grid ${
+                      importedResults.length === 1 ? "single-result" : ""
+                    }`}
+                  >
+                    {importedResults.length > 1 ? (
+                      <aside className="result-case-list">
+                        <div className="result-case-list-head">
+                          <span>CASE RESULTS</span>
+                          <b>{importedResults.length}</b>
+                        </div>
+                        <div>
+                          {importedResults.map((result) => {
+                            const key = resultKey(result);
+                            const passed = result.overall_outcome === "passed";
+                            return (
+                              <button
+                                className={
+                                  key === resultKey(activeResult) ? "active" : ""
+                                }
+                                key={key}
+                                type="button"
+                                onClick={() => setActiveResultKey(key)}
+                              >
+                                <i
+                                  className={passed ? "result-ok" : "result-bad"}
+                                  aria-hidden="true"
+                                >
+                                  {passed ? "✓" : "×"}
+                                </i>
+                                <span>
+                                  <strong>{result.case_id}</strong>
+                                  <small>
+                                    {result.variant_id
+                                      ? `变体 · ${result.variant_id}`
+                                      : "参考 / 候选模型"}
+                                  </small>
+                                </span>
+                                <b>{passed ? "PASS" : "CHECK"}</b>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </aside>
+                    ) : null}
+
+                    <div className="result-evidence">
+                      <div className="evidence-heading">
+                        <div>
+                          <span>SELECTED TARGET</span>
+                          <h4>{activeResult.case_id}</h4>
+                          <p>
+                            {activeResult.variant_id
+                              ? `漏洞变体 · ${activeResult.variant_id}`
+                              : "候选模型 · 三层验证证据"}
+                          </p>
+                        </div>
+                        <div className="evidence-meta">
+                          <span>
+                            <small>总耗时</small>
+                            <b>{seconds(activeDuration)}</b>
+                          </span>
+                          <span>
+                            <small>Obligations</small>
+                            <b>{activeObligations.length}</b>
+                          </span>
+                          <span>
+                            <small>结果</small>
+                            <b>
+                              {activeResult.overall_outcome === "passed"
+                                ? "PASS"
+                                : "CHECK"}
+                            </b>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="stage-results">
+                        {activeStages.map((stage, index) => {
+                          const meta = stageLabels[stage.name ?? ""] ?? {
+                            index: String(index + 1).padStart(2, "0"),
+                            label: stage.name ?? "未知阶段",
+                          };
+                          const passed = stagePassed(stage);
+                          return (
+                            <article
+                              className={passed ? "stage-pass" : "stage-fail"}
+                              key={`${stage.name ?? "stage"}-${index}`}
+                            >
+                              <div className="stage-result-top">
+                                <span>{meta.index}</span>
+                                <i aria-hidden="true">{passed ? "✓" : "×"}</i>
+                              </div>
+                              <code>{stage.name}</code>
+                              <h5>{meta.label}</h5>
+                              <p>{stage.diagnostic || "暂无阶段诊断。"}</p>
+                              <footer>
+                                <b>
+                                  {statusLabel(
+                                    stage.outcome ?? stage.observed_status,
+                                  )}
+                                </b>
+                                <span>{seconds(stage.duration_seconds)}</span>
+                              </footer>
+                            </article>
+                          );
+                        })}
+                      </div>
+
+                      {activeObligations.length ? (
+                        <div className="obligation-panel">
+                          <div className="obligation-heading">
+                            <div>
+                              <span>PROOF OBLIGATIONS</span>
+                              <h5>逐条性质裁决</h5>
+                            </div>
+                            <p>
+                              预期和实际 verdict 一致才算通过；`falsified`
+                              代表成功发现攻击。
+                            </p>
+                          </div>
+                          <div className="obligation-table">
+                            <div className="obligation-table-head">
+                              <span>性质</span>
+                              <span>阶段 / 类别</span>
+                              <span>预期</span>
+                              <span>实际</span>
+                              <span>证据</span>
+                            </div>
+                            {activeObligations.map((obligation, index) => (
+                              <div
+                                className={`obligation-row ${
+                                  obligation.matched === false
+                                    ? "obligation-mismatch"
+                                    : ""
+                                }`}
+                                key={`${obligation.stageName}-${obligation.id ?? index}`}
+                              >
+                                <span>
+                                  <strong>
+                                    {obligation.id ?? obligation.lemma ?? "未命名性质"}
+                                  </strong>
+                                  <small>
+                                    {obligation.steps !== null &&
+                                    obligation.steps !== undefined
+                                      ? `${obligation.steps} steps`
+                                      : obligation.lemma ?? "—"}
+                                  </small>
+                                </span>
+                                <span>
+                                  <b>
+                                    {stageLabels[obligation.stageName]?.label ??
+                                      obligation.stageName}
+                                  </b>
+                                  <small>{obligation.category ?? "—"}</small>
+                                </span>
+                                <code>{statusLabel(obligation.expected)}</code>
+                                <code>{statusLabel(obligation.observed)}</code>
+                                <span
+                                  className={
+                                    obligation.matched === false
+                                      ? "evidence-bad"
+                                      : "evidence-ok"
+                                  }
+                                >
+                                  <i aria-hidden="true">
+                                    {obligation.matched === false ? "×" : "✓"}
+                                  </i>
+                                  <b>
+                                    {obligation.matched === false
+                                      ? "不一致"
+                                      : "一致"}
+                                  </b>
+                                  <small>{seconds(obligation.duration_seconds)}</small>
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+
+                      <div
+                        className={`diagnosis-banner ${
+                          failedStages.length || mismatchedObligations.length
+                            ? "diagnosis-warning"
+                            : "diagnosis-clean"
+                        }`}
+                      >
+                        <i aria-hidden="true">
+                          {failedStages.length || mismatchedObligations.length
+                            ? "!"
+                            : "✓"}
+                        </i>
+                        <div>
+                          <strong>
+                            {failedStages.length || mismatchedObligations.length
+                              ? "存在需要修复的证据"
+                              : "三层证据完整，Oracle 判定一致"}
+                          </strong>
+                          <p>
+                            {failedStages.length || mismatchedObligations.length
+                              ? `${failedStages.length} 个阶段未通过，${mismatchedObligations.length} 条 obligation 与预期不一致。优先查看上方红色阶段及其诊断。`
+                              : "语法与良构、隐藏可达性和安全性质验证均达到该案例的评测要求。"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="summary-only-note">
+                    <i aria-hidden="true">i</i>
+                    <p>
+                      这个文件只有汇总指标。导入 `per_case.jsonl`
+                      才能查看三层状态、逐条 obligation 和失败诊断。
+                    </p>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="result-empty-body">
+                <span>01</span>
+                <i aria-hidden="true" />
+                <span>02</span>
+                <i aria-hidden="true" />
+                <span>03</span>
+                <p>等待语法、可执行性与安全性质证据</p>
+              </div>
+            )}
+          </div>
+
           <div className="report-fallback">
             <div>
               <span>OFFLINE FALLBACK</span>
@@ -1102,7 +1508,7 @@ export function BenchmarkConsole() {
           <span>TR</span>
         </div>
         <p>LLM → Tamarin → Evidence</p>
-        <span>Benchmark Console · v0.3</span>
+        <span>Benchmark Console · v0.4</span>
       </footer>
     </div>
   );
