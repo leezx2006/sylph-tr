@@ -350,9 +350,11 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.close_connection = True
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
+        self.send_header("Connection", "close")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         for key, value in self._cors_headers().items():
@@ -374,8 +376,10 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
     def do_OPTIONS(self) -> None:  # noqa: N802
         if self._reject_disallowed_origin():
             return
+        self.close_connection = True
         self.send_response(HTTPStatus.NO_CONTENT)
         self.send_header("Content-Length", "0")
+        self.send_header("Connection", "close")
         for key, value in self._cors_headers().items():
             self.send_header(key, value)
         self.end_headers()
