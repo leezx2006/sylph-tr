@@ -2,21 +2,27 @@
 
 Benchmark 是 Sylph-TR 专用 LLM 的内部评价系统。总体设计覆盖 ModelGen、PlanGen、PropertyGen、ModelRepair、可执行性、安全性质结果、语义保真和 ID/OOD 泛化。
 
-当前实现完成了第一层质量门禁：批量调用官方 `tamarin-prover` 检查生成的 `.spthy` 是否能够解析并通过良构检查。它区分以下状态：
+当前实现提供一条可扩展的端到端 stage 链：
 
-- `passed`：语法解析和良构检查均通过；
-- `parse_error`：Tamarin parser 失败；
-- `wellformed_error`：解析成功，但出现 well-formedness、arity、binding、guardedness 等错误；
-- `timeout`：在限定时间内没有返回，结果未知；
-- `tool_error`：Tamarin 未启动或异常退出，属于基础设施错误。
+```text
+案例契约校验
+      ↓
+候选模型映射
+      ↓
+第 1 层：syntax_wellformed
+      ↓ 仅通过时继续
+第 2 层：executability / exists-trace
+      ↓
+逐案例 JSONL + CSV + 原始日志 + 汇总指标
+```
 
-检测命令不会执行 `--prove`，因此它只评估语法和良构性，不评估协议可执行性或安全 lemma 是否成立。
+第一层区分 `passed`、`parse_error`、`wellformed_error`、`timeout` 和 `tool_error`。第二层区分 `verified`、`falsified`、`missing_lemma`、`not_exists_trace`、`timeout`、`tool_error` 和 `unknown`。第一层失败或未知时，第二层记为 `skipped`，不会用无效模型继续证明。
 
 ## 1. 环境要求
 
 - Python 3.10 或更高版本；
 - 已安装 `tamarin-prover`；
-- 不需要额外 Python 第三方依赖。
+- Python 依赖由 `pyproject.toml` 安装，目前案例契约读取使用 PyYAML。
 
 先从仓库根目录安装 Sylph-TR：
 
@@ -24,7 +30,35 @@ Benchmark 是 Sylph-TR 专用 LLM 的内部评价系统。总体设计覆盖 Mod
 python -m pip install -e .
 ```
 
-## 2. 最简单的运行方式
+## 2. 运行端到端 benchmark
+
+先校验案例契约，不调用 Tamarin：
+
+```bash
+sylph-tr benchmark validate benchmark/cases
+```
+
+使用案例的 `reference.spthy` 自检评测器和 oracle：
+
+```bash
+sylph-tr benchmark run benchmark/cases \
+  --output-dir artifacts/benchmark-reference
+```
+
+评测生成结果时，使用 `--candidates` 指向候选目录：
+
+```bash
+sylph-tr benchmark run benchmark/cases \
+  --candidates runs/model-output \
+  --timeout 120 \
+  --jobs 4 \
+  --fail-on-case-failure \
+  --fail-on-unknown
+```
+
+候选模型命名规则和 oracle 格式见 [cases/README.md](cases/README.md)。
+
+## 3. 单独运行第一层
 
 如果 `tamarin-prover` 已在 `PATH` 中：
 
@@ -55,7 +89,7 @@ $env:TAMARIN_PROVER = "C:\path\to\tamarin-prover.exe"
 sylph-tr check .\models
 ```
 
-## 3. 单文件与模块化工程
+## 4. 第一层的单文件与模块化工程
 
 检测单个文件：
 
@@ -86,25 +120,27 @@ sylph-tr check case_001
 sylph-tr check case_001 --all-spthy
 ```
 
-## 4. 输出文件
+## 5. 输出文件
 
-默认生成：
+`benchmark run` 默认生成：
 
 ```text
-tamarin_check_results/
+artifacts/benchmark-run/
 ├── summary.json
-├── per_file.jsonl
+├── per_case.jsonl
 ├── results.csv
 └── logs/
-    └── 0001_case.log
+    └── case_id.log
 ```
 
-- `summary.json`：PR、WFR、SSR 和错误数量；
-- `per_file.jsonl`：逐文件结构化结果；
+- `summary.json`：运行环境、stage 列表、PR、WFR、ER 和结果数量；
+- `per_case.jsonl`：逐案例、逐 stage 的完整结构化结果；
 - `results.csv`：适合 Excel 或统计程序；
-- `logs/`：Tamarin stdout/stderr 尾部和诊断信息。
+- `logs/`：每个 stage 的命令、Tamarin stdout/stderr 尾部和诊断信息。
 
-## 5. 指标定义
+单独运行 `sylph-tr check` 时仍生成原来的 `tamarin_check_results/` 第一层报告。
+
+## 6. 指标定义
 
 设：
 
@@ -139,7 +175,15 @@ WFR_{given\ parse} = \frac{N_w}{N_p}
 
 `timeout` 和 `tool_error` 在主指标中按未通过处理，同时通过 `PR_scorable`、`WFR_scorable` 和未知文件数单独暴露基础设施影响，避免只报告有利分母。
 
-## 6. CI 使用
+第二层主指标为：
+
+\[
+ER = \frac{N_{\text{exists-trace verified}}}{N}
+\]
+
+同时报告仅以得到明确 `verified` 或 `falsified` 结论的案例为分母的 `ER_evaluated`。后者只用于诊断证明基础设施，不能替代主 ER。
+
+## 7. CI 使用
 
 检测到无效代码时返回非零：
 
@@ -155,7 +199,15 @@ sylph-tr check models --fail-on-unknown
 
 两者可以同时使用。
 
-## 7. 本地测试
+端到端 benchmark 对 oracle 不一致和未知结果提供独立开关：
+
+```bash
+sylph-tr benchmark run benchmark/cases \
+  --fail-on-case-failure \
+  --fail-on-unknown
+```
+
+## 8. 本地测试
 
 仓库包含一个模拟 Tamarin，因此没有安装真实 Tamarin也能测试分类和统计逻辑：
 
@@ -163,4 +215,4 @@ sylph-tr check models --fail-on-unknown
 python -m unittest discover -s tests -v
 ```
 
-模拟程序只用于测试检测器，不能替代真实 Tamarin 评测。
+模拟程序覆盖 stage 编排和结果解析，只用于测试评测器实现，不能替代真实 Tamarin 评测。仓库中的 `smoke_executable` 是链路 smoke case，不代表正式协议研究结果。

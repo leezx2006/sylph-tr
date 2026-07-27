@@ -32,8 +32,8 @@ Sylph-TR 目前处于工程原型阶段。仓库只对已经完成的能力做�
 | 模块 | 状态 | 说明 |
 |---|---|---|
 | 项目与 benchmark 设计 | 已有 | 包含任务、指标、数据切分与实验方案 |
-| Tamarin 语法/良构验证器 | 可运行 | 支持批量检测、超时、并发和结构化报告 |
-| 数据集契约 | 建设中 | 已定义目标格式，正式案例和固定 split 尚待落地 |
+| Tamarin 分层验证器 | 可运行 | 第一层检查语法/良构，第二层验证 `exists-trace` 可执行性 |
+| 数据集契约 | 建设中 | 案例契约可自动校验，已有 smoke 案例；正式语料和固定 split 尚待扩充 |
 | 微调训练 | 待实现 | 尚未选择并固化基座模型、训练框架和正式配置 |
 | 模型推理 | 待实现 | 尚未发布 Sylph-TR adapter 或推理服务 |
 | 验证反馈修复 | 待实现 | 当前验证器将作为修复闭环的基础 |
@@ -72,6 +72,28 @@ sylph-tr check path/to/model.spthy
 sylph-tr check path/to/models --timeout 60 --jobs 4
 ```
 
+校验正式 benchmark 案例契约：
+
+```bash
+sylph-tr benchmark validate benchmark/cases
+```
+
+运行参考模型自检，依次执行语法/良构和可执行性验证：
+
+```bash
+sylph-tr benchmark run benchmark/cases \
+  --output-dir artifacts/benchmark-reference
+```
+
+评测模型生成的候选代码：
+
+```bash
+sylph-tr benchmark run benchmark/cases \
+  --candidates path/to/generated-models \
+  --fail-on-case-failure \
+  --fail-on-unknown
+```
+
 也可以显式指定 Tamarin：
 
 ```bash
@@ -80,7 +102,7 @@ sylph-tr check path/to/models \
   --output-dir artifacts/syntax-check
 ```
 
-当前 `check` 命令只负责语法和良构性，不执行 lemma 证明。详细说明见 [benchmark/README.md](benchmark/README.md)。
+`check` 命令只负责第一层批量检查；`benchmark run` 使用案例 oracle 驱动完整 stage 链。详细说明见 [benchmark/README.md](benchmark/README.md)。
 
 ## 文档
 
@@ -96,7 +118,7 @@ sylph-tr check path/to/models \
 2. 建立可追溯的数据转换流水线与首批完整案例；
 3. 提供 LoRA/QLoRA 训练入口和可复现配置；
 4. 提供自然语言协议到 `.spthy` 的推理入口；
-5. 扩展验证器到可执行性、lemma 结果和语义契约；
+5. 在现有可执行性 stage 后继续实现安全 lemma 结果和语义契约；
 6. 接入验证日志驱动的自动修复循环；
 7. 发布模型卡、数据卡、adapter 和基准实验结果。
 

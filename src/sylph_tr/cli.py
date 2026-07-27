@@ -8,6 +8,9 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .benchmark.pipeline import BenchmarkPipeline, summarize_run, write_run_reports
+from .benchmark.schema import CaseValidationError, load_cases
+from .benchmark.stages import ExecutabilityStage, SyntaxWellformedStage
 from .verification.checker import (
     CheckConfig,
     CheckStatus,
@@ -18,6 +21,7 @@ from .verification.checker import (
     summarize,
     write_reports,
 )
+from .verification.executability import ExecutabilityConfig
 
 
 def _percentage(value: float | None) -> str:
@@ -72,6 +76,50 @@ def _add_check_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _add_benchmark_run_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("cases", nargs="+", help="案例目录或 oracle.yaml 文件")
+    parser.add_argument(
+        "--candidates",
+        help=(
+            "生成模型目录；支持 <case_id>.spthy、<case_id>/main.spthy 或 "
+            "<case_id>/reference.spthy。省略时自检参考模型"
+        ),
+    )
+    parser.add_argument(
+        "--tamarin",
+        help="tamarin-prover 可执行文件；默认读取 TAMARIN_PROVER 或 PATH",
+    )
+    parser.add_argument("--timeout", type=float, default=120.0, help="每个 stage 超时秒数")
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=max(1, min(4, os.cpu_count() or 1)),
+        help="并发案例数，默认最多 4",
+    )
+    parser.add_argument(
+        "--output-dir",
+        default="artifacts/benchmark-run",
+        help="统一报告目录，默认 artifacts/benchmark-run",
+    )
+    parser.add_argument(
+        "--extra-arg",
+        action="append",
+        default=[],
+        help="额外传递给 Tamarin 的单个参数，可重复使用",
+    )
+    parser.add_argument("--no-logs", action="store_true", help="不保存逐案例 stage 日志")
+    parser.add_argument(
+        "--fail-on-case-failure",
+        action="store_true",
+        help="任一案例不符合 oracle 时返回退出码 1",
+    )
+    parser.add_argument(
+        "--fail-on-unknown",
+        action="store_true",
+        help="任一案例出现 timeout、tool_error 或未知结论时返回退出码 2",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sylph-tr",
@@ -86,6 +134,25 @@ def build_parser() -> argparse.ArgumentParser:
         description="批量检测 Tamarin .spthy 的语法通过率和良构率，不执行 lemma 证明。",
     )
     _add_check_arguments(check_parser)
+
+    benchmark_parser = commands.add_parser(
+        "benchmark",
+        help="校验案例契约或运行分层端到端 benchmark",
+    )
+    benchmark_commands = benchmark_parser.add_subparsers(
+        dest="benchmark_command",
+        required=True,
+    )
+    validate_parser = benchmark_commands.add_parser(
+        "validate",
+        help="只校验 benchmark 案例结构与 oracle",
+    )
+    validate_parser.add_argument("cases", nargs="+", help="案例目录或 oracle.yaml 文件")
+    run_parser = benchmark_commands.add_parser(
+        "run",
+        help="依次运行语法/良构和 exists-trace 可执行性 stage",
+    )
+    _add_benchmark_run_arguments(run_parser)
     return parser
 
 
@@ -160,10 +227,117 @@ def _run_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def _load_benchmark_cases(inputs: list[str]) -> list:
+    try:
+        return load_cases(inputs)
+    except CaseValidationError as exc:
+        print("案例契约校验失败：", file=sys.stderr)
+        for error in exc.errors:
+            print(f"  - {error}", file=sys.stderr)
+        raise
+
+
+def _run_benchmark_validate(args: argparse.Namespace) -> int:
+    try:
+        cases = _load_benchmark_cases(args.cases)
+    except CaseValidationError:
+        return 2
+    print(f"案例契约有效：{len(cases)} 个")
+    for case in cases:
+        print(
+            f"[OK] {case.case_id}: model={case.reference_model.name}, "
+            f"exists-trace={case.executability_lemma}, "
+            f"expected={case.expected_executability}"
+        )
+    return 0
+
+
+def _run_benchmark(args: argparse.Namespace) -> int:
+    if args.timeout <= 0:
+        print("错误：--timeout 必须大于 0。", file=sys.stderr)
+        return 2
+    if args.jobs <= 0:
+        print("错误：--jobs 必须大于 0。", file=sys.stderr)
+        return 2
+    try:
+        cases = _load_benchmark_cases(args.cases)
+        tamarin = resolve_tamarin_binary(args.tamarin)
+        pipeline = BenchmarkPipeline(
+            [
+                SyntaxWellformedStage(
+                    CheckConfig(
+                        tamarin=tamarin,
+                        timeout_seconds=args.timeout,
+                        extra_args=tuple(args.extra_arg),
+                    )
+                ),
+                ExecutabilityStage(
+                    ExecutabilityConfig(
+                        tamarin=tamarin,
+                        timeout_seconds=args.timeout,
+                        extra_args=tuple(args.extra_arg),
+                    )
+                ),
+            ]
+        )
+        results = pipeline.run(
+            cases,
+            candidates_dir=args.candidates,
+            jobs=args.jobs,
+        )
+    except (CaseValidationError, FileNotFoundError, ValueError) as exc:
+        if not isinstance(exc, CaseValidationError):
+            print(f"错误：{exc}", file=sys.stderr)
+        return 2
+
+    version = get_tamarin_version(tamarin)
+    summary = summarize_run(results)
+    write_run_reports(
+        args.output_dir,
+        results,
+        summary,
+        tamarin_version=version,
+        tamarin_binary=tamarin,
+        timeout_seconds=args.timeout,
+        extra_args=args.extra_arg,
+        candidates_dir=args.candidates,
+        write_logs=not args.no_logs,
+    )
+
+    print(f"Tamarin: {version}")
+    print(f"案例数: {len(results)}")
+    for result in results:
+        stages = ", ".join(
+            f"{stage.name}={stage.observed_status}" for stage in result.stages
+        )
+        print(f"[{result.overall_outcome.upper():7s}] {result.case_id}: {stages}")
+
+    print("\n端到端汇总")
+    print(f"  通过案例:               {summary.passed_cases}/{summary.total_cases}")
+    print(f"  语法通过率 PR:          {_percentage(summary.pr)}")
+    print(f"  良构通过率 WFR:         {_percentage(summary.wfr)}")
+    print(f"  可执行率 ER:            {_percentage(summary.er)}")
+    print(f"  ER（仅已得结论）:       {_percentage(summary.er_evaluated)}")
+    print(f"  第二层跳过:             {summary.executability_skipped}")
+    print(f"  未知案例:               {summary.unknown_cases}")
+    print(f"报告目录: {Path(args.output_dir).resolve()}")
+
+    if args.fail_on_unknown and summary.unknown_cases:
+        return 2
+    if args.fail_on_case_failure and summary.failed_cases:
+        return 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "check":
         return _run_check(args)
+    if args.command == "benchmark":
+        if args.benchmark_command == "validate":
+            return _run_benchmark_validate(args)
+        if args.benchmark_command == "run":
+            return _run_benchmark(args)
     raise AssertionError(f"unsupported command: {args.command}")
 
 

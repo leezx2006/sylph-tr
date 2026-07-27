@@ -31,6 +31,19 @@ def main() -> int:
     if "TOOL_ERROR" in text:
         print("database backend failed", file=sys.stderr)
         return 3
+    prove_args = [arg for arg in sys.argv[1:] if arg.startswith("--prove=")]
+    if prove_args:
+        lemma = prove_args[-1].split("=", 1)[1]
+        if "EXECUTABILITY_UNKNOWN" in text:
+            print(f"analyzed: {source.name}\nproof search completed without summary")
+            return 0
+        verdict = "falsified" if "EXECUTABILITY_FALSIFIED" in text else "verified"
+        print(
+            f"analyzed: {source.name}\n"
+            "summary of summaries:\n"
+            f"{lemma} (exists-trace): {verdict} (1 steps)"
+        )
+        return 0
     print(f"analyzed: {source.name}\nsummary of summaries: wellformed")
     return 0
 

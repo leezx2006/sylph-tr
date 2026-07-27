@@ -1,0 +1,12 @@
+theory Smoke_Executable
+begin
+
+rule Generate:
+  [ Fr(~x) ]
+  --[ Generated(~x) ]->
+  [ Out(~x) ]
+
+lemma executable: exists-trace
+  "Ex x #i. Generated(x) @ i"
+
+end

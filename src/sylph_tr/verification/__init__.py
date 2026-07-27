@@ -13,6 +13,12 @@ from .checker import (
     summarize,
     write_reports,
 )
+from .executability import (
+    ExecutabilityConfig,
+    ExecutabilityResult,
+    ExecutabilityStatus,
+    check_executability,
+)
 
 __all__ = [
     "CheckConfig",
@@ -26,4 +32,8 @@ __all__ = [
     "resolve_tamarin_binary",
     "summarize",
     "write_reports",
+    "ExecutabilityConfig",
+    "ExecutabilityResult",
+    "ExecutabilityStatus",
+    "check_executability",
 ]
