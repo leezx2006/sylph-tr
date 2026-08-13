@@ -6,11 +6,17 @@ After=network.target
 Type=simple
 WorkingDirectory=%h/sylph-tr-runner
 Environment=PYTHONUNBUFFERED=1
-Environment=TAMARIN_PROVER=%h/.local/bin/tamarin-prover
 Environment=PYTHONPATH=%h/sylph-tr-runner/src
-ExecStart=/usr/bin/python3 -m sylph_tr benchmark serve --host 0.0.0.0 --port 8788 --repository-root %h/sylph-tr-runner --cases benchmark/cases --artifacts-dir artifacts/benchmark-api
+EnvironmentFile=-%h/.config/sylph-tr/backend.env
+ExecStartPre=%h/.venvs/sylph-tr/bin/python -m sylph_tr benchmark doctor --json --repository-root %h/sylph-tr-runner --cases benchmarks/sylph_tr_legacy/cases --artifacts-dir %h/.local/state/sylph-tr/benchmark-api --host 0.0.0.0 --port 8788
+ExecStart=%h/.venvs/sylph-tr/bin/python -m sylph_tr benchmark serve --host 0.0.0.0 --port 8788 --repository-root %h/sylph-tr-runner --cases benchmarks/sylph_tr_legacy/cases --artifacts-dir %h/.local/state/sylph-tr/benchmark-api
 Restart=on-failure
 RestartSec=3
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
 
 [Install]
 WantedBy=default.target

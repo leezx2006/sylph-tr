@@ -1,81 +1,24 @@
-# Sylph-TR Benchmark
+# 当前 Benchmark：CrypFormBench
 
-当前语料包含 7 个参考案例和 6 个最小漏洞变体。使用
-`--include-variants` 可以在一次运行中验证全部 13 个目标；协议覆盖、变体
-契约和真实 Tamarin 验收结果见
-[协议语料与漏洞变体说明](../docs/benchmark-corpus.md)。
+本目录现在承载论文 *CrypFormBench* 的可审计复现。官方仓库快照与本项目生成的复现证据严格分离，避免修改上游数据或把占位代码误认为真实验证结果。
 
-Benchmark 是 Sylph-TR 专用 LLM 的内部评价系统，不是项目本体。当前实现四层确定性验证：
+## 目录
 
-```text
-案例契约与候选安全检查
-        ↓
-第 1 层：syntax_wellformed
-        ↓ 仅通过时继续
-第 2 层：隐藏 exists-trace 多目标可达性
-        ↓ 仅通过时继续
-第 3 层：隐藏 all-traces 安全性质与 oracle 对照
-        ↓ 仅通过时继续
-第 4 层：AST-lite 结构与数据流语义契约
-        ↓
-summary.json + per_case.jsonl + results.csv + raw logs
+- `upstream/`：官方仓库在提交 `b5540654533dbb7a491ece75e50c8da67defc604` 的只读式源码快照，不含嵌套 `.git`。
+- `reproduction/reports/`：数据完整性审计、论文评分重算、CSV/JSON 机器可读证据。
+- `reproduction/tamarin/`：从官方模型输出提取的 SPTHY 文件和真实 Tamarin 回放结果。
+- `PROVENANCE.json`：来源、提交、tree、许可和本地导入信息。
+- `../benchmarks/sylph_tr_legacy/`：原 Sylph-TR 四层 benchmark 的完整归档，仍可独立运行。
+
+## 一键重算
+
+```powershell
+python tools/crypformbench/reproduce.py all
+python tools/crypformbench/reproduce.py extract-tamarin
 ```
 
-## 快速使用
+评分重算只依赖 Python 标准库，不安装上游 `code/requirements.txt`。官方快照中的生成器、七个验证器 adapter 和聚合器含占位实现，因此本项目不会调用它们来宣称端到端复现。
 
-安装项目：
+## 评测隔离
 
-```bash
-python -m pip install -e .
-```
-
-只校验案例契约，不调用 Tamarin：
-
-```bash
-sylph-tr benchmark validate benchmark/cases
-```
-
-对参考模型执行四层自检：
-
-```bash
-sylph-tr benchmark run benchmark/cases \
-  --output-dir artifacts/benchmark-reference \
-  --fail-on-case-failure \
-  --fail-on-unknown
-```
-
-评测 LLM 生成结果：
-
-```bash
-sylph-tr benchmark run benchmark/cases \
-  --candidates runs/model-output \
-  --tamarin /path/to/tamarin-prover \
-  --timeout 120 \
-  --jobs 4
-```
-
-## 当前指标
-
-- `PR`：候选能被 Tamarin 解析的案例比例；
-- `WFR`：候选通过语法和良构检查的案例比例；
-- `ER`：全部 mandatory reachability obligations 均为 `verified` 的案例比例；
-- `VRA`：先计算每个案例的 property oracle 匹配率，再对案例取平均；
-- `PSR`：预期 `verified` 的性质中实际验证成功的比例；
-- `ADR`：预期 `falsified` 的性质中实际发现攻击的比例；
-- `SC`：逐案例语义约束匹配率的宏平均；
-- `pipeline_pass_rate`：四层全部通过的案例比例。
-
-`timeout`、`tool_error` 和无法解析的结论不会被当成失败证明或成功攻击，而是单独记为未知。
-
-## 安全与隔离
-
-- 只复制候选入口及其递归 `.spthy` include 闭包；
-- 拒绝绝对路径、路径穿越、非 `.spthy` include 和异常 include 语法；
-- 在临时目录运行 Tamarin；
-- 拒绝候选使用 `SylphTR_` evaluator 保留前缀；
-- 隐藏 lemma 只注入临时副本，不修改候选原文件；
-- 每个 lemma 使用独立进程、独立 timeout；
-- timeout 时终止整个 Tamarin 进程组；
-- 记录候选入口、候选工程、prepared model、oracle 和隐藏片段 hash。
-
-案例格式见 [cases/README.md](cases/README.md)。完整实现、输出解释、核心技术和故障排查见 [验证与评测说明手册](../docs/validation-manual.md)。
+`benchmark/upstream/`、`benchmarks/sylph_tr_legacy/` 以及先前下载的 `knowledge_base/sources/crypformbench/` 都是评测保留集，不进入默认 RAG 建库来源。这样可以避免模型检索到题目、参考答案或官方模型输出后产生 benchmark 泄漏。

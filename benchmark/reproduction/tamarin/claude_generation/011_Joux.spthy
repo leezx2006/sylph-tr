@@ -1,0 +1,168 @@
+theory Joux_Protocol
+begin
+
+builtins: diffie-hellman, signing, hashing, bilinear-pairing
+
+// Public key infrastructure
+rule Register_pk:
+    [ Fr(~ltk) ]
+  --[ Register($A, ~ltk) ]->
+    [ !Ltk($A, ~ltk), !Pk($A, pk(~ltk)), Out(pk(~ltk)) ]
+
+// Long-term key reveal (for adversary capabilities)
+rule Reveal_ltk:
+    [ !Ltk($A, ltk) ]
+  --[ RevealLtk($A) ]->
+    [ Out(ltk) ]
+
+// Protocol Step 1: A initiates by computing and sending the hash key
+rule Proto1:
+    [ !Ltk($A, ltkA), !Pk($B, pkB), !Pk($C, pkC), Fr(~sid) ]
+  --[ Proto1($A, $B, $C, ~sid) ]->
+    [ 
+      St_A($A, $B, $C, ltkA, ~sid),
+      Out(<$A, $B, $C, ~sid, sign(<'1', $A, $B, $C, ~sid>, ltkA)>)
+    ]
+
+// Protocol Step 2: B receives and sends message
+rule Proto2_B:
+    [ 
+      !Ltk($B, ltkB), 
+      !Pk($A, pkA), 
+      !Pk($C, pkC),
+      In(<$A, $B, $C, sid, signA>) 
+    ]
+  --[ 
+      Eq(verify(signA, <'1', $A, $B, $C, sid>, pkA), true),
+      Proto2_B($A, $B, $C, sid)
+    ]->
+    [ 
+      St_B($A, $B, $C, ltkB, sid),
+      Out(<$B, $A, $C, sid, sign(<'2', $A, $B, $C, sid>, ltkB)>)
+    ]
+
+// Protocol Step 2: C receives and sends message
+rule Proto2_C:
+    [ 
+      !Ltk($C, ltkC), 
+      !Pk($A, pkA), 
+      !Pk($B, pkB),
+      In(<$A, $B, $C, sid, signA>) 
+    ]
+  --[ 
+      Eq(verify(signA, <'1', $A, $B, $C, sid>, pkA), true),
+      Proto2_C($A, $B, $C, sid)
+    ]->
+    [ 
+      St_C($A, $B, $C, ltkC, sid),
+      Out(<$C, $A, $B, sid, sign(<'3', $A, $B, $C, sid>, ltkC)>)
+    ]
+
+// A computes the session key after receiving messages from B and C
+rule A_Computes_Key:
+    [ 
+      St_A($A, $B, $C, ltkA, sid),
+      In(<$B, $A, $C, sid, signB>),
+      In(<$C, $A, $B, sid, signC>),
+      !Pk($B, pkB),
+      !Pk($C, pkC)
+    ]
+  --[ 
+      Eq(verify(signB, <'2', $A, $B, $C, sid>, pkB), true),
+      Eq(verify(signC, <'3', $A, $B, $C, sid>, pkC), true),
+      SessionKey($A, $B, $C, sid, 
+                 h(<e(pk(ltkA), e(pkB, pkC)), $A, $B, $C, sid>)),
+      Honest($A), Honest($B), Honest($C),
+      SessionA($A, $B, $C, sid)
+    ]->
+    [ 
+      !SessionKeyA($A, $B, $C, sid, 
+                  h(<e(pk(ltkA), e(pkB, pkC)), $A, $B, $C, sid>))
+    ]
+
+// B computes the session key after receiving messages from A and C
+rule B_Computes_Key:
+    [ 
+      St_B($A, $B, $C, ltkB, sid),
+      In(<$A, $B, $C, sid, signA>),
+      In(<$C, $A, $B, sid, signC>),
+      !Pk($A, pkA),
+      !Pk($C, pkC)
+    ]
+  --[ 
+      Eq(verify(signA, <'1', $A, $B, $C, sid>, pkA), true),
+      Eq(verify(signC, <'3', $A, $B, $C, sid>, pkC), true),
+      SessionKey($A, $B, $C, sid, 
+                 h(<e(pkA, e(pk(ltkB), pkC)), $A, $B, $C, sid>)),
+      Honest($A), Honest($B), Honest($C),
+      SessionB($A, $B, $C, sid)
+    ]->
+    [ 
+      !SessionKeyB($A, $B, $C, sid, 
+                  h(<e(pkA, e(pk(ltkB), pkC)), $A, $B, $C, sid>))
+    ]
+
+// C computes the session key after receiving messages from A and B
+rule C_Computes_Key:
+    [ 
+      St_C($A, $B, $C, ltkC, sid),
+      In(<$A, $B, $C, sid, signA>),
+      In(<$B, $A, $C, sid, signB>),
+      !Pk($A, pkA),
+      !Pk($B, pkB)
+    ]
+  --[ 
+      Eq(verify(signA, <'1', $A, $B, $C, sid>, pkA), true),
+      Eq(verify(signB, <'2', $A, $B, $C, sid>, pkB), true),
+      SessionKey($A, $B, $C, sid, 
+                 h(<e(pkA, e(pkB, pk(ltkC))), $A, $B, $C, sid>)),
+      Honest($A), Honest($B), Honest($C),
+      SessionC($A, $B, $C, sid)
+    ]->
+    [ 
+      !SessionKeyC($A, $B, $C, sid, 
+                  h(<e(pkA, e(pkB, pk(ltkC))), $A, $B, $C, sid>))
+    ]
+
+// Axioms for bilinear pairing properties
+axiom bilinear_pairing_property:
+  "All x y z #i. 
+   e(pk(x), e(pk(y), pk(z))) @ i ==> e(pk(x), e(pk(y), pk(z))) = e(pk(y), e(pk(x), pk(z))) = e(pk(z), e(pk(x), pk(y)))"
+
+// Lemma to verify session key establishment
+lemma session_key_establish:
+  "All A B C sid k #i #j #l.
+   SessionKey(A, B, C, sid, k) @ i &
+   SessionKey(A, B, C, sid, k) @ j &
+   SessionKey(A, B, C, sid, k) @ l &
+   not(#i = #j) & not(#i = #l) & not(#j = #l)
+   ==>
+   (Ex #ra #rb #rc.
+     SessionA(A, B, C, sid) @ ra &
+     SessionB(A, B, C, sid) @ rb &
+     SessionC(A, B, C, sid) @ rc &
+     not(Ex #r. RevealLtk(A) @ r & r < ra) &
+     not(Ex #r. RevealLtk(B) @ r & r < rb) &
+     not(Ex #r. RevealLtk(C) @ r & r < rc)
+   )"
+
+// Lemma for perfect forward secrecy
+lemma Session_Key_Secrecy_PFS:
+  "All A B C sid k #i.
+   SessionKey(A, B, C, sid, k) @ i &
+   not(Ex #r. RevealLtk(A) @ r & r < i) &
+   not(Ex #r. RevealLtk(B) @ r & r < i) &
+   not(Ex #r. RevealLtk(C) @ r & r < i)
+   ==>
+   not(Ex #j. K(k) @ j)"
+
+// Executable assertion - to check if the protocol can be completed
+lemma protocol_executable:
+  exists-trace
+  "Ex A B C sid k #i #j #l.
+   SessionA(A, B, C, sid) @ i &
+   SessionB(A, B, C, sid) @ j &
+   SessionC(A, B, C, sid) @ l &
+   i < j & j < l"
+
+end

@@ -150,9 +150,11 @@ def _add_benchmark_serve_arguments(parser: argparse.ArgumentParser) -> None:
         default=".",
         help="Sylph-TR 仓库根目录，默认当前目录",
     )
+
+
     parser.add_argument(
         "--cases",
-        default="benchmark/cases",
+        default="benchmarks/sylph_tr_legacy/cases",
         help="服务端固定 benchmark 语料目录",
     )
     parser.add_argument(
@@ -170,6 +172,17 @@ def _add_benchmark_serve_arguments(parser: argparse.ArgumentParser) -> None:
         default=[],
         help="额外允许访问 API 的前端 Origin，可重复使用",
     )
+
+
+def _add_benchmark_doctor_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--repository-root", default=".")
+    parser.add_argument("--cases", default="benchmarks/sylph_tr_legacy/cases")
+    parser.add_argument("--artifacts-dir", default="artifacts/benchmark-api")
+    parser.add_argument("--tamarin")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8788)
+    parser.add_argument("--allowed-origin", action="append", default=[])
+    parser.add_argument("--json", action="store_true", dest="as_json")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -210,6 +223,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="启动供 Benchmark Console 使用的受限 HTTP API",
     )
     _add_benchmark_serve_arguments(serve_parser)
+    doctor_parser = benchmark_commands.add_parser("doctor", help="probe deployment readiness without model calls or proofs")
+    _add_benchmark_doctor_arguments(doctor_parser)
     return parser
 
 
@@ -465,6 +480,22 @@ def _run_benchmark_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_benchmark_doctor(args: argparse.Namespace) -> int:
+    from .benchmark.doctor import deployment_doctor, render_doctor
+    from .benchmark.server import allowed_origins_from_environment
+
+    root = Path(args.repository_root).resolve()
+    cases = Path(args.cases); cases = cases if cases.is_absolute() else root / cases
+    artifacts = Path(args.artifacts_dir); artifacts = artifacts if artifacts.is_absolute() else root / artifacts
+    report = deployment_doctor(
+        repository_root=root, cases_path=cases, artifacts_root=artifacts,
+        tamarin=args.tamarin, host=args.host, port=args.port,
+        allowed_origins=allowed_origins_from_environment(args.allowed_origin),
+    )
+    print(render_doctor(report, as_json=args.as_json))
+    return int(report["exit_code"])
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "check":
@@ -476,6 +507,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_benchmark(args)
         if args.benchmark_command == "serve":
             return _run_benchmark_serve(args)
+        if args.benchmark_command == "doctor":
+            return _run_benchmark_doctor(args)
     raise AssertionError(f"unsupported command: {args.command}")
 
 

@@ -1,0 +1,117 @@
+theory SigmaProtocol
+begin
+
+builtins: diffie-hellman, signing, hashing
+
+// Public key infrastructure
+rule Register_pk:
+  [ Fr(~ltk) ]
+  -->
+  [ !LongTermKey($A, ~ltk), !PublicKey($A, pk(~ltk)), Out(pk(~ltk)) ]
+
+// Client initiates protocol
+rule Client_1:
+  [ Fr(~x), !PublicKey($S, pkS) ]
+  -->
+  [ Client_1($C, $S, ~x, pkS), 
+    Out(<$C, $S, 'g'^~x>) ]
+
+// Server responds to client
+rule Server_1:
+  let 
+    gx = 'g'^~x
+    msg1 = <$C, $S, gx>
+    session_key = h(gx^~y)
+    signature = sign(msg1, ~ltk)
+    mac_value = MAC(session_key, <$S, $C, 'g'^~y, signature>)
+  in
+  [ Fr(~y), 
+    In(<$C, $S, gx>), 
+    !LongTermKey($S, ~ltk),
+    !PublicKey($C, pkC) ]
+  -->
+  [ Server_1($S, $C, ~y, ~ltk, gx, session_key),
+    Out(<$S, $C, 'g'^~y, signature, mac_value>) ]
+
+// Client verifies and sends final message
+rule Client_2:
+  let
+    gy = 'g'^~y
+    msg1 = <$C, $S, 'g'^~x>
+    session_key = h(gy^~x)
+    mac_value_server = MAC(session_key, <$S, $C, gy, signature>)
+    mac_value_client = MAC(session_key, <$C, $S, 'g'^~x, gy>)
+    client_signature = sign(<'g'^~x, gy>, ~ltk)
+  in
+  [ Client_1($C, $S, ~x, pkS),
+    In(<$S, $C, gy, signature, mac_value_server>),
+    !LongTermKey($C, ~ltk) ]
+  --[ ClientCompletedSession($C, $S, session_key),
+      SessionKey($C, $S, session_key),
+      Eq(verify(signature, msg1, pkS), true),
+      Eq(mac_value_server, MAC(session_key, <$S, $C, gy, signature>)) ]->
+  [ Client_2($C, $S, ~x, ~ltk, gy, session_key),
+    Out(<$C, $S, client_signature, mac_value_client>) ]
+
+// Server verifies final message
+rule Server_2:
+  let
+    gx = 'g'^~x
+    gy = 'g'^~y
+    session_key = h(gx^~y)
+    mac_value_client = MAC(session_key, <$C, $S, gx, gy>)
+  in
+  [ Server_1($S, $C, ~y, ~ltk, gx, session_key),
+    In(<$C, $S, client_signature, mac_value_client>),
+    !PublicKey($C, pkC) ]
+  --[ ServerCompletedSession($S, $C, session_key),
+      SessionKey($S, $C, session_key),
+      Eq(verify(client_signature, <gx, gy>, pkC), true),
+      Eq(mac_value_client, MAC(session_key, <$C, $S, gx, gy>)) ]->
+  [ Server_2($S, $C, ~y, ~ltk, gx, session_key) ]
+
+// Reveal rule for long-term keys (for analysis purposes)
+rule Reveal_ltk:
+  [ !LongTermKey($A, ltk) ]
+  --[ RevealLtk($A) ]->
+  [ Out(ltk) ]
+
+// Function definitions
+functions: MAC/2, pk/1
+equations: verify(sign(m, k), m, pk(k)) = true
+
+// Restrictions
+restriction Equality:
+  "All x y #i. Eq(x,y) @i ==> x = y"
+
+// Lemmas
+lemma honest_trace_exists:
+  exists-trace
+  "Ex C S k #i #j. 
+   ClientCompletedSession(C, S, k) @i &
+   ServerCompletedSession(S, C, k) @j &
+   not (Ex A #r. RevealLtk(A) @r)"
+
+lemma key_secrecy:
+  "All C S k #i. 
+   SessionKey(C, S, k) @i ==>
+   not (Ex #j. K(k) @j) |
+   (Ex A #r. RevealLtk(A) @r & (A = C | A = S))"
+
+lemma server_liveness:
+  "All C S k #i.
+   ClientCompletedSession(C, S, k) @i ==>
+   Ex #j. ServerCompletedSession(S, C, k) @j"
+
+lemma client_liveness:
+  "All S C k #i.
+   ServerCompletedSession(S, C, k) @i ==>
+   Ex #j. ClientCompletedSession(C, S, k) @j"
+
+lemma injective_agreement:
+  "All S C k #i.
+   ServerCompletedSession(S, C, k) @i ==>
+   (Ex #j. ClientCompletedSession(C, S, k) @j & j < i &
+    not (Ex S2 C2 #i2. ServerCompletedSession(S2, C2, k) @i2 & not (#i2 = #i)))"
+
+end

@@ -1,0 +1,95 @@
+theory NSLPK3
+begin
+
+builtins: asymmetric-encryption
+
+/*
+ * Protocol: Needham-Schroeder-Lowe Public Key Protocol (Three-Messages)
+ * Modeler: Simon Meier
+ * Date: June 2012
+ * Source: Modeled after Paulson's description in Isabelle/HOL/Auth/NS_Public.thy
+ *
+ * Protocol description:
+ * 1. I -> R: {ni, I}pk(R)
+ * 2. R -> I: {ni, nr, R}pk(I)
+ * 3. I -> R: {nr}pk(R)
+ */
+
+// Public key infrastructure
+rule Register_pk:
+  [ Fr(~ltk) ]
+  -->
+  [ !Ltk($A, ~ltk), !Pk($A, pk(~ltk)), Out(pk(~ltk)) ]
+
+rule Reveal_ltk:
+  [ !Ltk(A, ltk) ]
+  --[ LtkReveal(A) ]->
+  [ Out(ltk) ]
+
+// Protocol rules
+rule I_1:
+  let m1 = aenc{~ni, $I}pk(pkR)
+  in
+  [ Fr(~ni), !Pk($R, pkR) ]
+  --[ OUT_I_1(m1) ]->
+  [ Out(m1), St_I_1($I, $R, ~ni) ]
+
+rule R_1:
+  let m1 = aenc{ni, I}pk(~ltkR)
+      m2 = aenc{ni, ~nr, $R}pk(pkI)
+  in
+  [ In(m1), !Ltk($R, ~ltkR), !Pk(I, pkI), Fr(~nr) ]
+  --[ IN_R_1(m1), OUT_R_1(m2), Running(I, $R, <'I', 'R', ni, ~nr>) ]->
+  [ Out(m2), St_R_1($R, I, ni, ~nr) ]
+
+rule I_2:
+  let m2 = aenc{ni, nr, R}pk(~ltkI)
+      m3 = aenc{nr}pk(pkR)
+  in
+  [ St_I_1(I, R, ni), In(m2), !Ltk(I, ~ltkI), !Pk(R, pkR) ]
+  --[ IN_I_2(m2), OUT_I_2(m3), 
+      Running(I, R, <'R', 'I', ni, nr>),
+      Commit(I, R, <'I', 'R', ni, nr>),
+      Secret(I, R, ni), Secret(I, R, nr) ]->
+  [ Out(m3), St_I_2(I, R, ni, nr) ]
+
+rule R_2:
+  let m3 = aenc{nr}pk(~ltkR)
+  in
+  [ St_R_1(R, I, ni, nr), In(m3), !Ltk(R, ~ltkR) ]
+  --[ IN_R_2(m3), 
+      Commit(R, I, <'R', 'I', ni, nr>),
+      Secret(R, I, ni), Secret(R, I, nr) ]->
+  [ St_R_2(R, I, ni, nr) ]
+
+// Security properties
+
+// Secrecy property: if a nonce is marked as secret between two uncompromised agents,
+// then the adversary cannot know it
+lemma nonce_secrecy:
+  "All A B n #i.
+    Secret(A, B, n) @i ==>
+    (not (Ex #j. K(n) @j)) | (Ex X #r. LtkReveal(X) @r & (X = A | X = B))"
+
+// Authentication property: if an agent A commits to a protocol run with agent B,
+// then B must have been running the protocol with A (with matching parameters)
+lemma injective_agreement:
+  "All A B params #i.
+    Commit(A, B, params) @i ==>
+    (Ex #j. Running(B, A, params) @j & j < i) |
+    (Ex X #r. LtkReveal(X) @r & (X = A | X = B))"
+
+// Executable: there exists a trace where the protocol runs to completion
+lemma executable:
+  exists-trace
+  "Ex A B ni nr #i #j #k #l.
+    OUT_I_1(aenc{ni, A}pk(pk(~ltkB))) @i &
+    IN_R_1(aenc{ni, A}pk(~ltkB)) @j &
+    OUT_R_1(aenc{ni, nr, B}pk(pk(~ltkA))) @j &
+    IN_I_2(aenc{ni, nr, B}pk(~ltkA)) @k &
+    OUT_I_2(aenc{nr}pk(pk(~ltkB))) @k &
+    IN_R_2(aenc{nr}pk(~ltkB)) @l &
+    #i < #j & #j < #k & #k < #l &
+    A != B"
+
+end

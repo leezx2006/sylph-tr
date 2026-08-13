@@ -1,0 +1,141 @@
+theory Scott_IBKE
+begin
+
+builtins: hashing, asymmetric-crypto, diffie-hellman
+
+// Function symbols
+functions: 
+    h/1,          // hash function
+    kdf/2,        // key derivation function
+    pair/2,       // pairing operation
+    mult/2,       // multiplication in group
+    exp/2,        // exponentiation
+    inv/1         // inverse
+
+// Restriction: no neutral elements
+restriction No_neutral_elements:
+    "All x #i. Not(Neutral(x) @ #i)"
+
+// Action facts
+actions:
+    SetupDone,
+    KeyGen,
+    InitMsg,
+    RespMsg,
+    SessionKey,
+    LtkRevealed,
+    MskRevealed,
+    SesskRevealed,
+    Secret
+
+// KGC Setup rule
+rule KGC_Setup:
+    [ Fr(~msk) ]
+    -->
+    [ !MSK(~msk), !Msk(~msk) ]
+    [ SetupDone() ]
+
+// Key Generation rule
+rule KGC_request:
+    [ !MSK(msk), Fr(~ltk), Fr(~id) ]
+    -->
+    [ !LTK(~id, ~ltk), !ID(~id) ]
+    [ KeyGen(~id, ~ltk) ]
+
+// Long-term key reveal
+rule LtkRev:
+    [ !LTK(id, ltk) ]
+    -->
+    [ Out(ltk) ]
+    [ LtkRevealed(id) ]
+
+// Master secret key reveal
+rule MskRev:
+    [ !Msk(msk) ]
+    -->
+    [ Out(msk) ]
+    [ MskRevealed() ]
+
+// Session key reveal
+rule SesskRev:
+    [ !SessionKey(idA, idB, k) ]
+    -->
+    [ Out(k) ]
+    [ SesskRevealed(idA, idB, k) ]
+
+// Initiator rule
+rule Init:
+    let 
+        x = ~x
+        X = exp(g, x)
+        skA = kdf(pair(idA, idB), exp(Y, ltkA))
+    in
+    [ Fr(~x), !LTK(idA, ltkA), !ID(idA), !ID(idB) ]
+    -->
+    [ Out(X), !InitState(idA, idB, ~x, ltkA) ]
+    [ InitMsg(idA, idB, X) ]
+
+// Responder rule
+rule Resp:
+    let
+        y = ~y
+        Y = exp(g, y)
+        skB = kdf(pair(idB, idA), exp(X, ltkB))
+    in
+    [ Fr(~y), !LTK(idB, ltkB), !ID(idB), In(X) ]
+    -->
+    [ Out(Y), !SessionKey(idB, idA, skB) ]
+    [ RespMsg(idB, idA, Y), SessionKey(idB, idA, skB) ]
+
+// Initiator completes key agreement
+rule InitComplete:
+    let
+        skA = kdf(pair(idA, idB), exp(Y, ltkA))
+    in
+    [ !InitState(idA, idB, x, ltkA), In(Y) ]
+    -->
+    [ !SessionKey(idA, idB, skA) ]
+    [ SessionKey(idA, idB, skA) ]
+
+// Secrecy rule
+rule Secret_Setup:
+    [ !SessionKey(idA, idB, k) ]
+    -->
+    [ Secret(idA, idB, k) ]
+
+// Lemma 1: Executability - key exchange can be completed
+lemma executable:
+    exists-trace
+    "Ex idA idB k #i #j.
+        SessionKey(idA, idB, k) @ #i &
+        SessionKey(idB, idA, k) @ #j &
+        #i < #j"
+
+// Lemma 2: Session key secrecy
+lemma session_key_secrecy:
+    all-traces
+    "All idA idB k #i.
+        SessionKey(idA, idB, k) @ #i &
+        Secret(idA, idB, k) @ #i
+        ==> not (Ex #j. K(k) @ #j) |
+            (Ex #j. LtkRevealed(idA) @ #j & #j < #i) |
+            (Ex #j. LtkRevealed(idB) @ #j & #j < #i) |
+            (Ex #j. MskRevealed() @ #j & #j < #i)"
+
+// Lemma 3: Key agreement - both parties derive same key
+lemma key_agreement:
+    all-traces
+    "All idA idB k1 k2 #i #j.
+        SessionKey(idA, idB, k1) @ #i &
+        SessionKey(idB, idA, k2) @ #j
+        ==> k1 = k2"
+
+// Lemma 4: Authentication - responder only responds to valid initiator
+lemma responder_auth:
+    all-traces
+    "All idB idA X #i.
+        RespMsg(idB, idA, X) @ #i
+        ==> (Ex #j. InitMsg(idA, idB, X) @ #j & #j < #i) |
+            (Ex #j. LtkRevealed(idA) @ #j & #j < #i)"
+
+end

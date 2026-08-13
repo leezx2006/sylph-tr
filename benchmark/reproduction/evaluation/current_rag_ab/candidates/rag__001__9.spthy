@@ -1,0 +1,150 @@
+theory CrypFormBench_Protocol
+begin
+
+builtins: asymmetric-encryption, symmetric-encryption
+
+// Public key infrastructure
+rule Register_pk:
+  [ Fr(~ltkA) ]
+  -->
+  [ !Ltk($A, ~ltkA), !Pk($A, pk(~ltkA)), Out(pk(~ltkA)) ]
+
+// Initial knowledge for each party
+rule Init_Alice:
+  [ !Ltk($A, ltkA), !Pk($B, pkB), !Pk($S, pkS) ]
+  -->
+  [ St_A($A, $B, $S, ltkA, pkB, pkS) ]
+
+rule Init_Bob:
+  [ !Ltk($B, ltkB), !Pk($A, pkA), !Pk($S, pkS) ]
+  -->
+  [ St_B($B, $A, $S, ltkB, pkA, pkS) ]
+
+rule Init_Server:
+  [ !Ltk($S, ltkS), !Pk($A, pkA), !Pk($B, pkB) ]
+  -->
+  [ St_S($S, $A, $B, ltkS, pkA, pkB) ]
+
+// Alice to Server (msg1_A): Alice sends encrypted identity and public key to server
+rule Alice_to_Server:
+  let msg1_A = aenc{$A, pk(ltkA)}pkS
+  in
+    [ St_A($A, $B, $S, ltkA, pkB, pkS)
+    , Fr(~symK)
+    ]
+  --[ AliceSend($A, $B, $S, msg1_A)
+    ]->
+    [ Out(msg1_A)
+    , St_A1($A, $B, $S, ltkA, pkB, pkS, ~symK)
+    ]
+
+// Server receives Alice's message and updates state
+rule Server_Receives_Alice:
+  let msg1_A = aenc{A, pkA}pk(ltkS)
+  in
+    [ St_S($S, $A, $B, ltkS, pkA, pkB)
+    , In(msg1_A)
+    , Fr(~symK_S)
+    ]
+  --[ ServerRecvAlice($S, $A, $B, A, pkA)
+    ]->
+    [ St_S1($S, $A, $B, ltkS, pkA, pkB, A, ~symK_S)
+    ]
+
+// Server to Bob (msg2_S): Server forwards Alice's identity and a symmetric key
+rule Server_to_Bob:
+  let msg2_S = aenc{A, ~symK_S}pkB
+  in
+    [ St_S1($S, $A, $B, ltkS, pkA, pkB, A, ~symK_S)
+    , !Pk($B, pkB)
+    ]
+  --[ ServerSendBob($S, $A, $B, A, ~symK_S)
+    ]->
+    [ Out(msg2_S)
+    , St_S2($S, $A, $B, ltkS, pkA, pkB, A, ~symK_S)
+    ]
+
+// Bob to Server (msg2_B): Bob generates a symmetric key and sends it encrypted
+rule Bob_to_Server:
+  let msg2_B = aenc{$B, ~symK_B}pkS
+  in
+    [ St_B($B, $A, $S, ltkB, pkA, pkS)
+    , Fr(~symK_B)
+    , In(msg2_S)
+    ]
+  --[ BobSendServer($B, $A, $S, msg2_B)
+    , BobRecvServer($B, $A, $S, msg2_S)
+    ]->
+    [ Out(msg2_B)
+    , St_B1($B, $A, $S, ltkB, pkA, pkS, ~symK_B)
+    ]
+
+// Server to Bob (msg3_S): Server sends back encrypted symmetric key
+rule Server_to_Bob_Key:
+  let msg3_S = aenc{~symK_S}pkB
+  in
+    [ St_S2($S, $A, $B, ltkS, pkA, pkB, A, ~symK_S)
+    , In(msg2_B)
+    , !Pk($B, pkB)
+    ]
+  --[ ServerSendKey($S, $A, $B, ~symK_S)
+    ]->
+    [ Out(msg3_S)
+    , St_S3($S, $A, $B, ltkS, pkA, pkB, A, ~symK_S)
+    ]
+
+// Bob to Alice (msg4_B): Bob sends encrypted secret message to Alice
+rule Bob_to_Alice:
+  let msg4_B = aenc{~symK_B, ~secret}pkA
+  in
+    [ St_B1($B, $A, $S, ltkB, pkA, pkS, ~symK_B)
+    , In(msg3_S)
+    , Fr(~secret)
+    , !Pk($A, pkA)
+    ]
+  --[ BobSendAlice($B, $A, $S, ~secret)
+    , Running($B, $A, ~secret)
+    ]->
+    [ Out(msg4_B)
+    , St_B2($B, $A, $S, ltkB, pkA, pkS, ~symK_B, ~secret)
+    ]
+
+// Alice receives Bob's message
+rule Alice_Receives_Bob:
+  let msg4_B = aenc{symK_B, secret}pk(ltkA)
+  in
+    [ St_A1($A, $B, $S, ltkA, pkB, pkS, ~symK)
+    , In(msg4_B)
+    ]
+  --[ AliceRecvBob($A, $B, $S, secret)
+    , Commit($A, $B, secret)
+    ]->
+    [ Secret($A, $B, secret)
+    , Secret($B, $A, secret)
+    ]
+
+// Secrecy claim rule
+rule Secrecy_claim:
+  [ Secret(A, B, m) ] --[ Secret(A, B, m) ]-> []
+
+// Executability lemma: honest trace can reach the commit event
+lemma executable_commit:
+  exists-trace
+    "Ex A B S secret #i.
+      Commit(A, B, secret) @ i"
+
+// Secrecy lemma: secret remains confidential
+lemma secrecy:
+  "All A B secret #i.
+    Secret(A, B, secret) @ i
+    ==> not (Ex #j. K(secret) @ j)"
+
+// Injective agreement: Bob's running matches Alice's commit uniquely
+lemma injective_agreement:
+  "All A B secret #i.
+    Commit(A, B, secret) @ i
+    ==> (Ex #j. Running(B, A, secret) @ j & j < i
+         & not (Ex A2 B2 #i2.
+                  Commit(A2, B2, secret) @ i2 & not (#i = #i2)))"
+
+end

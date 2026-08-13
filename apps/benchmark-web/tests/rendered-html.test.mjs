@@ -32,22 +32,21 @@ test("server-renders the Sylph-TR benchmark console", async () => {
 
   const html = await response.text();
   assert.match(html, /<title>Sylph-TR Benchmark Console<\/title>/i);
+  assert.match(html, /描述协议，生成并验证代码/);
+  assert.match(html, /生成并用 Tamarin 验证/);
+  assert.match(html, /Nonce 认证/);
+  assert.match(html, /打开研究与调试模式/);
   assert.match(html, /检查 Tamarin 协议/);
-  assert.match(html, /13/);
+  assert.match(html, /研究工作台/);
+  assert.match(html, /Benchmark 语料/);
+  assert.match(html, /LangGraph/);
+  assert.match(html, /手动检查/);
+  assert.match(html, /义务闭包/);
+  assert.match(html, /后端 API/);
   assert.match(html, /Tamarin 1\.12/);
-  assert.match(html, /Benchmark 案例/);
-  assert.match(html, /检测连接/);
-  assert.match(html, /验证后端/);
   assert.match(html, /当前 Benchmark 基线/);
-  assert.match(html, /通用检查/);
-  assert.match(html, /Benchmark 任务评测/);
-  assert.match(html, /上传待检查代码/);
-  assert.match(html, /开始通用检查/);
-  assert.match(html, /通用模式不要求案例接口/);
-  assert.match(html, /检查 \/ 评测结果/);
+  assert.match(html, /任务接口与漏洞变体/);
   assert.match(html, /语义契约/);
-  assert.match(html, /等待语法、可执行性、安全性质与语义契约证据/);
-  assert.match(html, /导入已有报告（备用）/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
 });
 

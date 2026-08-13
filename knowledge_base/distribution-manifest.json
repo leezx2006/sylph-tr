@@ -1,0 +1,121 @@
+{
+  "schema_version": "1.0",
+  "policy": "verified_snapshot",
+  "description": "Files required to reproduce the production Hybrid RAG runtime without committing acquisition trees or model caches.",
+  "ordinary_git": {
+    "paths": [
+      "knowledge_base/active/manifest.json",
+      "knowledge_base/active/model_catalog_summary.json",
+      "knowledge_base/active/model_taxonomy.json",
+      "knowledge_base/active/taxonomy.json",
+      "knowledge_base/category_taxonomy.json",
+      "knowledge_base/collection_manifest.json",
+      "knowledge_base/source_registry.json",
+      "knowledge_base/security_property_templates/fixtures",
+      "knowledge_base/security_property_templates/manifest.json",
+      "knowledge_base/security_property_templates/schema.json",
+      "knowledge_base/security_property_templates/templates.jsonl",
+      "knowledge_base/security_property_templates/validation_results.jsonl",
+      "knowledge_base/hybrid_retrieval/evaluation_cases.json",
+      "knowledge_base/hybrid_retrieval/manifest.json",
+      "knowledge_base/vector_store/manifest.json"
+    ],
+    "notes": "Source, schema, taxonomy, provenance, fixed fixtures, and small manifests are normal Git objects. Documentation under knowledge_base is also normal Git."
+  },
+  "git_lfs": {
+    "reason": "The current acquisition scripts do not reconstruct every curated source family and revision. These exact indexes are therefore the canonical, hash-bound runtime snapshot.",
+    "artifacts": [
+      {
+        "path": "knowledge_base/active/chunks.jsonl",
+        "bytes": 79644876,
+        "sha256": "df7e46e71be728887fb576ee3cb00a4534d16cf154e647d0eaf5e4411c36e008"
+      },
+      {
+        "path": "knowledge_base/active/dependency_edges.jsonl",
+        "bytes": 29225083,
+        "sha256": "9cfd49ea7a95078a01163a8f84b99ed20c42e0f0f3d140515d08cb49bf480032"
+      },
+      {
+        "path": "knowledge_base/active/models.jsonl",
+        "bytes": 16618238,
+        "sha256": "56a2f0fa748321fd207f3cd4c3a2c58dedd2cb7fb06b032bb83d6ab16ed5b820"
+      },
+      {
+        "path": "knowledge_base/active/model_catalog.sqlite3",
+        "bytes": 48721920,
+        "sha256": "60c76a7abb9ee93e7ad80274ca2536599441131de58fc52cc5c7c0decd7db3c8"
+      },
+      {
+        "path": "knowledge_base/active/tamarin_rag.sqlite3",
+        "bytes": 239398912,
+        "sha256": "368ca4e3d6998b8daf9f3445eb006b2e107282ea36d6f7806c3bc54f74b206cd"
+      }
+    ]
+  },
+  "embedding_model": {
+    "runtime_name": "sylph-tr/paraphrase-multilingual-MiniLM-L12-v2-mean-v1",
+    "source": "qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q",
+    "fastembed_version": "0.8.0",
+    "pooling": "MEAN",
+    "dimensions": 384,
+    "model_file": "model_optimized.onnx",
+    "model_file_sha256": "634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99",
+    "distribution": "downloaded on demand into an external cache; never Git or Git LFS"
+  },
+  "derived_or_local": [
+    {
+      "path": "knowledge_base/sources",
+      "category": "acquisition_cache",
+      "version_control": "excluded",
+      "reason": "710 MiB download/expanded source worktree with duplicate copies; runtime uses the frozen LFS indexes and source registry."
+    },
+    {
+      "path": "knowledge_base/vector_store/model_cache",
+      "category": "model_cache",
+      "version_control": "excluded",
+      "reason": "240 MiB cache is downloaded from the pinned source and verified by SHA-256."
+    },
+    {
+      "path": "knowledge_base/vector_store/vectors.faiss + metadata.sqlite3",
+      "category": "derived_vector_index",
+      "version_control": "excluded",
+      "reason": "Rebuilt from three SHA-256-bound JSONL inputs with the pinned model, pooling, dimension and runtime; artifact hashes are recorded in vector_store/manifest.json."
+    },
+    {
+      "path": "knowledge_base/hybrid_retrieval/semantic_vectors.sqlite3",
+      "category": "derived_semantic_index",
+      "version_control": "excluded",
+      "reason": "Deterministically rebuilt from active/models.jsonl and property templates; input hash, encoder and dimensions are recorded in hybrid_retrieval/manifest.json."
+    },
+    {
+      "path": "knowledge_base/security_property_templates/property_templates.sqlite3",
+      "category": "derived_bm25_index",
+      "version_control": "excluded",
+      "reason": "Small deterministic index rebuilt from templates.jsonl."
+    },
+    {
+      "path": "knowledge_base/security_property_templates/validation_raw",
+      "category": "machine_specific_verifier_output",
+      "version_control": "excluded",
+      "reason": "Contains absolute verifier paths and verbose raw Tamarin output; normalized validation_results.jsonl is distributed."
+    },
+    {
+      "path": "knowledge_base/hybrid_retrieval/live_backend_smoke.json",
+      "category": "experiment_output",
+      "version_control": "excluded",
+      "reason": "Machine-local backend URL and run result."
+    },
+    {
+      "path": "artifacts",
+      "category": "experiment_output",
+      "version_control": "excluded",
+      "reason": "Run outputs are immutable evidence only after deliberate promotion into a benchmark result package."
+    },
+    {
+      "path": ".env",
+      "category": "private_configuration",
+      "version_control": "excluded",
+      "reason": "Secrets and machine-specific configuration."
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+theory KAS1
+begin
+
+builtins: symmetric-encryption, hashing, diffie-hellman
+
+// Protocol KAS1: Key Agreement between Initiator (I) and Responder (R)
+// Based on KAS2 variant by Chatterjee et al. 2011
+
+// Signatures for actions
+signature:
+    Initiate(I: agent, R: agent, m1: nonce, k: message)   // Initiator starts protocol
+    Respond(I: agent, R: agent, m1: nonce, k: message)    // Responder responds
+    Accept(I: agent, R: agent, k: message)                // Initiator accepts key
+    Secret(I: agent, R: agent, k: message)                // Key secrecy claim
+    Reveal_K(I: agent, R: agent, k: message)              // Session key revealed
+    Reveal_LTK(I: agent, R: agent, ltk: message)          // Long-term key revealed
+    Reveal_Eph(I: agent, R: agent, eph: message)          // Ephemeral key revealed
+
+// Rule: Generate long-term keys for agents
+rule Generate_LTK:
+    [ Fr(~ltk) ]
+    -->
+    [ !LTK($A, ~ltk)
+    , !Pk($A, pk(~ltk))
+    , Out(pk(~ltk))
+    ]
+
+// Rule: Initiator starts the protocol
+rule I_1:
+    let
+        k = h(<~ltkI, ~m1>)
+    in
+    [ Fr(~m1)
+    , !LTK(I, ~ltkI)
+    , !Pk(R, pkR)
+    ]
+    -->
+    [ Out(senc(<I, R, ~m1>, pkR))
+    , State_I(I, R, ~m1, ~ltkI, k)
+    , Initiate(I, R, ~m1, k)
+    , Secret(I, R, k)
+    ]
+
+// Rule: Responder receives and responds
+rule R_1:
+    let
+        k = h(<~ltkR, m1>)
+        mac = h(<m1, k>)
+    in
+    [ In(senc(<I, R, m1>, pk(~ltkR)))
+    , !LTK(R, ~ltkR)
+    ]
+    -->
+    [ Out(<m1, mac>)
+    , State_R(I, R, m1, ~ltkR, k)
+    , Respond(I, R, m1, k)
+    , Secret(I, R, k)
+    ]
+
+// Rule: Initiator receives response and accepts
+rule I_2:
+    let
+        mac' = h(<m1, k>)
+    in
+    [ In(<m1, mac>)
+    , State_I(I, R, m1, ~ltkI, k)
+    , mac = mac'
+    ]
+    -->
+    [ Accept(I, R, k)
+    ]
+
+// Rule: Reveal session key
+rule Reveal_Session_Key:
+    [ State_I(I, R, m1, ~ltkI, k)
+    , !Pk(R, pkR)
+    ]
+    -->
+    [ Reveal_K(I, R, k)
+    , Out(k)
+    ]
+
+// Rule: Reveal long-term key
+rule Reveal_LongTerm_Key:
+    [ !LTK(A, ~ltk)
+    ]
+    -->
+    [ Reveal_LTK(A, A, ~ltk)
+    , Out(~ltk)
+    ]
+
+// Rule: Reveal ephemeral key (nonce)
+rule Reveal_Ephemeral_Key:
+    [ State_I(I, R, m1, ~ltkI, k)
+    ]
+    -->
+    [ Reveal_Eph(I, R, m1)
+    , Out(m1)
+    ]
+
+// Lemma: Executability - protocol can run to completion
+lemma executable:
+    exists-trace
+        "Ex I R m1 k #i #r #a.
+            Initiate(I, R, m1, k) @ #i
+            & Respond(I, R, m1, k) @ #r
+            & Accept(I, R, k) @ #a
+            & #i < #r & #r < #a"
+
+// Lemma: Key secrecy - session key remains secret unless compromised
+lemma key_secrecy:
+    all-traces
+        "All I R k #i #s.
+            Secret(I, R, k) @ #i
+            & Accept(I, R, k) @ #s
+            & #i < #s
+            & not (Ex #r. Reveal_K(I, R, k) @ #r & #r < #s)
+            & not (Ex #r. Reveal_LTK(I, R, k) @ #r & #r < #s)
+            & not (Ex #r. Reveal_Eph(I, R, k) @ #r & #r < #s)
+            ==> not (Ex #a. K(k) @ #a)"
+
+// Lemma: Key secrecy with only long-term key compromise (KCI resistance)
+lemma key_secrecy_KCI:
+    all-traces
+        "All I R k #i #s.
+            Secret(I, R, k) @ #i
+            & Accept(I, R, k) @ #s
+            & #i < #s
+            & not (Ex #r. Reveal_K(I, R, k) @ #r & #r < #s)
+            & not (Ex #r. Reveal_Eph(I, R, k) @ #r & #r < #s)
+            ==> not (Ex #a. K(k) @ #a)"
+
+// Lemma: Key secrecy with only ephemeral key compromise
+lemma key_secrecy_ephemeral:
+    all-traces
+        "All I R k #i #s.
+            Secret(I, R, k) @ #i
+            & Accept(I, R, k) @ #s
+            & #i < #s
+            & not (Ex #r. Reveal_K(I, R, k) @ #r & #r < #s)
+            & not (Ex #r. Reveal_LTK(I, R, k) @ #r & #r < #s)
+            ==> not (Ex #a. K(k) @ #a)"
+
+end

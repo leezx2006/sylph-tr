@@ -1,0 +1,35 @@
+theory Template_KCI_Negative
+begin
+
+builtins: signing
+
+rule Register:
+  [ Fr(~skA), Fr(~skB) ]
+  --> [ !Ltk('Alice',~skA), !Ltk('Bob',~skB),
+        !Pk('Alice',pk(~skA)), !Pk('Bob',pk(~skB)),
+        Out(pk(~skA)), Out(pk(~skB)) ]
+
+rule Start:
+  [ Fr(~nonce) ]
+  --[ InitiatorStart('Alice','Bob',~nonce) ]->
+  [ IState(~nonce), Out(<'Alice','Bob',~nonce>) ]
+
+rule Respond:
+  [ !Ltk('Bob',skB), In(<'Alice','Bob',nonce>) ]
+  --[ Running('Bob','Alice',nonce) ]->
+  [ Out(sign(<'Alice','Bob',nonce>,skB)) ]
+
+rule RevealAlice:
+  [ !Ltk('Alice',skA) ] --[ LtkReveal('Alice') ]-> [ Out(skA) ]
+
+rule RevealBob:
+  [ !Ltk('Bob',skB) ] --[ LtkReveal('Bob') ]-> [ Out(skB) ]
+
+rule FinishWithOwnSignature:
+  [ IState(nonce), !Ltk('Alice',skA), In(sign(<'Alice','Bob',nonce>,skA)) ]
+  --[ Commit('Alice','Bob',nonce) ]-> [ ]
+
+lemma template_kci_resilient_authentication:
+  "All actor peer data #i. Commit(actor,peer,data) @ i ==> (Ex #j. Running(peer,actor,data) @ j & j < i) | (Ex #r. LtkReveal(peer) @ r)"
+
+end

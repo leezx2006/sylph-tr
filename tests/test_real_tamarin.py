@@ -46,7 +46,7 @@ class RealTamarinIntegrationTests(unittest.TestCase):
                 SemanticFidelityStage(),
             ]
         )
-        cases = load_cases([ROOT / "benchmark" / "cases"])
+        cases = load_cases([ROOT / "benchmarks" / "sylph_tr_legacy" / "cases"])
         results = pipeline.run(expand_case_variants(cases), jobs=1)
         failures = [
             f"{result.case_id}: {result.overall_outcome}"

@@ -556,7 +556,7 @@ def build_report() -> Document:
             ["src/sylph_tr/benchmark/server.py", "HTTP API、任务状态、上传安全与执行"],
             ["src/sylph_tr/cli.py", "命令行入口和配置装配"],
             ["apps/benchmark-web/app/BenchmarkConsole.tsx", "前端状态机、API 调用与结果展示"],
-            ["benchmark/cases/*", "协议任务、参考模型、隐藏 oracle、语义契约与漏洞变体"],
+            ["benchmarks/sylph_tr_legacy/cases/*", "协议任务、参考模型、隐藏 oracle、语义契约与漏洞变体"],
             ["tests/*", "fake Tamarin、API、pipeline、checker 与真实集成测试"],
         ],
         [4100, 5260],

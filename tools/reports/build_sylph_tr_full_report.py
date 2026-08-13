@@ -900,12 +900,12 @@ def build_report() -> Document:
         doc,
         "python -m pip install -e .\n"
         "python -m unittest discover -s tests -v\n"
-        "sylph-tr benchmark validate benchmark/cases",
+        "sylph-tr benchmark validate benchmarks/sylph_tr_legacy/cases",
     )
     add_heading(doc, "12.2 运行参考语料", 2)
     add_code(
         doc,
-        "sylph-tr benchmark run benchmark/cases \\\n"
+        "sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases \\\n"
         "  --include-variants \\\n"
         "  --output-dir artifacts/benchmark-run \\\n"
         "  --timeout 120 --jobs 1 \\\n"
@@ -914,7 +914,7 @@ def build_report() -> Document:
     add_heading(doc, "12.3 评测 LLM 生成候选", 2)
     add_code(
         doc,
-        "sylph-tr benchmark run benchmark/cases \\\n"
+        "sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases \\\n"
         "  --candidates runs/model-output \\\n"
         "  --output-dir artifacts/model-evaluation \\\n"
         "  --fail-on-case-failure --fail-on-unknown",
@@ -1032,7 +1032,7 @@ def build_report() -> Document:
         [
             ["项目入口说明", "README.md"],
             ["Benchmark 快速说明", "benchmark/README.md"],
-            ["案例契约", "benchmark/cases/README.md"],
+            ["案例契约", "benchmarks/sylph_tr_legacy/cases/README.md"],
             ["总体研究设计", "docs/benchmark-design.md"],
             ["四层验证手册", "docs/validation-manual.md"],
             ["Web 使用手册", "docs/benchmark-web-manual.md"],

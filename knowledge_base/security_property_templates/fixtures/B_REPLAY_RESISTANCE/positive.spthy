@@ -1,0 +1,13 @@
+theory Template_Replay_Resistance_Positive
+begin
+
+rule Issue:
+  [ Fr(~token) ] --> [ OneUse(~token) ]
+
+rule AcceptOnce:
+  [ OneUse(token) ] --[ Accept('Server',token) ]-> [ ]
+
+lemma template_replay_resistance:
+  "All actor token #i #j. Accept(actor,token) @ i & Accept(actor,token) @ j ==> #i = #j"
+
+end

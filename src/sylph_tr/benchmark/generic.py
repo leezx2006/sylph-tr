@@ -267,14 +267,27 @@ def run_generic_check(
     tamarin: str,
     timeout_seconds: float,
     extra_args: Sequence[str],
+    lemma_names: Sequence[str] | None = None,
 ) -> GenericCheckReport:
     with prepare_candidate(candidate, reserved_prefix=None) as prepared:
-        lemmas = discover_declared_lemmas(prepared)
-        if len(lemmas) > MAX_GENERIC_LEMMAS:
+        declared_lemmas = discover_declared_lemmas(prepared)
+        lemmas = declared_lemmas
+        if len(declared_lemmas) > MAX_GENERIC_LEMMAS:
             raise ValueError(
                 f"通用检查最多运行 {MAX_GENERIC_LEMMAS} 个候选自带 lemma，"
                 f"当前检测到 {len(lemmas)} 个"
             )
+        selected_names = set(lemma_names or ())
+        missing_names = selected_names - {lemma.name for lemma in declared_lemmas}
+        if missing_names:
+            raise ValueError(
+                "targeted verification requested undeclared lemmas: "
+                + ", ".join(sorted(missing_names))
+            )
+        if lemma_names is not None:
+            lemmas = [
+                lemma for lemma in declared_lemmas if lemma.name in selected_names
+            ]
         stages = [
             _syntax_stage(
                 prepared,
@@ -448,8 +461,13 @@ def run_generic_check(
                     "pipeline_stages": [stage.name for stage in stages],
                     "candidate_filename": display_name,
                     "declared_lemmas": [
-                        asdict(lemma) for lemma in lemmas
+                        asdict(lemma) for lemma in declared_lemmas
                     ],
+                    "targeted_lemmas": (
+                        [lemma.name for lemma in lemmas]
+                        if lemma_names is not None
+                        else None
+                    ),
                 },
                 "summary": summary,
             },

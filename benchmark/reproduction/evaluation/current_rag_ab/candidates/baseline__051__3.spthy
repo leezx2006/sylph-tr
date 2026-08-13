@@ -1,0 +1,62 @@
+theory symmetric_key_exchange_with_authentication
+begin
+
+builtins: symmetric-encryption, asymmetric-encryption, hashing
+
+// Protocol roles
+
+rule A_initiate:
+  [ Fr(~K), Fr(~M) ]
+  --[ AInitiate(~K, ~M) ]->
+  [ Out(senc(~M, ~K)), State_A(~K, ~M) ]
+
+rule B_receive_and_nonce:
+  [ In(senc(M, K)), Fr(~N) ]
+  --[ BReceived(M, K, ~N) ]->
+  [ Out(~N), State_B(M, K, ~N) ]
+
+rule A_finalize:
+  [ State_A(K, M), In(N) ]
+  --[ AFinalize(K, M, N) ]->
+  [ Out(aenc(pair(K, N), pkB)) ]
+
+rule B_receive_key:
+  [ State_B(M, K, N), In(aenc(pair(K2, N2), pkB)) ]
+  --[ BKeyReceived(M, K, N, K2, N2) ]->
+  []
+
+// Authentication goal: If B receives a message M with key K and nonce N,
+// then A must have initiated with that key and message, and A must have
+// finalized with that key, message, and nonce.
+
+lemma authentication:
+  all-trace
+  "All M K N #i. BReceived(M, K, N) @ #i
+   ==> (Ex #j. AInitiate(K, M) @ #j & #j < #i)
+       & (Ex #k. AFinalize(K, M, N) @ #k & #k < #i)"
+
+// Confidentiality goal: The message M and key K are secret between A and B.
+// The attacker should not be able to learn M or K.
+
+lemma message_confidentiality:
+  all-trace
+  "All M K #i. BReceived(M, K, N) @ #i
+   ==> not (Ex #j. K(M) @ #j)"
+
+lemma key_confidentiality:
+  all-trace
+  "All M K #i. BReceived(M, K, N) @ #i
+   ==> not (Ex #j. K(K) @ #j)"
+
+// Executability lemma: There exists a trace where the protocol runs to completion.
+
+lemma executable:
+  exists-trace
+  "Ex M K N #i #j #k #l.
+     AInitiate(K, M) @ #i
+     & BReceived(M, K, N) @ #j
+     & AFinalize(K, M, N) @ #k
+     & BKeyReceived(M, K, N, K, N) @ #l
+     & #i < #j & #j < #k & #k < #l"
+
+end

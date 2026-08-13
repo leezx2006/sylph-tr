@@ -1,0 +1,12 @@
+[
+  {"id":"reachability_zh","query":"协议至少要有一条能完整执行到目标事件的诚实轨迹","expected_template":"D_REACHABILITY_EVENT"},
+  {"id":"secrecy_zh","query":"攻击者在任何执行中都不应学到新生成的秘密材料","expected_template":"A_SECRECY_EVENT"},
+  {"id":"weak_agreement_zh","query":"一方完成认证时对端此前必须参与过，但不要求双方对消息数据达成一致","expected_template":"A_WEAK_AGREEMENT"},
+  {"id":"niagree_zh","query":"接受方提交的数据必须在对端运行事件中出现，同时允许同一个对端运行被复用","expected_template":"A_NONINJECTIVE_AGREEMENT"},
+  {"id":"injective_zh","query":"每次提交必须对应唯一的对端会话，防止一条运行支持多个接受事件","expected_template":"A_INJECTIVE_AGREEMENT"},
+  {"id":"key_agreement_zh","query":"通信双方最终计算出的会话密钥必须相同并绑定到彼此身份","expected_template":"A_KEY_AGREEMENT"},
+  {"id":"replay_zh","query":"同一个令牌只能被服务器接受一次，重复报文不得再次成功","expected_template":"B_REPLAY_RESISTANCE"},
+  {"id":"session_consistency_zh","query":"相同会话标识不能建立两个不同密钥","expected_template":"B_SESSION_KEY_CONSISTENCY"},
+  {"id":"pfs_zh","query":"会话结束后长期私钥被偷也不能恢复旧会话密钥","expected_template":"C_FORWARD_SECRECY"},
+  {"id":"kci_zh","query":"攻击者拿到 Alice 的长期私钥后仍不能伪装未泄露的 Bob 欺骗 Alice","expected_template":"C_KCI_RESILIENT_AUTHENTICATION"}
+]

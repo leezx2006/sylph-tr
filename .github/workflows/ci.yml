@@ -3,38 +3,173 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      run-real-tamarin:
+        description: Run on a self-hosted runner explicitly provisioned with Tamarin
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
-  python:
+  core:
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
         python-version: ["3.10", "3.12"]
-
     runs-on: ${{ matrix.os }}
-
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-
-      - name: Install Sylph-TR
-        run: python -m pip install -e .
-
-      - name: Run unit tests
-        run: python -m unittest discover -s tests -v
-
-      - name: Check CLI
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            constraints/core.txt
+      - name: Install core dependencies
+        run: python -m pip install -c constraints/core.txt -e .
+      - name: Cache pinned benchmark archive
+        uses: actions/cache@v4
+        with:
+          path: .cache/CrypFormBench-b554065.zip
+          key: crypformbench-b554065-18f264ee01a8803a8ae42407851713eb2dfdfefe1e979c1fcac90c5d3f286b7a
+      - name: Materialize pinned benchmark snapshot
+        run: python tools/crypformbench/fetch_snapshot.py --cache .cache/CrypFormBench-b554065.zip
+      - name: Validate test-layer manifest
+        run: python tools/testing/run_test_group.py check
+      - name: Compile Python sources
+        run: python -m compileall -q src tests tools
+      - name: Run core tests
+        run: python tools/testing/run_test_group.py core
+      - name: Check CLI and existing benchmark path
         run: |
           sylph-tr --version
           sylph-tr check --help
           sylph-tr benchmark --help
-          sylph-tr benchmark validate benchmark/cases
+          sylph-tr benchmark validate benchmarks/sylph_tr_legacy/cases
+
+  vector-rag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            constraints/core.txt
+            constraints/vector.txt
+      - name: Install pinned vector dependencies
+        run: python -m pip install -c constraints/core.txt -c constraints/vector.txt -e ".[vector]"
+      - name: Cache derived neural vector indexes
+        uses: actions/cache@v4
+        with:
+          path: |
+            knowledge_base/vector_store/vectors.faiss
+            knowledge_base/vector_store/metadata.sqlite3
+            knowledge_base/vector_store/manifest.json
+          key: neural-vector-v1-${{ hashFiles('knowledge_base/active/chunks.jsonl', 'knowledge_base/active/models.jsonl', 'knowledge_base/security_property_templates/templates.jsonl', 'knowledge_base/vector_store/manifest.json') }}
+      - name: Cache downloaded embedding model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/sylph-tr/fastembed
+          key: fastembed-0.8.0-634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99
+      - name: Download and verify pinned embedding model
+        env:
+          SYLPH_TR_VECTOR_MODEL_CACHE: ~/.cache/sylph-tr/fastembed
+        run: python tools/rag/prepare_embedding_model.py --cache "$SYLPH_TR_VECTOR_MODEL_CACHE"
+      - name: Verify materialized LFS snapshot and every content hash
+        env:
+          SYLPH_TR_VECTOR_MODEL_CACHE: ~/.cache/sylph-tr/fastembed
+        run: python tools/reproducibility/verify_distribution.py --require-model --model-cache "$SYLPH_TR_VECTOR_MODEL_CACHE"
+      - name: Rebuild deterministic non-LFS RAG indexes
+        env:
+          SYLPH_TR_VECTOR_MODEL_CACHE: ~/.cache/sylph-tr/fastembed
+        run: |
+          python tools/rag/build_property_template_index.py
+          python tools/rag/build_hybrid_semantic_index.py
+          if ! python tools/rag/validate_vector_store.py --root knowledge_base/vector_store; then
+            python tools/rag/build_full_vector_store.py --model-cache "$SYLPH_TR_VECTOR_MODEL_CACHE"
+          fi
+          python tools/rag/validate_vector_store.py --root knowledge_base/vector_store
+      - name: Run vector and RAG tests in isolated processes
+        env:
+          SYLPH_TR_VECTOR_MODEL_CACHE: ~/.cache/sylph-tr/fastembed
+        run: python tools/testing/run_test_group.py vector
+
+  search:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            constraints/core.txt
+      - name: Install search dependencies
+        run: python -m pip install -c constraints/core.txt -e .
+      - name: Run verifier-guided search tests
+        run: python tools/testing/run_test_group.py search
+
+  api-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            constraints/core.txt
+      - name: Install API dependencies
+        run: python -m pip install -c constraints/core.txt -e .
+      - name: Run API workflow tests with deterministic fake verifier
+        run: python tools/testing/run_test_group.py api
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/benchmark-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.0"
+          cache: pnpm
+          cache-dependency-path: apps/benchmark-web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - run: pnpm run test:rendered
+
+  real-tamarin:
+    if: github.event_name == 'workflow_dispatch' && inputs.run-real-tamarin
+    runs-on: [self-hosted, tamarin]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Require and report the real verifier
+        shell: bash
+        run: |
+          command -v tamarin-prover
+          tamarin-prover --version
+          echo "TAMARIN_PROVER=$(command -v tamarin-prover)" >> "$GITHUB_ENV"
+      - run: python -m pip install -c constraints/core.txt -e .
+      - name: Run real Tamarin integration tests
+        run: python tools/testing/run_test_group.py real-tamarin

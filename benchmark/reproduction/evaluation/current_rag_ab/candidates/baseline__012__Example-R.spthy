@@ -1,0 +1,141 @@
+theory secure_client_server_protocol
+begin
+
+builtins: asymmetric-encryption, hashing, multiset
+
+// Signatures for protocol actions
+functions: pk/1, aenc/2, senc/2, h/1
+
+// Action facts for security properties
+actions:
+    RegisterLtk($A, ~ltk)
+    RegisterPk($A, pk(~ltk))
+    GetPk($A, $S, pk(~ltkS))
+    SendSessionKey($C, $S, ~k)
+    ReceiveSessionKey($C, $S, ~k)
+    SendRequest($C, $S, ~k, ~r)
+    ReceiveRequest($C, $S, ~k, ~r)
+    SendResponse($C, $S, ~k, ~r)
+    ReceiveResponse($C, $S, ~k, ~r)
+    RevealLtk($A, ~ltk)
+    RevealSessionKey($C, $S, ~k)
+
+// Rule for registering long-term keys
+rule Register_ltk:
+    [ Fr(~ltk) ]
+    -->
+    [ !Ltk($A, ~ltk)
+    , !Pk($A, pk(~ltk))
+    , Out(pk(~ltk))
+    , RegisterLtk($A, ~ltk)
+    , RegisterPk($A, pk(~ltk))
+    ]
+
+// Rule for revealing long-term keys (attacker capability)
+rule Reveal_ltk:
+    [ !Ltk($A, ~ltk) ]
+    -->
+    [ !Ltk($A, ~ltk)
+    , Out(~ltk)
+    , RevealLtk($A, ~ltk)
+    ]
+
+// Rule for client retrieving server's public key
+rule Get_public_key:
+    [ !Pk($S, ~pkS) ]
+    -->
+    [ !Pk($S, ~pkS)
+    , GetPk($C, $S, ~pkS)
+    , Out(~pkS)
+    ]
+
+// Rule for client establishing session key
+rule Establish_session_key:
+    let
+        encK = aenc(~k, ~pkS)
+    in
+    [ Fr(~k)
+    , !Pk($S, ~pkS)
+    , Fr(~r)
+    ]
+    -->
+    [ !SessionKey($C, $S, ~k)
+    , Out(encK)
+    , SendSessionKey($C, $S, ~k)
+    , SendRequest($C, $S, ~k, ~r)
+    , Out(senc(~r, ~k))
+    ]
+
+// Rule for server receiving session key and request
+rule Server_receive:
+    [ In(encK)
+    , !Ltk($S, ~ltkS)
+    , In(senc(~r, ~k))
+    ]
+    --[ ReceiveSessionKey($C, $S, ~k), ReceiveRequest($C, $S, ~k, ~r) ]->
+    [ !SessionKey($S, $C, ~k)
+    , SendResponse($C, $S, ~k, ~r)
+    , Out(senc(h(~r), ~k))
+    ]
+
+// Rule for client receiving response
+rule Client_receive_response:
+    [ In(senc(h(~r), ~k))
+    , !SessionKey($C, $S, ~k)
+    ]
+    --[ ReceiveResponse($C, $S, ~k, ~r) ]->
+    []
+
+// Rule for revealing session keys (attacker capability)
+rule Reveal_session_key:
+    [ !SessionKey($C, $S, ~k) ]
+    -->
+    [ !SessionKey($C, $S, ~k)
+    , Out(~k)
+    , RevealSessionKey($C, $S, ~k)
+    ]
+
+// Lemma: Executability - there exists a trace where a session is established
+lemma executable:
+    exists-trace
+    "Ex C S k r #i #j.
+        SendSessionKey(C, S, k) @ #i
+        & ReceiveResponse(C, S, k, r) @ #j
+        & #i < #j"
+
+// Lemma: Client session key secrecy
+// The session key remains secret unless the server's long-term key is revealed
+lemma client_session_key_secrecy:
+    all-traces
+    "All C S k #i.
+        SendSessionKey(C, S, k) @ #i
+        & not (Ex #j. RevealLtk(S, ltk) @ #j & #j < #i)
+        & not (Ex #j. RevealSessionKey(C, S, k) @ #j)
+        ==> not (Ex #j. K(k) @ #j)"
+
+// Lemma: Client authentication
+// For every session key established, there is a corresponding server response
+lemma client_auth:
+    all-traces
+    "All C S k r #i.
+        SendRequest(C, S, k, r) @ #i
+        ==> (Ex #j. ReceiveRequest(C, S, k, r) @ #j & #i < #j)"
+
+// Lemma: Injective authentication
+// Each session key corresponds to a unique request
+lemma injective_auth:
+    all-traces
+    "All C S k r1 r2 #i #j.
+        SendRequest(C, S, k, r1) @ #i
+        & SendRequest(C, S, k, r2) @ #j
+        ==> r1 = r2"
+
+// Lemma: Honest setup of session keys
+// Session keys can only be established when the server's long-term key is not revealed
+lemma honest_setup:
+    all-traces
+    "All C S k #i.
+        SendSessionKey(C, S, k) @ #i
+        ==> not (Ex #j. RevealLtk(S, ltk) @ #j & #j < #i)"
+
+end

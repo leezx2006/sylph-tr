@@ -57,13 +57,13 @@ variants:
 校验案例与变体契约：
 
 ```bash
-sylph-tr benchmark validate benchmark/cases
+sylph-tr benchmark validate benchmarks/sylph_tr_legacy/cases
 ```
 
 同时验证参考模型和仓库内的漏洞变体：
 
 ```bash
-sylph-tr benchmark run benchmark/cases \
+sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases \
   --include-variants \
   --output-dir artifacts/benchmark-corpus \
   --fail-on-case-failure \
@@ -74,7 +74,7 @@ sylph-tr benchmark run benchmark/cases \
 评测外部 LLM 输出时仍然使用：
 
 ```bash
-sylph-tr benchmark run benchmark/cases \
+sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases \
   --candidates runs/model-output
 ```
 

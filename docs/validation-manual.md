@@ -78,13 +78,13 @@ python -m pip install -e .
 ```bash
 sylph-tr --version
 sylph-tr benchmark --help
-sylph-tr benchmark validate benchmark/cases
+sylph-tr benchmark validate benchmarks/sylph_tr_legacy/cases
 ```
 
 Tamarin 不在 `PATH` 时，可以传递绝对路径：
 
 ```bash
-sylph-tr benchmark run benchmark/cases \
+sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases \
   --tamarin /home/user/.local/bin/tamarin-prover
 ```
 
@@ -99,7 +99,7 @@ export TAMARIN_PROVER=/home/user/.local/bin/tamarin-prover
 ### 5.1 参考模型自检
 
 ```bash
-sylph-tr benchmark run benchmark/cases \
+sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases \
   --output-dir artifacts/reference-run \
   --timeout 120 \
   --fail-on-case-failure \
@@ -111,7 +111,7 @@ sylph-tr benchmark run benchmark/cases \
 ### 5.2 评测模型输出
 
 ```bash
-sylph-tr benchmark run benchmark/cases \
+sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases \
   --candidates runs/generated \
   --output-dir artifacts/model-run \
   --jobs 4 \
@@ -129,7 +129,7 @@ runs/generated/case_id/reference.spthy
 ### 5.3 CI 严格模式
 
 ```bash
-sylph-tr benchmark run benchmark/cases \
+sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases \
   --candidates runs/generated \
   --fail-on-case-failure \
   --fail-on-unknown
@@ -297,7 +297,7 @@ case_id/
 └── provenance.yaml
 ```
 
-完整字段示例见 [Benchmark v2 案例契约](../benchmark/cases/README.md)。
+完整字段示例见 [Benchmark v2 案例契约](../benchmarks/sylph_tr_legacy/cases/README.md)。
 
 案例加载阶段会聚合报告：
 
@@ -484,24 +484,28 @@ artifacts/<run>/logs/<case_id>.log
 
 ## 16. 开发与回归
 
-本地测试：
+本地测试按依赖边界执行；完整命令见
+[稳定工程基线](engineering-baseline.md)：
 
 ```bash
-python -m unittest discover -s tests -v
+python tools/testing/run_test_group.py core
+python tools/testing/run_test_group.py search
+python tools/testing/run_test_group.py vector
+python tools/testing/run_test_group.py api
 ```
 
 没有配置真实 Tamarin 时，真实集成测试会显示为 `skipped`。在 Tamarin 环境中运行：
 
 ```bash
 TAMARIN_PROVER=/absolute/path/to/tamarin-prover \
-python -m unittest discover -s tests -v
+python tools/testing/run_test_group.py real-tamarin
 ```
 
 提交前检查：
 
 ```bash
-sylph-tr benchmark validate benchmark/cases
-python -m compileall -q src tests
+sylph-tr benchmark validate benchmarks/sylph_tr_legacy/cases
+python -m compileall -q src tests tools/testing
 python -m pip check
 git diff --check
 ```
@@ -509,7 +513,7 @@ git diff --check
 真实环境至少应运行：
 
 ```bash
-sylph-tr benchmark run benchmark/cases \
+sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases \
   --tamarin /absolute/path/to/tamarin-prover \
   --fail-on-case-failure \
   --fail-on-unknown

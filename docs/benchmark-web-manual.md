@@ -267,7 +267,7 @@ sylph-tr benchmark serve \
   --host 0.0.0.0 \
   --port 8788 \
   --repository-root . \
-  --cases benchmark/cases \
+  --cases benchmarks/sylph_tr_legacy/cases \
   --tamarin ~/.local/bin/tamarin-prover
 ```
 
@@ -417,7 +417,7 @@ VM 使用 NAT 时，还需要把宿主机 `127.0.0.1:8788` 转发到虚拟机
 后端不可用时，可以使用等价命令：
 
 ```bash
-sylph-tr benchmark run benchmark/cases --include-variants --timeout 180 --jobs 1 --output-dir artifacts/benchmark-console --fail-on-case-failure --fail-on-unknown
+sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases --include-variants --timeout 180 --jobs 1 --output-dir artifacts/benchmark-console --fail-on-case-failure --fail-on-unknown
 ```
 
 ### 工作流 E：批量评测 LLM 生成结果
@@ -433,7 +433,7 @@ runs/model-output/<case_id>/reference.spthy
 同一个案例只能存在一种入口布局。然后运行：
 
 ```bash
-sylph-tr benchmark run benchmark/cases --candidates runs/model-output --timeout 180 --jobs 1 --output-dir artifacts/model-run --fail-on-unknown
+sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases --candidates runs/model-output --timeout 180 --jobs 1 --output-dir artifacts/model-run --fail-on-unknown
 ```
 
 生成模型通常不会全部通过，因此探索阶段可以暂时不使用

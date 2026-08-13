@@ -1,5 +1,15 @@
 # Sylph-TR
 
+稳定、可复现的安装与分层验证命令见
+[工程基线说明](docs/engineering-baseline.md)。
+
+Verifier-guided typed-patch beam search：参见
+[docs/verifier-guided-test-time-search.md](docs/verifier-guided-test-time-search.md)。
+规则变量来源、状态生命周期与受约束自动修复：参见
+[docs/variable-origin-and-state-lifecycle.md](docs/variable-origin-and-state-lifecycle.md)。
+Linux VM 正式后端、部署前探针和真实 Tamarin smoke：参见
+[docs/vm-backend-deployment.md](docs/vm-backend-deployment.md)。
+
 > 当前 benchmark 已包含 6 个“安全参考模型 + 最小漏洞变体”协议家族，
 > 并在真实 Tamarin 1.12.0 环境完成 13/13 端到端验收。范围、变体契约和
 > 运行方法见 [Benchmark 协议语料与漏洞变体](docs/benchmark-corpus.md)。
@@ -43,7 +53,9 @@ Sylph-TR 目前处于工程原型阶段。仓库只对已经完成的能力做�
 |---|---|---|
 | 项目与 benchmark 设计 | 已有 | 包含任务、指标、数据切分与实验方案 |
 | Tamarin 分层验证器 | 可运行 | 已实现语法/良构、隐藏可达性、安全性质 oracle 和语义契约四层验证 |
-| Benchmark Web/API | 可运行 | 前端检测 VM 执行链、提交受控任务并自动加载四层验证报告 |
+| Benchmark Web/API | 可运行 | 前端检测 VM 执行链、提交受控任务、可视化 LangGraph-style 生成流程并自动加载四层验证报告 |
+| 自然语言生成桥接 | 可运行接口 | Web 输入自然语言协议，后端生成 Prompt Bundle、输入 hash，并预留受信 AI Agent 回调 |
+| 义务闭包超图后端 | 可运行 | 有限 AND 超图、双向闭包、哈希绑定证据账本、失败关闭和认证 API |
 | 数据集契约 | 建设中 | 案例契约可自动校验，已有 smoke 案例；正式语料和固定 split 尚待扩充 |
 | 微调训练 | 待实现 | 尚未选择并固化基座模型、训练框架和正式配置 |
 | 模型推理 | 待实现 | 尚未发布 Sylph-TR adapter 或推理服务 |
@@ -72,8 +84,9 @@ references/          研究参考文献
 要求 Python 3.10 或更高版本：
 
 ```bash
-python -m pip install -e .
-python -m unittest discover -s tests -v
+python -m pip install -c constraints/core.txt -e .
+python tools/testing/run_test_group.py core
+python tools/testing/run_test_group.py search
 ```
 
 安装 Tamarin 后，可以检查单个模型或整个目录：
@@ -86,20 +99,20 @@ sylph-tr check path/to/models --timeout 60 --jobs 4
 校验正式 benchmark 案例契约：
 
 ```bash
-sylph-tr benchmark validate benchmark/cases
+sylph-tr benchmark validate benchmarks/sylph_tr_legacy/cases
 ```
 
 运行参考模型自检，依次执行语法/良构、可执行性、安全性质和语义契约验证：
 
 ```bash
-sylph-tr benchmark run benchmark/cases \
+sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases \
   --output-dir artifacts/benchmark-reference
 ```
 
 评测模型生成的候选代码：
 
 ```bash
-sylph-tr benchmark run benchmark/cases \
+sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases \
   --candidates path/to/generated-models \
   --fail-on-case-failure \
   --fail-on-unknown
@@ -117,14 +130,43 @@ sylph-tr check path/to/models \
 evaluator-held lemmas 和版本化语义契约驱动四层 stage 链。完整操作、案例制作
 和核心技术说明见 [验证与评测说明手册](docs/validation-manual.md)。
 
+Benchmark API 还提供自然语言到 Tamarin 的桥接入口：`GET /api/generation-agent`
+读取未来 AI Agent 合约，`POST /api/generation-requests` 创建自然语言生成请求，
+`POST /api/generation-requests/{request_id}/agent-result` 供配置
+`SYLPH_TR_AGENT_TOKEN` 的受信 Agent 回传 `model_spthy`。如果后端配置
+`DEEPSEEK_API_KEY`，前端还可以通过
+`POST /api/generation-requests/{request_id}/deepseek-run` 让后端直接调用
+DeepSeek 生成候选模型。该入口默认执行两阶段生成：第一阶段只生成 Protocol
+IR，并对角色、消息顺序、builtin、action/state fact 符号表、状态生命周期、
+安全目标映射和 witness 总体性做确定性校验；只有 IR 通过后，第二阶段才能依据
+这个已绑定 IR 生成 `.spthy`。第二阶段不得重新解释协议，源码还会经过 IR
+一致性约束门。后端记录 source / IR / model hash、阶段调用次数和校验报告，供
+后续 Tamarin 检查和义务闭包认证使用。主工作流现在默认采用 VOST-CoT：初始轮
+生成候选束，修复轮只生成与父源码哈希绑定的 rule/lemma 局部补丁；静态门幸存
+分支逐个交给 Tamarin，并按可信验证进展保留分支和回溯。直接 `/deepseek-run`
+仍默认两阶段以兼容旧客户端；显式设置 `reasoning_mode=vost_cot` 时，同步入口也会
+执行真实 Tamarin 候选排序和受限修复，并在修复预算耗尽后失败关闭。详见
+[VOST-CoT 设计与接口](docs/vost-cot.md)和
+[Tamarin-in-the-loop](docs/tamarin-in-the-loop.md)。
+
 ## 文档
 
+- [可复现工程基线](docs/engineering-baseline.md)
+- [知识库分发归属清单](knowledge_base/distribution-manifest.json)
+- [固定效果评测清单](benchmarks/effectiveness/fixed-evaluation.json)
+- [现阶段使用手册](docs/current-user-manual.md)
 - [Benchmark 总体设计](docs/benchmark-design.md)
 - [模型卡模板](docs/model-card.md)
 - [数据卡与防泄漏要求](docs/dataset-card.md)
-- [Benchmark 案例契约](benchmark/cases/README.md)
+- [CrypFormBench 复现入口](benchmark/README.md)
+- [原 Sylph-TR Benchmark 案例契约](benchmarks/sylph_tr_legacy/cases/README.md)
 - [Benchmark 切分规则](benchmark/splits/README.md)
 - [验证与评测说明手册](docs/validation-manual.md)
+- [义务闭包超图：数学内核、证明与后端实现](docs/obligation-hypergraph.md)
+- [VOST-CoT：验证器引导的义务搜索树](docs/vost-cot.md)
+- [Tamarin-in-the-loop：同步候选验证与受限修复](docs/tamarin-in-the-loop.md)
+
+当前 VOST 已升级到 V2–V4：后端使用持久化 AND-OR DAG 和成功证书缓存，修复轮强制使用 schema 2.0 typed AST，并将真实失败—修复—验证轨迹作为独立检索通道。实现与验证边界见 [VOST V2–V4 文档](docs/vost-cot.md)。
 
 ## 近期工程里程碑
 

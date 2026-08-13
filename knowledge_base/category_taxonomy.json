@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0",
+  "categories": {
+    "syntax_grammar": {
+      "description": "Tamarin syntax, grammar, keywords, guardedness, and parse/wellformedness rules.",
+      "tags": ["syntax", "grammar", "guardedness", "error"]
+    },
+    "rule_templates": {
+      "description": "Multiset rewriting rules, facts, Fr/In/Out usage, state facts, and action labels.",
+      "tags": ["rule", "in_out", "state", "action_fact", "messages"]
+    },
+    "trace_witness_templates": {
+      "description": "Executable exists-trace lemmas and honest trace witnesses.",
+      "tags": ["exists_trace", "reachability", "executable", "honest_trace"]
+    },
+    "property_templates": {
+      "description": "Security lemmas for secrecy, authentication, agreement, correspondence, and timepoint reasoning.",
+      "tags": ["authentication", "secrecy", "agreement", "timepoint", "injective"]
+    },
+    "equational_theories": {
+      "description": "Builtins, cryptographic messages, equations, constructors/destructors, DH, XOR, signatures, and hashing.",
+      "tags": ["builtins", "equational_theory"]
+    },
+    "restrictions_sources": {
+      "description": "Restrictions, predicates, sources lemmas, uniqueness, and proof-search control.",
+      "tags": ["restriction", "injective", "proof"]
+    },
+    "protocol_case_studies": {
+      "description": "Complete protocol models and real-world case studies.",
+      "tags": ["protocol", "roles", "messages", "goals"]
+    },
+    "llm_generation_methodology": {
+      "description": "LLM-assisted modeling, knowledge injection, repair, prompt and agent methodology.",
+      "tags": ["llm", "knowledge_injection", "protocol_modeling"]
+    },
+    "formal_reasoning_bulk": {
+      "description": "Large formal mathematics, theorem proving, and proof-style corpora kept as cold archive material.",
+      "tags": ["formal_reasoning", "theorem_proving"]
+    }
+  },
+  "obligation_category_map": {
+    "O_anchor": ["protocol_case_studies", "llm_generation_methodology"],
+    "O_sim": ["rule_templates", "protocol_case_studies"],
+    "O_cov": ["trace_witness_templates", "rule_templates"],
+    "O_live_theta": ["trace_witness_templates"],
+    "O_pres_snd": ["property_templates", "restrictions_sources"],
+    "O_proof": ["syntax_grammar", "property_templates", "rule_templates"],
+    "Tamarin_check": ["syntax_grammar", "equational_theories", "restrictions_sources"]
+  }
+}

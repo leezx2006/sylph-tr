@@ -1,0 +1,61 @@
+theory Interaction_Sources_Destructors
+begin
+
+builtins: symmetric-encryption, hashing
+
+// Restriction to filter out traces with failure terms
+restriction No_failure_terms:
+  "All x #i. IsSuccessfulDec(x) @ i ==> not(x = failure)"
+
+// Setup a fresh key
+rule Setup_key:
+  [ Fr(~k) ]
+  -->
+  [ !Key(~k) ]
+
+// Key revelation rule
+rule Reveal_key:
+  [ !Key(k) ]
+  -->
+  [ Out(k), !KeyReveal(k) ]
+
+// Initiator rule: encrypt and send a message
+rule Initiator:
+  let 
+    msg = senc(<~s, 'public'>, k)
+  in
+  [ Fr(~s), !Key(k) ]
+  -->
+  [ Out(msg), !Initiated(k, ~s) ]
+
+// Responder rule with explicit destructor
+rule Responder:
+  let
+    dec = sdec(msg, k)
+    s = fst(dec)
+    p = snd(dec)
+  in
+  [ In(msg), !Key(k) ]
+  --[ IsSuccessfulDec(p) ]->
+  [ !Responded(k, s, p) ]
+
+// Type assertion lemma
+lemma type_assertion:
+  "All k s p #i.
+    !Responded(k, s, p) @ i ==>
+      (Ex #j. !Initiated(k, s) @ j & j < i)
+      | (Ex #j. !KeyReveal(k) @ j)"
+
+// Secret value remains secret if key is not revealed
+lemma Responder_secrecy:
+  "All k s p #i.
+    !Responded(k, s, p) @ i & not(Ex #j. !KeyReveal(k) @ j) ==>
+      not(Ex #j. K(s) @ j)"
+
+// Public part is accessible to the adversary
+lemma Public_part_public:
+  "All k s #i.
+    !Initiated(k, s) @ i ==>
+      (Ex #j. K('public') @ j)"
+
+end

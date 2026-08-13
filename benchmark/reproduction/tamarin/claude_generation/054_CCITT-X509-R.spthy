@@ -1,0 +1,90 @@
+theory CCITT_X509
+begin
+
+builtins: hashing, asymmetric-encryption, signing
+
+// Public key infrastructure
+rule Register_pk:
+  [ Fr(~sk) ]
+  -->
+  [ !Ltk($A, ~sk), !Pk($A, pk(~sk)), Out(pk(~sk)) ]
+
+rule Get_pk:
+  [ !Pk(A, pk) ]
+  -->
+  [ Out(pk) ]
+
+// Protocol rules
+rule A_sends:
+  let 
+    msg = <Ta, Na, B, Xa, aenc(Ya, pkB)>
+    signed_msg = sign(h(msg), skA)
+  in
+  [ Fr(~Na),
+    Fr(~Ya),
+    Fr(~Xa),
+    Fr(~Ta),
+    !Ltk(A, skA),
+    !Pk(B, pkB) ]
+  -->
+  [ Out(<A, msg, signed_msg>),
+    A_sent(A, B, ~Na, ~Ta, ~Xa, ~Ya) ]
+
+rule B_receives:
+  let
+    msg = <Ta, Na, B, Xa, aenc(Ya, pk(skB))>
+    signed_msg = sign(h(msg), skA)
+  in
+  [ In(<A, msg, signed_msg>),
+    !Ltk(B, skB),
+    !Pk(A, pk(skA)) ]
+  --[ Authentic(A, B, Ta, Na, Xa, Ya),
+      Secret(Ya),
+      Honest(A),
+      Honest(B) ]->
+  [ B_received(B, A, Na, Ta, Xa, Ya) ]
+
+// Adversary compromise rule
+rule Reveal_ltk:
+  [ !Ltk(A, sk) ]
+  --[ Reveal(A) ]->
+  [ Out(sk) ]
+
+// Basic security properties
+
+// This lemma verifies that the protocol can be executed as expected by honest participants
+lemma protocol_execution:
+  exists-trace
+  "∃ A B Ta Na Xa Ya #i.
+    Authentic(A, B, Ta, Na, Xa, Ya) @ #i &
+    ¬(∃ #j. Reveal(A) @ #j) &
+    ¬(∃ #j. Reveal(B) @ #j)"
+
+// This lemma verifies the secrecy of the transmitted user data Ya
+lemma secrecy_of_Ya:
+  "∀ A B Ta Na Xa Ya #i.
+    Secret(Ya) @ #i &
+    ¬(∃ #j. Reveal(A) @ #j) &
+    ¬(∃ #j. Reveal(B) @ #j)
+    ==>
+    not (∃ #k. K(Ya) @ #k)"
+
+// This lemma verifies the authenticity of the transmitted message
+lemma message_authenticity:
+  "∀ A B Ta Na Xa Ya #i.
+    Authentic(A, B, Ta, Na, Xa, Ya) @ #i &
+    ¬(∃ #j. Reveal(A) @ #j)
+    ==>
+    (∃ #k. A_sent(A, B, Na, Ta, Xa, Ya) @ #k & #k < #i)"
+
+// This lemma checks if an attacker can successfully impersonate A to B
+lemma non_injective_agreement:
+  "∀ A B Ta Na Xa Ya #i.
+    Authentic(A, B, Ta, Na, Xa, Ya) @ #i &
+    Honest(A) @ #i &
+    Honest(B) @ #i
+    ==>
+    (∃ #j. A_sent(A, B, Na, Ta, Xa, Ya) @ #j)
+    | (∃ C #r. Reveal(C) @ #r & (#r < #i))"
+
+end

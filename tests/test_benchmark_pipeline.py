@@ -44,7 +44,7 @@ from sylph_tr.verification.proofs import (
 )
 
 
-CASES = ROOT / "benchmark" / "cases"
+CASES = ROOT / "benchmarks" / "sylph_tr_legacy" / "cases"
 FAKE_TAMARIN = ROOT / "tests" / "fake_tamarin.py"
 
 

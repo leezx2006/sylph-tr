@@ -1,0 +1,31 @@
+theory SignedIdentityBinding
+begin
+
+builtins: signing
+
+rule initiator_send_signed:
+  [ !Ltk($initiator, ltk_initiator), Fr(~nonce) ]
+  --[ Running($initiator, $responder, ~nonce) ]->
+  [ InitiatorState($initiator, $responder, ~nonce), Out(sign(<$initiator, $responder, ~nonce>, ltk_initiator)) ]
+
+rule responder_verify_commit:
+  [ In(sign(<$initiator, $responder, ~nonce>, ltk_initiator)) ]
+  --[ Commit($responder, $initiator, ~nonce) ]->
+  [  ]
+
+rule register_ltk:
+  [ Fr(~ltk) ]
+  --[  ]->
+  [ !Ltk($identity, ~ltk) ]
+
+lemma executable:
+  exists-trace
+  "Ex initiator responder nonce #i1 #i2. (Running(initiator, responder, nonce) @ #i1 & Commit(responder, initiator, nonce) @ #i2 & #i1 < #i2)"
+
+lemma acceptance_matches_initiator:
+  "All responder initiator nonce #i. (Commit(responder, initiator, nonce) @ #i) ==> (Ex #j. (Running(initiator, responder, nonce) @ #j & #j < #i))"
+
+lemma signed_outer_agree:
+  "All responder initiator nonce #i. (Commit(responder, initiator, nonce) @ #i) ==> (Ex #j. (Running(initiator, responder, nonce) @ #j & #j < #i))"
+
+end
