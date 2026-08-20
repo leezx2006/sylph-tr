@@ -1,0 +1,34 @@
+{
+  "schema_version": "sylph-tr.call-evidence-benchmark/1.0",
+  "benchmark_id": "call-evidence-dev-v1",
+  "name": "Sylph-TR call-level evidence representative development tasks",
+  "split": "dev",
+  "case_count": 10,
+  "source_benchmark": "benchmarks/effectiveness/typed-dsl-evaluation-v1.json",
+  "source_benchmark_sha256": "73ec9d654324727c59101568e9e91faad5732ccdfe59de3e7bdf30bcb549f267",
+  "execution_contract": {
+    "production_endpoint": "/api/generation-workflows",
+    "real_deepseek": true,
+    "real_tamarin": true,
+    "retrieval_mode": "hybrid",
+    "reasoning_mode": "typed_dsl",
+    "max_rounds": 1,
+    "model_call_budget": 3,
+    "tamarin_call_budget": 6,
+    "timeout_seconds": 240,
+    "benchmark_oracle_in_prompt": false,
+    "required_evidence_schema": "sylph-tr.model-call-evidence/2.0"
+  },
+  "cases": [
+    {"id": "ce-dev-01", "source_case_id": "tdsl-01-01", "protocol_family": "symmetric_transport", "source_case_sha256": "e233eb73da9857a25ef7066f6b140d22b755568dca69c06374a104c05e1e8352", "input_sha256": "c2b7b658893cde8db6df2e33465c0321b72d6bc42c2c8309da7dd9c39d787394"},
+    {"id": "ce-dev-02", "source_case_id": "tdsl-02-01", "protocol_family": "signature_auth", "source_case_sha256": "f2aa36072d6b222739ceb83b3e6f954000de57b9a77dd770a003c3d5574d4e06", "input_sha256": "f487886b0a2e42a2315c2ae0c6ac0356ed2ec1b34267c60547418d3acbd27455"},
+    {"id": "ce-dev-03", "source_case_id": "tdsl-03-01", "protocol_family": "challenge_response", "source_case_sha256": "b5d15d3d938facb6f61986234437db8365ee725bc393cef76512adb57c79eee2", "input_sha256": "595f008d2325be07f2d628a3bdf271d18616f26db0417795229aaf1afaceb800"},
+    {"id": "ce-dev-04", "source_case_id": "tdsl-04-01", "protocol_family": "public_key_transport", "source_case_sha256": "2bc40a429119176e8dacc9cefec91680cb6da7182dc4cae05b92de2d7fd16f40", "input_sha256": "31ddac9cf5f80438fc271ee4f5672821d01bd26ace409e20f67eb2c31297c966"},
+    {"id": "ce-dev-05", "source_case_id": "tdsl-05-01", "protocol_family": "stateful_ticket", "source_case_sha256": "0bb931645d2b0df0a773108b2b2a962d27e2dcb4d2fd5362373dee7fefc5253c", "input_sha256": "ee303795bb27436c018eed840f5036d01cd46c4e2d4114a3034b2a54d5a82f5e"},
+    {"id": "ce-dev-06", "source_case_id": "tdsl-06-01", "protocol_family": "compromise_boundary", "source_case_sha256": "38621b58e16a9e4afba72a922c55609e30eb376cdc3fd63ad3529b7d5f29921e", "input_sha256": "1bf4784225566893b029d8044d227ee88ad8bba581139a5e60818809c49f2aa5"},
+    {"id": "ce-dev-07", "source_case_id": "tdsl-07-01", "protocol_family": "diffie_hellman", "source_case_sha256": "985c4ca0b7debab80b3d27c57eb639e3881120af1bca77f40f59baa9e65f0097", "input_sha256": "36bd393d58557dd6f523cabbbd74d175ec73976ffadd4af75e6ed1b7f048e06b"},
+    {"id": "ce-dev-08", "source_case_id": "tdsl-08-01", "protocol_family": "three_party", "source_case_sha256": "5003fa73b21eda47ab3dc48cd390cd8748af78290bffa9a955ca6e7bd3a0a8a2", "input_sha256": "c3f940eedc248768af87cf9676611821ec720150092e6198b9e4b01be5f86e61"},
+    {"id": "ce-dev-09", "source_case_id": "tdsl-01-02", "protocol_family": "symmetric_transport", "source_case_sha256": "d7042a908cf549b36e43509c075cc533f1974d8f808dd2b6131c2190878b0570", "input_sha256": "75c03cd84b1b59a79137180ec1e6e9fe0908da955bc1a9587859c30d4ba19a30"},
+    {"id": "ce-dev-10", "source_case_id": "tdsl-07-02", "protocol_family": "diffie_hellman", "source_case_sha256": "199f9a6c556a931e7ec405b22f827c5c0ab472e583fdece91f7f94ff7b54a687", "input_sha256": "0b197fb8cfb232140a9104e20f10d434f3ca4bf7a5862fb97a125b420a7bdf36"}
+  ]
+}

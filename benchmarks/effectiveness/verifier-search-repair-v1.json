@@ -1,0 +1,708 @@
+{
+  "schema_version": "sylph-tr.verifier-search-benchmark/2.0",
+  "build_version": "phase4-benchmark-builder/2.1",
+  "status": "frozen_phase4_dev_v2",
+  "generated_at": "2026-08-20T01:35:39.351179Z",
+  "conditions": [
+    "single_generation",
+    "naive_retry",
+    "rag_retry",
+    "no_candidate_dedup",
+    "no_transposition_table",
+    "no_verification_cache",
+    "no_trajectory_retrieval",
+    "full_verifier_guided_search",
+    "full_search_no_graphrag"
+  ],
+  "task_count": 15,
+  "tasks": [
+    {
+      "task_id": "pqc_mlkem_parse",
+      "natural_language": "Repair the post_quantum Tamarin model and restore its declared properties: executability.",
+      "protocol_family": "post_quantum",
+      "required_properties": [
+        "executability"
+      ],
+      "verification_sources": [
+        "model"
+      ],
+      "verification_obligations": [
+        {
+          "id": "pq_executable",
+          "lemma": "pq_executable",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "parse_error"
+      ],
+      "repair_mutation": "remove_final_end",
+      "verified_reference_path": "knowledge_base/sources/sylph-tr-phase2-models/mlkem_handshake.spthy",
+      "verified_reference_sha256": "4d8ef7ebcc028a536eb73829ae959db697cc610fdcd3c2bb4f77dd7f44e1ae17",
+      "verified_reference_normalized_ast_sha256": "ea653863a28df2535888818368d2cce47be2e9f386d38b121641f13db45b2cdf",
+      "verification_artifacts": [],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "5405648d5af76527ba9049d087c1b4a29db688dc431a0cde2071cee6d640f059"
+    },
+    {
+      "task_id": "mls_group_lifecycle",
+      "natural_language": "Repair the group_key Tamarin model and restore its declared properties: executability.",
+      "protocol_family": "group_key",
+      "required_properties": [
+        "executability"
+      ],
+      "verification_sources": [
+        "model"
+      ],
+      "verification_obligations": [
+        {
+          "id": "mls_update_executable",
+          "lemma": "mls_update_executable",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "action_fact_mismatch",
+        "executability_failure"
+      ],
+      "repair_mutation": "break_mls_update_action",
+      "verified_reference_path": "knowledge_base/sources/sylph-tr-phase2-models/mls_group_key_update.spthy",
+      "verified_reference_sha256": "c18332cae6b0bab1598e60e5dd0e088def64fc17c3f2289e70fe76721d6afeea",
+      "verified_reference_normalized_ast_sha256": "bc39a1e96e3abcb009c048da8293f42851699677b792d06f46bfa580097132c9",
+      "verification_artifacts": [],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "4b0f3248c47fa1b61e2054321b6bfc41988296325cbc6ea932249f568a9d77bd"
+    },
+    {
+      "task_id": "oauth_pkce_source",
+      "natural_language": "Repair the oauth_oidc Tamarin model and restore its declared properties: executability.",
+      "protocol_family": "oauth_oidc",
+      "required_properties": [
+        "executability"
+      ],
+      "verification_sources": [
+        "model"
+      ],
+      "verification_obligations": [
+        {
+          "id": "pkce_executable",
+          "lemma": "pkce_executable",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "missing_source"
+      ],
+      "repair_mutation": "remove_first_fresh_source",
+      "verified_reference_path": "knowledge_base/sources/sylph-tr-phase2-models/oauth_pkce_fixed.spthy",
+      "verified_reference_sha256": "6773c1447039e42a9e9ed5f2782baa9a171300be6320586dce6be66c24986539",
+      "verified_reference_normalized_ast_sha256": "186232014410cbe2dfa004440b8cbeed3b53048249f10fce31c0511fed9aaa2a",
+      "verification_artifacts": [],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "4faa2ded2800a76da1e514560d646932100ee903ab0fd07727ffcd962e0f127b"
+    },
+    {
+      "task_id": "openid4vci_message",
+      "natural_language": "Repair the oauth_oidc Tamarin model and restore its declared properties: executability.",
+      "protocol_family": "oauth_oidc",
+      "required_properties": [
+        "executability"
+      ],
+      "verification_sources": [
+        "model"
+      ],
+      "verification_obligations": [
+        {
+          "id": "vci_executable",
+          "lemma": "vci_executable",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "missing_message_rule",
+        "well_formedness_error"
+      ],
+      "repair_mutation": "remove_first_rule",
+      "verified_reference_path": "knowledge_base/sources/sylph-tr-phase2-models/openid4vci_holder_binding_fixed.spthy",
+      "verified_reference_sha256": "ae5623edd05aedad39e63402d7c55d4a8f9dc7e39e2e81743ffbf688ad6fa06f",
+      "verified_reference_normalized_ast_sha256": "8fb6083b2f6c458c5cd06c1d141dccbeaf039335d0bed38abb0c7c922451d353",
+      "verification_artifacts": [],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "65b01f9f0d30635a4665941017f110a7db29c28e23c7be129bb569880d32e748"
+    },
+    {
+      "task_id": "tee_attestation_auth",
+      "natural_language": "Repair the trusted_execution Tamarin model and restore its declared properties: executability.",
+      "protocol_family": "trusted_execution",
+      "required_properties": [
+        "executability"
+      ],
+      "verification_sources": [
+        "model"
+      ],
+      "verification_obligations": [
+        {
+          "id": "attestation_executable",
+          "lemma": "attestation_executable",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "executability_failure",
+        "action_fact_mismatch"
+      ],
+      "repair_mutation": "break_attestation_action",
+      "verified_reference_path": "benchmarks/effectiveness/phase4-references/rats_tee_attestation_fixed.spthy",
+      "verified_reference_sha256": "f4a6ae423cdc84763db7974abf0a15f7ad93bb128bfebeba80c012490b0e9d75",
+      "verified_reference_normalized_ast_sha256": "577efc9fa9b3943e939e67aaaea9d66d9e176e52e64b7829666228f3133e33f0",
+      "verification_artifacts": [],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "922cc12e312992621be0e08e600822648005a0edab70b8f3804dd7f3de286bac"
+    },
+    {
+      "task_id": "replay_action_fact",
+      "natural_language": "Repair the replay_defense Tamarin model and restore its declared properties: authentication, executability.",
+      "protocol_family": "replay_defense",
+      "required_properties": [
+        "authentication",
+        "executability"
+      ],
+      "verification_sources": [
+        "model"
+      ],
+      "verification_obligations": [
+        {
+          "id": "replay_acceptance_injective",
+          "lemma": "replay_acceptance_injective",
+          "expected": "verified",
+          "category": "authentication",
+          "mandatory": true
+        },
+        {
+          "id": "replay_repair_executable",
+          "lemma": "replay_repair_executable",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "action_fact_mismatch"
+      ],
+      "repair_mutation": "rename_first_action_in_lemma",
+      "verified_reference_path": "knowledge_base/sources/sylph-tr-phase2-models/replay_repair_pattern.spthy",
+      "verified_reference_sha256": "2a627ef506248bf5e63bddc99b93c2369409c6e6b3badc53777b45f80de74818",
+      "verified_reference_normalized_ast_sha256": "870c5c84a5c16919b8ee72376ce005a31fc184d53db41e364fb72372a29f05e1",
+      "verification_artifacts": [],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "259cde8eb253bc576acbf296b02dc3a22ab45ce23ae41fd59dad74e429ae01b0"
+    },
+    {
+      "task_id": "signal_honest_trace",
+      "natural_language": "Repair the signal_ratchet Tamarin model and restore its declared properties: executability.",
+      "protocol_family": "signal_ratchet",
+      "required_properties": [
+        "executability"
+      ],
+      "verification_sources": [
+        "model"
+      ],
+      "verification_obligations": [
+        {
+          "id": "ratchet_executable",
+          "lemma": "ratchet_executable",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "missing_honest_trace"
+      ],
+      "repair_mutation": "remove_exists_trace_lemma",
+      "verified_reference_path": "knowledge_base/sources/sylph-tr-phase2-models/signal_double_ratchet.spthy",
+      "verified_reference_sha256": "c760bdf4cca10a8f659147e2c689e3ce4026ad1070790a5113ba42387b0bc163",
+      "verified_reference_normalized_ast_sha256": "d36f55d48b507b2a00d1c1674a587d1f96718c5eb6fa0c09ed2f1fe189dd694c",
+      "verification_artifacts": [],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "724292e3642f484f052ac585f117d0213226225fb3b2193954d118ae088317de"
+    },
+    {
+      "task_id": "state_recovery_secrecy",
+      "natural_language": "Repair the state_compromise Tamarin model and restore its declared properties: executability.",
+      "protocol_family": "state_compromise",
+      "required_properties": [
+        "executability"
+      ],
+      "verification_sources": [
+        "model"
+      ],
+      "verification_obligations": [
+        {
+          "id": "recovery_executable",
+          "lemma": "recovery_executable",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "executability_failure",
+        "action_fact_mismatch"
+      ],
+      "repair_mutation": "break_recovery_action",
+      "verified_reference_path": "knowledge_base/sources/sylph-tr-phase2-models/state_compromise_recovery.spthy",
+      "verified_reference_sha256": "e6fb9c40496b9676b681d70735261b152baa979598c3db856e6df12213600d71",
+      "verified_reference_normalized_ast_sha256": "0a1d7628fd07dd9669a4eeb59094d43ce851accf49c0b1e8e27f359be3387148",
+      "verification_artifacts": [],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "6428734342c3ccf4f70c4ce54ed93409d175895885793b758d4f38071e81b070"
+    },
+    {
+      "task_id": "tls13_equations",
+      "natural_language": "Repair the tls Tamarin model and restore its declared properties: executability.",
+      "protocol_family": "tls",
+      "required_properties": [
+        "executability"
+      ],
+      "verification_sources": [
+        "model"
+      ],
+      "verification_obligations": [
+        {
+          "id": "tls13_executable",
+          "lemma": "tls13_executable",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "unsupported_equational_theory"
+      ],
+      "repair_mutation": "inject_unsupported_equation",
+      "verified_reference_path": "knowledge_base/sources/sylph-tr-phase2-models/tls13_handshake.spthy",
+      "verified_reference_sha256": "5a3f5e69a8240289b67089082203d1e3bd6f2da73a4bd8f6c9881438299029e3",
+      "verified_reference_normalized_ast_sha256": "31fe6984a41f0ee01db29e659d47f2bc8035d5937353d226a77b88a255e63440",
+      "verification_artifacts": [],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "808e0802b3ccc0cac99cc27db76cdf2d9d001ebe5d2a2058b98baeaf1cda346a"
+    },
+    {
+      "task_id": "v2x_lemma_mapping",
+      "natural_language": "Repair the v2x Tamarin model and restore its declared properties: executability.",
+      "protocol_family": "v2x",
+      "required_properties": [
+        "executability"
+      ],
+      "verification_sources": [
+        "model"
+      ],
+      "verification_obligations": [
+        {
+          "id": "v2x_rotation_executable",
+          "lemma": "v2x_rotation_executable",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "action_fact_mismatch",
+        "executability_failure"
+      ],
+      "repair_mutation": "rename_first_action_in_lemma",
+      "verified_reference_path": "knowledge_base/sources/sylph-tr-phase2-models/v2x_pseudonym_rotation.spthy",
+      "verified_reference_sha256": "8ce7e5394dac7f9a18aa3b621eb87b489c164db3c2f1c0baca32adb1148cd1e1",
+      "verified_reference_normalized_ast_sha256": "138331cc8aa001de1d2b6019bc1a0e33b0c3bdecfc5ded716c427fb7dc8f2ca7",
+      "verification_artifacts": [],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "f818cd1833ac8dfb1c51b895145f2847f2e24a9e8faf15d1e5a6089651d02d63"
+    },
+    {
+      "task_id": "smoke_executability",
+      "natural_language": "Repair the nonce_transport Tamarin model and restore its declared properties: executability, secrecy.",
+      "protocol_family": "nonce_transport",
+      "required_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "verification_sources": [
+        "hidden_reachability",
+        "hidden_properties"
+      ],
+      "verification_obligations": [
+        {
+          "id": "generated_reachable",
+          "lemma": "SylphTR_Reach_Generated",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        },
+        {
+          "id": "published_reachable",
+          "lemma": "SylphTR_Reach_Published",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        },
+        {
+          "id": "generated_secret_not_known",
+          "lemma": "SylphTR_GeneratedSecretNotKnown",
+          "expected": "verified",
+          "category": "secrecy",
+          "mandatory": true
+        },
+        {
+          "id": "published_value_not_known",
+          "lemma": "SylphTR_PublishedValueNotKnown",
+          "expected": "falsified",
+          "category": "secrecy",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "action_fact_mismatch",
+        "executability_failure"
+      ],
+      "repair_mutation": "break_generated_action",
+      "verified_reference_path": "benchmarks/sylph_tr_legacy/cases/smoke_executable/reference.spthy",
+      "verified_reference_sha256": "c51c02efd2f0091b5f428128513d9c0882e408b6f918a76517e6f1467c91aee9",
+      "verified_reference_normalized_ast_sha256": "722cf4cb0773bd6b197465c18bc85344ce30b13cd8ad1334a2ee945962103fc4",
+      "verification_artifacts": [
+        {
+          "kind": "oracle",
+          "path": "benchmarks/sylph_tr_legacy/cases/smoke_executable/oracle.yaml",
+          "source_sha256": "74b387f82a7bbda2ba6c0b655336746994bf6d4795ecec9305ae12d699ed12b5",
+          "normalized_ast_sha256": "b36f5a15efa1ba32bd119d540bc33413951666cdbaec0ed5729885679c28616f"
+        },
+        {
+          "kind": "hidden_reachability",
+          "path": "benchmarks/sylph_tr_legacy/cases/smoke_executable/hidden_reachability.spthy.inc",
+          "source_sha256": "a81587b5b82df7d3781a626318e756d43758a856ef2470c323a5610fd283e7fb",
+          "normalized_ast_sha256": "159bfc204d98bb4dca480369802eda3da1c43f8b1da6f151f6fcf10a811263ef"
+        },
+        {
+          "kind": "hidden_properties",
+          "path": "benchmarks/sylph_tr_legacy/cases/smoke_executable/hidden_properties.spthy.inc",
+          "source_sha256": "9fc610fcfe1c41ca05747f7b72e362b2e4de706dfd83889d79091b8b63147360",
+          "normalized_ast_sha256": "7f4118bc5cb58e0d2ac2e6fa5f12d9ea314869ff18e20d12dbdb098723a2add3"
+        }
+      ],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "0f24be6381cb6d9569f25925e05685ed6d3d338e090d5f68f6a7917a882a3c99"
+    },
+    {
+      "task_id": "shared_key_unbound",
+      "natural_language": "Repair the shared_key Tamarin model and restore its declared properties: authentication, executability, secrecy.",
+      "protocol_family": "shared_key",
+      "required_properties": [
+        "authentication",
+        "executability",
+        "secrecy"
+      ],
+      "verification_sources": [
+        "hidden_reachability",
+        "hidden_properties"
+      ],
+      "verification_obligations": [
+        {
+          "id": "sent_reachable",
+          "lemma": "SylphTR_Reach_Sent",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        },
+        {
+          "id": "received_reachable",
+          "lemma": "SylphTR_Reach_Received",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        },
+        {
+          "id": "message_secrecy",
+          "lemma": "SylphTR_MessageSecrecy",
+          "expected": "verified",
+          "category": "secrecy",
+          "mandatory": true
+        },
+        {
+          "id": "receive_authenticity",
+          "lemma": "SylphTR_ReceiveAuthenticity",
+          "expected": "verified",
+          "category": "authentication",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "missing_source",
+        "well_formedness_error"
+      ],
+      "repair_mutation": "remove_first_fresh_source",
+      "verified_reference_path": "benchmarks/sylph_tr_legacy/cases/shared_key_message/reference.spthy",
+      "verified_reference_sha256": "3daa83dfc9054d13b9e10bc24434a344f17bdfea6f1c8dfdc4615e86d2e97215",
+      "verified_reference_normalized_ast_sha256": "4a81b0554146fccba9c18b94eddf8bc4afa84cd2ffddd3796ba30de715220f63",
+      "verification_artifacts": [
+        {
+          "kind": "oracle",
+          "path": "benchmarks/sylph_tr_legacy/cases/shared_key_message/oracle.yaml",
+          "source_sha256": "525eb724b543d832cafd4ef229e3c46d2cfb8645d5a9c6084d1906a844043211",
+          "normalized_ast_sha256": "2fa0c36ea20802ac22cb566df1de01a20b8c753bf17d3af3bc9efec14594ecd7"
+        },
+        {
+          "kind": "hidden_reachability",
+          "path": "benchmarks/sylph_tr_legacy/cases/shared_key_message/hidden_reachability.spthy.inc",
+          "source_sha256": "e0284ace8cc1af41e8cad879646f375548a63d7212c1d4e0e0cc56d280201c6c",
+          "normalized_ast_sha256": "1318c0ccbcb7f279de209eebf39706582a39d9f28b3623f7e7bd9b4e4bbc5a91"
+        },
+        {
+          "kind": "hidden_properties",
+          "path": "benchmarks/sylph_tr_legacy/cases/shared_key_message/hidden_properties.spthy.inc",
+          "source_sha256": "4707d823b414424b928fd4f58bcf6cf7b15d5153d31f37cb65d91829888fc054",
+          "normalized_ast_sha256": "0f8404b5fad9975045e521b5fe9676ede0f454cb715ce1d43ada00fe7a8695b8"
+        }
+      ],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "743270b124a40c0515b676d9a9979afa2b8399043754fbe2fb092fa042b92b7e"
+    },
+    {
+      "task_id": "public_key_wellformed",
+      "natural_language": "Repair the public_key Tamarin model and restore its declared properties: executability, secrecy.",
+      "protocol_family": "public_key",
+      "required_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "verification_sources": [
+        "hidden_reachability",
+        "hidden_properties"
+      ],
+      "verification_obligations": [
+        {
+          "id": "sent_reachable",
+          "lemma": "SylphTR_Reach_Sent",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        },
+        {
+          "id": "received_reachable",
+          "lemma": "SylphTR_Reach_Received",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        },
+        {
+          "id": "message_secrecy",
+          "lemma": "SylphTR_MessageSecrecy",
+          "expected": "verified",
+          "category": "secrecy",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "missing_source",
+        "well_formedness_error"
+      ],
+      "repair_mutation": "remove_first_fresh_source",
+      "verified_reference_path": "benchmarks/sylph_tr_legacy/cases/public_key_encryption/reference.spthy",
+      "verified_reference_sha256": "ee54f662175295cabf80c78af7e4e414e820250005534bf02d7101a605d940a1",
+      "verified_reference_normalized_ast_sha256": "c0b6151b8c5a8eab86d41228b8ff7c4989fe6a1414c91d6eb6d6ad4d762376fe",
+      "verification_artifacts": [
+        {
+          "kind": "oracle",
+          "path": "benchmarks/sylph_tr_legacy/cases/public_key_encryption/oracle.yaml",
+          "source_sha256": "d6c9e28d6852bca99e75fbe677324b13da7d5905b6a67b4f78c0155dff257a6e",
+          "normalized_ast_sha256": "8ef5893eee1aa92558492656781b91684ccdee01e3b4d025caabe025db2caea7"
+        },
+        {
+          "kind": "hidden_reachability",
+          "path": "benchmarks/sylph_tr_legacy/cases/public_key_encryption/hidden_reachability.spthy.inc",
+          "source_sha256": "e0284ace8cc1af41e8cad879646f375548a63d7212c1d4e0e0cc56d280201c6c",
+          "normalized_ast_sha256": "1318c0ccbcb7f279de209eebf39706582a39d9f28b3623f7e7bd9b4e4bbc5a91"
+        },
+        {
+          "kind": "hidden_properties",
+          "path": "benchmarks/sylph_tr_legacy/cases/public_key_encryption/hidden_properties.spthy.inc",
+          "source_sha256": "df4da1a7505e90bb6afe3f45dd2a474cdf33c4f5b4f5a69d29ab677ed3cd822e",
+          "normalized_ast_sha256": "546c0c47813c77f7274052ab4e130b3c30084ec021a41b785f913a3b8b290751"
+        }
+      ],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "7b23389fe13a7b892134dac965f6ee48a1d5552a20320c55dab7089f5737cf7f"
+    },
+    {
+      "task_id": "signed_identity_auth",
+      "natural_language": "Repair the signed_authentication Tamarin model and restore its declared properties: authentication, executability.",
+      "protocol_family": "signed_authentication",
+      "required_properties": [
+        "authentication",
+        "executability"
+      ],
+      "verification_sources": [
+        "hidden_reachability",
+        "hidden_properties"
+      ],
+      "verification_obligations": [
+        {
+          "id": "running_reachable",
+          "lemma": "SylphTR_Reach_Running",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        },
+        {
+          "id": "commit_reachable",
+          "lemma": "SylphTR_Reach_Commit",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        },
+        {
+          "id": "identity_binding",
+          "lemma": "SylphTR_IdentityBinding",
+          "expected": "verified",
+          "category": "authentication",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "authentication_failure"
+      ],
+      "repair_mutation": "remove_signed_identity_binding",
+      "verified_reference_path": "benchmarks/sylph_tr_legacy/cases/signed_identity_binding/reference.spthy",
+      "verified_reference_sha256": "a3be74864de5e072e1d7661395d2f3a1fb05c3ad2b8c231265b627509ed1b2e3",
+      "verified_reference_normalized_ast_sha256": "9782158be923a8911aacfe900e74923021e45e0253c2534ac9f4326d5495962a",
+      "verification_artifacts": [
+        {
+          "kind": "oracle",
+          "path": "benchmarks/sylph_tr_legacy/cases/signed_identity_binding/oracle.yaml",
+          "source_sha256": "41d1988464900a4c04d67acac1aab36682282c8ff7c37f24eaeecd5050fb78b7",
+          "normalized_ast_sha256": "7da7db4f87b33770032a08ad6d8ac99d7f48bb4e647dbb8d296aeba28b8d8f2d"
+        },
+        {
+          "kind": "hidden_reachability",
+          "path": "benchmarks/sylph_tr_legacy/cases/signed_identity_binding/hidden_reachability.spthy.inc",
+          "source_sha256": "474ebb6ab75a81a8b4b385df83e64506d59d5377296f99b3cdf9e4bc014549e8",
+          "normalized_ast_sha256": "69bc9becfa0d0e0bcbd6a4cbafcd0697b6e08502d8d5ca883dc16df9c5988673"
+        },
+        {
+          "kind": "hidden_properties",
+          "path": "benchmarks/sylph_tr_legacy/cases/signed_identity_binding/hidden_properties.spthy.inc",
+          "source_sha256": "469b783bdf9b0359048bb7ae15f8e85a4ff8ea3de5bfcaf2b4d9633ab2304123",
+          "normalized_ast_sha256": "2fa08831d430cb31eb5240ff6ace262e5f46ce579491ce02d943dc8b307a8676"
+        }
+      ],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "f90ae5790f1b69ee438c290049d7529479732b7cb54f884f3df0f57ab9b900f9"
+    },
+    {
+      "task_id": "signed_dh_hash_binding",
+      "natural_language": "Repair the signed_dh Tamarin model and restore its declared properties: authentication, executability.",
+      "protocol_family": "signed_dh",
+      "required_properties": [
+        "authentication",
+        "executability"
+      ],
+      "verification_sources": [
+        "hidden_reachability",
+        "hidden_properties"
+      ],
+      "verification_obligations": [
+        {
+          "id": "responder_reachable",
+          "lemma": "SylphTR_Reach_Responder",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        },
+        {
+          "id": "commit_reachable",
+          "lemma": "SylphTR_Reach_Commit",
+          "expected": "verified",
+          "category": "executability",
+          "mandatory": true
+        },
+        {
+          "id": "key_agreement",
+          "lemma": "SylphTR_KeyAgreement",
+          "expected": "verified",
+          "category": "authentication",
+          "mandatory": true
+        }
+      ],
+      "expected_failure_codes": [
+        "hash_binding_failure"
+      ],
+      "repair_mutation": "remove_signed_dh_share_binding",
+      "verified_reference_path": "benchmarks/sylph_tr_legacy/cases/signed_dh_binding/reference.spthy",
+      "verified_reference_sha256": "636aa32c8f506517b89305d5974844ded60797b52420b3cce548beb362833c9f",
+      "verified_reference_normalized_ast_sha256": "bc7aacd278bb5bd2e7e7eaac4208dc7a4bc0557265b241abe85a2fe88b0b82d0",
+      "verification_artifacts": [
+        {
+          "kind": "oracle",
+          "path": "benchmarks/sylph_tr_legacy/cases/signed_dh_binding/oracle.yaml",
+          "source_sha256": "daa5d79326fbb1dbf53530c9186066e671977873436eafbee97754f6fa1f7683",
+          "normalized_ast_sha256": "724734b90c443cd0144042af910731500cae53fc0d6e566155b92db9b193f302"
+        },
+        {
+          "kind": "hidden_reachability",
+          "path": "benchmarks/sylph_tr_legacy/cases/signed_dh_binding/hidden_reachability.spthy.inc",
+          "source_sha256": "b3317ed5ff1ad9030c905f20f69be89fc03777db3a3be8a3c5304b3284adc5b1",
+          "normalized_ast_sha256": "4bf0bbf7d184f25d762f90ecdb133d6f3d54bf11e77afaac394b706161337583"
+        },
+        {
+          "kind": "hidden_properties",
+          "path": "benchmarks/sylph_tr_legacy/cases/signed_dh_binding/hidden_properties.spthy.inc",
+          "source_sha256": "e8f28b3dde09e6ca67de9b247f278f6125aaf243fe1f6364a278eff12395570e",
+          "normalized_ast_sha256": "b951793f4feec01e23c898f7ddee688530e4c875b6e1de6513c4dce02799e8f8"
+        }
+      ],
+      "split": "phase4_dev",
+      "rag_authorized": false,
+      "oracle_authorized_for_generation": false,
+      "content_sha256": "15faa67f2f47ddc2903147d493ecb965175667b3fbc9df5a1197a260edc42251"
+    }
+  ],
+  "leakage_policy": "Every reference, oracle, and hidden property is denied by source and normalized-AST fingerprint. rag_authorized=false forces closed-book retrieval at runtime.",
+  "dataset_sha256": "dbd1e04ed3bfb0c75a8d3bd75e310324aa6370fda96b1bb2c87f921162c51a94"
+}

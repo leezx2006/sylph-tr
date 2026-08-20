@@ -45,12 +45,17 @@ def constrained_repair_offline_comparison() -> dict[str, Any]:
     prepared = engine.prepare(parent_node=node, protocol_ir=ir, tamarin_plan=plan, property_ast=None, machine_diagnostics={}, target_obligation="lemma:safe", frozen_lemmas=["safe"], strategy="minimal_diagnostic_repair")
     row = prepared["available_templates"][0]
     option = row["options"][0]
-    valid = {"schema_version": "1.0", "decision": "apply_template", "template_id": row["template"]["template_id"], "target_unit": option["target_unit"], "slots": {"option_id": option["option_id"]}, "reason_codes": ["source.rule_variable_binding"], "public_explanation": "fixture"}
+    valid = {
+        "template_id": row["template"]["template_id"],
+        "target": option["target_unit"],
+        "arguments": {"slot": option["option_id"]},
+        "justification": "fixture",
+    }
     decisions = [
         valid,
-        {**valid, "public_explanation": "duplicate"},
+        {**valid, "justification": "duplicate"},
         {**valid, "template_id": "rule.unknown.v1"},
-        {**valid, "slots": {"option_id": "invented"}},
+        {**valid, "arguments": {"slot": "invented"}},
         {**valid, "typed_patch": {"changes": []}},
     ]
     compiled = 0
@@ -63,7 +68,7 @@ def constrained_repair_offline_comparison() -> dict[str, Any]:
         codes = {item["code"] for item in validation["violations"]}
         if not validation["passed"]:
             invalid += 1
-            if codes & {"repair.template.unknown", "repair.slot.enum", "repair.decision.forbidden"}:
+            if codes & {"repair.template.unknown", "repair.argument.enum", "repair.decision.system_field"}:
                 unauthorized += 1
             continue
         signature = str(validation["decision_signature"])

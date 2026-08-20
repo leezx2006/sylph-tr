@@ -1,5 +1,9 @@
 # Sylph-TR Benchmark Console 使用手册
 
+> 历史说明：本文记录旧版四区 Benchmark Console，仅用于解释遗留评测界面。
+> 当前 Typed DSL 工作台、统一生成链和部署方式以
+> [`current-user-manual.md`](current-user-manual.md) 为准。
+
 ## 1. 手册范围
 
 Sylph-TR Benchmark Console 是 benchmark 的浏览与分析前端。它用于：
@@ -38,8 +42,10 @@ apps/benchmark-web/
 
 ```bash
 cd apps/benchmark-web
-npm ci
-npm run dev
+corepack enable
+corepack install
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 默认开发地址通常为 `http://localhost:3000/`。如果端口被占用，开发服务器会

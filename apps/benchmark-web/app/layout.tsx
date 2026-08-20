@@ -12,23 +12,23 @@ export async function generateMetadata(): Promise<Metadata> {
     requestHeaders.get("x-forwarded-proto") ??
     (host.startsWith("localhost") ? "http" : "https");
   const base = new URL(`${protocol}://${host}`);
-  const socialImage = new URL("/og-v2.png", base).toString();
+  const socialImage = new URL("/og-workbench.png", base).toString();
 
   return {
     metadataBase: base,
-    title: "Sylph-TR Benchmark Console",
+    title: "Sylph-TR · 协议生成与可信验证控制台",
     description:
-      "上传 Tamarin 协议代码，查看语法、可达性、安全性质与语义契约证据。",
+      "从协议需求、检索证据和模型生成，到 Tamarin 验证、义务闭包与受约束修复的一体化研究控制台。",
     openGraph: {
-      title: "Sylph-TR Benchmark Console",
-      description: "Tamarin 协议检查与 Benchmark 任务评测。",
+      title: "Sylph-TR · 协议生成与可信验证控制台",
+      description: "真实连接 RAG、DeepSeek 与 Tamarin 的协议研究工作台。",
       type: "website",
-      images: [{ url: socialImage, width: 1672, height: 909 }],
+      images: [{ url: socialImage, width: 1712, height: 923 }],
     },
     twitter: {
       card: "summary_large_image",
-      title: "Sylph-TR Benchmark Console",
-      description: "Tamarin 协议检查与 Benchmark 任务评测。",
+      title: "Sylph-TR · 协议生成与可信验证控制台",
+      description: "真实连接 RAG、DeepSeek 与 Tamarin 的协议研究工作台。",
       images: [socialImage],
     },
   };

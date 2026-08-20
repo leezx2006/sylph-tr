@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "tasks": ["IntentParse", "DSLFill", "DiagnosticClassify", "RepairSelect", "CandidateRank"],
+  "method": "QLoRA",
+  "base_model_config": "configs/model/qwen2.5-coder-1.5b-instruct.json",
+  "dataset_manifest": "artifacts/training/dataset-manifest.json",
+  "seed": 20260815,
+  "precision": "bfloat16",
+  "quantization_bits": 4,
+  "lora_rank": 32,
+  "lora_alpha": 64,
+  "lora_dropout": 0.05,
+  "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+  "learning_rate": 0.0002,
+  "epochs": 3,
+  "status": "full_training_blocked_until_model_revision_and_gpu_are_available",
+  "smoke_command": "python tools/training/run_adapter_smoke.py"
+}

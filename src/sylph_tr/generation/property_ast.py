@@ -14,6 +14,7 @@ import re
 from collections import Counter
 from typing import Any, Mapping, Sequence
 
+from sylph_tr.constraints import make_verifier_constraint
 from .tamarin_ast import render_tamarin_unit
 
 
@@ -32,7 +33,11 @@ def _canonical_hash(value: Any) -> str:
 
 
 def _violation(code: str, path: str, message: str, **facts: Any) -> dict[str, Any]:
-    return {"code": code, "path": path, "message": message, "facts": facts}
+    return make_verifier_constraint(
+        code, message, source="property_ast", target=path,
+        expected=facts.get("expected"), actual=facts.get("actual", facts.get("observed")),
+        allowed_values=facts.get("allowed_values"), facts=facts,
+    )
 
 
 def property_ast_contract(

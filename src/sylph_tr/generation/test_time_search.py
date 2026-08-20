@@ -15,16 +15,23 @@ import json
 import time
 from typing import Any, Callable, Mapping, Sequence
 
+from sylph_tr.constraints import normalize_verifier_constraints
 from .repair_decision import ConstrainedRepairDecisionEngine
 from .variable_origin import analyze_theory_variable_origins
 from .vost import apply_typed_patch, patch_signature, source_sha256, validate_typed_patch
 from .vost_store import VostSearchStore, obligation_status_from_report, search_state_key
+from .verifier_search import (
+    build_search_state,
+    classify_verifier_failure,
+    verifier_failure_model_context,
+)
 
 
 PatchProposer = Callable[[Mapping[str, Any]], Mapping[str, Any]]
 Verifier = Callable[[str], Mapping[str, Any]]
 Checker = Callable[[str], Mapping[str, Any]]
 TrajectoryRetriever = Callable[[Mapping[str, Any]], Sequence[Mapping[str, Any]]]
+FeedbackRetriever = Callable[[Mapping[str, Any]], Mapping[str, Any]]
 
 REPAIR_STRATEGIES = (
     "minimal_diagnostic_repair",
@@ -43,6 +50,20 @@ def _canonical_hash(value: Any) -> str:
     ).hexdigest()
 
 
+def _machine_diagnostic_codes(value: Any) -> list[str]:
+    codes: list[str] = []
+    if isinstance(value, Mapping):
+        code = value.get("code") or value.get("constraint_id")
+        if isinstance(code, str) and code:
+            codes.append(code)
+        for child in value.values():
+            codes.extend(_machine_diagnostic_codes(child))
+    elif isinstance(value, list):
+        for child in value:
+            codes.extend(_machine_diagnostic_codes(child))
+    return list(dict.fromkeys(codes))
+
+
 @dataclass(frozen=True)
 class SearchBudget:
     beam_width: int = 4
@@ -52,6 +73,9 @@ class SearchBudget:
     max_tamarin_calls: int = 30
     max_wall_seconds: int = 600
     per_tamarin_timeout: int = 60
+    max_candidates: int = 64
+    max_repair_rounds: int = 6
+    max_repeats_per_error: int = 3
 
     def __post_init__(self) -> None:
         ranges = {
@@ -62,6 +86,9 @@ class SearchBudget:
             "max_tamarin_calls": (self.max_tamarin_calls, 1, 1_000),
             "max_wall_seconds": (self.max_wall_seconds, 1, 86_400),
             "per_tamarin_timeout": (self.per_tamarin_timeout, 1, 3_600),
+            "max_candidates": (self.max_candidates, 1, 10_000),
+            "max_repair_rounds": (self.max_repair_rounds, 1, 32),
+            "max_repeats_per_error": (self.max_repeats_per_error, 1, 32),
         }
         for name, (value, lower, upper) in ranges.items():
             if isinstance(value, bool) or not lower <= int(value) <= upper:
@@ -165,7 +192,36 @@ def machine_candidate_score(
     parent_source: str,
     child_source: str,
 ) -> tuple[int, ...]:
-    """Machine-only lexicographic score in the order required by VGTTS."""
+    """Rank by hard violations, verifier progress, then mutation size."""
+
+    return tuple(machine_candidate_score_components(
+        parent_status=parent_status,
+        child_status=child_status,
+        target_obligation=target_obligation,
+        invariant_report=invariant_report,
+        static_report=static_report,
+        verification_report=verification_report,
+        semantic_report=semantic_report,
+        patch=patch,
+        parent_source=parent_source,
+        child_source=child_source,
+    )["score"])
+
+
+def machine_candidate_score_components(
+    *,
+    parent_status: Mapping[str, Any],
+    child_status: Mapping[str, Any],
+    target_obligation: str,
+    invariant_report: Mapping[str, Any],
+    static_report: Mapping[str, Any],
+    verification_report: Mapping[str, Any] | None,
+    semantic_report: Mapping[str, Any],
+    patch: Mapping[str, Any],
+    parent_source: str,
+    child_source: str,
+) -> dict[str, Any]:
+    """Expose the machine-derived ranking criteria for audit and tests."""
 
     parent_closed = _closed(parent_status)
     child_closed = _closed(child_status)
@@ -187,13 +243,19 @@ def machine_candidate_score(
     )
     changes = patch.get("changes", [])
     changed_count = len(changes) if isinstance(changes, list) else 99
-    return (
+    hard_violation_count = sum(
+        len(rows) if isinstance(rows, list) else 1
+        for report in (invariant_report, static_report, semantic_report)
+        for rows in (report.get("violations", []),)
+    )
+    score = (
+        -hard_violation_count,
         int(bool(invariant_report.get("passed"))),
         int(bool(static_report.get("passed"))),
-        int(syntax == "passed"),
-        int(wellformed == "passed"),
+        int(syntax == "passed" and wellformed == "passed"),
         int(target_obligation in newly_closed),
         len(newly_closed),
+        len(child_closed),
         int(reachability == "passed"),
         vf["property_verified"],
         semantic_count,
@@ -204,6 +266,118 @@ def machine_candidate_score(
         -abs(len(child_source) - len(parent_source)),
         -vf["cost"],
     )
+    return {
+        "schema_version": "1.0",
+        "criteria_order": [
+            "hard_constraint_violations",
+            "verification_progress",
+            "modification_scale",
+            "deterministic_cost_tiebreaker",
+        ],
+        "hard_constraint_violations": hard_violation_count,
+        "verification_progress": {
+            "target_closed": target_obligation in newly_closed,
+            "newly_closed": sorted(newly_closed),
+            "closed_total": len(child_closed),
+            "regressions": sorted(regressions),
+            "property_verified": vf["property_verified"],
+            "adverse_results": vf["adverse"],
+            "timeouts": vf["timeouts"],
+        },
+        "modification_scale": {
+            "changed_units": changed_count,
+            "source_length_delta": abs(len(child_source) - len(parent_source)),
+        },
+        "score": list(score),
+    }
+
+
+def _error_state_signature(
+    *, classification: Mapping[str, Any], status: Mapping[str, Any],
+    static_report: Mapping[str, Any], semantic_report: Mapping[str, Any],
+) -> str:
+    return _canonical_hash({
+        "failure_types": sorted(str(item) for item in classification.get("failure_types", [])),
+        "open_obligations": sorted(
+            str(obligation) for obligation, details in status.items()
+            if isinstance(details, Mapping) and details.get("status") != "closed"
+        ),
+        "obligation_observations": sorted(
+            (str(obligation), str(details.get("observed", "unknown")))
+            for obligation, details in status.items() if isinstance(details, Mapping)
+        ),
+        "static_constraints": sorted(_machine_diagnostic_codes(static_report)),
+        "semantic_constraints": sorted(_machine_diagnostic_codes(semantic_report)),
+    })
+
+
+def _candidate_terminal_status(
+    *, verified: bool, classification: Mapping[str, Any],
+) -> tuple[str | None, str | None]:
+    failure_types = set(str(item) for item in classification.get("failure_types", []))
+    if verified:
+        return "verified", "verified"
+    if "TOOL_FAILURE" in failure_types:
+        return "tool_error", "tool_failure"
+    if "LEMMA_FALSIFIED" in failure_types and not classification.get("repairable"):
+        return "falsified", "lemma_falsified"
+    if "LEMMA_TIMEOUT" in failure_types:
+        return "exhausted", "lemma_timeout"
+    if classification.get("must_terminate"):
+        return "rejected", "non_repairable_constraint"
+    return None, None
+
+
+def _search_transition_trace(
+    attempts: Sequence[Mapping[str, Any]], nodes: Mapping[str, Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    trace: list[dict[str, Any]] = []
+    for index, attempt in enumerate(attempts):
+        parent = nodes.get(str(attempt.get("parent_id")), {})
+        child = nodes.get(str(attempt.get("child_id")), {})
+        audit = attempt.get("repair_audit", {})
+        audit = audit if isinstance(audit, Mapping) else {}
+        decision = audit.get("decision") if isinstance(audit.get("decision"), Mapping) else None
+        constraint_ids = list(dict.fromkeys([
+            *[
+                str(row.get("constraint_id") or row.get("code"))
+                for row in parent.get("constraints", [])
+                if isinstance(row, Mapping) and (row.get("constraint_id") or row.get("code"))
+            ],
+            *[
+                str(code) for code in attempt.get("reason_codes", [])
+                if isinstance(code, str)
+            ],
+        ]))
+        verification = child.get("verification_report")
+        if not isinstance(verification, Mapping):
+            verification = audit.get("verifier_result", {})
+        verification = verification if isinstance(verification, Mapping) else {}
+        trace.append({
+            "step": index + 1,
+            "candidate": {
+                "node_id": parent.get("node_id") or attempt.get("parent_id"),
+                "candidate_hash": parent.get("source_sha256"),
+                "failure_types": list(parent.get("failure_types", [])),
+            },
+            "violated_constraints": constraint_ids,
+            "selected_repair": {
+                "decision": dict(decision) if isinstance(decision, Mapping) else None,
+                "template_id": audit.get("template_id"),
+                "patch_signature": attempt.get("patch_signature"),
+            },
+            "new_candidate": {
+                "node_id": child.get("node_id") or attempt.get("child_id"),
+                "candidate_hash": child.get("source_sha256") or attempt.get("candidate_hash"),
+            },
+            "new_validation_result": {
+                "status": attempt.get("validation_status") or attempt.get("outcome", "rejected"),
+                "failure_types": list(child.get("failure_types", [])),
+                "reason_codes": list(attempt.get("reason_codes", [])),
+                "verification_report_sha256": _canonical_hash(verification) if verification else None,
+            },
+        })
+    return trace
 
 
 def _named_frozen_lemma_change(
@@ -330,6 +504,9 @@ def patch_invariant_report(
             }
         )
     violations.extend(_fact_signature_violations(patch, protocol_ir, tamarin_plan))
+    violations = normalize_verifier_constraints(
+        violations, source="verifier_search", phase="repair"
+    )
     return {"passed": not violations, "violations": violations}
 
 
@@ -346,6 +523,7 @@ class VerifierGuidedTestTimeSearch:
         store: VostSearchStore | None = None,
         verifier_fingerprint: str = "tamarin-unknown",
         trajectory_retriever: TrajectoryRetriever | None = None,
+        feedback_retriever: FeedbackRetriever | None = None,
         budget: SearchBudget | None = None,
         repair_engine: ConstrainedRepairDecisionEngine | None = None,
         legacy_typed_patch_proposer: bool = False,
@@ -357,6 +535,7 @@ class VerifierGuidedTestTimeSearch:
         self.store = store
         self.verifier_fingerprint = str(verifier_fingerprint)
         self.trajectory_retriever = trajectory_retriever
+        self.feedback_retriever = feedback_retriever
         self.budget = budget or SearchBudget()
         self.repair_engine = repair_engine or ConstrainedRepairDecisionEngine()
         self.legacy_typed_patch_proposer = bool(legacy_typed_patch_proposer)
@@ -364,10 +543,13 @@ class VerifierGuidedTestTimeSearch:
     @staticmethod
     def _strategies(node: Mapping[str, Any], limit: int, frozen: bool) -> list[str]:
         strategies = list(REPAIR_STRATEGIES[:4])
+        failure_types = set(str(item) for item in node.get("failure_types", []))
         property_failure = any(
             "property" in str(code).lower() or "lemma" in str(code).lower()
             for code in node.get("failure_codes", [])
         )
+        if "LEMMA_FALSIFIED" in failure_types:
+            return [item for item in strategies if item != "property_mapping_repair"][:limit]
         if not frozen and property_failure:
             strategies.insert(0, "property_mapping_repair")
         elif not frozen:
@@ -391,6 +573,14 @@ class VerifierGuidedTestTimeSearch:
         codegen_units: Sequence[Mapping[str, Any]] = (),
         property_ast: Mapping[str, Any] | None = None,
         variable_origin_analysis: Mapping[str, Any] | None = None,
+        retrieval_feedback: Mapping[str, Any] | None = None,
+        applied_patch: Mapping[str, Any] | None = None,
+        applied_patch_signature: str | None = None,
+        classification_diagnostics: Mapping[str, Any] | None = None,
+        repair_audit: Mapping[str, Any] | None = None,
+        prior_error_type_counts: Mapping[str, int] | None = None,
+        prior_error_state_signatures: Sequence[str] = (),
+        score_components: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         status = obligation_status_from_report(
             verification_report, static_report=static_report
@@ -410,13 +600,46 @@ class VerifierGuidedTestTimeSearch:
                     f"verifier.{obligation}.{details.get('observed', 'unknown')}"
                 )
         vf = _verification_facts(verification_report)
-        terminal = bool(
+        classification_static = dict(static_report)
+        diagnostic_codes = _machine_diagnostic_codes(classification_diagnostics or {})
+        if diagnostic_codes:
+            classification_static["violations"] = [
+                *[
+                    dict(item) for item in static_report.get("violations", [])
+                    if isinstance(item, Mapping)
+                ],
+                *[{"code": code} for code in diagnostic_codes],
+            ]
+        classification = classify_verifier_failure(
+            verification_report,
+            static_report=classification_static,
+            obligation_status=status,
+        )
+        failure_codes.extend(classification["failure_codes"])
+        verified = bool(
             not open_required
             and static_report.get("passed")
             and semantic_report.get("passed")
             and vf["adverse"] == 0
             and vf["timeouts"] == 0
         )
+        terminal_status, terminal_reason = _candidate_terminal_status(
+            verified=verified, classification=classification,
+        )
+        terminal = bool(verified or classification.get("must_terminate"))
+        error_type_counts = {
+            str(key): int(value)
+            for key, value in (prior_error_type_counts or {}).items()
+        }
+        for failure_type in classification["failure_types"]:
+            error_type_counts[str(failure_type)] = error_type_counts.get(str(failure_type), 0) + 1
+        error_state_signature = _error_state_signature(
+            classification=classification,
+            status=status,
+            static_report=static_report,
+            semantic_report=semantic_report,
+        )
+        previous_error_states = [str(item) for item in prior_error_state_signatures]
         return {
             "node_id": node_id,
             "parent_id": parent_id,
@@ -432,11 +655,29 @@ class VerifierGuidedTestTimeSearch:
             "semantic_report": dict(semantic_report),
             "obligation_status": status,
             "score": list(score),
+            "score_components": dict(score_components or {}),
             "terminal": terminal,
+            "verified": verified,
+            "terminal_status": terminal_status,
+            "terminal_reason": terminal_reason,
             "no_progress_streak": no_progress_streak,
             "codegen_units": [dict(item) for item in codegen_units],
             "property_ast": dict(property_ast or {}),
             "variable_origin_analysis": dict(variable_origin_analysis or {}),
+            "structured_failure": classification,
+            "failure_types": classification["failure_types"],
+            "failures": classification["failures"],
+            "termination_policies": classification["termination_policies"],
+            "constraints": classification["constraints"],
+            "diagnostics": classification["diagnostics"],
+            "retrieval_feedback": dict(retrieval_feedback or {}),
+            "applied_patch": dict(applied_patch or {}),
+            "patch_signature": applied_patch_signature,
+            "repair_audit": dict(repair_audit or {}),
+            "error_type_counts": error_type_counts,
+            "error_state_signature": error_state_signature,
+            "error_state_loop_detected": error_state_signature in set(previous_error_states),
+            "error_state_path": [*previous_error_states, error_state_signature],
         }
 
     @staticmethod
@@ -541,6 +782,7 @@ class VerifierGuidedTestTimeSearch:
         property_ast: Mapping[str, Any] | None = None,
         initial_model_calls: int = 0,
         initial_wall_seconds: float = 0.0,
+        search_context: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         started = time.monotonic() - max(0.0, float(initial_wall_seconds))
         ir_hash = _canonical_hash(protocol_ir)
@@ -552,6 +794,8 @@ class VerifierGuidedTestTimeSearch:
             "tamarin_calls": 0,
             "cache_hits": 0,
             "total_tokens": 0,
+            "candidate_count": 1,
+            "repair_rounds": 0,
         }
         rejected: list[dict[str, Any]] = []
         verifier_calls: list[dict[str, Any]] = []
@@ -560,6 +804,8 @@ class VerifierGuidedTestTimeSearch:
         seen_states: dict[str, str] = {}
         signatures_by_parent: dict[str, set[str]] = {}
         decisions_by_parent: dict[str, set[str]] = {}
+        retrieval_by_parent: dict[str, Mapping[str, Any]] = {}
+        context = dict(search_context or {})
 
         if self.store:
             self.store.register_workflow(
@@ -587,7 +833,7 @@ class VerifierGuidedTestTimeSearch:
             )
         if root_verification is None:
             root_verification = {"return_code": 2, "message": exhausted, "results": []}
-        root_score = machine_candidate_score(
+        root_score_components = machine_candidate_score_components(
             parent_status={},
             child_status=obligation_status_from_report(root_verification, static_report=root_static),
             target_obligation=required[0] if required else "Tamarin_check",
@@ -599,6 +845,7 @@ class VerifierGuidedTestTimeSearch:
             parent_source=initial_source,
             child_source=initial_source,
         )
+        root_score = tuple(root_score_components["score"])
         root_id = _canonical_hash({"workflow_id": workflow_id, "root": source_sha256(initial_source)})[:24]
         root_origin_analysis = analyze_theory_variable_origins(
             [row for row in initial_codegen_units if isinstance(row, Mapping)],
@@ -618,13 +865,29 @@ class VerifierGuidedTestTimeSearch:
             codegen_units=initial_codegen_units,
             property_ast=property_ast,
             variable_origin_analysis=root_origin_analysis,
+            classification_diagnostics=initial_machine_diagnostics,
+            score_components=root_score_components,
         )
+        if initial_failure_normalization["classification"] == "upstream_regeneration_required":
+            root.update({
+                "terminal": True,
+                "verified": False,
+                "terminal_status": "rejected",
+                "terminal_reason": "upstream_regeneration_required",
+            })
         root_key = search_state_key(
             protocol_ir_sha256=ir_hash,
             source_sha256=root["source_sha256"],
             open_obligations=root["open_obligations"],
         )
         seen_states[root_key] = root_id
+        seen_candidate_hashes: dict[str, str] = {root["source_sha256"]: root_id}
+        global_error_type_counts = {
+            str(failure_type): 1 for failure_type in root.get("failure_types", [])
+        }
+        observed_terminal_statuses = [
+            str(root["terminal_status"])
+        ] if root.get("terminal_status") else []
         nodes: dict[str, dict[str, Any]] = {root_id: root}
         if self.store:
             persisted, _ = self.store.upsert_node(
@@ -638,10 +901,39 @@ class VerifierGuidedTestTimeSearch:
             root_id = persisted
             nodes = {root_id: root}
             seen_states[root_key] = root_id
+            seen_candidate_hashes[root["source_sha256"]] = root_id
+
+        def persist_progress(node: Mapping[str, Any]) -> None:
+            if not self.store:
+                return
+            projected = build_search_state(
+                {
+                    **context,
+                    "workflow_id": workflow_id,
+                    "proof_state": dict(node),
+                    "model_spthy": node.get("source", ""),
+                    "verification": node.get("verification_report", {}),
+                    "constraint_report": node.get("static_report", {}),
+                    "retrieval": node.get("retrieval_feedback", {}),
+                    "applied_patch": node.get("applied_patch", {}),
+                    "patch_signature": node.get("patch_signature"),
+                    "failed_patch_signatures": sorted(
+                        set().union(*signatures_by_parent.values())
+                        if signatures_by_parent else set()
+                    ),
+                    "model_calls": counters["model_calls"],
+                    "tamarin_calls": counters["tamarin_calls"],
+                    "model_usage_summary": {"total_tokens": counters["total_tokens"]},
+                },
+                elapsed_seconds=time.monotonic() - started,
+            )
+            self.store.record_checkpoint(workflow_id, projected, status="running")
+
+        persist_progress(root)
 
         beam = [root]
         best = root
-        terminal_reason = "verified" if root["terminal"] else "search_exhausted"
+        terminal_reason = str(root.get("terminal_reason") or "search_exhausted")
         stop = bool(root["terminal"])
 
         while not stop:
@@ -649,6 +941,13 @@ class VerifierGuidedTestTimeSearch:
             if elapsed >= self.budget.max_wall_seconds:
                 terminal_reason = "max_wall_seconds"
                 break
+            if counters["candidate_count"] >= self.budget.max_candidates:
+                terminal_reason = "max_candidates"
+                break
+            if counters["repair_rounds"] >= self.budget.max_repair_rounds:
+                terminal_reason = "max_repair_rounds"
+                break
+            counters["repair_rounds"] += 1
             expandable = [
                 node
                 for node in beam
@@ -660,7 +959,9 @@ class VerifierGuidedTestTimeSearch:
             if not expandable:
                 terminal_reason = (
                     "max_depth" if any(int(n["depth"]) >= self.budget.max_depth for n in beam)
-                    else "no_expandable_nodes"
+                    else (
+                        str(next((n.get("terminal_reason") for n in beam if n.get("terminal_reason")), "no_expandable_nodes"))
+                    )
                 )
                 break
             proposals: list[
@@ -694,16 +995,48 @@ class VerifierGuidedTestTimeSearch:
                             "proof_state": parent,
                         }
                     )
+                feedback_retrieval: Mapping[str, Any] = {}
+                if self.feedback_retriever:
+                    feedback_retrieval = self.feedback_retriever(
+                        {
+                            "workflow_id": workflow_id,
+                            "round_index": int(parent["depth"]) + 1,
+                            "failure_codes": list(parent["failure_codes"]),
+                            "diagnostics": dict(parent.get("diagnostics", {})),
+                            "unsatisfied_obligations": list(parent["open_obligations"]),
+                            "proof_state": {key: value for key, value in parent.items() if key != "source"},
+                            "previous_feedback": dict(parent.get("retrieval_feedback", {})),
+                            "source_sha256": parent["source_sha256"],
+                            "failed_patch_signatures": sorted(signatures_by_parent.get(parent["node_id"], set())),
+                            "protocol_family": context.get("protocol_family"),
+                            "security_properties": context.get("security_properties", []),
+                            "input_packet": context.get("input_packet", {}),
+                            "requirement_analysis": context.get("requirement_analysis", {}),
+                            "protocol_semantic_graph": context.get("protocol_semantic_graph", {}),
+                            "knowledge_flow": context.get("knowledge_flow", {}),
+                            "state_lifecycle": context.get("state_lifecycle", {}),
+                            "required_obligations": context.get("required_obligations", []),
+                        }
+                    )
+                retrieval_by_parent[parent["node_id"]] = feedback_retrieval
                 for strategy in strategies:
                     remaining_wall = max(
                         1.0,
                         self.budget.max_wall_seconds - (time.monotonic() - started),
                     )
-                    diagnostics = (
-                        parent["verification_report"]
-                        if parent["depth"]
-                        else dict(initial_machine_diagnostics or parent["verification_report"])
-                    )
+                    normalized_failure = parent.get("structured_failure", {})
+                    diagnostics = verifier_failure_model_context(normalized_failure)
+                    if not parent["depth"] and initial_machine_diagnostics:
+                        diagnostics["initial_static_diagnostics"] = {
+                            "failure_codes": list(parent.get("failure_codes", [])),
+                            "violations": [
+                                {"code": code}
+                                for code in _machine_diagnostic_codes(
+                                    initial_machine_diagnostics
+                                )
+                            ],
+                            "report_sha256": _canonical_hash(initial_machine_diagnostics),
+                        }
                     request: dict[str, Any] = {
                         "schema_version": "1.0",
                         "strategy": strategy,
@@ -713,15 +1046,33 @@ class VerifierGuidedTestTimeSearch:
                         "tamarin_plan_sha256": plan_hash,
                         "parent_source_sha256": parent["source_sha256"],
                         "proof_state": {
-                            key: value for key, value in parent.items() if key != "source"
+                            key: value for key, value in parent.items()
+                            if key not in {"source", "verification_report", "structured_failure"}
                         },
-                        "failure_codes": parent["failure_codes"],
+                        "failure_types": diagnostics["failure_types"],
+                        "failures": diagnostics["failures"],
+                        "failure_codes": diagnostics["failure_codes"],
+                        "constraints": diagnostics["constraints"],
                         "target_obligation": target,
                         "machine_diagnostics": diagnostics,
                         "frozen_lemmas": sorted(frozen),
                         "verified_trajectory_context": list(trajectory_context)
                         if strategy == "retrieved_verified_repair"
                         else [],
+                        "retrieval_context": dict(feedback_retrieval),
+                        "retrieval_context_sha256": _canonical_hash(feedback_retrieval),
+                        "retrieved_evidence": list(feedback_retrieval.get("hits", []))
+                        if isinstance(feedback_retrieval.get("hits"), list)
+                        else [],
+                        "graphrag_paths": list(
+                            feedback_retrieval.get("graph", {}).get("selected_paths", [])
+                        )
+                        if isinstance(feedback_retrieval.get("graph"), Mapping)
+                        else [],
+                        "previous_feedback": dict(parent.get("retrieval_feedback", {})),
+                        "rejected_patch_signatures": sorted(
+                            signatures_by_parent.get(parent["node_id"], set())
+                        ),
                         "remaining_wall_seconds": remaining_wall,
                     }
                     prepared: Mapping[str, Any] | None = None
@@ -764,12 +1115,38 @@ class VerifierGuidedTestTimeSearch:
                                 ],
                                 "decision_schema": prepared["decision_schema"],
                                 "output_contract": {
-                                    "model_output": "repair decision JSON only",
+                                    "model_output": {
+                                        "template_id": "registered template",
+                                        "target": "machine-listed target",
+                                        "arguments": {"slot": "dynamic allowed value"},
+                                        "justification": "audit text only",
+                                    },
+                                    "additional_properties": False,
                                     "typed_patch_forbidden": True,
                                     "source_text_forbidden": True,
+                                    "system_fields_forbidden": True,
                                 },
                             }
                         )
+                        disposition = prepared.get("system_disposition")
+                        if isinstance(disposition, Mapping):
+                            event = {
+                                "parent_id": parent["node_id"],
+                                "strategy": strategy,
+                                "repair_audit": {
+                                    "schema_version": "1.0",
+                                    "repair_mode": "constrained_template",
+                                    "system_disposition": dict(disposition),
+                                    "failure_normalization": prepared.get("failure_normalization", {}),
+                                },
+                                "reason_codes": [
+                                    str(code) for code in disposition.get("reason_codes", [])
+                                ] or ["repair.template.ineligible"],
+                                "outcome": str(disposition.get("kind", "no_safe_template")),
+                            }
+                            rejected.append(event)
+                            attempts.append(event)
+                            continue
                         automatic = prepared.get("automatic_decision")
                         if isinstance(automatic, Mapping):
                             proposals.append((parent, strategy, dict(automatic), prepared))
@@ -878,17 +1255,6 @@ class VerifierGuidedTestTimeSearch:
                         attempts.append(event)
                         continue
                     parent_decisions.add(decision_signature)
-                    if proposal.get("decision") != "apply_template":
-                        reason_codes = [str(code) for code in proposal.get("reason_codes", [])]
-                        event = {
-                            "parent_id": parent["node_id"], "strategy": strategy,
-                            "repair_audit": repair_audit,
-                            "reason_codes": reason_codes or ["repair.source.ambiguous"],
-                            "outcome": str(proposal.get("decision")),
-                        }
-                        rejected.append(event)
-                        attempts.append(event)
-                        continue
                     try:
                         patch = self.repair_engine.compile_repair_decision(
                             proposal, prepared, {**parent, "target_obligation": parent["open_obligations"][0]},
@@ -908,6 +1274,7 @@ class VerifierGuidedTestTimeSearch:
                     diff_report = self.repair_engine.diff_invariant_report(
                         decision=proposal, patch=patch, parent_node=parent,
                         protocol_ir=protocol_ir, tamarin_plan=tamarin_plan,
+                        property_ast=parent.get("property_ast") or property_ast,
                         frozen_lemmas=sorted(frozen),
                     )
                     repair_audit.update(
@@ -979,6 +1346,27 @@ class VerifierGuidedTestTimeSearch:
                     rejected.append(event)
                     attempts.append({**event, "outcome": "rejected"})
                     continue
+                child_source_hash = source_sha256(child_source)
+                duplicate_candidate_id = seen_candidate_hashes.get(child_source_hash)
+                if duplicate_candidate_id is not None:
+                    event = {
+                        "parent_id": parent["node_id"], "strategy": strategy,
+                        "patch_signature": signature, "typed_patch": dict(patch),
+                        "reason_codes": ["search.duplicate_candidate_hash"],
+                        "candidate_hash": child_source_hash,
+                        "duplicate_of": duplicate_candidate_id,
+                        "repair_audit": repair_audit,
+                        "outcome": "rejected",
+                    }
+                    rejected.append(event)
+                    attempts.append(event)
+                    continue
+                if counters["candidate_count"] >= self.budget.max_candidates:
+                    terminal_reason = "max_candidates"
+                    stop = True
+                    break
+                counters["candidate_count"] += 1
+                seen_candidate_hashes[child_source_hash] = "pending:" + signature
                 static_report = dict(self.static_checker(child_source))
                 semantic_report = dict(self.semantic_checker(child_source))
                 repair_audit["static_gate_report"] = static_report
@@ -1008,11 +1396,19 @@ class VerifierGuidedTestTimeSearch:
                 )
                 after_origin_codes = set(child_origin_analysis.get("failure_codes", []))
                 new_origin_failures = sorted(after_origin_codes - before_origin_codes)
-                audit_decision = repair_audit.get("decision")
+                selected_template_id = repair_audit.get("template_id")
+                selected_preconditions = next(
+                    (
+                        row for row in repair_audit.get("template_preconditions", [])
+                        if isinstance(row, Mapping)
+                        and row.get("template_id") == selected_template_id
+                    ),
+                    {},
+                )
                 targeted_origin_codes = {
                     str(code) for code in (
-                        audit_decision.get("reason_codes", [])
-                        if isinstance(audit_decision, Mapping) else []
+                        selected_preconditions.get("failure_code_matches", [])
+                        if isinstance(selected_preconditions, Mapping) else []
                     )
                     if str(code).startswith("source.")
                 }
@@ -1040,7 +1436,52 @@ class VerifierGuidedTestTimeSearch:
                 child_status = obligation_status_from_report(
                     verification, static_report=static_report
                 )
-                score = machine_candidate_score(
+                if not self.legacy_typed_patch_proposer:
+                    gate_evidence = {
+                        2: {"static": static_report, "semantic": semantic_report},
+                        3: child_origin_analysis,
+                        4: child_origin_analysis.get("state_lifecycle", {}),
+                        5: {
+                            "typed_patch_validation": typed_report,
+                            "diff_invariant_report": repair_audit.get("diff_invariant_report", {}),
+                            "patch_signature": signature,
+                        },
+                        6: {"verification_report": verification, "verifier_fingerprint": self.verifier_fingerprint},
+                        7: {"obligation_status": child_status, "verification_report": verification},
+                        8: {
+                            "repair_decision_sha256": patch.get("repair_decision_sha256"),
+                            "parent_source_sha256": patch.get("base_source_sha256"),
+                            "candidate_hash": patch.get("candidate_hash"),
+                            "protected_artifacts": patch.get("protected_artifacts"),
+                            "verifier_fingerprint": self.verifier_fingerprint,
+                        },
+                    }
+                    revalidation_report = self.repair_engine.revalidation_report(
+                        decision=proposal,
+                        patch=patch,
+                        child_source=child_source,
+                        protocol_ir=protocol_ir,
+                        tamarin_plan=tamarin_plan,
+                        property_ast=parent.get("property_ast") or property_ast,
+                        completed_gates=[2, 3, 4, 5, 6, 7, 8],
+                        gate_evidence=gate_evidence,
+                        verification_source_sha256=source_sha256(child_source),
+                    )
+                    repair_audit["revalidation_report"] = revalidation_report
+                    if not revalidation_report["passed"]:
+                        event = {
+                            "parent_id": parent["node_id"], "strategy": strategy,
+                            "patch_signature": signature, "typed_patch": dict(patch),
+                            "repair_audit": repair_audit,
+                            "reason_codes": [
+                                str(row["code"]) for row in revalidation_report["violations"]
+                            ],
+                            "outcome": "rejected",
+                        }
+                        rejected.append(event)
+                        attempts.append(event)
+                        continue
+                score_components = machine_candidate_score_components(
                     parent_status=parent["obligation_status"],
                     child_status=child_status,
                     target_obligation=str(patch["target_obligation"]),
@@ -1052,6 +1493,7 @@ class VerifierGuidedTestTimeSearch:
                     parent_source=parent["source"],
                     child_source=child_source,
                 )
+                score = tuple(score_components["score"])
                 parent_closed = _closed(parent["obligation_status"])
                 child_closed = _closed(child_status)
                 regressions = sorted(parent_closed - child_closed)
@@ -1088,12 +1530,41 @@ class VerifierGuidedTestTimeSearch:
                     codegen_units=child_codegen_units,
                     property_ast=parent.get("property_ast") or property_ast,
                     variable_origin_analysis=child_origin_analysis,
+                    retrieval_feedback=dict(
+                        retrieval_by_parent.get(parent["node_id"], {})
+                    ),
+                    applied_patch=patch,
+                    applied_patch_signature=signature,
+                    repair_audit=repair_audit,
+                    prior_error_type_counts=parent.get("error_type_counts", {}),
+                    prior_error_state_signatures=parent.get("error_state_path", []),
+                    score_components=score_components,
                 )
+                repeated_error_types: list[str] = []
+                if not child.get("terminal_status"):
+                    repeated_error_types = sorted(
+                        failure_type
+                        for failure_type, count in child.get("error_type_counts", {}).items()
+                        if int(count) > self.budget.max_repeats_per_error
+                    )
+                    if repeated_error_types:
+                        prune_codes.append("search.error_repeat_limit")
+                    if child.get("error_state_loop_detected"):
+                        prune_codes.append("search.error_state_loop")
+                if child.get("terminal_status") == "tool_error":
+                    prune_codes.clear()
+                for failure_type in child.get("failure_types", []):
+                    key_type = str(failure_type)
+                    global_error_type_counts[key_type] = global_error_type_counts.get(key_type, 0) + 1
+                if child.get("terminal_status"):
+                    observed_terminal_statuses.append(str(child["terminal_status"]))
                 key = search_state_key(protocol_ir_sha256=ir_hash, source_sha256=child["source_sha256"], open_obligations=child["open_obligations"])
                 merged_id = seen_states.get(key)
                 if merged_id:
                     prune_codes.append("search.transposition_merged")
-                outcome = "regressed" if regressions else ("improved" if newly_closed else "no_progress")
+                outcome = str(child.get("terminal_status") or (
+                    "regressed" if regressions else ("improved" if newly_closed else "no_progress")
+                ))
                 repair_audit["outcome"] = outcome
                 attempt = {
                     "parent_id": parent["node_id"],
@@ -1103,17 +1574,26 @@ class VerifierGuidedTestTimeSearch:
                     "patch_signature": signature,
                     "typed_patch": dict(patch),
                     "score": list(score),
+                    "score_components": score_components,
                     "cache_hit": cache_hit,
                     "closed_delta": len(newly_closed),
                     "regression_count": len(regressions),
                     "reason_codes": prune_codes,
                     "outcome": outcome,
+                    "validation_status": child.get("terminal_status") or (
+                        "rejected" if prune_codes else "continuing"
+                    ),
+                    "error_type_counts": dict(child.get("error_type_counts", {})),
+                    "repeated_error_types": repeated_error_types,
+                    "error_state_signature": child.get("error_state_signature"),
+                    "error_state_loop_detected": bool(child.get("error_state_loop_detected")),
                     "parent_state": {key: value for key, value in parent.items() if key != "source"},
                     "protocol_ir": dict(protocol_ir),
                     "tamarin_plan": dict(tamarin_plan),
                     "parent_ast_or_source": {"source": parent["source"]},
                     "machine_diagnostics": dict(parent["verification_report"]),
                     "repair_audit": repair_audit,
+                    "retrieval_feedback": dict(child.get("retrieval_feedback", {})),
                 }
                 if merged_id:
                     edge = {
@@ -1147,6 +1627,7 @@ class VerifierGuidedTestTimeSearch:
                     rejected.append(attempt)
                     continue
                 seen_states[key] = provisional_id
+                seen_candidate_hashes[child["source_sha256"]] = provisional_id
                 if self.store:
                     persisted, merged = self.store.upsert_node(
                         workflow_id=workflow_id,
@@ -1156,6 +1637,7 @@ class VerifierGuidedTestTimeSearch:
                     )
                     child["node_id"] = persisted
                     seen_states[key] = persisted
+                    seen_candidate_hashes[child["source_sha256"]] = persisted
                     self.store.add_edge(
                         workflow_id=workflow_id,
                         parent_id=parent["node_id"],
@@ -1182,13 +1664,18 @@ class VerifierGuidedTestTimeSearch:
                 edges.append(edge)
                 nodes[child["node_id"]] = child
                 children.append(child)
+                persist_progress(child)
                 attempt["child_id"] = child["node_id"]
-                attempt["verified_success"] = bool(child["terminal"])
+                attempt["verified_success"] = bool(child["verified"])
                 if tuple(child["score"]) > tuple(best["score"]):
                     best = child
-                if child["terminal"]:
+                if child.get("terminal_status") == "verified":
                     best = child
                     terminal_reason = "verified"
+                    stop = True
+                    break
+                if child.get("terminal_status") == "tool_error":
+                    terminal_reason = str(child.get("terminal_reason") or "tool_failure")
                     stop = True
                     break
             if stop:
@@ -1209,24 +1696,67 @@ class VerifierGuidedTestTimeSearch:
         if self.store:
             self.store.mark_selected(workflow_id, best["node_id"])
         elapsed = time.monotonic() - started
-        verified_success = bool(best["terminal"] and not best["open_obligations"])
+        verified_success = bool(best.get("verified") and not best["open_obligations"])
+        exhaustion_reasons = {
+            "search_exhausted", "max_candidates", "max_repair_rounds", "max_depth",
+            "max_model_calls", "max_tamarin_calls", "max_wall_seconds", "lemma_timeout",
+        }
+        falsified_observed = any(
+            "LEMMA_FALSIFIED" in set(str(item) for item in node.get("failure_types", []))
+            for node in nodes.values()
+        )
+        if verified_success:
+            final_status = "verified"
+        elif "tool_error" in observed_terminal_statuses:
+            final_status = "tool_error"
+        elif terminal_reason in exhaustion_reasons:
+            final_status = "exhausted"
+        elif terminal_reason == "lemma_falsified" or "falsified" in observed_terminal_statuses or falsified_observed:
+            final_status = "falsified"
+        else:
+            final_status = "rejected"
         consumed = {
             **counters,
             "wall_seconds": elapsed,
             "max_depth_reached": max(int(node["depth"]) for node in nodes.values()),
+            "error_type_counts": dict(sorted(global_error_type_counts.items())),
         }
         result = {
-            "schema_version": "1.0",
+            "schema_version": "2.0",
             "algorithm": "verifier_guided_beam_search",
             "repair_mode": "legacy_typed_patch" if self.legacy_typed_patch_proposer else "failure_code_guided_constrained_templates",
             "workflow_id": workflow_id,
             "budget": asdict(self.budget),
             "consumed_budget": consumed,
             "terminal_reason": terminal_reason,
+            "status": final_status,
             "verified_success": verified_success,
             "best_candidate": best,
             "open_obligations": best["open_obligations"],
             "closed_obligations": best["closed_obligations"],
+            "search_state": build_search_state(
+                {
+                    **context,
+                    "workflow_id": workflow_id,
+                    "proof_state": best,
+                    "model_spthy": best["source"],
+                    "verification": best["verification_report"],
+                    "constraint_report": best["static_report"],
+                    "retrieval": best.get("retrieval_feedback", {}),
+                    "applied_patch": best.get("applied_patch", {}),
+                    "patch_signature": best.get("patch_signature"),
+                    "failed_patch_signatures": sorted(
+                        set().union(*signatures_by_parent.values())
+                        if signatures_by_parent
+                        else set()
+                    ),
+                    "model_calls": counters["model_calls"],
+                    "tamarin_calls": counters["tamarin_calls"],
+                    "model_usage_summary": {"total_tokens": counters["total_tokens"]},
+                    "elapsed_seconds": elapsed,
+                },
+                elapsed_seconds=elapsed,
+            ),
             "search_dag": {
                 "nodes": list(nodes.values()),
                 "edges": edges,
@@ -1235,18 +1765,26 @@ class VerifierGuidedTestTimeSearch:
                 "verifier_fingerprint": self.verifier_fingerprint,
             },
             "attempts": attempts,
+            "search_trajectory": _search_transition_trace(attempts, nodes),
             "selection_reason": {
-                "policy": "machine_lexicographic_score",
+                "policy": "hard_violations_then_verification_progress_then_modification_scale",
+                "criteria_order": [
+                    "hard_constraint_violations",
+                    "verification_progress",
+                    "modification_scale",
+                ],
                 "score": best["score"],
+                "score_components": best.get("score_components", {}),
                 "node_id": best["node_id"],
             },
-            "pass_at_1": bool(root["terminal"]),
+            "pass_at_1": bool(root["verified"]),
             "candidate_outcomes": [
                 {
                     "parent_id": item.get("parent_id"),
                     "child_id": item.get("child_id"),
                     "patch_signature": item.get("patch_signature"),
                     "verified_success": bool(item.get("verified_success")),
+                    "status": item.get("validation_status") or item.get("outcome"),
                     "score": item.get("score", []),
                 }
                 for item in attempts
@@ -1255,6 +1793,12 @@ class VerifierGuidedTestTimeSearch:
         }
         if self.store:
             self.store.record_search_result(workflow_id, result)
+            self.store.record_checkpoint(
+                workflow_id,
+                result["search_state"],
+                status=final_status,
+                terminal_reason=terminal_reason,
+            )
             result["search_dag"]["persistent_snapshot"] = self.store.snapshot(workflow_id)
             result["training_data"] = self.store.export_training_data(workflow_id)
         else:
@@ -1350,5 +1894,6 @@ __all__ = [
     "VerifierGuidedTestTimeSearch",
     "export_training_data",
     "machine_candidate_score",
+    "machine_candidate_score_components",
     "patch_invariant_report",
 ]

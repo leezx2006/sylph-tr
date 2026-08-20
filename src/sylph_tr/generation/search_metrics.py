@@ -6,6 +6,15 @@ from collections import defaultdict
 from typing import Any, Mapping, Sequence
 
 
+SEARCH_TERMINAL_STATUSES = (
+    "rejected",
+    "exhausted",
+    "tool_error",
+    "falsified",
+    "verified",
+)
+
+
 def _stage_outcomes(report: Mapping[str, Any] | None) -> dict[str, list[str]]:
     outcomes: dict[str, list[str]] = defaultdict(list)
     if not isinstance(report, Mapping):
@@ -57,6 +66,7 @@ def aggregate_search_metrics(
             "average_search_depth": 0.0,
             "regression_rate": 0.0,
             "average_wall_seconds": 0.0,
+            "status_counts": {status: 0 for status in SEARCH_TERMINAL_STATUSES},
             "token_cost": {"available": False, "total_tokens": None},
         }
     pass1 = passk = parsed = wellformed = reachable = properties = semantic = complete = 0
@@ -64,6 +74,7 @@ def aggregate_search_metrics(
     wall = 0.0
     token_total = 0
     token_available = True
+    status_counts = {status: 0 for status in SEARCH_TERMINAL_STATUSES}
     for run in runs:
         best = run.get("best_candidate", run)
         verification = (
@@ -75,6 +86,9 @@ def aggregate_search_metrics(
             verification = run.get("tamarin_verification", {})
         outcomes = _stage_outcomes(verification)
         success = bool(run.get("verified_success"))
+        status = str(run.get("status") or ("verified" if success else "rejected"))
+        if status in status_counts:
+            status_counts[status] += 1
         complete += int(success)
         pass1 += int(bool(run.get("pass_at_1", success)))
         candidates = run.get("candidate_outcomes", [])
@@ -125,6 +139,7 @@ def aggregate_search_metrics(
         "average_search_depth": depth / total,
         "regression_rate": regressions / max(1, attempts),
         "average_wall_seconds": wall / total,
+        "status_counts": status_counts,
         "token_cost": {
             "available": token_available,
             "total_tokens": token_total if token_available else None,

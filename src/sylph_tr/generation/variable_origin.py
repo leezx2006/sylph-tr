@@ -14,6 +14,7 @@ import hashlib
 import json
 from typing import Any, Literal, Mapping, Sequence, TypedDict
 
+from sylph_tr.constraints import make_verifier_constraint
 
 OriginKind = Literal[
     "fresh", "network", "linear_state", "persistent_fact", "public",
@@ -81,7 +82,11 @@ def _digest(value: Any) -> str:
 
 
 def _violation(code: str, message: str, **facts: Any) -> dict[str, Any]:
-    return {"code": code, "message": message, "facts": facts}
+    return make_verifier_constraint(
+        code, message, source="variable_origin", target=facts.get("path"),
+        expected=facts.get("expected"), actual=facts.get("actual", facts.get("observed")),
+        allowed_values=facts.get("allowed_values"), facts=facts,
+    )
 
 
 def _canonical_variable(value: str) -> str:

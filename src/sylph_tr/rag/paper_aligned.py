@@ -386,6 +386,12 @@ def _default_sources(root: Path) -> list[SourceSpec]:
             "https://github.com/tamgram/tamgram", "MIT",
             "experimental_generated_reference",
         ),
+        SourceSpec(
+            root / "knowledge_base/sources/sylph-tr-phase2-models",
+            "research_artifact", "sylph_tr_phase2_models",
+            "workspace://sylph-tr/knowledge_base/sources/sylph-tr-phase2-models",
+            "MIT", "project_authored_research_pattern",
+        ),
     ]
 
 
@@ -684,7 +690,7 @@ def build_index(
         "paper": {
             "title": "CrypFormBench: Benchmarking Formal Analysis Capability of Large Language Models for Cryptographic Schemes",
             "arxiv": "2606.25561v1",
-            "local_pdf": "C:/Users/Leezx/Desktop/2606.25561v1(1).pdf",
+            "source_reference": "arxiv:2606.25561v1",
             "applied_principles": [
                 "project-level collection and normalized deduplication",
                 "verifier/analyzability evidence retained as metadata",

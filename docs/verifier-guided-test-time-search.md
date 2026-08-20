@@ -2,17 +2,26 @@
 
 `verifier_guided_search` now uses failure-code-guided constrained repair. The
 language model is a decision selector, not a source-code or patch generator.
-It can return only one of:
+It can return only the closed object below; the dynamic schema enumerates each
+valid template/target/slot combination and rejects all additional fields:
 
-- `apply_template`: choose one eligible registered template and one dynamic
-  `option_id` enumerated by the backend;
-- `upstream_regeneration_required`: route an IR/Plan/PropertyAST defect to its
-  owning stage;
-- `no_safe_template`: stop when no deterministic repair is justified.
+```json
+{
+  "template_id": "registered template",
+  "target": "machine-listed node",
+  "arguments": {"slot": "machine-enumerated value"},
+  "justification": "audit text only"
+}
+```
+
+`upstream_regeneration_required` and `no_safe_template` are backend-owned
+dispositions and are never model outputs.
 
 The backend owns the parent hash, target obligation, expected effects, AST
 copy, mutation and schema-2 typed-patch compilation. Model output containing
 source, `typed_patch`, `changes`, `unit_ast`, or backend metadata is rejected.
+System-owned verdict and evidence fields such as `passed`, `verified`,
+`accepted`, `proof_status`, and `evidence` are rejected recursively.
 
 ## Pipeline
 
@@ -27,6 +36,7 @@ FailureNormalizer
   -> existing static/semantic gates
   -> variable-origin and state-lifecycle gate
   -> Tamarin
+  -> affected-gate rerun and evidence/hash binding
 ```
 
 The default registry contains ten versioned, sample-independent templates
@@ -55,7 +65,10 @@ POST /api/generation-requests/{request_id}/deepseek-run
   "max_model_calls": 40,
   "max_tamarin_calls": 30,
   "max_wall_seconds": 600,
-  "per_tamarin_timeout": 60
+  "per_tamarin_timeout": 60,
+  "max_candidates": 64,
+  "max_repair_rounds": 6,
+  "max_repeats_per_error": 3
 }
 ```
 
@@ -64,20 +77,44 @@ search DAG. Each constrained attempt/edge additionally contains
 `repair_audit`: normalized failure codes, eligible templates, preconditions,
 model decision, decision signature, slot validation, compiled patch/signature,
 diff report, static/semantic gate reports, verifier result and outcome.
+The compiled patch also binds the semantic repair decision, protected artifact
+hashes, repaired candidate hash, and the exact Gate 2--8 rerun set. Gate 8
+rejects missing gate evidence or any decision/source/protected-artifact drift.
 
 Equivalent decisions and compiled patches are deduplicated separately.
+Rendered candidates are additionally deduplicated by `candidate_hash`, so two
+different repair decisions cannot spend verification budget on identical
+Tamarin source. Each candidate carries per-failure-type counts and an error
+state signature. Repeated error types and a repeated error-state signature on
+the same ancestry path are pruned as bounded-search loops.
 SQLite schema version 2 persists the repair audit on search edges and repair
 trajectories, with automatic migration from existing databases.
+
+Every accepted or rejected repair attempt is projected into the auditable
+transition chain `candidate -> violated_constraints -> selected_repair ->
+new_candidate -> new_validation_result`. Candidate ranking is lexicographic:
+fewer hard-constraint violations, greater verifier progress, then smaller
+mutation size; deterministic verifier cost is only a final tie-breaker.
 
 ## Compatibility and success semantics
 
 `VerifierGuidedTestTimeSearch` has an explicit
 `legacy_typed_patch_proposer=True` compatibility option for old deterministic
-tests/tools. It is off by default and is not used by the production API.
+tests/tools. It is off by default, is not a model-safe boundary, and is not
+used by the production API. The production VOST path fails closed when a
+parent AST is unavailable instead of asking a model for a free-form patch.
 
 Timeout, unknown, tool error and unclosed obligations are never success. Only
 all required obligations closed after deterministic gates and Tamarin may set
 `verified_success=true`.
+
+The terminal `status` is one of `rejected`, `exhausted`, `tool_error`,
+`falsified`, or `verified`. Timeouts and budget limits are `exhausted`; external
+validator failures are `tool_error`; non-repairable constraints are `rejected`.
+A Tamarin counterexample may trigger only registered protocol/rule repair
+templates. It never enables lemma-rewrite templates, and an unrepaired genuine
+counterexample remains `falsified` rather than weakening or deleting the
+property.
 
 ## Validation
 

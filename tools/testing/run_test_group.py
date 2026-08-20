@@ -18,25 +18,38 @@ ROOT = Path(__file__).resolve().parents[2]
 CORE_MODULES = (
     "tests.test_autosm_prompt_evaluation",
     "tests.test_benchmark_pipeline",
+    "tests.test_call_evidence",
+    "tests.test_capability_smoke",
     "tests.test_checker",
     "tests.test_ci_contract",
     "tests.test_crypformbench_reproduction",
     "tests.test_current_rag_evaluation",
+    "tests.test_rag_governance",
     "tests.test_deterministic_codegen",
     "tests.test_effectiveness_baseline",
+    "tests.test_generation_constraints",
+    "tests.test_constraint_gates",
+    "tests.test_json_schema_constraints",
     "tests.test_obligation_hypergraph",
     "tests.test_obligation_workflow",
+    "tests.test_online_generation",
     "tests.test_property_ast",
     "tests.test_protocol_ir",
+    "tests.test_protocol_dsl",
     "tests.test_real_effectiveness_report",
     "tests.test_structured_cot",
+    "tests.test_training_pipeline",
+    "tests.test_typed_dsl_evaluation",
     "tests.test_test_groups",
+    "tests.test_verifier_constraints",
     "tests.test_vost",
+    "tests.test_workflow_projection",
 )
 
 VECTOR_MODULES = (
     "tests.test_distribution",
     "tests.test_model_catalog",
+    "tests.test_model_level_rag",
     "tests.test_obligation_rag",
     "tests.test_paper_aligned_rag",
     "tests.test_property_templates",
@@ -44,12 +57,16 @@ VECTOR_MODULES = (
     "tests.test_neural_vector_store",
     "tests.test_vector_build_contract",
     "tests.test_hybrid_rag",
+    "tests.test_graphrag",
+    "tests.test_phase3_graphrag",
 )
 
 SEARCH_MODULES = (
     "tests.test_test_time_search",
     "tests.test_repair_decision",
     "tests.test_variable_origin",
+    "tests.test_phase4_ablation_runner",
+    "tests.test_phase4_verifier_search",
 )
 
 API_MODULES = ("tests.test_benchmark_server",)

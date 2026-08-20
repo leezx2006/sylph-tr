@@ -35,16 +35,16 @@ class NeuralVectorStoreTests(unittest.TestCase):
         self.assertEqual(self.manifest["fastembed_version"], "0.8.0")
         self.assertEqual(self.manifest["pooling"], "MEAN")
         self.assertEqual(len(self.manifest["model_file_sha256"]), 64)
-        self.assertEqual(self.store.index.ntotal, 26938)
+        self.assertEqual(self.store.index.ntotal, 27016)
         self.assertEqual(self.manifest["document_types"], {
-            "chunk": 25263, "model": 1665, "property_template": 10,
+            "chunk": 25331, "model": 1675, "property_template": 10,
         })
         with sqlite3.connect(STORE / "metadata.sqlite3") as connection:
             self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
-            self.assertEqual(connection.execute("SELECT COUNT(*) FROM documents").fetchone()[0], 26938)
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM documents").fetchone()[0], 27016)
             self.assertEqual(
                 connection.execute("SELECT COUNT(*) FROM documents WHERE trusted = 1").fetchone()[0],
-                19003,
+                19081,
             )
         for artifact, expected in self.manifest["artifacts_sha256"].items():
             self.assertEqual(sha256_file(STORE / artifact), expected)

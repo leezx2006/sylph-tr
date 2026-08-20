@@ -175,7 +175,8 @@ class VariableOriginTests(unittest.TestCase):
         self.assertEqual(len(template["options"]), 2)
         self.assertIsNone(prepared["automatic_decision"])
         schema_text = str(prepared["decision_schema"])
-        self.assertIn("option_id", schema_text)
+        self.assertIn("'slot'", schema_text)
+        self.assertNotIn("option_id", schema_text)
         self.assertNotIn("message_term", schema_text)
 
     def test_fresh_generated_by_predecessor_has_no_local_candidate(self) -> None:

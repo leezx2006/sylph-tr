@@ -313,6 +313,15 @@ def _variant(relative_path: str) -> tuple[str, str]:
 
 def _infer_archetype(relative_path: str, theory_name: str, text: str) -> str:
     haystack = f" {relative_path} {theory_name} {text[:12000]}".lower().replace("_", " ")
+    identity = f" {relative_path} {theory_name} ".lower().replace("_", " ")
+    # More specific protocol families must win over generic message words
+    # such as "challenge" that commonly occur inside attestation models.
+    if any(_contains_term(identity, term) for term in ("post-quantum", "post quantum", "kem", "ml-kem")):
+        return "post_quantum_key_exchange"
+    if any(_contains_term(identity, term) for term in ("tee", "rats", "attestation", "enclave")):
+        return "hardware_security"
+    if any(_contains_term(identity, term) for term in ("tls", "tls13", "tls 1.3")):
+        return "authenticated_key_exchange"
     for archetype, terms in ARCHETYPE_TERMS:
         if any(_contains_term(haystack, term) for term in terms):
             return archetype

@@ -14,13 +14,14 @@ import shutil
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Iterable, Sequence
 
 from .. import __version__
+from ..constraints import make_verifier_constraint
 
 
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
@@ -76,6 +77,28 @@ class CheckResult:
     stdout: str
     stderr: str
     output_truncated: bool
+    constraints: list[dict[str, object]] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if self.constraints or self.status == CheckStatus.PASSED.value:
+            return
+        code = {
+            CheckStatus.PARSE_ERROR.value: "tamarin.parse_error",
+            CheckStatus.WELLFORMED_ERROR.value: "tamarin.wellformed_error",
+            CheckStatus.TIMEOUT.value: "tamarin.check_timeout",
+            CheckStatus.TOOL_ERROR.value: "tamarin.tool_error",
+        }.get(self.status, "tamarin.unknown_result")
+        self.constraints = [
+            make_verifier_constraint(
+                code,
+                self.diagnostic,
+                source="tamarin",
+                phase="tamarin_static_check",
+                target=self.path,
+                evidence_refs=[f"source_sha256:{self.source_sha256}"],
+                facts={"return_code": self.return_code},
+            )
+        ]
 
     @property
     def is_unknown(self) -> bool:

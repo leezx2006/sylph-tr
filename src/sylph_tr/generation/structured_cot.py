@@ -13,8 +13,11 @@ import hashlib
 import json
 import re
 from collections import Counter
+from copy import deepcopy
 from typing import Any, Mapping, Sequence
 
+from sylph_tr.constraints import make_verifier_constraint
+from .verifier_search import TAMARIN_FAILURE_TYPES
 
 IDENTIFIER = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 PURPOSES = frozenset(
@@ -43,7 +46,11 @@ def _canonical_hash(value: Any) -> str:
 
 
 def _violation(code: str, path: str, message: str, **facts: Any) -> dict[str, Any]:
-    return {"code": code, "path": path, "message": message, "facts": facts}
+    return make_verifier_constraint(
+        code, message, source="tamarin_plan", target=path,
+        expected=facts.get("expected"), actual=facts.get("actual", facts.get("observed")),
+        allowed_values=facts.get("allowed_values"), facts=facts,
+    )
 
 
 def requirement_analysis_contract(input_packet: Mapping[str, Any]) -> dict[str, Any]:
@@ -83,6 +90,56 @@ def requirement_analysis_contract(input_packet: Mapping[str, Any]) -> dict[str, 
             }
         ],
     }
+
+
+def normalize_requirement_local_endpoint(raw: Any) -> tuple[Any, list[dict[str, Any]]]:
+    """Repair one endpoint only when the candidate explicitly says it is local.
+
+    This is a representation normalization, not protocol inference: a Tamarin
+    local accept/commit step is represented with sender == receiver.  We only
+    apply it when there is exactly one null endpoint, the other endpoint is a
+    declared role, and the candidate's own ambiguity resolution explicitly
+    calls the event local/no-receiver.
+    """
+
+    if not isinstance(raw, Mapping):
+        return raw, []
+    candidate = deepcopy(dict(raw))
+    roles = candidate.get("roles")
+    steps = candidate.get("ordered_steps")
+    if not isinstance(roles, list) or not isinstance(steps, list):
+        return candidate, []
+    role_names = {item for item in roles if isinstance(item, str)}
+    missing: list[tuple[int, str, str]] = []
+    for index, step in enumerate(steps):
+        if not isinstance(step, Mapping):
+            continue
+        for field, peer in (("sender", "receiver"), ("receiver", "sender")):
+            if step.get(field) is None and step.get(peer) in role_names:
+                missing.append((index, field, peer))
+    if len(missing) != 1:
+        return candidate, []
+    evidence_parts: list[str] = []
+    for row in candidate.get("ambiguities", []):
+        if isinstance(row, Mapping):
+            evidence_parts.extend(str(row.get(key, "")) for key in ("issue", "resolution"))
+    evidence_parts.extend(
+        str(item) for item in candidate.get("modeling_decisions", []) if isinstance(item, str)
+    )
+    evidence = " ".join(evidence_parts).lower()
+    if not any(marker in evidence for marker in ("local accept", "local event", "no receiver", "本地")):
+        return candidate, []
+    index, field, peer = missing[0]
+    steps[index] = dict(steps[index])
+    steps[index][field] = steps[index][peer]
+    return candidate, [
+        {
+            "code": "cot.normalize.local_endpoint",
+            "path": f"ordered_steps[{index}].{field}",
+            "value": steps[index][field],
+            "evidence": "candidate explicitly classified the step as local/no-receiver",
+        }
+    ]
 
 
 def validate_requirement_analysis(
@@ -515,35 +572,95 @@ def build_repair_diagnosis(
 ) -> dict[str, Any]:
     failed: list[str] = []
     error_classes: list[str] = []
+    failure_types: list[str] = []
+    repair_templates: list[str] = []
+    rerun_gates: list[int] = []
+    terminal_policies: list[str] = []
     evidence: list[dict[str, Any]] = []
+    safe_fact_keys = {
+        "failure_type", "failure_types", "constraint_code", "constraint_id",
+        "return_code", "stage", "outcome", "observed", "lemma", "category",
+        "steps", "path", "target", "failed_stages", "source_locations",
+        "verification_report_sha256", "stderr_sha256", "stdout_sha256",
+        "repair_templates", "rerun_gates", "terminal_policy",
+    }
     for item in feedback:
         obligation = item.get("obligation_id")
         if isinstance(obligation, str):
             failed.append(obligation)
         facts = item.get("facts", {})
-        text = json.dumps(facts, ensure_ascii=False).lower() if isinstance(facts, Mapping) else str(facts).lower()
-        if "parse" in text or "syntax" in text:
-            category = "parse_error"
-        elif "wellformed" in text or "well-formed" in text or "derivation" in text:
-            category = "wellformed_error"
-        elif "timeout" in text:
-            category = "timeout"
-        elif (
-            "exists-trace" in text
-            or "executability" in text
-            or obligation == "O_live_theta"
+        facts = facts if isinstance(facts, Mapping) else {}
+        item_types: list[str] = []
+        for value in (
+            item.get("failure_type"),
+            item.get("code"),
+            facts.get("failure_type"),
         ):
-            category = "executability_failure"
-        elif "constraint" in text:
-            category = "constraint_failure"
-        else:
-            category = "obligation_failure"
-        error_classes.append(category)
-        evidence.append({"obligation_id": obligation, "error_class": category, "facts": facts})
+            if isinstance(value, str) and value in TAMARIN_FAILURE_TYPES:
+                item_types.append(value)
+        raw_types = facts.get("failure_types")
+        if isinstance(raw_types, list):
+            item_types.extend(
+                str(value) for value in raw_types
+                if isinstance(value, str) and value in TAMARIN_FAILURE_TYPES
+            )
+        item_types = list(dict.fromkeys(item_types))
+        failure_types.extend(item_types)
+        for failure_type in item_types:
+            policy = TAMARIN_FAILURE_TYPES[failure_type]
+            repair_templates.extend(str(value) for value in policy["repair_templates"])
+            rerun_gates.extend(int(value) for value in policy["rerun_gates"])
+            terminal_policies.append(str(policy["terminal_policy"]))
+            if failure_type == "TAMARIN_PARSE_ERROR":
+                error_classes.append("parse_error")
+            elif failure_type == "TAMARIN_WELLFORMEDNESS_ERROR":
+                error_classes.append("wellformed_error")
+            elif failure_type == "LEMMA_TIMEOUT":
+                error_classes.append("timeout")
+            elif failure_type == "LEMMA_FALSIFIED" and (
+                obligation == "O_live_theta"
+                or str(obligation or "").lower() in {"lemma:executable", "executable"}
+            ):
+                error_classes.append("executability_failure")
+            elif failure_type in {
+                "UNBOUND_VARIABLE", "VARIABLE_ORIGIN_VIOLATION",
+                "ACTION_ARITY_MISMATCH", "UNKNOWN_EVENT",
+                "INVALID_STATE_TRANSITION", "KNOWLEDGE_FLOW_VIOLATION",
+            }:
+                error_classes.append("constraint_failure")
+            elif failure_type == "TOOL_FAILURE":
+                error_classes.append("tool_failure")
+            elif failure_type == "EVIDENCE_HASH_MISMATCH":
+                error_classes.append("provenance_failure")
+            else:
+                error_classes.append("obligation_failure")
+        if not item_types:
+            code = str(item.get("constraint_id") or item.get("code") or "")
+            error_classes.append(
+                "constraint_failure"
+                if code.startswith(("source.", "schema.", "dsl.", "type."))
+                else "obligation_failure"
+            )
+        evidence.append({
+            "obligation_id": obligation,
+            "failure_types": item_types,
+            "facts": {
+                key: facts.get(key) for key in safe_fact_keys
+                if facts.get(key) is not None
+            },
+        })
     return {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "failed_obligations": sorted(set(failed)),
         "error_classes": sorted(set(error_classes)),
+        "failure_types": list(dict.fromkeys(failure_types)),
+        "repair_templates": sorted(set(repair_templates)),
+        "rerun_gates": sorted(set(rerun_gates)),
+        "terminal_policies": sorted(set(terminal_policies)),
+        "must_terminate": any(
+            policy in {"terminate_candidate", "terminate_workflow"}
+            for policy in terminal_policies
+        ),
         "evidence": evidence,
         "allowed_changes": [
             "rules or lemmas directly connected to failed obligations",

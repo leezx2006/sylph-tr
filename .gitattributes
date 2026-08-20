@@ -6,14 +6,24 @@
 .gitignore text eol=lf
 *.sh text eol=lf
 *.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
 *.md text eol=lf
 *.spthy text eol=lf
 *.spthy.inc text eol=lf
 *.toml text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
+*.service text eol=lf
+*.example text eol=lf
 
 # Persisted RAG artifacts required by the vector CI layer exceed normal Git
 # object limits. Keep their exact bytes reproducible through Git LFS.
 knowledge_base/active/*.jsonl filter=lfs diff=lfs merge=lfs -text
 knowledge_base/active/*.sqlite3 filter=lfs diff=lfs merge=lfs -text
+knowledge_base/governance/*.sqlite3 filter=lfs diff=lfs merge=lfs -text

@@ -7,9 +7,11 @@ import re
 import signal
 import subprocess
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
+
+from ..constraints import make_verifier_constraint
 
 
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
@@ -44,6 +46,30 @@ class ProofResult:
     stdout: str
     stderr: str
     output_truncated: bool
+    constraints: list[dict[str, object]] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if self.constraints or self.status == ProofStatus.VERIFIED.value:
+            return
+        code = {
+            ProofStatus.FALSIFIED.value: "tamarin.proof_falsified",
+            ProofStatus.TIMEOUT.value: "tamarin.proof_timeout",
+            ProofStatus.TOOL_ERROR.value: "tamarin.proof_tool_error",
+            ProofStatus.UNKNOWN.value: "tamarin.proof_unknown",
+        }.get(self.status, "tamarin.proof_unknown")
+        self.constraints = [
+            make_verifier_constraint(
+                code,
+                self.diagnostic,
+                category="proof_obligation",
+                source="tamarin",
+                phase="tamarin_verification",
+                target=self.lemma,
+                related_symbols=[self.lemma],
+                related_obligations=[f"lemma:{self.lemma}"],
+                facts={"return_code": self.return_code, "trace_quantifier": self.trace_quantifier},
+            )
+        ]
 
 
 def _clean_output(text: str | bytes | None) -> str:

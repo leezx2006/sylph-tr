@@ -7,6 +7,7 @@ import argparse
 import base64
 import json
 import math
+import os
 import time
 import urllib.error
 import urllib.request
@@ -61,6 +62,9 @@ def http_json(
     timeout: int = 300,
 ) -> dict[str, Any]:
     headers = {"Accept": "application/json"}
+    console_token = os.environ.get("SYLPH_TR_CONSOLE_TOKEN", "").strip()
+    if console_token:
+        headers["Authorization"] = f"Bearer {console_token}"
     data = None
     method = "GET"
     if payload is not None:
@@ -353,7 +357,7 @@ def main() -> int:
     if health.get("status") != "ok":
         raise RuntimeError("backend health is not ok")
     renderer = contract.get("deepseek_run", {}).get("codegen_contract", {}).get("renderer")
-    if renderer != "typed-ast-deterministic-v1":
+    if renderer not in {"typed-ast-deterministic-v1", "typed-protocol-dsl-v1"}:
         raise RuntimeError(f"unexpected deployed renderer: {renderer!r}")
 
     records: list[dict[str, Any]] = []

@@ -7,32 +7,92 @@ bounded repair.  LLM output is never accepted as evidence.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
-from typing import Any, Callable, Literal, Mapping, TypedDict
+import time
+from datetime import datetime, timezone
+from typing import Any, Callable, Literal, Mapping, Sequence, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from sylph_tr.constraints import make_verifier_constraint, normalize_verifier_constraints
 from sylph_tr.generation import (
     VostSearchStore,
+    VERIFIER_FAILURE_TAXONOMY_VERSION,
+    analyze_theory_variable_origins,
     build_repair_diagnosis,
     candidate_score,
     obligation_status_from_report,
     proof_state as build_proof_state,
     source_sha256,
+    tamarin_plan_source_report,
+    compile_protocol_dsl,
+    apply_dsl_repair,
+    enumerate_dsl_repairs,
+    protocol_ir_projection,
+    validate_requirement_analysis,
+    validate_protocol_intent,
+    build_search_state,
+    classify_verifier_failure,
+    strict_acceptance_report,
+    verifier_failure_model_context,
+    allowed_repair_templates_for_failures,
+    build_generation_constraint_set,
+    extract_known_protocol_symbols,
+    protocol_dsl_contract,
+    protocol_intent_from_requirement_analysis,
+    score_generation_soft_constraints,
+    search_state_key,
 )
+from sylph_tr.hashing import canonical_sha256, text_sha256
 
 from .langgraph_adapter import route_after_audit
 from .runtime import ObligationService
+from .constraint_gates import (
+    append_evidence_constraint_gate,
+    append_tamarin_constraint_gates,
+    build_static_constraint_gates,
+    layered_constraint_summary,
+)
 
 
 Generator = Callable[[Mapping[str, Any]], Mapping[str, Any]]
 Verifier = Callable[[str], Mapping[str, Any]]
 TargetedVerifier = Callable[[str, list[str]], Mapping[str, Any]]
 Retriever = Callable[[Mapping[str, Any]], Mapping[str, Any]]
+RequirementAnalyzer = Callable[[Mapping[str, Any]], Mapping[str, Any]]
 WorkflowRoute = Literal["accept", "retry_or_repair", "reject"]
 ConstraintRoute = Literal["check", "retry_or_repair", "reject"]
+GenerateRoute = Literal["constraint_gate", "retry_or_repair", "reject"]
+
+SEARCH_ABLATION_SCHEMA_VERSION = "2.0"
+SEARCH_ABLATIONS = frozenset(
+    {
+        "single_generation",
+        "naive_retry",
+        "rag_retry",
+        "no_candidate_dedup",
+        "no_transposition_table",
+        "no_verification_cache",
+        "no_trajectory_retrieval",
+        "full_verifier_guided_search",
+        "full_search_no_graphrag",
+    }
+)
+DUPLICATE_CATEGORIES = frozenset(
+    {
+        "model_generation_duplicate",
+        "ast_equivalent_duplicate",
+        "search_state_duplicate",
+    }
+)
+
+_DIVERSIFICATION_AXES = (
+    "message_flow_structure",
+    "state_lifecycle_structure",
+    "event_parameter_binding",
+    "role_knowledge_flow",
+)
 
 
 class GenerationWorkflowState(TypedDict, total=False):
@@ -76,24 +136,111 @@ class GenerationWorkflowState(TypedDict, total=False):
     search_tree: list[dict[str, Any]]
     proof_state: dict[str, Any]
     failed_patch_signatures: list[str]
+    duplicate_candidates: list[dict[str, Any]]
+    search_metrics: dict[str, Any]
     search_config: dict[str, Any]
     search_dag: dict[str, Any]
     verification_cache: dict[str, Any]
     targeted_verification: dict[str, Any]
+    codegen_units: list[dict[str, Any]]
+    codegen_validation: dict[str, Any]
+    property_ast: dict[str, Any]
+    property_ast_validation: dict[str, Any]
+    variable_origin_analysis: dict[str, Any]
+    protocol_intent: dict[str, Any]
+    protocol_intent_validation: dict[str, Any]
+    protocol_dsl: dict[str, Any]
+    dsl_validation: dict[str, Any]
+    knowledge_flow: dict[str, Any]
+    state_lifecycle: dict[str, Any]
+    compiler_report: dict[str, Any]
+    rule_ast: dict[str, Any]
+    typed_patch: dict[str, Any]
+    patch_validation: dict[str, Any]
+    patch_signature: str
+    repair_decision: dict[str, Any]
+    repair_audit: dict[str, Any]
+    rag_evidence: dict[str, Any]
+    cegis: dict[str, Any]
+    model_calls: int
+    model_usage: list[dict[str, Any]]
+    model_call_records: list[dict[str, Any]]
+    model_call_evidence_schema_version: str
+    model_call_evidence_root_sha256: str
+    certificate_evidence_chain: dict[str, Any]
+    certificate_evidence_chain_sha256: str
+    execution_events: list[dict[str, Any]]
+    artifact_bindings: dict[str, Any]
+    artifact_bindings_sha256: str
+    search_state: dict[str, Any]
+    strict_acceptance: dict[str, Any]
+    structured_failure: dict[str, Any]
+    constraints: list[dict[str, Any]]
+    generation_constraints: dict[str, Any]
+    constraint_gates: list[dict[str, Any]]
+    layered_constraint_report: dict[str, Any]
+    tamarin_calls: int
 
 
 def _canonical_hash(value: Any) -> str:
-    encoded = json.dumps(
-        value,
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-    ).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
+    return canonical_sha256(value)
 
 
 def _text_hash(value: str) -> str:
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+    return text_sha256(value)
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _model_safe_feedback(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Keep verifier identifiers and bounded facts, never raw checker prose."""
+
+    safe_fact_keys = {
+        "failure_type", "failure_types", "constraint_code", "constraint_id",
+        "return_code", "stage", "outcome", "observed", "lemma", "category",
+        "steps", "path", "target", "failed_stages", "source_locations",
+        "verification_report_sha256", "stderr_sha256", "stdout_sha256",
+        "rerun_gates", "repair_templates", "terminal_policy",
+    }
+    projected: list[dict[str, Any]] = []
+    for row in rows:
+        if not isinstance(row, Mapping):
+            continue
+        facts = row.get("facts") if isinstance(row.get("facts"), Mapping) else {}
+        item = {
+            key: row.get(key)
+            for key in (
+                "obligation_id", "verdict", "code", "constraint_id",
+                "failure_type", "category", "severity", "target",
+                "evidence_refs",
+            )
+            if row.get(key) is not None
+        }
+        item["facts"] = {
+            key: facts.get(key) for key in safe_fact_keys
+            if facts.get(key) is not None
+        }
+        projected.append(item)
+    return projected
+
+
+def _artifact_hashes(state: Mapping[str, Any]) -> dict[str, str]:
+    fields = (
+        "input_packet", "requirement_analysis", "retrieval", "protocol_intent",
+        "protocol_dsl", "tamarin_plan", "rule_ast", "property_ast",
+        "constraint_report", "verification", "attempt",
+    )
+    hashes: dict[str, str] = {}
+    for field in fields:
+        value = state.get(field)
+        if isinstance(value, Mapping) and value:
+            hashes[field] = _canonical_hash(value)
+    source = state.get("model_spthy")
+    if isinstance(source, str) and source:
+        hashes["model_spthy"] = _text_hash(source)
+    return hashes
 
 
 def _stage_map(report: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
@@ -252,10 +399,20 @@ def _rule_unbound_variables(source: str) -> dict[str, list[str]]:
 
     violations: dict[str, list[str]] = {}
     for rule in rule_pattern.finditer(source):
-        parts = shape.search(rule.group("body"))
+        body = rule.group("body")
+        parts = shape.search(body)
         if not parts:
             continue
         bound = variables(parts.group("premises"))
+        let_block = re.search(r"(?ims)^\s*let\s+(?P<bindings>.*?)^\s*in\s*$", body)
+        if let_block:
+            bound.update(
+                match.group("name")
+                for match in re.finditer(
+                    r"(?m)^\s*(?P<name>[A-Za-z][A-Za-z0-9_]*)\s*=",
+                    let_block.group("bindings"),
+                )
+            )
         used = variables(parts.group("actions") + " " + parts.group("conclusions"))
         unbound = sorted(used - bound)
         if unbound:
@@ -306,12 +463,17 @@ def generation_constraint_report(
         **facts: Any,
     ) -> None:
         violations.append(
-            {
-                "code": code,
-                "obligation_id": obligation_id,
-                "message": message,
-                "facts": facts,
-            }
+            make_verifier_constraint(
+                code,
+                message,
+                source="constraint_gate",
+                target=facts.get("path"),
+                expected=facts.get("expected"),
+                actual=facts.get("actual", facts.get("observed")),
+                allowed_values=facts.get("allowed_values"),
+                related_obligations=[obligation_id],
+                facts=facts,
+            )
         )
 
     if "```" in source:
@@ -600,6 +762,9 @@ def generation_constraint_report(
                 lemma=lemma,
             )
 
+    violations = normalize_verifier_constraints(
+        violations, source="constraint_gate", phase="static_validation"
+    )
     required_generation_obligations = [
         "O_anchor",
         "O_sim",
@@ -639,6 +804,116 @@ def generation_constraint_report(
         "violations": violations,
         "source_sha256": _text_hash(source),
         "ir_sha256": _canonical_hash(confirmed_ir),
+    }
+
+
+def dsl_generation_constraint_report(
+    *,
+    source: str,
+    protocol_intent: Any,
+    protocol_dsl: Any,
+    input_packet: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Recompile the typed DSL and bind every downstream artifact before Tamarin.
+
+    This is deliberately independent from model-supplied validation flags.  A
+    candidate only passes when the backend can validate and byte-for-byte
+    reproduce its source from the canonical DSL.
+    """
+
+    violations: list[dict[str, Any]] = []
+    intent_report = validate_protocol_intent(protocol_intent, input_packet)
+    if not intent_report["passed"]:
+        violations.extend(
+            {
+                **dict(item),
+                "code": "intent." + str(item.get("code", "invalid")),
+                "constraint_id": "intent." + str(item.get("code", "invalid")),
+                "source": "protocol_intent",
+                "obligation_id": "O_anchor",
+                "related_obligations": ["O_anchor"],
+            }
+            for item in intent_report.get("violations", [])
+            if isinstance(item, Mapping)
+        )
+    try:
+        compiled = compile_protocol_dsl(protocol_dsl)
+    except (TypeError, ValueError, KeyError) as exc:
+        compiled = {}
+        violations.append(
+            {
+                "code": "dsl.compile_failed",
+                "path": "protocol_dsl",
+                "message": str(exc),
+                "facts": {},
+                "obligation_id": "O_sim",
+            }
+        )
+    if compiled and compiled.get("model_spthy") != source:
+        violations.append(
+            {
+                "code": "dsl.source_binding",
+                "path": "model_spthy",
+                "message": "source is not the byte-deterministic compilation of protocol_dsl",
+                "facts": {
+                    "expected_sha256": compiled.get("model_sha256"),
+                    "observed_sha256": _text_hash(source),
+                },
+                "obligation_id": "O_proof",
+            }
+        )
+    if compiled:
+        projection = protocol_ir_projection(compiled["protocol_dsl"], compiled)
+        legacy = generation_constraint_report(
+            source=source,
+            confirmed_ir=projection,
+            input_packet=input_packet,
+        )
+        violations.extend(
+            dict(item)
+            for item in legacy.get("violations", [])
+            if isinstance(item, Mapping)
+        )
+    violations = normalize_verifier_constraints(
+        violations, source="constraint_gate", phase="static_validation"
+    )
+    required = ["O_anchor", "O_sim", "O_cov", "O_live_theta", "O_pres_snd", "O_proof"]
+    failed = sorted(
+        {
+            str(item.get("obligation_id"))
+            for item in violations
+            if item.get("obligation_id") in required
+        }
+    )
+    return {
+        "schema_version": "dsl-1.0",
+        "passed": not violations,
+        "closed": not violations,
+        "required_generation_obligations": required,
+        "satisfied_generation_obligations": [item for item in required if item not in failed],
+        "failed_generation_obligations": failed,
+        "checked_constraints": [
+            "protocol_intent_exact_goal_binding",
+            "typed_dsl_validation",
+            "knowledge_flow",
+            "state_lifecycle",
+            "byte_deterministic_recompile",
+            "action_property_binding",
+            "source_hash_binding",
+        ],
+        "violations": violations,
+        "source_sha256": _text_hash(source),
+        "protocol_intent_sha256": intent_report.get("protocol_intent_sha256"),
+        "protocol_dsl_sha256": compiled.get("protocol_dsl_sha256"),
+        "compiler_report": compiled.get("compiler_report", {}),
+        "dsl_validation": compiled.get("dsl_validation", {}),
+        "knowledge_flow": compiled.get("knowledge_flow", {}),
+        "state_lifecycle": compiled.get("state_lifecycle", {}),
+        "compatibility_ir": (
+            protocol_ir_projection(compiled["protocol_dsl"], compiled)
+            if compiled
+            else {}
+        ),
     }
 
 
@@ -806,9 +1081,14 @@ class ObligationGuidedLangGraph:
         verifier: Verifier,
         targeted_verifier: TargetedVerifier | None = None,
         retriever: Retriever | None = None,
+        requirement_analyzer: RequirementAnalyzer | None = None,
         beam_width: int = 1,
         search_store: VostSearchStore | None = None,
         verifier_key: str = "tamarin-full-v1",
+        event_sink: Callable[[Mapping[str, Any]], None] | None = None,
+        require_typed_dsl: bool = False,
+        search_ablation: str = "full_verifier_guided_search",
+        obligation_guidance_enabled: bool = True,
     ) -> None:
         if not checker_token:
             raise ValueError("a trusted workflow checker token is required")
@@ -818,24 +1098,107 @@ class ObligationGuidedLangGraph:
         self.verifier = verifier
         self.targeted_verifier = targeted_verifier
         self.retriever = retriever
+        self.requirement_analyzer = requirement_analyzer
         if isinstance(beam_width, bool) or not 1 <= int(beam_width) <= 4:
             raise ValueError("beam_width must be an integer between 1 and 4")
         self.beam_width = int(beam_width)
         self.search_store = search_store
         self.verifier_key = str(verifier_key).strip() or "tamarin-full-v1"
+        self.event_sink = event_sink
+        self.require_typed_dsl = bool(require_typed_dsl)
+        if search_ablation not in SEARCH_ABLATIONS:
+            raise ValueError("unknown verifier-search ablation")
+        self.search_ablation = search_ablation
+        self.candidate_dedup_enabled = search_ablation != "no_candidate_dedup"
+        self.transposition_table_enabled = search_ablation != "no_transposition_table"
+        self.verification_cache_enabled = search_ablation != "no_verification_cache"
+        self.trajectory_retrieval_enabled = search_ablation != "no_trajectory_retrieval"
+        self.obligation_guidance_enabled = bool(obligation_guidance_enabled)
         self.graph = self._compile()
+
+    def _instrument(
+        self,
+        node_name: str,
+        handler: Callable[[GenerationWorkflowState], dict[str, Any]],
+    ) -> Callable[[GenerationWorkflowState], dict[str, Any]]:
+        def wrapped(state: GenerationWorkflowState) -> dict[str, Any]:
+            started_at = _utc_now()
+            started_clock = time.monotonic()
+            input_hashes = _artifact_hashes(state)
+            try:
+                update = dict(handler(state))
+            except Exception as exc:
+                event = {
+                    "node": node_name,
+                    "started_at": started_at,
+                    "ended_at": _utc_now(),
+                    "input_artifact_hashes": input_hashes,
+                    "output_artifact_hashes": {},
+                    "status": "failed",
+                    "route_reason": f"{type(exc).__name__}: {exc}",
+                }
+                if self.event_sink:
+                    self.event_sink(event)
+                if self.search_store and state.get("workflow_id"):
+                    projected = build_search_state(
+                        state,
+                        started_at=started_at,
+                        elapsed_seconds=time.monotonic() - started_clock,
+                    )
+                    self.search_store.record_checkpoint(
+                        str(state["workflow_id"]), projected,
+                        status="failed", terminal_reason=event["route_reason"],
+                    )
+                raise
+            merged = {**dict(state), **update}
+            event = {
+                "node": node_name,
+                "started_at": started_at,
+                "ended_at": _utc_now(),
+                "input_artifact_hashes": input_hashes,
+                "output_artifact_hashes": _artifact_hashes(merged),
+                "status": "completed",
+                "route_reason": str(update.get("route", "next")),
+            }
+            events = [*list(state.get("execution_events", [])), event]
+            update["execution_events"] = events
+            projected = build_search_state(
+                merged,
+                started_at=started_at,
+                elapsed_seconds=time.monotonic() - started_clock,
+            )
+            update["search_state"] = projected
+            if self.search_store and state.get("workflow_id"):
+                self.search_store.record_checkpoint(
+                    str(state["workflow_id"]), projected, status="running"
+                )
+            if self.event_sink:
+                self.event_sink(event)
+            return update
+
+        return wrapped
 
     def _compile(self):
         builder = StateGraph(GenerationWorkflowState)
-        builder.add_node("retrieve", self._retrieve_node)
-        builder.add_node("generate", self._generate_node)
-        builder.add_node("constraint_gate", self._constraint_gate_node)
-        builder.add_node("check", self._check_node)
-        builder.add_node("audit", self._audit_node)
-        builder.add_node("repair", self._repair_node)
-        builder.add_edge(START, "retrieve")
+        builder.add_node("requirement_analysis", self._instrument("requirement_analysis", self._requirement_analysis_node))
+        builder.add_node("retrieve", self._instrument("retrieve", self._retrieve_node))
+        builder.add_node("generate", self._instrument("generate", self._generate_node))
+        builder.add_node("constraint_gate", self._instrument("constraint_gate", self._constraint_gate_node))
+        builder.add_node("check", self._instrument("check", self._check_node))
+        builder.add_node("audit", self._instrument("audit", self._audit_node))
+        builder.add_node("repair", self._instrument("repair", self._repair_node))
+        builder.add_edge(START, "requirement_analysis")
+        builder.add_edge("requirement_analysis", "retrieve")
         builder.add_edge("retrieve", "generate")
-        builder.add_edge("generate", "constraint_gate")
+        builder.add_conditional_edges(
+            "generate",
+            self._generate_route,
+            {
+                "constraint_gate": "constraint_gate",
+                "retry_or_repair": "repair",
+                "reject": END,
+            },
+        )
         builder.add_conditional_edges(
             "constraint_gate",
             self._constraint_gate_route,
@@ -876,15 +1239,98 @@ class ObligationGuidedLangGraph:
     def _retrieval_request(
         self, state: GenerationWorkflowState, *, round_index: int
     ) -> dict[str, Any]:
-        return {
+        proof_state = {
+            key: value for key, value in dict(state.get("proof_state", {})).items()
+            if key not in {"structured_failure", "verification_report", "raw_output_evidence"}
+        }
+        structured_failure = state.get("structured_failure")
+        if not isinstance(structured_failure, Mapping):
+            structured_failure = classify_verifier_failure(
+                state.get("verification") if isinstance(state.get("verification"), Mapping) else {},
+                static_report=state.get("constraint_report") if isinstance(state.get("constraint_report"), Mapping) else {},
+                obligation_status=proof_state.get("obligation_status") if isinstance(proof_state.get("obligation_status"), Mapping) else {},
+                feedback=[row for row in state.get("feedback", []) if isinstance(row, Mapping)],
+            )
+        failure_context = verifier_failure_model_context(structured_failure)
+        safe_feedback = _model_safe_feedback(
+            [row for row in state.get("feedback", []) if isinstance(row, Mapping)]
+        )
+        request = {
             "workflow_id": state["workflow_id"],
             "round_index": round_index,
             "input_packet": state["input_packet"],
             "required_obligations": state.get("required_obligations") or self._required_context(),
-            "feedback": list(state.get("feedback", [])),
-            "proof_state": dict(state.get("proof_state", {})),
+            "feedback": safe_feedback,
+            "proof_state": proof_state,
+            "failure_types": failure_context["failure_types"],
+            "failures": failure_context["failures"],
+            "failure_codes": failure_context["failure_codes"],
+            "constraints": failure_context["constraints"],
+            "tamarin_diagnostics": failure_context["diagnostics"],
+            "previous_verification": failure_context,
+            "allowed_repair_templates": failure_context["allowed_repair_templates"],
+            "termination_policies": failure_context["termination_policies"],
+            "unsatisfied_obligations": [
+                key for key, value in proof_state.get("obligation_status", {}).items()
+                if isinstance(value, Mapping) and value.get("status") != "closed"
+            ],
+            "previous_feedback": safe_feedback,
+            "source_sha256": text_sha256(str(state.get("model_spthy", ""))) if state.get("model_spthy") else None,
             "failed_patch_signatures": list(state.get("failed_patch_signatures", [])),
             "search_config": dict(state.get("search_config", {})),
+            "requirement_analysis": dict(state.get("requirement_analysis", {})),
+            "requirement_validation": dict(state.get("requirement_validation", {})),
+            "retrieval_plan": list(state.get("retrieval_plan", [])),
+            "protocol_dsl_sha256": state.get("dsl_validation", {}).get("protocol_dsl_sha256"),
+            "protocol_semantic_graph": state.get("rag_evidence", {}).get("protocol_semantic_graph", {}),
+            "protocol_semantic_graph_hash": state.get("rag_evidence", {}).get("protocol_semantic_graph_hash"),
+            "knowledge_flow": dict(state.get("knowledge_flow", {})),
+            "state_lifecycle": dict(state.get("state_lifecycle", {})),
+            "protocol_family": state.get("requirement_analysis", {}).get("protocol_family") if isinstance(state.get("requirement_analysis"), Mapping) else None,
+            "security_properties": list(state.get("input_packet", {}).get("security_goals", [])) if isinstance(state.get("input_packet"), Mapping) else [],
+        }
+        if self.search_ablation == "naive_retry" and round_index > 1:
+            request.update(
+                feedback=[], failure_codes=[], tamarin_diagnostics={},
+                failure_types=[], failures=[], allowed_repair_templates=[],
+                termination_policies=[],
+                unsatisfied_obligations=[], previous_feedback=[],
+                proof_state={}, failed_patch_signatures=[],
+            )
+        return request
+
+    def _requirement_analysis_node(
+        self, state: GenerationWorkflowState
+    ) -> dict[str, Any]:
+        if self.requirement_analyzer is None:
+            return {
+                "current_node": "requirement_analysis",
+                "route": "retrieve",
+            }
+        result = dict(
+            self.requirement_analyzer(
+                {
+                    "workflow_id": state["workflow_id"],
+                    "input_packet": state["input_packet"],
+                    "required_obligations": state.get("required_obligations", []),
+                    "previous_requirement_analysis": state.get("requirement_analysis"),
+                }
+            )
+        )
+        analysis = result.get("requirement_analysis")
+        validation = result.get("requirement_validation")
+        if not isinstance(analysis, Mapping):
+            raise ValueError("requirement analyzer returned no requirement_analysis")
+        if not isinstance(validation, Mapping) or validation.get("passed") is not True:
+            raise ValueError("requirement analysis failed deterministic validation")
+        return {
+            "current_node": "requirement_analysis",
+            "route": "retrieve",
+            "requirement_analysis": dict(analysis),
+            "requirement_validation": dict(validation),
+            "retrieval_plan": list(analysis.get("retrieval_plan", [])),
+            "model_calls": int(state.get("model_calls", 0) or 0)
+            + int(result.get("model_calls", 0) or 0),
         }
 
     def _retrieve_node(self, state: GenerationWorkflowState) -> dict[str, Any]:
@@ -919,49 +1365,164 @@ class ObligationGuidedLangGraph:
 
     def _generate_node(self, state: GenerationWorkflowState) -> dict[str, Any]:
         round_index = int(state.get("round_index", 0)) + 1
+        retrieval_request = self._retrieval_request(state, round_index=round_index)
+        required_rows = retrieval_request.get("required_obligations", [])
+        required_ids = [
+            str(row.get("id") or row.get("obligation_id"))
+            for row in required_rows
+            if isinstance(row, Mapping) and (row.get("id") or row.get("obligation_id"))
+        ]
+        required_ids.extend(
+            str(row) for row in required_rows if isinstance(row, str)
+        )
+        previous_failures = [
+            dict(row)
+            for row in state.get("constraint_report", {}).get("violations", [])
+            if isinstance(row, Mapping)
+        ]
+        previous_failures.extend(
+            dict(row) for row in state.get("constraints", []) if isinstance(row, Mapping)
+        )
+        allowed_templates = allowed_repair_templates_for_failures(previous_failures)
+        prior_sources: set[str] = set()
+        prior_dsl_hashes: set[str] = set()
+        parent_source_sha256 = (
+            source_sha256(str(state.get("model_spthy")))
+            if isinstance(state.get("model_spthy"), str)
+            and str(state.get("model_spthy")).strip()
+            else None
+        )
+        if parent_source_sha256 is not None:
+            prior_sources.add(parent_source_sha256)
+        # Only generation/check candidates establish candidate history.  The
+        # persistent DAG also contains audit/closure nodes that deliberately
+        # reuse their checked candidate's source; treating those nodes as new
+        # candidates would inflate duplicate metrics and forbidden-source
+        # evidence.
+        prior_rows = list(state.get("search_tree", []))
+        for row in prior_rows:
+            if not isinstance(row, Mapping):
+                continue
+            if isinstance(row.get("source_sha256"), str):
+                prior_sources.add(str(row["source_sha256"]))
+            if isinstance(row.get("protocol_dsl_sha256"), str):
+                prior_dsl_hashes.add(str(row["protocol_dsl_sha256"]))
+        current_dsl_hash = (
+            state.get("dsl_validation", {}).get("protocol_dsl_sha256")
+            if isinstance(state.get("dsl_validation"), Mapping)
+            else None
+        )
+        if isinstance(current_dsl_hash, str):
+            prior_dsl_hashes.add(current_dsl_hash)
+        forbidden_sources = (
+            prior_sources if self.candidate_dedup_enabled else set()
+        )
+        cegis_state = (
+            dict(state.get("cegis", {}))
+            if isinstance(state.get("cegis"), Mapping)
+            else {}
+        )
+        tried_strategies = [
+            str(item)
+            for item in cegis_state.get("tried_repair_templates", [])
+            if isinstance(item, str)
+        ]
+        strategy_pool = list(allowed_templates) or list(_DIVERSIFICATION_AXES)
+        selected_strategy = next(
+            (item for item in strategy_pool if item not in tried_strategies),
+            strategy_pool[(round_index - 1) % len(strategy_pool)],
+        )
+        current_intent = (
+            dict(state["protocol_intent"])
+            if isinstance(state.get("protocol_intent"), Mapping) and state.get("protocol_intent")
+            else protocol_intent_from_requirement_analysis(
+                state.get("requirement_analysis", {}), state["input_packet"]
+            )
+        )
+        generation_constraints = build_generation_constraint_set(
+            user_requirements=state["input_packet"],
+            protocol_intent=current_intent,
+            dsl_contract=protocol_dsl_contract(),
+            retrieval_context=(state.get("retrieval") if isinstance(state.get("retrieval"), Mapping) else {}),
+            obligation_graph=self.service.graph,
+            required_obligations=required_ids,
+            known_symbols=extract_known_protocol_symbols(
+                protocol_intent=current_intent,
+                protocol_dsl=(state.get("protocol_dsl") if isinstance(state.get("protocol_dsl"), Mapping) else None),
+                requirement_analysis=(state.get("requirement_analysis") if isinstance(state.get("requirement_analysis"), Mapping) else None),
+            ),
+            previous_failures=previous_failures,
+            allowed_repair_templates=allowed_templates,
+        )
+        structured_patch_mode = bool(
+            round_index > 1
+            and isinstance(state.get("protocol_dsl"), Mapping)
+            and state.get("protocol_dsl")
+            and retrieval_request.get("feedback")
+        )
         request = {
-            **self._retrieval_request(state, round_index=round_index),
+            **retrieval_request,
+            "generation_constraints": generation_constraints,
             "output_contract": {
-                "model_spthy": "complete Tamarin theory",
-                "confirmed_ir": {
-                    "messages": [{"sender": "string", "receiver": "string", "action": "Tamarin action fact"}],
-                    "parameter_classes": ["non-empty class names"],
-                    "witness_lemma_map": {"parameter class": "verified exists-trace lemma"},
-                    "honest_trace_actions": ["action facts present in every complete witness"],
-                    "goal_lemma_map": [{"goal": "exact security goal text", "lemma": "verified all-traces lemma"}],
-                },
-                "explanation": "short rationale",
-                "diagnostics": ["known limitations"],
-                "assumptions": ["explicit assumptions"],
-            },
-            "hard_constraint_gate": {
-                "policy": "A candidate that violates any item is rejected before Tamarin.",
-                "constraints": [
-                    "raw complete theory with begin/end and no Markdown fences",
-                    "bare unique action names shared by rules, messages, and honest_trace_actions",
-                    "a total parameter-class to exists-trace witness mapping",
-                    "every witness contains every honest action at an explicit @ timepoint",
-                    "an exact one-to-one input-goal to declared-lemma mapping",
-                    "mapped goal lemmas refer to action facts at explicit @ timepoints",
+                **(
+                    {
+                        "protocol_dsl_patch": (
+                            "base-hash-bound typed DSL operations only; the backend applies the patch"
+                        )
+                    }
+                    if structured_patch_mode
+                    else {
+                        "protocol_intent": "semantic interpretation with explicit assumptions and ambiguities",
+                        "protocol_dsl": "typed protocol state-machine DSL schema 1.0",
+                    }
+                ),
+                "forbidden": [
+                    "model_spthy", "source", "RuleAST", "PropertyAST",
+                    "lemma formulas", "free-form patches", "certificates",
+                    *(
+                        ["complete protocol_intent", "complete protocol_dsl"]
+                        if structured_patch_mode
+                        else []
+                    ),
                 ],
             },
+            "hard_constraint_gate": {
+                "policy": "The backend validates the DSL and deterministically owns every Tamarin artifact.",
+                "constraints": generation_constraints["hard_constraints"],
+            },
             "instructions": [
-                "Generate the smallest complete model satisfying every listed obligation.",
-                "Copy each security goal exactly into confirmed_ir.goal_lemma_map.",
-                "Each parameter class needs a verified exists-trace witness lemma.",
-                "confirmed_ir action fields and honest_trace_actions contain bare fact names "
-                "such as Send and Accept, never fact applications such as Send(A,B,n).",
-                "Every honest_trace_action must occur inside every relevant witness formula.",
-                "Every action fact in a lemma needs a timepoint, for example Send(x) @ i; "
-                "quantify both message and timepoint variables (Ex x #i / All x #i).",
-                "Action facts emitted by the same rule share one timepoint; never require a strict "
-                "order between them. Split ordered events into state-linked rules.",
-                "Check that each exists-trace witness is reachable from the generated rule premises.",
-                "Use the exists-trace keyword only on witness lemmas; ordinary universal "
-                "lemmas have no all-traces keyword in Tamarin syntax.",
+                (
+                    "Propose a ProtocolDslPatch only; do not regenerate the complete DSL."
+                    if structured_patch_mode
+                    else "Propose ProtocolIntent and typed protocol DSL only."
+                ),
+                "Do not emit Tamarin syntax, ASTs, lemma formulas, patches, or certificates.",
                 "Repair only the failed obligations from feedback and preserve already verified behavior.",
+                "Produce a structural transition that does not match any forbidden source or repair signature.",
                 "Return JSON only.",
             ],
+            "diversification": {
+                "schema_version": "1.0",
+                "selected_strategy": selected_strategy,
+                "allowed_repair_templates": list(allowed_templates),
+                "tried_repair_templates": tried_strategies,
+                "forbidden_source_sha256": sorted(forbidden_sources),
+                "forbidden_patch_signatures": sorted(
+                    str(item)
+                    for item in state.get("failed_patch_signatures", [])
+                    if self.candidate_dedup_enabled and isinstance(item, str)
+                ),
+                "required_structural_delta": {
+                    "protocol_dsl_ast_changed": True,
+                    "property_ast_must_be_preserved": True,
+                    "explain_changed_rules_or_transitions": True,
+                },
+            },
+            "generation_mode": (
+                "structured_protocol_dsl_patch"
+                if structured_patch_mode
+                else "full_typed_protocol_dsl"
+            ),
         }
         retrieval = dict(state.get("retrieval", {}))
         request["retrieval_context"] = retrieval
@@ -970,48 +1531,364 @@ class ObligationGuidedLangGraph:
         request["tamarin_plan"] = state.get("tamarin_plan")
         request["repair_diagnosis"] = state.get("repair_diagnosis")
         request["previous_model_spthy"] = state.get("model_spthy")
-        result = dict(self.generator(request))
+        request["previous_codegen_units"] = state.get("codegen_units", [])
+        request["property_ast"] = state.get("property_ast", {})
+        request["property_ast_validation"] = state.get("property_ast_validation", {})
+        request["protocol_intent"] = state.get("protocol_intent", {})
+        request["protocol_dsl"] = state.get("protocol_dsl", {})
+        request["dsl_validation"] = state.get("dsl_validation", {})
+        request["cegis"] = state.get("cegis", {})
+        if round_index > 1 and self.search_ablation in {"naive_retry", "rag_retry"}:
+            request["feedback"] = []
+            request["previous_feedback"] = []
+            request["repair_diagnosis"] = {}
+            request["previous_verification"] = {}
+            request["failed_patch_signatures"] = []
+            if self.search_ablation == "naive_retry":
+                request["previous_model_spthy"] = None
+                request["previous_codegen_units"] = []
+        pending_machine = (
+            cegis_state.get("pending_candidate")
+            if isinstance(cegis_state, Mapping)
+            else None
+        )
+        if isinstance(pending_machine, Mapping):
+            result = dict(pending_machine)
+            result["cegis"] = {
+                **dict(cegis_state),
+                "pending_candidate": None,
+                "last_generation_source": "machine_repair",
+            }
+        else:
+            result = dict(self.generator(request))
         raw_candidates = result.get("candidates")
         candidates = (
             [dict(item) for item in raw_candidates if isinstance(item, Mapping)]
             if isinstance(raw_candidates, list)
             else [dict(result)]
         )
-        blacklist = set(state.get("failed_patch_signatures", []))
+        blacklist = (
+            set(state.get("failed_patch_signatures", []))
+            if self.candidate_dedup_enabled
+            else set()
+        )
         unique: list[dict[str, Any]] = []
         seen_sources: set[str] = set()
-        for candidate in candidates:
+        seen_dsl_hashes: set[str] = set()
+        duplicate_events: list[dict[str, Any]] = []
+        search_metrics = dict(state.get("search_metrics", {}))
+        search_metrics.setdefault("candidate_generation_count", 0)
+        search_metrics.setdefault("candidate_admitted_count", 0)
+        search_metrics.setdefault("candidate_state_evaluation_count", 0)
+        for category in DUPLICATE_CATEGORIES:
+            search_metrics.setdefault(f"{category}_count", 0)
+        for candidate_index, candidate in enumerate(candidates, start=1):
             model = candidate.get("model_spthy")
             signature = candidate.get("patch_signature")
             if not isinstance(model, str) or not model.strip():
                 continue
-            if isinstance(signature, str) and signature in blacklist:
-                continue
+            search_metrics["candidate_generation_count"] = (
+                int(search_metrics["candidate_generation_count"]) + 1
+            )
             digest = source_sha256(model)
+            dsl_hash = (
+                candidate.get("dsl_validation", {}).get("protocol_dsl_sha256")
+                if isinstance(candidate.get("dsl_validation"), Mapping)
+                else None
+            )
+            if not isinstance(signature, str):
+                signature = _canonical_hash(
+                    {
+                        "schema_version": "typed-dsl-candidate-transition/1.0",
+                        "parent_source_sha256": parent_source_sha256,
+                        "candidate_source_sha256": digest,
+                        "protocol_dsl_sha256": (
+                            candidate.get("dsl_validation", {}).get(
+                                "protocol_dsl_sha256"
+                            )
+                            if isinstance(candidate.get("dsl_validation"), Mapping)
+                            else None
+                        ),
+                        "selected_strategy": selected_strategy,
+                    }
+                )
+                candidate["patch_signature"] = signature
+            candidate_event_id = _canonical_hash(
+                {
+                    "schema_version": "candidate-event/1.0",
+                    "workflow_id": state.get("workflow_id"),
+                    "round": round_index,
+                    "candidate_index": candidate_index,
+                    "source_sha256": digest,
+                    "patch_signature": signature,
+                }
+            )[:24]
+            candidate["candidate_event_id"] = candidate_event_id
+            duplicate_reason: str | None = None
+            duplicate_category: str | None = None
             if digest in seen_sources:
-                continue
+                duplicate_reason = "same_generation_batch"
+                duplicate_category = "model_generation_duplicate"
+            elif digest in prior_sources:
+                duplicate_reason = "previously_rejected_source"
+                duplicate_category = "model_generation_duplicate"
+            elif isinstance(dsl_hash, str) and dsl_hash in seen_dsl_hashes:
+                duplicate_reason = "same_generation_ast"
+                duplicate_category = "ast_equivalent_duplicate"
+            elif isinstance(dsl_hash, str) and dsl_hash in prior_dsl_hashes:
+                duplicate_reason = "previously_rejected_ast"
+                duplicate_category = "ast_equivalent_duplicate"
+            elif signature in blacklist:
+                duplicate_reason = "rejected_patch_signature"
+                duplicate_category = "ast_equivalent_duplicate"
+            if duplicate_reason is not None:
+                duplicate_events.append(
+                    {
+                        "schema_version": "duplicate-candidate-event/1.0",
+                        "candidate_event_id": candidate_event_id,
+                        "round": round_index,
+                        "source_sha256": digest,
+                        "protocol_dsl_sha256": dsl_hash,
+                        "patch_signature": signature,
+                        "category": duplicate_category,
+                        "reason": duplicate_reason,
+                        "selected_strategy": selected_strategy,
+                        "action": (
+                            "discarded"
+                            if self.candidate_dedup_enabled
+                            else "allowed_by_ablation"
+                        ),
+                    }
+                )
+                search_metrics[f"{duplicate_category}_count"] = (
+                    int(search_metrics[f"{duplicate_category}_count"]) + 1
+                )
+                if self.candidate_dedup_enabled:
+                    continue
             seen_sources.add(digest)
+            if isinstance(dsl_hash, str):
+                seen_dsl_hashes.add(dsl_hash)
             candidate["source_sha256"] = digest
             unique.append(candidate)
+        search_metrics["candidate_admitted_count"] = (
+            int(search_metrics["candidate_admitted_count"]) + len(unique)
+        )
         if not unique:
+            if duplicate_events:
+                failed_signatures = list(state.get("failed_patch_signatures", []))
+                failed_signatures.extend(
+                    str(row["patch_signature"])
+                    for row in duplicate_events
+                    if row.get("patch_signature")
+                )
+                tried = list(dict.fromkeys([*tried_strategies, selected_strategy]))
+                duplicate_history = [
+                    *[
+                        dict(row)
+                        for row in state.get("duplicate_candidates", [])
+                        if isinstance(row, Mapping)
+                    ],
+                    *duplicate_events,
+                ][-128:]
+                remaining_budget = max(
+                    0,
+                    int(state.get("max_rounds", 1)) - round_index,
+                )
+                route = "retry_or_repair" if remaining_budget > 0 else "reject"
+                duplicate_feedback = {
+                    "obligation_id": "Candidate_diversity",
+                    "verdict": "failed",
+                    "code": "duplicate_candidate",
+                    "failure_type": "DUPLICATE_CANDIDATE",
+                    "facts": {
+                        "duplicate_count": len(duplicate_events),
+                        "forbidden_source_sha256": sorted(
+                            {row["source_sha256"] for row in duplicate_history}
+                        ),
+                        "forbidden_patch_signatures": sorted(
+                            {row["patch_signature"] for row in duplicate_history}
+                        ),
+                        "failed_strategy": selected_strategy,
+                        "next_strategy": next(
+                            (
+                                item
+                                for item in strategy_pool
+                                if item not in {*tried, selected_strategy}
+                            ),
+                            None,
+                        ),
+                    },
+                    "assumptions": [],
+                }
+                updated_cegis = dict(result.get("cegis", cegis_state) or {})
+                updated_cegis.update(
+                    {
+                        "tried_repair_templates": tried,
+                        "duplicate_candidates": duplicate_history,
+                        "last_duplicate_strategy": selected_strategy,
+                    }
+                )
+                return {
+                    "round_index": round_index,
+                    "remaining_budget": remaining_budget,
+                    "current_node": "generate",
+                    "route": route,
+                    "accepted": False,
+                    "terminal_reason": (
+                        "candidate diversification budget exhausted"
+                        if route == "reject"
+                        else ""
+                    ),
+                    "feedback": [
+                        *[
+                            dict(row)
+                            for row in state.get("feedback", [])
+                            if isinstance(row, Mapping)
+                        ],
+                        duplicate_feedback,
+                    ],
+                    "failed_patch_signatures": list(
+                        dict.fromkeys(failed_signatures)
+                    )[-128:],
+                    "duplicate_candidates": duplicate_history,
+                    "search_metrics": search_metrics,
+                    "candidate_pool": [],
+                    "cegis": updated_cegis,
+                    "model_calls": int(state.get("model_calls", 0) or 0)
+                    + int(result.get("model_calls", 0) or 0),
+                    "model_usage": [
+                        *list(state.get("model_usage", [])),
+                        *list(result.get("model_usage", [])),
+                    ],
+                    "model_call_records": list(
+                        result.get(
+                            "model_call_records",
+                            state.get("model_call_records", []),
+                        )
+                    ),
+                    "model_call_evidence_schema_version": str(
+                        result.get(
+                            "model_call_evidence_schema_version",
+                            state.get("model_call_evidence_schema_version", ""),
+                        )
+                    ),
+                    "model_call_evidence_root_sha256": str(
+                        result.get(
+                            "model_call_evidence_root_sha256",
+                            state.get("model_call_evidence_root_sha256", ""),
+                        )
+                    ),
+                }
             raise ValueError("generator returned no model_spthy")
         primary = unique[0]
+        replacement_analysis = result.get("requirement_analysis")
+        replacement_validation = result.get("requirement_validation")
+        if isinstance(replacement_analysis, Mapping) and replacement_analysis:
+            deterministic = validate_requirement_analysis(
+                replacement_analysis,
+                state["input_packet"],
+            )
+            if not (
+                deterministic.get("passed") is True
+                and isinstance(replacement_validation, Mapping)
+                and replacement_validation.get("passed") is True
+                and replacement_validation.get("requirement_analysis_sha256")
+                == deterministic.get("requirement_analysis_sha256")
+                and replacement_validation.get("input_packet_sha256")
+                == deterministic.get("input_packet_sha256")
+            ):
+                raise ValueError("generator returned a drifted requirement analysis")
+            final_analysis = dict(replacement_analysis)
+            final_validation = dict(replacement_validation)
+            final_retrieval_plan = list(final_analysis.get("retrieval_plan", []))
+        else:
+            final_analysis = dict(state.get("requirement_analysis", {}))
+            final_validation = dict(state.get("requirement_validation", {}))
+            final_retrieval_plan = list(state.get("retrieval_plan", []))
+
+        def preserved_mapping(field: str) -> dict[str, Any]:
+            candidate_value = primary.get(field, result.get(field))
+            if isinstance(candidate_value, Mapping) and candidate_value:
+                return dict(candidate_value)
+            return dict(state.get(field, {}))
+
+        def preserved_list(field: str) -> list[Any]:
+            candidate_value = primary.get(field, result.get(field))
+            if isinstance(candidate_value, list) and candidate_value:
+                return list(candidate_value)
+            return list(state.get(field, []))
+
+        updated_cegis = dict(result.get("cegis", state.get("cegis", {})) or {})
+        updated_cegis["tried_repair_templates"] = list(
+            dict.fromkeys([*tried_strategies, selected_strategy])
+        )[-128:]
         return {
             "round_index": round_index,
             "current_node": "generate",
             "model_spthy": primary["model_spthy"],
-            "confirmed_ir": primary.get("confirmed_ir", result.get("confirmed_ir", {})),
+            "confirmed_ir": preserved_mapping("confirmed_ir"),
             "explanation": str(primary.get("explanation", result.get("explanation", ""))),
             "diagnostics": list(primary.get("diagnostics", result.get("diagnostics", []))),
             "assumptions": list(primary.get("assumptions", result.get("assumptions", []))),
-            "ir_validation": dict(primary.get("ir_validation", result.get("ir_validation", {}))),
-            "requirement_analysis": dict(result.get("requirement_analysis", {})),
-            "requirement_validation": dict(result.get("requirement_validation", {})),
-            "retrieval_plan": list(result.get("retrieval_plan", [])),
-            "tamarin_plan": dict(result.get("tamarin_plan", {})),
-            "tamarin_plan_validation": dict(result.get("tamarin_plan_validation", {})),
-            "generation_pipeline": dict(result.get("generation_pipeline", {})),
+            "ir_validation": preserved_mapping("ir_validation"),
+            "requirement_analysis": final_analysis,
+            "requirement_validation": final_validation,
+            "retrieval_plan": final_retrieval_plan,
+            "tamarin_plan": preserved_mapping("tamarin_plan"),
+            "tamarin_plan_validation": preserved_mapping("tamarin_plan_validation"),
+            "generation_pipeline": preserved_mapping("generation_pipeline"),
+            "generation_constraints": generation_constraints,
+            "codegen_units": preserved_list("codegen_units"),
+            "codegen_validation": preserved_mapping("codegen_validation"),
+            "property_ast": preserved_mapping("property_ast"),
+            "property_ast_validation": preserved_mapping("property_ast_validation"),
+            "protocol_intent": preserved_mapping("protocol_intent"),
+            "protocol_intent_validation": preserved_mapping("protocol_intent_validation"),
+            "protocol_dsl": preserved_mapping("protocol_dsl"),
+            "dsl_validation": preserved_mapping("dsl_validation"),
+            "knowledge_flow": preserved_mapping("knowledge_flow"),
+            "state_lifecycle": preserved_mapping("state_lifecycle"),
+            "compiler_report": preserved_mapping("compiler_report"),
+            "rule_ast": preserved_mapping("rule_ast"),
+            "typed_patch": preserved_mapping("typed_patch"),
+            "patch_validation": preserved_mapping("patch_validation"),
+            "patch_signature": str(
+                primary.get("patch_signature", state.get("patch_signature", ""))
+            ),
+            "rag_evidence": preserved_mapping("rag_evidence"),
+            "cegis": updated_cegis,
+            "duplicate_candidates": [
+                *[
+                    dict(row)
+                    for row in state.get("duplicate_candidates", [])
+                    if isinstance(row, Mapping)
+                ],
+                *duplicate_events,
+            ][-128:],
+            "search_metrics": search_metrics,
+            "model_calls": int(state.get("model_calls", 0) or 0)
+            + int(result.get("model_calls", 0) or 0),
+            "model_usage": [
+                *list(state.get("model_usage", [])),
+                *list(result.get("model_usage", [])),
+            ],
+            "model_call_records": list(
+                result.get("model_call_records", state.get("model_call_records", []))
+            ),
+            "model_call_evidence_schema_version": str(
+                result.get(
+                    "model_call_evidence_schema_version",
+                    state.get("model_call_evidence_schema_version", ""),
+                )
+            ),
+            "model_call_evidence_root_sha256": str(
+                result.get(
+                    "model_call_evidence_root_sha256",
+                    state.get("model_call_evidence_root_sha256", ""),
+                )
+            ),
             "candidate_pool": unique[: self.beam_width],
+            "route": "constraint_gate",
         }
 
     def _constraint_gate_node(
@@ -1022,11 +1899,130 @@ class ObligationGuidedLangGraph:
             candidate = dict(raw_candidate)
             source = candidate["model_spthy"]
             confirmed_ir = candidate.get("confirmed_ir", state.get("confirmed_ir"))
-            report = generation_constraint_report(
-                source=source,
-                confirmed_ir=confirmed_ir,
-                input_packet=state["input_packet"],
+            protocol_dsl = candidate.get("protocol_dsl", state.get("protocol_dsl"))
+            protocol_intent = candidate.get("protocol_intent", state.get("protocol_intent"))
+            dsl_path = isinstance(protocol_dsl, Mapping) and bool(protocol_dsl)
+            report = (
+                dsl_generation_constraint_report(
+                    source=source,
+                    protocol_intent=protocol_intent,
+                    protocol_dsl=protocol_dsl,
+                    input_packet=state["input_packet"],
+                )
+                if dsl_path
+                else generation_constraint_report(
+                    source=source,
+                    confirmed_ir=confirmed_ir,
+                    input_packet=state["input_packet"],
+                )
             )
+            if self.require_typed_dsl and not dsl_path:
+                report = {
+                    "schema_version": "typed-dsl-gate-1.0",
+                    "passed": False,
+                    "source_sha256": source_sha256(source),
+                    "violations": [{
+                        "code": "dsl.required",
+                        "obligation_id": "O_sim",
+                        "message": "production candidates must originate from the typed protocol DSL",
+                        "facts": {"direct_source_rejected": True},
+                    }],
+                }
+            tamarin_plan = candidate.get("tamarin_plan", state.get("tamarin_plan"))
+            codegen_units = candidate.get("codegen_units", state.get("codegen_units"))
+            codegen_validation = candidate.get("codegen_validation", state.get("codegen_validation"))
+            property_validation = candidate.get("property_ast_validation", state.get("property_ast_validation"))
+            deterministic_violations: list[dict[str, Any]] = []
+            plan_report: dict[str, Any] | None = None
+            if isinstance(tamarin_plan, Mapping) and tamarin_plan and not dsl_path:
+                plan_report = tamarin_plan_source_report(source, tamarin_plan)
+                deterministic_violations.extend(
+                    {
+                        **dict(item),
+                        "obligation_id": str(item.get("obligation_id", "O_sim")),
+                    }
+                    for item in plan_report.get("violations", [])
+                    if isinstance(item, Mapping)
+                )
+            for validation, prefix, obligation_id in (
+                (state.get("requirement_validation"), "requirement", "O_anchor"),
+                (candidate.get("ir_validation", state.get("ir_validation")), "protocol_ir", "O_sim"),
+                (candidate.get("tamarin_plan_validation", state.get("tamarin_plan_validation")), "tamarin_plan", "O_sim"),
+                (codegen_validation, "codegen", "O_sim"),
+                (property_validation, "property_ast", "O_pres_snd"),
+            ):
+                if isinstance(validation, Mapping) and validation.get("passed") is False:
+                    validation_rows = [
+                        {
+                            **dict(item),
+                            "code": f"{prefix}.{item.get('code', 'invalid')}",
+                            "obligation_id": str(item.get("obligation_id", obligation_id)),
+                            "message": str(item.get("message", f"{prefix} validation failed")),
+                            "facts": dict(item.get("facts", {})) if isinstance(item.get("facts"), Mapping) else {},
+                        }
+                        for item in validation.get("violations", [])
+                        if isinstance(item, Mapping)
+                    ]
+                    deterministic_violations.extend(
+                        validation_rows
+                        or [
+                            {
+                                "code": f"{prefix}.invalid",
+                                "obligation_id": obligation_id,
+                                "message": f"{prefix} validation failed",
+                                "facts": {},
+                            }
+                        ]
+                    )
+            origin_report: dict[str, Any] | None = None
+            if (
+                not dsl_path
+                and
+                isinstance(codegen_units, list)
+                and codegen_units
+                and isinstance(confirmed_ir, Mapping)
+                and isinstance(tamarin_plan, Mapping)
+            ):
+                origin_report = analyze_theory_variable_origins(
+                    [item for item in codegen_units if isinstance(item, Mapping)],
+                    protocol_ir=confirmed_ir,
+                    tamarin_plan=tamarin_plan,
+                )
+                deterministic_violations.extend(
+                    {
+                        "code": str(code),
+                        "obligation_id": "O_sim",
+                        "message": "variable-origin or state-lifecycle analysis failed",
+                        "facts": {"failure_code": str(code)},
+                    }
+                    for code in origin_report.get("failure_codes", [])
+                )
+            if deterministic_violations:
+                report = {
+                    **report,
+                    "passed": False,
+                    "closed": False,
+                    "violations": [*report.get("violations", []), *deterministic_violations],
+                    "failed_generation_obligations": sorted(
+                        set(report.get("failed_generation_obligations", []))
+                        | {str(item.get("obligation_id", "O_sim")) for item in deterministic_violations}
+                    ),
+                }
+            report["tamarin_plan_report"] = plan_report
+            report["codegen_validation"] = codegen_validation
+            report["property_ast_validation"] = property_validation
+            report["variable_origin_analysis"] = origin_report
+            if dsl_path:
+                report["variable_origin_analysis"] = {
+                    "schema_version": "dsl-1.0",
+                    "source": "typed_dsl_knowledge_and_lifecycle",
+                    "passed": bool(
+                        report.get("knowledge_flow", {}).get("passed")
+                        and report.get("state_lifecycle", {}).get("passed")
+                    ),
+                    "knowledge_flow": report.get("knowledge_flow", {}),
+                    "state_lifecycle": report.get("state_lifecycle", {}),
+                }
             structured_report = candidate.get("source_constraint_report")
             if isinstance(structured_report, Mapping):
                 base_report = report
@@ -1044,14 +2040,55 @@ class ObligationGuidedLangGraph:
                     "protocol_ir_report": base_report,
                     "planned_source_report": dict(structured_report),
                 }
+            gate_candidate = {
+                **candidate,
+                "requirement_validation": state.get("requirement_validation", {}),
+                "ir_validation": candidate.get("ir_validation", state.get("ir_validation", {})),
+                "tamarin_plan_validation": candidate.get("tamarin_plan_validation", state.get("tamarin_plan_validation", {})),
+                "dsl_validation": candidate.get("dsl_validation", report.get("dsl_validation", state.get("dsl_validation", {}))),
+                "compiler_report": candidate.get("compiler_report", report.get("compiler_report", state.get("compiler_report", {}))),
+            }
+            candidate["constraint_gates"] = build_static_constraint_gates(
+                gate_candidate, report
+            )
+            failed_gate_violations = [
+                dict(violation)
+                for gate in candidate["constraint_gates"]
+                if gate.get("passed") is not True
+                for violation in gate.get("violations", [])
+                if isinstance(violation, Mapping)
+            ]
+            if failed_gate_violations:
+                existing = list(report.get("violations", []))
+                report = {
+                    **report,
+                    "passed": False,
+                    "closed": False,
+                    "violations": [
+                        *existing,
+                        *[row for row in failed_gate_violations if row not in existing],
+                    ],
+                }
+            report["constraint_gates"] = candidate["constraint_gates"]
             candidate["static_report"] = report
+            candidate["soft_constraint_report"] = score_generation_soft_constraints(
+                state.get("generation_constraints", {}),
+                protocol_intent=(candidate.get("protocol_intent") if isinstance(candidate.get("protocol_intent"), Mapping) else state.get("protocol_intent")),
+                protocol_dsl=(candidate.get("protocol_dsl") if isinstance(candidate.get("protocol_dsl"), Mapping) else state.get("protocol_dsl")),
+            )
             candidate["score"] = list(
                 candidate_score(source=source, static_report=report)
             )
             evaluated.append(candidate)
         if not evaluated:
             raise ValueError("constraint gate received no candidates")
-        evaluated.sort(key=lambda item: tuple(item["score"]), reverse=True)
+        evaluated.sort(
+            key=lambda item: (
+                tuple(item["score"]),
+                float(item.get("soft_constraint_report", {}).get("score", 0.0)),
+            ),
+            reverse=True,
+        )
         passing = [item for item in evaluated if item["static_report"]["passed"]]
         selected = (passing or evaluated)[0]
         report = selected["static_report"]
@@ -1059,7 +2096,7 @@ class ObligationGuidedLangGraph:
             0,
             int(state.get("max_rounds", 1)) - int(state.get("round_index", 0)),
         )
-        if report["passed"]:
+        if report["passed"] or not self.obligation_guidance_enabled:
             route: ConstraintRoute = "check"
             feedback: list[dict[str, Any]] = []
             terminal_reason = ""
@@ -1090,14 +2127,33 @@ class ObligationGuidedLangGraph:
                 "passed": report["passed"],
                 "route": route,
                 "violations": report["violations"],
+                "constraint_gates": report.get("constraint_gates", []),
             }
         )
         return {
             "current_node": "constraint_gate",
             "model_spthy": selected["model_spthy"],
             "confirmed_ir": selected.get("confirmed_ir", state.get("confirmed_ir", {})),
-            "candidate_pool": passing[: self.beam_width],
+            "protocol_intent": selected.get("protocol_intent", state.get("protocol_intent", {})),
+            "protocol_intent_validation": selected.get("protocol_intent_validation", state.get("protocol_intent_validation", {})),
+            "protocol_dsl": selected.get("protocol_dsl", state.get("protocol_dsl", {})),
+            "dsl_validation": selected.get("dsl_validation", state.get("dsl_validation", {})),
+            "knowledge_flow": selected.get("knowledge_flow", state.get("knowledge_flow", {})),
+            "state_lifecycle": selected.get("state_lifecycle", state.get("state_lifecycle", {})),
+            "compiler_report": selected.get("compiler_report", state.get("compiler_report", {})),
+            "rule_ast": selected.get("rule_ast", state.get("rule_ast", {})),
+            "candidate_pool": (
+                passing[: self.beam_width]
+                if self.obligation_guidance_enabled
+                else [selected]
+            ),
             "constraint_report": report,
+            "constraint_gates": list(selected.get("constraint_gates", [])),
+            "typed_patch": dict(selected.get("typed_patch", {}) or {}),
+            "patch_signature": str(selected.get("patch_signature", "")),
+            "repair_decision": dict(selected.get("repair_decision", {}) or {}),
+            "repair_audit": dict(selected.get("repair_audit", {}) or {}),
+            "obligation_guidance_enabled": self.obligation_guidance_enabled,
             "constraint_history": constraint_history,
             "remaining_budget": remaining_budget,
             "route": route,
@@ -1112,6 +2168,17 @@ class ObligationGuidedLangGraph:
         parent_id = parent_state.get("node_id") if isinstance(parent_state, Mapping) else None
         depth = int(parent_state.get("depth", 0)) + 1 if isinstance(parent_state, Mapping) else 1
         tree = list(state.get("search_tree", []))
+        duplicate_history = [
+            dict(row)
+            for row in state.get("duplicate_candidates", [])
+            if isinstance(row, Mapping)
+        ]
+        search_metrics = dict(state.get("search_metrics", {}))
+        search_metrics.setdefault("candidate_generation_count", 0)
+        search_metrics.setdefault("candidate_admitted_count", 0)
+        search_metrics.setdefault("candidate_state_evaluation_count", 0)
+        for category in DUPLICATE_CATEGORIES:
+            search_metrics.setdefault(f"{category}_count", 0)
         cache_stats = dict(state.get("verification_cache", {}))
         cache_stats.setdefault("hits", 0)
         cache_stats.setdefault("misses", 0)
@@ -1153,7 +2220,7 @@ class ObligationGuidedLangGraph:
                     source_sha256=digest,
                     verifier_key=self.verifier_key,
                 )
-                if self.search_store
+                if self.search_store and self.verification_cache_enabled
                 else None
             )
             if cached is not None:
@@ -1181,7 +2248,11 @@ class ObligationGuidedLangGraph:
                 # Successful certificates are stable and safe to reuse. Failed
                 # or timed-out attempts are deliberately re-run because prover
                 # resource conditions and targeted repair context may change.
-                if self.search_store and report.get("return_code") == 0:
+                if (
+                    self.search_store
+                    and self.verification_cache_enabled
+                    and report.get("return_code") == 0
+                ):
                     self.search_store.put_cached_verification(
                         source_sha256=digest,
                         verifier_key=self.verifier_key,
@@ -1204,6 +2275,11 @@ class ObligationGuidedLangGraph:
             obligation_status = obligation_status_from_report(
                 report,
                 static_report=candidate["static_report"],
+            )
+            structured_failure = classify_verifier_failure(
+                report,
+                static_report=candidate["static_report"],
+                obligation_status=obligation_status,
             )
             open_feedback = [
                 {
@@ -1240,7 +2316,43 @@ class ObligationGuidedLangGraph:
                 depth=depth,
             )
             node["obligation_status"] = obligation_status
+            node["structured_failure"] = structured_failure
+            node["constraints"] = list(structured_failure.get("constraints", []))
+            node["failure_codes"] = list(
+                dict.fromkeys(
+                    [
+                        *[
+                            str(code) for code in node.get("failure_codes", [])
+                            if isinstance(code, str)
+                        ],
+                        *structured_failure["failure_codes"],
+                    ]
+                )
+            )
+            node["diagnostics"] = structured_failure["diagnostics"]
+            node["tamarin_job_id"] = report.get("tamarin_job_id")
+            node["tamarin_version"] = report.get("tamarin_version") or (
+                report.get("checker", {}).get("version")
+                if isinstance(report.get("checker"), Mapping)
+                else None
+            )
             node["verification_cache_hit"] = cache_hit
+            node["property_ast_frozen"] = bool(candidate.get("property_ast"))
+            node["protocol_dsl_sha256"] = (
+                candidate.get("dsl_validation", {}).get("protocol_dsl_sha256")
+                if isinstance(candidate.get("dsl_validation"), Mapping)
+                else None
+            )
+            node["property_ast_sha256"] = (
+                _canonical_hash(candidate.get("property_ast"))
+                if isinstance(candidate.get("property_ast"), Mapping)
+                else None
+            )
+            node["codegen_units"] = [
+                dict(item)
+                for item in candidate.get("codegen_units", [])
+                if isinstance(item, Mapping)
+            ]
             transposition_merged = False
             if self.search_store:
                 persisted_id, transposition_merged = self.search_store.upsert_node(
@@ -1248,6 +2360,7 @@ class ObligationGuidedLangGraph:
                     proof_state=node,
                     source=candidate["model_spthy"],
                     obligation_status=obligation_status,
+                    transposition_enabled=self.transposition_table_enabled,
                 )
                 node["node_id"] = persisted_id
                 self.search_store.add_edge(
@@ -1274,10 +2387,20 @@ class ObligationGuidedLangGraph:
                         if report.get("return_code") == 0 and not open_feedback
                         else "open"
                     ),
+                    repair_audit=(
+                        candidate.get("repair_audit")
+                        if isinstance(candidate.get("repair_audit"), Mapping)
+                        else None
+                    ),
                 )
                 typed_patch = candidate.get("typed_patch")
                 signature = candidate.get("patch_signature")
-                if parent_id and isinstance(typed_patch, Mapping) and isinstance(signature, str):
+                if (
+                    self.trajectory_retrieval_enabled
+                    and parent_id
+                    and isinstance(typed_patch, Mapping)
+                    and isinstance(signature, str)
+                ):
                     self.search_store.record_trajectory(
                         workflow_id=state["workflow_id"],
                         parent_node_id=str(parent_id),
@@ -1297,6 +2420,26 @@ class ObligationGuidedLangGraph:
                         after_status=obligation_status,
                         after_source=candidate["model_spthy"],
                     )
+            search_metrics["candidate_state_evaluation_count"] = (
+                int(search_metrics["candidate_state_evaluation_count"]) + 1
+            )
+            if transposition_merged:
+                duplicate_history.append(
+                    {
+                        "schema_version": "duplicate-candidate-event/1.0",
+                        "candidate_event_id": candidate.get("candidate_event_id"),
+                        "round": state["round_index"],
+                        "source_sha256": digest,
+                        "protocol_dsl_sha256": node.get("protocol_dsl_sha256"),
+                        "patch_signature": candidate.get("patch_signature"),
+                        "category": "search_state_duplicate",
+                        "reason": "transposition_table_merge",
+                        "action": "merged",
+                    }
+                )
+                search_metrics["search_state_duplicate_count"] = (
+                    int(search_metrics["search_state_duplicate_count"]) + 1
+                )
             candidate.update(
                 {
                     "verification": report,
@@ -1304,6 +2447,9 @@ class ObligationGuidedLangGraph:
                     "targeted_lemmas": target_lemmas,
                     "score": list(score),
                     "proof_state": node,
+                    "constraint_gates": append_tamarin_constraint_gates(
+                        candidate.get("constraint_gates", []), candidate, report
+                    ),
                 }
             )
             evaluated.append(candidate)
@@ -1321,15 +2467,86 @@ class ObligationGuidedLangGraph:
         # Unexpanded siblings remain eligible.  If a repair child regresses,
         # lexicographic verifier scoring naturally backtracks to a sibling.
         candidates = [*evaluated, *state.get("search_frontier", [])]
-        deduplicated: dict[str, dict[str, Any]] = {}
-        for candidate in candidates:
-            digest = str(candidate.get("source_sha256") or source_sha256(candidate["model_spthy"]))
-            previous = deduplicated.get(digest)
-            if previous is None or tuple(candidate.get("score", [])) > tuple(previous.get("score", [])):
-                deduplicated[digest] = candidate
-        ranked = sorted(
-            deduplicated.values(), key=lambda item: tuple(item.get("score", [])), reverse=True
-        )
+        if self.transposition_table_enabled:
+            deduplicated: dict[str, dict[str, Any]] = {}
+            recorded_search_duplicates = {
+                str(row.get("candidate_event_id"))
+                for row in duplicate_history
+                if row.get("category") == "search_state_duplicate"
+                and row.get("candidate_event_id")
+            }
+            for candidate in candidates:
+                digest = str(
+                    candidate.get("source_sha256")
+                    or source_sha256(candidate["model_spthy"])
+                )
+                proof = (
+                    candidate.get("proof_state", {})
+                    if isinstance(candidate.get("proof_state"), Mapping)
+                    else {}
+                )
+                logical_key = search_state_key(
+                    protocol_ir_sha256=(
+                        str(proof.get("protocol_ir_sha256"))
+                        if proof.get("protocol_ir_sha256")
+                        else None
+                    ),
+                    source_sha256=digest,
+                    open_obligations=[
+                        str(item) for item in proof.get("open_obligations", [])
+                    ],
+                )
+                previous = deduplicated.get(logical_key)
+                if previous is not None:
+                    candidate_event_id = str(
+                        candidate.get("candidate_event_id")
+                        or _canonical_hash(
+                            {
+                                "schema_version": "candidate-event/1.0",
+                                "workflow_id": state.get("workflow_id"),
+                                "round": state.get("round_index"),
+                                "logical_state_key": logical_key,
+                            }
+                        )[:24]
+                    )
+                    if candidate_event_id not in recorded_search_duplicates:
+                        duplicate_history.append(
+                            {
+                                "schema_version": "duplicate-candidate-event/1.0",
+                                "candidate_event_id": candidate_event_id,
+                                "round": state.get("round_index"),
+                                "source_sha256": digest,
+                                "protocol_dsl_sha256": proof.get(
+                                    "protocol_dsl_sha256"
+                                ),
+                                "patch_signature": candidate.get(
+                                    "patch_signature"
+                                ),
+                                "category": "search_state_duplicate",
+                                "reason": "frontier_state_merge",
+                                "action": "merged",
+                            }
+                        )
+                        recorded_search_duplicates.add(candidate_event_id)
+                        search_metrics["search_state_duplicate_count"] = (
+                            int(search_metrics["search_state_duplicate_count"])
+                            + 1
+                        )
+                if previous is None or tuple(candidate.get("score", [])) > tuple(
+                    previous.get("score", [])
+                ):
+                    deduplicated[logical_key] = candidate
+            ranked = sorted(
+                deduplicated.values(),
+                key=lambda item: tuple(item.get("score", [])),
+                reverse=True,
+            )
+        else:
+            ranked = sorted(
+                candidates,
+                key=lambda item: tuple(item.get("score", [])),
+                reverse=True,
+            )
         selected = ranked[0]
         frontier = ranked[1 : self.beam_width]
         selected_id = selected.get("proof_state", {}).get("node_id")
@@ -1349,15 +2566,42 @@ class ObligationGuidedLangGraph:
             "current_node": "check",
             "model_spthy": selected["model_spthy"],
             "confirmed_ir": selected.get("confirmed_ir", state.get("confirmed_ir", {})),
+            "ir_validation": dict(selected.get("ir_validation", state.get("ir_validation", {})) or {}),
+            "tamarin_plan": dict(selected.get("tamarin_plan", state.get("tamarin_plan", {})) or {}),
+            "tamarin_plan_validation": dict(selected.get("tamarin_plan_validation", state.get("tamarin_plan_validation", {})) or {}),
+            "protocol_intent": dict(selected.get("protocol_intent", state.get("protocol_intent", {})) or {}),
+            "protocol_intent_validation": dict(selected.get("protocol_intent_validation", state.get("protocol_intent_validation", {})) or {}),
+            "protocol_dsl": dict(selected.get("protocol_dsl", state.get("protocol_dsl", {})) or {}),
+            "dsl_validation": dict(selected.get("dsl_validation", state.get("dsl_validation", {})) or {}),
+            "knowledge_flow": dict(selected.get("knowledge_flow", state.get("knowledge_flow", {})) or {}),
+            "state_lifecycle": dict(selected.get("state_lifecycle", state.get("state_lifecycle", {})) or {}),
+            "compiler_report": dict(selected.get("compiler_report", state.get("compiler_report", {})) or {}),
+            "rule_ast": dict(selected.get("rule_ast", state.get("rule_ast", {})) or {}),
+            "rag_evidence": dict(selected.get("rag_evidence", state.get("rag_evidence", {})) or {}),
             "verification": selected["verification"],
             "constraint_report": selected["static_report"],
+            "constraint_gates": list(selected.get("constraint_gates", [])),
+            "typed_patch": dict(selected.get("typed_patch", state.get("typed_patch", {})) or {}),
+            "patch_signature": str(selected.get("patch_signature", state.get("patch_signature", ""))),
+            "repair_decision": dict(selected.get("repair_decision", state.get("repair_decision", {})) or {}),
+            "repair_audit": dict(selected.get("repair_audit", state.get("repair_audit", {})) or {}),
             "candidate_pool": ranked[: self.beam_width],
             "search_frontier": frontier,
             "search_tree": tree,
             "search_dag": search_dag,
+            "duplicate_candidates": duplicate_history[-128:],
+            "search_metrics": search_metrics,
             "proof_state": selected["proof_state"],
             "verification_cache": cache_stats,
             "targeted_verification": selected.get("targeted_verification", {}),
+            "codegen_units": list(selected.get("codegen_units", state.get("codegen_units", []))),
+            "codegen_validation": dict(selected.get("codegen_validation", state.get("codegen_validation", {})) or {}),
+            "property_ast": dict(selected.get("property_ast", state.get("property_ast", {})) or {}),
+            "property_ast_validation": dict(selected.get("property_ast_validation", state.get("property_ast_validation", {})) or {}),
+            "variable_origin_analysis": dict(selected.get("static_report", {}).get("variable_origin_analysis") or {}),
+            "structured_failure": dict(selected.get("proof_state", {}).get("structured_failure", {})),
+            "constraints": list(selected.get("proof_state", {}).get("constraints", [])),
+            "tamarin_calls": int(cache_stats.get("full_calls", 0)) + int(cache_stats.get("targeted_calls", 0)),
         }
 
     def _audit_node(self, state: GenerationWorkflowState) -> dict[str, Any]:
@@ -1378,6 +2622,37 @@ class ObligationGuidedLangGraph:
         )
         attempt_id = attempt["attempt_id"]
         report = state["verification"]
+        compiler_report = state.get("compiler_report", {})
+        rag_evidence = state.get("rag_evidence", {})
+        retrieval = state.get("retrieval", {})
+        artifact_bindings = {
+            "input_sha256": _canonical_hash(input_packet),
+            "source_sha256": artifacts["source_sha256"],
+            "requirement_analysis_sha256": (
+                state.get("requirement_validation", {}).get("requirement_analysis_sha256")
+            ),
+            "protocol_intent_sha256": state.get("protocol_intent_validation", {}).get("protocol_intent_sha256"),
+            "protocol_dsl_sha256": state.get("dsl_validation", {}).get("protocol_dsl_sha256"),
+            "tamarin_plan_sha256": (
+                state.get("tamarin_plan_validation", {}).get("tamarin_plan_sha256")
+                or (compiler_report.get("plan_sha256") if isinstance(compiler_report, Mapping) else None)
+            ),
+            "rule_ast_sha256": compiler_report.get("rule_ast_sha256") if isinstance(compiler_report, Mapping) else None,
+            "property_ast_sha256": compiler_report.get("property_ast_sha256") if isinstance(compiler_report, Mapping) else None,
+            "model_sha256": artifacts["model_sha256"],
+            "verification_report_sha256": _canonical_hash(report),
+            "rag_corpus_hash": retrieval.get("corpus_hash") if isinstance(retrieval, Mapping) else None,
+            "knowledge_graph_hash": (
+                rag_evidence.get("knowledge_graph_hash")
+                or (retrieval.get("graph_hash") if isinstance(retrieval, Mapping) else None)
+                or (retrieval.get("graph", {}).get("graph_hash") if isinstance(retrieval, Mapping) and isinstance(retrieval.get("graph"), Mapping) else None)
+            ) if isinstance(rag_evidence, Mapping) else None,
+            "protocol_semantic_graph_hash": rag_evidence.get("protocol_semantic_graph_hash") if isinstance(rag_evidence, Mapping) else None,
+            "obligation_graph_hash": attempt["graph_hash"],
+            "model_call_evidence_root_sha256": state.get(
+                "model_call_evidence_root_sha256"
+            ),
+        }
         checker_metadata = report.get("checker")
         checker_command = (
             checker_metadata.get("command", "internal-structural-audit")
@@ -1410,6 +2685,13 @@ class ObligationGuidedLangGraph:
                 input_packet=input_packet,
             )
             evaluations.append(evaluation)
+            evidence_hashes = [_canonical_hash(evaluation)]
+            for bound_hash in (
+                artifact_bindings.get("verification_report_sha256"),
+                artifact_bindings.get("model_call_evidence_root_sha256"),
+            ):
+                if isinstance(bound_hash, str) and re.fullmatch(r"[0-9a-f]{64}", bound_hash):
+                    evidence_hashes.append(bound_hash)
             attempt, _ = self.service.record_evidence(
                 attempt_id,
                 {
@@ -1421,7 +2703,7 @@ class ObligationGuidedLangGraph:
                     "checker": "sylph-tr-obligation-workflow",
                     "checker_version": "1.0",
                     "command": str(checker_command),
-                    "evidence_sha256": [_canonical_hash(evaluation)],
+                    "evidence_sha256": evidence_hashes,
                     "assumptions": evaluation["assumptions"],
                 },
                 checker_token=self.checker_token,
@@ -1441,21 +2723,28 @@ class ObligationGuidedLangGraph:
         )
         if route not in {"accept", "retry_or_repair", "reject"}:
             route = "retry_or_repair" if remaining_budget > 0 else "reject"
+        workflow_failure = state.get("structured_failure", {})
+        if isinstance(workflow_failure, Mapping) and any(
+            policy in {"terminate_candidate", "terminate_workflow"}
+            for policy in workflow_failure.get("termination_policies", [])
+        ):
+            route = "reject"
         unresolved = [
             item for item in evaluations if item["verdict"] != "discharged"
         ]
         if report.get("return_code") not in {0, None}:
-            failed_stages = []
-            for stage_name, stage in _stage_map(report).items():
-                if stage.get("outcome") != "passed":
-                    failed_stages.append(
-                        {
-                            "name": stage_name,
-                            "outcome": stage.get("outcome"),
-                            "diagnostic": stage.get("diagnostic"),
-                            "details": stage.get("details"),
-                        }
-                    )
+            normalized_failure = classify_verifier_failure(
+                report,
+                static_report=state.get("constraint_report", {}),
+                obligation_status=(
+                    state.get("proof_state", {}).get("obligation_status", {})
+                    if isinstance(state.get("proof_state"), Mapping)
+                    else {}
+                ),
+            )
+            failed_stages = list(
+                normalized_failure.get("diagnostics", {}).get("failed_stages", [])
+            )
             unresolved.insert(
                 0,
                 {
@@ -1463,9 +2752,10 @@ class ObligationGuidedLangGraph:
                     "verdict": "failed",
                     "facts": {
                         "return_code": report.get("return_code"),
-                        "message": report.get("message"),
-                        "stderr": str(report.get("stderr", ""))[-8_000:],
-                        "stdout": str(report.get("stdout", ""))[-8_000:],
+                        "failure_types": normalized_failure.get("failure_types", []),
+                        "verification_report_sha256": normalized_failure.get("raw_output_evidence", {}).get("verification_report_sha256"),
+                        "stderr_sha256": normalized_failure.get("raw_output_evidence", {}).get("stderr_sha256"),
+                        "stdout_sha256": normalized_failure.get("raw_output_evidence", {}).get("stdout_sha256"),
                         "failed_stages": failed_stages,
                     },
                     "assumptions": [],
@@ -1487,7 +2777,12 @@ class ObligationGuidedLangGraph:
         if route == "accept":
             terminal_reason = "C_sys certified by the bound obligation closure"
         elif route == "reject":
-            terminal_reason = "repair budget exhausted before C_sys certification"
+            terminal_reason = (
+                "normalized verifier failure requires termination"
+                if isinstance(workflow_failure, Mapping)
+                and workflow_failure.get("must_terminate")
+                else "repair budget exhausted before C_sys certification"
+            )
         current_proof = state.get("proof_state", {})
         audit_status = obligation_status_from_report(
             report,
@@ -1553,6 +2848,7 @@ class ObligationGuidedLangGraph:
                 source=model,
                 obligation_status=audit_status,
                 selected=True,
+                transposition_enabled=self.transposition_table_enabled,
             )
             audited_proof["node_id"] = persisted_id
             audited_proof["transposition_merged"] = merged
@@ -1573,15 +2869,131 @@ class ObligationGuidedLangGraph:
                 )
             self.search_store.mark_selected(state["workflow_id"], persisted_id)
             search_dag = self.search_store.snapshot(state["workflow_id"])
+        artifact_bindings_sha256 = _canonical_hash(artifact_bindings)
+        certificate_evidence_chain = {
+            "schema_version": "sylph-tr.certificate-evidence-chain/1.0",
+            "workflow_id": state["workflow_id"],
+            "round": state["round_index"],
+            "attempt_id": attempt_id,
+            "graph_hash": attempt["graph_hash"],
+            "artifact_bindings_sha256": artifact_bindings_sha256,
+            "model_call_evidence_root_sha256": artifact_bindings.get(
+                "model_call_evidence_root_sha256"
+            ),
+            "verification_report_sha256": artifact_bindings.get(
+                "verification_report_sha256"
+            ),
+        }
+        certificate_evidence_chain_sha256 = _canonical_hash(
+            certificate_evidence_chain
+        )
+        strict_state = {
+            **dict(state),
+            "attempt": attempt,
+            "artifact_bindings": artifact_bindings,
+            "artifact_bindings_sha256": artifact_bindings_sha256,
+            "certificate_evidence_chain": certificate_evidence_chain,
+            "certificate_evidence_chain_sha256": certificate_evidence_chain_sha256,
+            "proof_state": audited_proof,
+            "model_spthy": model,
+            "verification": report,
+        }
+        strict_acceptance = strict_acceptance_report(strict_state)
+        service_accepted = bool(attempt.get("accepted"))
+        constraint_gates = append_evidence_constraint_gate(
+            state.get("constraint_gates", []),
+            {
+                "model_spthy": model,
+                "confirmed_ir": state.get("confirmed_ir", {}),
+                "tamarin_plan": state.get("tamarin_plan", {}),
+                "property_ast": state.get("property_ast", {}),
+                "typed_patch": state.get("typed_patch", {}),
+                "repair_decision": state.get("repair_decision", {}),
+                "repair_audit": state.get("repair_audit", {}),
+            },
+            service_accepted=service_accepted,
+            strict_acceptance=strict_acceptance,
+            artifact_bindings=artifact_bindings,
+            certificate_evidence_chain=certificate_evidence_chain,
+        )
+        layered_constraint_report = layered_constraint_summary(constraint_gates)
+        strict_accepted = bool(
+            service_accepted
+            and strict_acceptance["passed"]
+            and layered_constraint_report["passed"]
+        )
+        failed_strict_checks = [
+            key for key, passed in strict_acceptance["checks"].items() if not passed
+        ]
+        failed_layered_gates = list(layered_constraint_report["failed_gates"])
+        if layered_constraint_report["missing_gates"]:
+            failed_layered_gates.extend(
+                "missing:" + gate_id
+                for gate_id in layered_constraint_report["missing_gates"]
+            )
+        if service_accepted and not strict_accepted:
+            hard_failures = {
+                "real_tamarin_success", "tamarin_version_recorded",
+                "certificate_source_bound", "complete_hash_chain",
+            }
+            route = (
+                "reject"
+                if hard_failures.intersection(failed_strict_checks)
+                else ("retry_or_repair" if remaining_budget > 0 else "reject")
+            )
+            terminal_reason = (
+                "strict acceptance gate rejected: "
+                + ",".join([*failed_strict_checks, *failed_layered_gates])
+                if route == "reject"
+                else "strict acceptance gate requires another repair round"
+            )
+            unresolved.append(
+                {
+                    "obligation_id": "Strict_acceptance",
+                    "verdict": "failed",
+                    "code": "hash_binding_failure" if hard_failures.intersection(failed_strict_checks) else "lemma_mismatch",
+                    "facts": {
+                        "failed_checks": failed_strict_checks,
+                        "failed_constraint_gates": failed_layered_gates,
+                    },
+                    "assumptions": [],
+                }
+            )
+        attempt = {
+            **dict(attempt),
+            "accepted": strict_accepted,
+            "service_closure_accepted": service_accepted,
+            "strict_acceptance": strict_acceptance,
+            "layered_constraint_report": layered_constraint_report,
+        }
+        audit_failure = classify_verifier_failure(
+            report,
+            static_report=state.get("constraint_report", {}),
+            obligation_status=audit_status,
+            feedback=[row for row in unresolved if isinstance(row, Mapping)],
+        )
         return {
             "current_node": "audit",
             "bound_ir": bound_ir,
+            "artifact_bindings": (
+                artifact_bindings
+                if isinstance(state.get("protocol_dsl"), Mapping) and state.get("protocol_dsl")
+                else None
+            ),
+            "artifact_bindings_sha256": artifact_bindings_sha256,
+            "certificate_evidence_chain": certificate_evidence_chain,
+            "certificate_evidence_chain_sha256": certificate_evidence_chain_sha256,
+            "strict_acceptance": strict_acceptance,
+            "structured_failure": audit_failure,
+            "constraints": list(audit_failure.get("constraints", [])),
+            "constraint_gates": constraint_gates,
+            "layered_constraint_report": layered_constraint_report,
             "attempt": attempt,
             "attempt_ids": attempt_ids,
             "graph_hash": attempt["graph_hash"],
             "remaining_budget": remaining_budget,
             "route": route,
-            "accepted": bool(attempt["accepted"]),
+            "accepted": strict_accepted,
             "terminal_reason": terminal_reason,
             "feedback": unresolved,
             "history": history,
@@ -1610,16 +3022,144 @@ class ObligationGuidedLangGraph:
             if candidate.get("source_sha256") != selected_source:
                 continue
             signature = candidate.get("patch_signature")
-            if isinstance(signature, str) and signature not in failed_signatures:
+            if (
+                self.candidate_dedup_enabled
+                and isinstance(signature, str)
+                and signature not in failed_signatures
+            ):
                 failed_signatures.append(signature)
             break
+        cegis = dict(state.get("cegis", {}))
+        constraints = list(cegis.get("constraints", []))
+        failure_payload = [
+            dict(row)
+            for row in state.get("constraint_report", {}).get("violations", [])
+            if isinstance(row, Mapping)
+        ]
+        failure_signature = _canonical_hash(
+            {
+                "dsl": state.get("dsl_validation", {}).get("protocol_dsl_sha256"),
+                "source": selected_source,
+                "failures": failure_payload or state.get("feedback", []),
+            }
+        )
+        if failure_signature not in constraints:
+            constraints.append(failure_signature)
+        enumeration: dict[str, Any] = {
+            "schema_version": "1.0",
+            "options": [],
+            "terminal_reason": "template_coverage_missing",
+        }
+        pending_candidate: dict[str, Any] | None = None
+        protocol_dsl = state.get("protocol_dsl")
+        if isinstance(protocol_dsl, Mapping) and protocol_dsl:
+            enumeration = enumerate_dsl_repairs(protocol_dsl, failure_payload)
+            options = enumeration.get("options", [])
+            if (
+                isinstance(options, list)
+                and len(options) == 1
+                and isinstance(options[0], Mapping)
+                and options[0].get("machine_unique") is True
+            ):
+                applied = apply_dsl_repair(protocol_dsl, options[0])
+                compiled = applied.get("compiled")
+                if isinstance(compiled, Mapping) and applied.get("strictly_shrunk") is True:
+                    projection = protocol_ir_projection(
+                        compiled["protocol_dsl"], compiled
+                    )
+                    passed = {
+                        "schema_version": "dsl-1.0",
+                        "passed": True,
+                        "violations": [],
+                        "source": "deterministic_protocol_dsl_compiler",
+                    }
+                    pending_candidate = {
+                        **dict(compiled),
+                        "protocol_intent": dict(state.get("protocol_intent", {})),
+                        "protocol_intent_validation": dict(
+                            state.get("protocol_intent_validation", {})
+                        ),
+                        "confirmed_ir": projection,
+                        "ir_validation": {
+                            **passed,
+                            "protocol_ir_sha256": _canonical_hash(projection),
+                            "projection_only": True,
+                        },
+                        "tamarin_plan_validation": passed,
+                        "codegen_validation": passed,
+                        "property_ast_validation": passed,
+                        "rag_evidence": dict(state.get("rag_evidence", {})),
+                        "model_calls": 0,
+                        "generation_pipeline": {
+                            "schema_version": "5.0",
+                            "mode": "typed_protocol_dsl_machine_repair",
+                            "repair_option_id": options[0]["option_id"],
+                            "compiler_report": compiled["compiler_report"],
+                        },
+                    }
+                    pending_candidate["candidates"] = [
+                        {
+                            key: value
+                            for key, value in pending_candidate.items()
+                            if key != "candidates"
+                        }
+                    ]
+                    repair_history[-1]["machine_repair"] = {
+                        "option_id": options[0]["option_id"],
+                        "before_failure_codes": applied["before_failure_codes"],
+                        "after_failure_codes": applied["after_failure_codes"],
+                        "strictly_shrunk": applied["strictly_shrunk"],
+                        "repair_sha256": applied["repair_sha256"],
+                    }
+                elif isinstance(compiled, Mapping):
+                    enumeration["terminal_reason"] = "constraint_set_did_not_strictly_shrink"
+        cegis.update(
+            {
+                "schema_version": "1.0",
+                "constraints": constraints[-128:],
+                "failed_signatures": list(
+                    dict.fromkeys([*cegis.get("failed_signatures", []), failure_signature])
+                )[-128:],
+                "repair_options": enumeration.get("options", []),
+                "terminal_reason": enumeration.get("terminal_reason"),
+                "pending_candidate": pending_candidate,
+                "history": [
+                    *cegis.get("history", []),
+                    {
+                        "round": state.get("round_index"),
+                        "failure_signature": failure_signature,
+                        "option_ids": [
+                            row.get("option_id")
+                            for row in enumeration.get("options", [])
+                            if isinstance(row, Mapping)
+                        ],
+                        "selected_option_id": (
+                            enumeration.get("options", [{}])[0].get("option_id")
+                            if pending_candidate
+                            else None
+                        ),
+                        "model_called": False,
+                    },
+                ],
+            }
+        )
         return {
             "current_node": "repair",
             "route": "retry_or_repair",
             "repair_diagnosis": diagnosis,
             "repair_history": repair_history,
             "failed_patch_signatures": failed_signatures[-128:],
+            "cegis": cegis,
         }
+
+    @staticmethod
+    def _generate_route(state: GenerationWorkflowState) -> GenerateRoute:
+        route = state.get("route")
+        if route == "retry_or_repair":
+            return "retry_or_repair"
+        if route == "reject":
+            return "reject"
+        return "constraint_gate"
 
     @staticmethod
     def _audit_route(state: GenerationWorkflowState) -> WorkflowRoute:
@@ -1670,7 +3210,7 @@ class ObligationGuidedLangGraph:
             "remaining_budget": max_rounds,
             "round_index": 0,
             "current_node": "initialize",
-            "route": "generate",
+            "route": "requirement_analysis",
             "accepted": False,
             "terminal_reason": "",
             "feedback": [],
@@ -1709,18 +3249,37 @@ class ObligationGuidedLangGraph:
                 },
             },
             "failed_patch_signatures": [],
+            "duplicate_candidates": [],
+            "search_metrics": {
+                "schema_version": "search-metrics/2.0",
+                "candidate_generation_count": 0,
+                "candidate_admitted_count": 0,
+                "candidate_state_evaluation_count": 0,
+                "model_generation_duplicate_count": 0,
+                "ast_equivalent_duplicate_count": 0,
+                "search_state_duplicate_count": 0,
+            },
             "search_config": {
+                "schema_version": SEARCH_ABLATION_SCHEMA_VERSION,
                 "algorithm": "persistent_and_or_dag" if self.search_store else "and_or_beam_search",
                 "beam_width": self.beam_width,
                 "max_depth": max_rounds,
                 "backtracking": True,
-                "transposition_table": bool(self.search_store),
-                "verification_cache": bool(self.search_store),
+                "candidate_dedup": self.candidate_dedup_enabled,
+                "transposition_table": bool(
+                    self.search_store and self.transposition_table_enabled
+                ),
+                "verification_cache": bool(
+                    self.search_store and self.verification_cache_enabled
+                ),
                 "verification_cache_policy": "successful_certificates_only",
                 "typed_ast_repairs": True,
-                "trajectory_retrieval": bool(self.search_store),
+                "trajectory_retrieval": bool(
+                    self.search_store and self.trajectory_retrieval_enabled
+                ),
                 "targeted_then_full_verification": bool(self.targeted_verifier),
                 "llm_self_score": False,
+                "ablation": self.search_ablation,
             },
             "search_dag": initial_dag,
             "verification_cache": {
@@ -1729,6 +3288,47 @@ class ObligationGuidedLangGraph:
                 "targeted_calls": 0,
                 "full_calls": 0,
                 "full_skipped": 0,
+            },
+            "codegen_units": [],
+            "codegen_validation": {},
+            "property_ast": {},
+            "property_ast_validation": {},
+            "variable_origin_analysis": {},
+            "protocol_intent": {},
+            "protocol_intent_validation": {},
+            "protocol_dsl": {},
+            "dsl_validation": {},
+            "knowledge_flow": {},
+            "state_lifecycle": {},
+            "compiler_report": {},
+            "rule_ast": {},
+            "rag_evidence": {},
+            "model_calls": 0,
+            "model_usage": [],
+            "model_call_records": [],
+            "execution_events": [],
+            "structured_failure": {
+                "schema_version": VERIFIER_FAILURE_TAXONOMY_VERSION,
+                "failure_types": [],
+                "failures": [],
+                "failure_codes": [],
+                "constraints": [],
+                "diagnostics": {},
+                "raw_output_evidence": {},
+                "repair_templates": [],
+                "repairable": False,
+                "must_terminate": False,
+                "termination_policies": [],
+            },
+            "tamarin_calls": 0,
+            "search_state": {},
+            "strict_acceptance": {},
+            "cegis": {
+                "schema_version": "1.0",
+                "constraints": [],
+                "failed_signatures": [],
+                "repair_options": [],
+                "history": [],
             },
         }
 
@@ -1766,11 +3366,23 @@ class ObligationGuidedLangGraph:
             final = dict(snapshot)
         if final is None:  # pragma: no cover - compiled graph always emits START state
             raise RuntimeError("LangGraph produced no workflow state")
+        final["search_state"] = build_search_state(final)
+        if self.search_store:
+            self.search_store.record_checkpoint(
+                workflow_id,
+                final["search_state"],
+                status="accepted" if final.get("accepted") is True else "rejected",
+                terminal_reason=str(final.get("terminal_reason", "")),
+            )
         return final
 
 
 __all__ = [
+    "DUPLICATE_CATEGORIES",
     "GenerationWorkflowState",
     "ObligationGuidedLangGraph",
+    "SEARCH_ABLATIONS",
+    "SEARCH_ABLATION_SCHEMA_VERSION",
+    "dsl_generation_constraint_report",
     "generation_constraint_report",
 ]

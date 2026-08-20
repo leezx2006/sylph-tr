@@ -7,6 +7,7 @@ import unittest
 
 from sylph_tr.benchmark.server import (
     BenchmarkApiRuntime,
+    DeepSeekIntegrationError,
     _tamarin_feedback_from_report,
 )
 from sylph_tr.generation.vost import (
@@ -89,10 +90,9 @@ class VostTests(unittest.TestCase):
             self._verification_report(verified=False)
         )
         self.assertEqual(feedback[0]["obligation_id"], "lemma:executable")
-        self.assertEqual(
-            feedback[0]["code"], "vost.tamarin.executability.falsified"
-        )
-        self.assertEqual(feedback[0]["facts"]["steps"], 2)
+        self.assertEqual(feedback[0]["code"], "LEMMA_FALSIFIED")
+        self.assertEqual(feedback[0]["facts"]["failure_type"], "LEMMA_FALSIFIED")
+        self.assertNotIn("stderr", json.dumps(feedback, ensure_ascii=False))
 
     def test_synchronous_vost_uses_tamarin_to_rank_candidates(self) -> None:
         runtime = object.__new__(BenchmarkApiRuntime)
@@ -600,7 +600,7 @@ class VostTests(unittest.TestCase):
             len({item["source_sha256"] for item in result["candidates"]}), 3
         )
 
-    def test_backend_repair_path_requires_and_applies_v3_ast(self) -> None:
+    def test_backend_repair_rejects_free_form_patch_without_parent_ast(self) -> None:
         runtime = object.__new__(BenchmarkApiRuntime)
         runtime._validated_requirement_analysis = lambda **_kwargs: (
             valid_analysis(), {"passed": True, "requirement_analysis_sha256": "a" * 64}, 0
@@ -655,23 +655,20 @@ class VostTests(unittest.TestCase):
                 "assumptions": [],
             })}}]
         }
-        result = runtime._vost_cot_deepseek_result(
-            input_packet=PACKET,
-            retrieval_context={},
-            model="deepseek-test",
-            temperature=0,
-            max_tokens=2_000,
-            timeout_seconds=30,
-            extra_instruction="",
-            previous_model=BASE,
-            proof_state={"open_obligations": ["O_live_theta"]},
-            candidate_count=1,
-            enforce_source_gate=False,
-        )
-        self.assertEqual(result["typed_patch"]["schema_version"], "2.0")
-        self.assertIn('"Ex n #i. Sent(n) @ #i"', result["model_spthy"])
-        self.assertEqual(result["generation_pipeline"]["schema_version"], "3.0")
-        self.assertTrue(result["generation_pipeline"]["search"]["typed_ast_repairs"])
+        with self.assertRaisesRegex(DeepSeekIntegrationError, "repair.parent_ast.required"):
+            runtime._vost_cot_deepseek_result(
+                input_packet=PACKET,
+                retrieval_context={},
+                model="deepseek-test",
+                temperature=0,
+                max_tokens=2_000,
+                timeout_seconds=30,
+                extra_instruction="",
+                previous_model=BASE,
+                proof_state={"open_obligations": ["O_live_theta"]},
+                candidate_count=1,
+                enforce_source_gate=False,
+            )
 
     def test_v4_trajectory_channel_is_injected_into_backend_retrieval(self) -> None:
         with tempfile.TemporaryDirectory() as temp_name:

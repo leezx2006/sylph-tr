@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import hashlib
 import json
 import os
 from pathlib import Path
 import sqlite3
-from typing import Any, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 from .model_catalog import retrieve_models
 from .neural_vector import NeuralVectorStore
@@ -15,10 +16,14 @@ from .paper_aligned import retrieve as retrieve_chunks
 from .property_templates import retrieve_property_templates
 from .retriever import ObligationAwareRetriever, _tokens
 from .semantic_vector import ENCODER_NAME, SemanticVectorIndex
+from .cross_protocol_graph import CrossProtocolGraphRag
+from .governance import KnowledgeGovernanceIndex
+from .model_level import ModelLevelIndex
 
 
 RRF_K = 60
 CHANNEL_WEIGHTS = {
+    "model_first": 2.25,
     "property_template_bm25": 1.2,
     "semantic_vector": 1.8,
     "neural_vector": 1.6,
@@ -86,6 +91,7 @@ class HybridTamarinRetriever:
         self.templates = self.root / "knowledge_base" / "security_property_templates"
         self.vector_path = self.root / "knowledge_base" / "hybrid_retrieval" / "semantic_vectors.sqlite3"
         self.neural_root = self.root / "knowledge_base" / "vector_store"
+        self.governance_root = self.root / "knowledge_base" / "governance"
         required = [
             self.active / "tamarin_rag.sqlite3",
             self.active / "model_catalog.sqlite3",
@@ -94,16 +100,30 @@ class HybridTamarinRetriever:
             self.neural_root / "vectors.faiss",
             self.neural_root / "metadata.sqlite3",
             self.neural_root / "manifest.json",
+            self.governance_root / "manifest.json",
+            self.governance_root / "documents.jsonl",
+            self.governance_root / "model_level.sqlite3",
+            self.governance_root / "model_level_manifest.json",
+            self.governance_root / "cross_protocol_graph.sqlite3",
+            self.governance_root / "cross_protocol_graph_manifest.json",
         ]
         missing = [str(path) for path in required if not path.is_file()]
         if missing:
             raise FileNotFoundError("hybrid RAG indexes are missing: " + ", ".join(missing))
         self.vector = SemanticVectorIndex(self.vector_path)
+        self.governance = KnowledgeGovernanceIndex(self.governance_root)
+        self.model_level = ModelLevelIndex(self.root)
         self.neural = NeuralVectorStore(
             self.neural_root,
             model_cache=Path(os.environ["SYLPH_TR_VECTOR_MODEL_CACHE"])
             if os.environ.get("SYLPH_TR_VECTOR_MODEL_CACHE")
             else None,
+        )
+        self.graph = CrossProtocolGraphRag(
+            self.governance_root / "cross_protocol_graph.sqlite3",
+            self.governance_root / "cross_protocol_graph_manifest.json",
+            self.active / "tamarin_rag.sqlite3",
+            self.governance,
         )
         with sqlite3.connect(self.active / "tamarin_rag.sqlite3") as connection:
             self.structural_chunk_count = int(connection.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
@@ -120,6 +140,7 @@ class HybridTamarinRetriever:
                     str(self.vector.manifest["encoder"]),
                     str(self.vector.manifest["dimensions"]),
                     _sha256(json.dumps(self.neural.manifest, sort_keys=True)),
+                    self.governance.corpus_hash,
                     json.dumps(CHANNEL_WEIGHTS, sort_keys=True),
                     *(hashlib.sha256(path.read_bytes()).hexdigest() for path in required[:3]),
                 ]
@@ -135,7 +156,7 @@ class HybridTamarinRetriever:
         return {
             **base,
             "schema_version": "3.0",
-            "retriever": "hybrid-tamarin-rag-v1",
+            "retriever": "hybrid-tamarin-rag-v3-model-first",
             "corpus_hash": self.corpus_hash,
             "hybrid": True,
             "chunk_count": self.structural_chunk_count,
@@ -143,6 +164,11 @@ class HybridTamarinRetriever:
             "model_count": self.model_count,
             "fusion": {"method": "weighted_reciprocal_rank_fusion", "rrf_k": RRF_K, "weights": CHANNEL_WEIGHTS},
             "channels": {
+                "model_first": {
+                    "engine": "governed model FTS plus structural/semantic reranking",
+                    "models": self.model_level.manifest["model_count"],
+                    "model_chunk_links": self.model_level.manifest["model_chunk_link_count"],
+                },
                 "property_template_bm25": {"engine": "SQLite FTS5/BM25", "verified_only": True},
                 "semantic_vector": {
                     "engine": "dense cosine", "encoder": ENCODER_NAME,
@@ -160,6 +186,16 @@ class HybridTamarinRetriever:
                 "structural_chunk_bm25": {"engine": "SQLite FTS5/BM25", "chunks": self.structural_chunk_count},
                 "model_catalog_bm25": {"engine": "SQLite FTS5/BM25", "models": self.model_count, "trusted_only": True},
                 "obligation_bm25": {"engine": "in-memory BM25", "chunks": base["chunk_count"]},
+            },
+            "graphrag": self.graph.stats(),
+            "governance": {
+                "schema_version": self.governance.manifest["schema_version"],
+                "corpus_hash": self.governance.corpus_hash,
+                "document_count": self.governance.manifest["document_count"],
+                "generation_document_count": self.governance.manifest["generation_document_count"],
+                "benchmark_generation_leakage_count": self.governance.manifest["benchmark_generation_leakage_count"],
+                "duplicate_cluster_counts": self.governance.manifest["duplicate_cluster_counts"],
+                "policy": "fail_closed_source_level_generation_authority",
             },
             "property_template_count": self.property_template_count,
             "default_policy": "verified templates and trusted T1/T2 model sources only",
@@ -204,10 +240,35 @@ class HybridTamarinRetriever:
         property_families: Sequence[str] = (),
         top_k_per_obligation: int = 3,
         max_total_hits: int = 12,
+        graph_enabled: bool = True,
+        graph_rerank: bool = True,
+        graph_ablation: str = "none",
+        removed_relation_types: Iterable[str] = (),
+        model_first_enabled: bool = True,
+        source_diversity: bool = True,
+        max_chunks_per_model: int = 2,
+        context_token_budget: int = 6_000,
+        channel_mode: str = "hybrid",
     ) -> dict[str, Any]:
+        channel_sets = {
+            "hybrid": set(CHANNEL_WEIGHTS),
+            "bm25_only": {
+                "property_template_bm25", "structural_chunk_bm25",
+                "model_catalog_bm25", "obligation_bm25",
+            },
+            "vector_only": {"semantic_vector", "neural_vector"},
+            "chunk_only": set(CHANNEL_WEIGHTS) - {"model_first"},
+        }
+        if channel_mode not in channel_sets:
+            raise ValueError("channel_mode must be hybrid, bm25_only, vector_only, or chunk_only")
+        enabled_channels = channel_sets[channel_mode]
         vector_templates = self.vector.search(
             query, document_types=["property_template"], top_k=10
         )
+        vector_templates = [
+            item for item in vector_templates
+            if self.governance.govern_hit(_template_context(item["metadata"])) is not None
+        ]
         if property_families:
             wanted_families = {item.upper() for item in property_families}
             vector_templates = [
@@ -215,11 +276,22 @@ class HybridTamarinRetriever:
                 if hit["metadata"]["family"].upper() in wanted_families
             ]
         vector_models = self.vector.search(query, document_types=["model"], top_k=18)
+        vector_models = [
+            item for item in vector_models
+            if self.governance.govern_hit({
+                "chunk_id": f"model:{item['metadata']['model_id']}",
+                "source_path": item["metadata"]["source_path"],
+            }) is not None
+        ]
         vector_hits = [*vector_templates, *vector_models]
         template_lexical = retrieve_property_templates(
             self.templates / "property_templates.sqlite3", query,
             families=property_families, verified_only=True, top_k=6,
         )
+        template_lexical = [
+            item for item in template_lexical
+            if self.governance.govern_hit(_template_context(item)) is not None
+        ]
         template_seed_scores: dict[str, float] = {}
         template_seed_data: dict[str, Mapping[str, Any]] = {}
         for rank, item in enumerate(template_lexical, 1):
@@ -248,6 +320,16 @@ class HybridTamarinRetriever:
                 [best_template["name_en"], best_template["property_type"], *best_template["retrieval_tags"]]
             )
         expanded_query = f"{query}\n{expansion}".strip()
+
+        model_first = self.model_level.retrieve(
+            expanded_query,
+            top_models=max(12, max_total_hits),
+            max_total_hits=max(12, max_total_hits),
+            max_chunks_per_model=max_chunks_per_model,
+            context_token_budget=context_token_budget,
+            source_diversity=source_diversity,
+            model_level_enabled=model_first_enabled,
+        )
 
         neural_templates = self.neural.search(
             expanded_query, document_types=["property_template"],
@@ -280,14 +362,24 @@ class HybridTamarinRetriever:
         )
 
         candidates: dict[str, dict[str, Any]] = {}
+        governance_rejections: Counter[str] = Counter()
 
         def add(channel: str, rank: int, key: str, hit: dict[str, Any]) -> None:
-            candidate = candidates.setdefault(key, {"hit": hit, "rrf_score": 0.0, "channels": {}})
+            if channel not in enabled_channels:
+                return
+            governed = self.governance.govern_hit(hit)
+            if governed is None:
+                governance_rejections[channel] += 1
+                return
+            candidate = candidates.setdefault(key, {"hit": governed, "rrf_score": 0.0, "channels": {}})
             contribution = CHANNEL_WEIGHTS[channel] / (RRF_K + rank)
             candidate["rrf_score"] += contribution
             candidate["channels"][channel] = {"rank": rank, "contribution": round(contribution, 8)}
-            if len(hit.get("text", "")) > len(candidate["hit"].get("text", "")):
-                candidate["hit"] = hit
+            if len(governed.get("text", "")) > len(candidate["hit"].get("text", "")):
+                candidate["hit"] = governed
+
+        for rank, hit in enumerate(model_first["hits"], 1):
+            add("model_first", rank, f"chunk:{hit['chunk_id']}", hit)
 
         for rank, item in enumerate(template_lexical, 1):
             add("property_template_bm25", rank, f"template:{item['template_id']}", _template_context(item))
@@ -338,25 +430,78 @@ class HybridTamarinRetriever:
         ranked.sort(key=lambda hit: (-hit["score"], hit["chunk_id"]))
         limit = max(2, min(int(max_total_hits), 30))
         selected: list[dict[str, Any]] = []
+        selected_fingerprints: set[str] = set()
+        selected_chunks_per_model: Counter[str] = Counter()
+        selected_per_source: Counter[str] = Counter()
+        selected_tokens = 0
+        context_rejections: Counter[str] = Counter()
+
+        def select(hit: dict[str, Any]) -> bool:
+            nonlocal selected_tokens
+            fingerprint = str(
+                hit.get("normalized_sha256")
+                or (hit.get("governance", {}).get("semantic_fingerprint") if hit.get("context_type") == "property_template" else "")
+                or _sha256(str(hit.get("text", "")))
+            )
+            if fingerprint and fingerprint in selected_fingerprints:
+                context_rejections["semantic_duplicate"] += 1
+                return False
+            is_template = hit.get("context_type") == "property_template"
+            document_id = str(hit.get("governance", {}).get("document_id") or "")
+            model_id = str(hit.get("model_id") or document_id.removeprefix("model:"))
+            if not is_template and model_id and selected_chunks_per_model[model_id] >= max(1, max_chunks_per_model):
+                context_rejections["model_chunk_cap"] += 1
+                return False
+            source = str(hit.get("governance", {}).get("source_repository") or "")
+            if source_diversity and not is_template and source and selected_per_source[source] >= 3:
+                context_rejections["source_diversity"] += 1
+                return False
+            estimated_tokens = max(1, len(_tokens(hit.get("text", ""))))
+            if selected_tokens + estimated_tokens > max(128, context_token_budget):
+                context_rejections["token_budget"] += 1
+                return False
+            selected.append(hit)
+            selected_tokens += estimated_tokens
+            if model_id and not is_template:
+                selected_chunks_per_model[model_id] += 1
+            if source and not is_template:
+                selected_per_source[source] += 1
+            if fingerprint:
+                selected_fingerprints.add(fingerprint)
+            return True
+
         for context_type in ("property_template", "code_example"):
             match = next((hit for hit in ranked if hit.get("context_type") == context_type), None)
             if match and match not in selected:
-                selected.append(match)
+                select(match)
         for hit in ranked:
             if hit not in selected:
-                selected.append(hit)
+                select(hit)
             if len(selected) >= limit:
                 break
         selected = selected[:limit]
+        graph_expansion = self.graph.expand(
+            query=query,
+            obligation_ids=obligation_ids,
+            hits=selected,
+            graph_rerank=graph_rerank,
+            enabled=graph_enabled,
+            graph_ablation=graph_ablation,
+            removed_relation_types=removed_relation_types,
+        )
+        selected = graph_expansion["hits"]
         return {
-            "schema_version": "3.0", "retriever": "hybrid-tamarin-rag-v1",
+            "schema_version": "6.0", "retriever": "hybrid-tamarin-rag-v3-model-first",
             "corpus_hash": self.corpus_hash, "query_sha256": _sha256(query),
             "obligation_ids": list(dict.fromkeys(obligation_ids)),
             "category_filter": sorted(set(categories or ())),
             "property_family_filter": sorted(set(property_families)),
             "query_expansion": expansion,
             "fusion": {"method": "weighted_reciprocal_rank_fusion", "rrf_k": RRF_K},
+            "channel_mode": channel_mode,
+            "enabled_channels": sorted(enabled_channels),
             "channels": {
+                "model_first": len(model_first["hits"]),
                 "property_template_bm25": len(template_lexical),
                 "semantic_vector": len(vector_hits),
                 "neural_vector": len(neural_templates) + len(neural_models) + len(neural_chunks),
@@ -364,7 +509,30 @@ class HybridTamarinRetriever:
                 "model_catalog_bm25": len(catalog),
                 "obligation_bm25": len(obligation["hits"]),
             },
-            "routed": obligation["routed"], "hits": selected,
+            "governance": {
+                "corpus_hash": self.governance.corpus_hash,
+                "fail_closed": True,
+                "rejected_by_channel": dict(sorted(governance_rejections.items())),
+                "semantic_cluster_diversity": True,
+                "context_rejections": dict(sorted(context_rejections.items())),
+            },
+            "model_first": model_first,
+            "context_policy": {
+                "source_diversity": source_diversity,
+                "max_chunks_per_model": max_chunks_per_model,
+                "context_token_budget": context_token_budget,
+                "estimated_context_tokens": selected_tokens,
+            },
+            "routed": obligation["routed"],
+            "graph": graph_expansion["graph"],
+            "graph_version": graph_expansion["graph"].get("graph_version"),
+            "graph_query": graph_expansion["graph"].get("graph_query"),
+            "selected_graph_paths": graph_expansion["graph"].get("selected_paths", []),
+            "selected_graph_documents": graph_expansion["graph"].get("selected_documents", []),
+            "graph_context_hash": graph_expansion["graph"].get("context_hash"),
+            "graph_hash": graph_expansion["graph"]["graph_hash"],
+            "knowledge_graph_hash": graph_expansion["graph"]["graph_hash"],
+            "hits": selected,
         }
 
     def close(self) -> None:
