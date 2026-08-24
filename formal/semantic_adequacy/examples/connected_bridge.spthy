@@ -1,0 +1,29 @@
+theory VerifiedBridge
+
+begin
+
+builtins: signing
+
+rule RegisterKey:
+  [ Fr(~SK) ]
+  --[  ]->
+  [ !SigningKey(~SK), Out(pk(~SK)) ]
+
+rule GenerateSignedMessage:
+  [ !SigningKey(sk), Fr(~N) ]
+  --[ FreshOrigin(~N) ]->
+  [ Out(<<'alice', 'session1', 'payload1', ~N>, sign(<'alice', 'session1', 'payload1', ~N>, sk)>) ]
+
+rule Accept:
+  [ !SigningKey(sk), In(<<'alice', 'session1', 'payload1', N>, sign(<'alice', 'session1', 'payload1', N>, sk)>) ]
+  --[ Commit('alice', 'session1', 'payload1', N) ]->
+  [  ]
+
+lemma exists_commit:
+  exists-trace
+  "(Ex N #i. Commit('alice', 'session1', 'payload1', N) @ #i)"
+
+lemma freshness_origin:
+  "(All N #i. (Commit('alice', 'session1', 'payload1', N) @ #i) ==> ((Ex #j. (FreshOrigin(N) @ #j & #j < #i))))"
+
+end
