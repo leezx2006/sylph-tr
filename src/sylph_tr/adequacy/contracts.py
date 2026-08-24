@@ -36,6 +36,7 @@ OBLIGATION_KINDS = frozenset(
         "contract_component_policy",
         "native_action_argument",
         "native_formula_action",
+        "native_formula_action_absent",
     }
 )
 INDEPENDENCE_LEVELS = frozenset(

@@ -234,4 +234,20 @@ theorem closure_binding_check_sound
     expected = actual := by
   exact of_decide_eq_true hCheck
 
+/-! ## Forbidden property-alternative exclusion -/
+
+def forbiddenActionAbsentCheck {Action : Type u} [DecidableEq Action]
+    (forbidden : Action) (references : List Action) : Bool :=
+  decide (forbidden ∉ references)
+
+/-- A passing absence check establishes that the selected property does not
+mention the externally forbidden alternative action.  The concrete observer
+must still enumerate every action reference in the selected formula. -/
+theorem forbidden_action_absent_check_sound
+    {Action : Type u} [DecidableEq Action]
+    {forbidden : Action} {references : List Action}
+    (hCheck : forbiddenActionAbsentCheck forbidden references = true) :
+    forbidden ∉ references := by
+  exact of_decide_eq_true hCheck
+
 end SemanticAdequacy.ObserverExtension

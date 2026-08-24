@@ -89,6 +89,7 @@ theorems.  An empty list is printed as `depends on axioms: []`.
 #print axioms SemanticAdequacy.ObserverExtension.widened_exception_refutes_containment
 #print axioms SemanticAdequacy.ObserverExtension.normalized_equality_sound
 #print axioms SemanticAdequacy.ObserverExtension.closure_binding_check_sound
+#print axioms SemanticAdequacy.ObserverExtension.forbidden_action_absent_check_sound
 #print axioms SemanticAdequacy.NativeTamarin.Examples.gold_payload_bridge_passes
 #print axioms SemanticAdequacy.NativeTamarin.Examples.joint_payload_drift_bridge_fails
 #print axioms SemanticAdequacy.NativeTamarin.Examples.gold_positive_witness_passes

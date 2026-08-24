@@ -24,9 +24,9 @@ REPOSITORY = SCRIPT.parents[4]
 ARTIFACT = CORE / "artifact"
 EXPECTED_LEAN_VERSION = "4.33.0"
 EXPECTED_AUDIT = {
-    "total": 87,
+    "total": 88,
     "axiom_free": 53,
-    "propext_only": 29,
+    "propext_only": 30,
     "propext_quot_sound": 4,
     "propext_classical_choice_quot_sound": 1,
 }

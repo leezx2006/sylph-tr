@@ -25,6 +25,7 @@ SUPPORTED_OBLIGATIONS = frozenset(
         "contract_component_policy",
         "native_action_argument",
         "native_formula_action",
+        "native_formula_action_absent",
     }
 )
 
@@ -195,6 +196,44 @@ def evaluate_native_obligation(
         passed = bool(refs) and all(not isinstance(arity, int) or len(ref.get("arguments", [])) == arity for ref in refs)
         evidence = {"lemma": lemma_name, "action": action, "references": refs}
         return _result(obligation, passed, "pass" if passed else "fail", evidence, [] if passed else [diagnostic("native.formula_action", f"obligations.{obligation.get('id')}", evidence, "the required action occurrence and arity", "The property omits or changes a required semantic event.", category="fail")])
+
+    if kind == "native_formula_action_absent":
+        lemma_name = str(obligation.get("lemma", ""))
+        action = str(obligation.get("action", ""))
+        lemmas = [row for row in syntax.get("lemmas", []) if row.get("name") == lemma_name]
+        if len(lemmas) != 1:
+            return _unknown(
+                obligation,
+                "native.formula_selector_ambiguous",
+                [row.get("name") for row in lemmas],
+                "one explicitly selected lemma",
+                "A forbidden semantic exception cannot be excluded from an absent or ambiguous property.",
+            )
+        refs = [
+            ref
+            for ref in lemmas[0].get("action_references", [])
+            if ref.get("name") == action
+        ]
+        passed = not refs
+        evidence = {"lemma": lemma_name, "forbidden_action": action, "references": refs}
+        return _result(
+            obligation,
+            passed,
+            "pass" if passed else "fail",
+            evidence,
+            []
+            if passed
+            else [
+                diagnostic(
+                    "native.formula_forbidden_action",
+                    f"obligations.{obligation.get('id')}",
+                    refs,
+                    [],
+                    "The property introduces an externally unauthorized acceptance alternative.",
+                    category="fail",
+                )
+            ],
+        )
 
     # native_action_argument: every producer must bind argument[index] to the
     # required structural term.  This is deliberately syntactic; equation-aware

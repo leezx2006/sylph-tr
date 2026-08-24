@@ -172,6 +172,27 @@ class NativeFragmentV1Tests(unittest.TestCase):
         self.assertEqual("provenance_error", result["verdict"])
         self.assertFalse(result["passed"])
 
+    def test_forbidden_formula_action_detects_weakened_acceptance_alternative(self) -> None:
+        weakened = SOURCE.replace(
+            "(Ex #j. Accept(a, sid, m) @ j & j < i)",
+            "((Ex #j. Accept(a, sid, m) @ j & j < i) | (Ex #j. AlternateCreated(m) @ j & j < i))",
+        )
+        certificate = assess_native_fragment_adequacy(
+            weakened,
+            contract(
+                {
+                    "id": "no-alternate",
+                    "kind": "native_formula_action_absent",
+                    "lemma": "agreement",
+                    "action": "AlternateCreated",
+                }
+            ),
+            expected_source_sha256=hashlib.sha256(weakened.encode("utf-8")).hexdigest(),
+            tamarin_attestation=attestation(weakened),
+        )
+        self.assertEqual("fail", certificate["verdict"])
+        self.assertIn("native.formula_forbidden_action", {row["code"] for row in certificate["diagnostics"]})
+
     def test_frozen_differential_has_zero_post_attestation_false_support(self) -> None:
         path = Path(__file__).resolve().parents[1] / "artifacts/research/native-fragment-v1-tamarin-differential/differential-report.json"
         report = json.loads(path.read_text(encoding="utf-8"))
