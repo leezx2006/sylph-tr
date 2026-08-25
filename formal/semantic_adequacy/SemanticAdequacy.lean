@@ -468,4 +468,31 @@ theorem candidate_blind_extensional_noninterference
     oracle.build requirement = oracle.build requirement := by
   rfl
 
+/-- Correct interpretation is an additional relation to an external gold
+interpretation.  It is not entailed merely by removing the candidate input. -/
+def InterpretationCorrect
+    {Requirement : Type u} {Contract : Type v}
+    (oracle : CandidateBlindOracle Requirement Contract)
+    (gold : Requirement → Contract) : Prop :=
+  ∀ requirement, oracle.build requirement = gold requirement
+
+/-- Two candidate-blind annotators can agree perfectly and still share the
+same interpretation error.  Blindness prevents candidate-conditioned drift;
+it does not establish error independence or natural-language completeness. -/
+theorem candidate_blind_not_error_independent :
+    ∃ left right : CandidateBlindOracle Unit Bool,
+      (∀ requirement, left.build requirement = right.build requirement) ∧
+      ¬ InterpretationCorrect left (fun _ => true) ∧
+      ¬ InterpretationCorrect right (fun _ => true) := by
+  let wrong : CandidateBlindOracle Unit Bool := ⟨fun _ => false⟩
+  refine ⟨wrong, wrong, ?_, ?_, ?_⟩
+  · intro requirement
+    rfl
+  · intro hCorrect
+    have h := hCorrect ()
+    cases h
+  · intro hCorrect
+    have h := hCorrect ()
+    cases h
+
 end SemanticAdequacy

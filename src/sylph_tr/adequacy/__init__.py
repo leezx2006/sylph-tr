@@ -1,6 +1,6 @@
 """Compatibility exports for contract-relative semantic adequacy.
 
-New production integrations must import :mod:`sylph_tr.adequacy.api`.  This
+New production integrations must import :mod:`sylph_tr.adequacy.public`.  This
 root module intentionally preserves the development artifact's historical
 imports; research-only code belongs behind :mod:`sylph_tr.adequacy.research`
 and pre-NativeFragment paths behind :mod:`sylph_tr.adequacy.legacy`.
@@ -36,13 +36,17 @@ from .expressivity import audit_protocol_dsl_expressivity
 from .extended import semantic_drift_extended_cases
 from .annotation import (
     ANNOTATION_SCHEMA_VERSION,
+    CONTRACT_COMPONENTS,
+    FAMILY_TEMPLATE_SCHEMA_VERSION,
     AnnotationWorkflowError,
     adjudicate_annotations,
     annotation_agreement,
     make_blind_annotation_packet,
+    make_family_annotation_template,
     submit_blind_annotation,
     validate_annotation_submission,
     validate_blind_annotation_packet,
+    validate_family_annotation_template,
     validate_oracle_evidence,
 )
 from .source_certificate import (
@@ -121,6 +125,8 @@ __all__ = [
     "CONTRACT_SCHEMA_VERSION",
     "NATIVE_CERTIFICATION_API_VERSION",
     "ANNOTATION_SCHEMA_VERSION",
+    "CONTRACT_COMPONENTS",
+    "FAMILY_TEMPLATE_SCHEMA_VERSION",
     "MUTATION_OPERATORS",
     "SOURCE_CERTIFICATE_SCHEMA_VERSION",
     "SOURCE_OBLIGATION_KINDS",
@@ -181,12 +187,14 @@ __all__ = [
     "generate_semantic_mutants",
     "guarded_acceptance",
     "make_blind_annotation_packet",
+    "make_family_annotation_template",
     "requirement_contract",
     "semantic_drift_pilot_cases",
     "semantic_drift_extended_cases",
     "submit_blind_annotation",
     "validate_annotation_submission",
     "validate_blind_annotation_packet",
+    "validate_family_annotation_template",
     "validate_oracle_evidence",
     "validate_requirement_contract",
     "validate_semantic_feedback_experiment",

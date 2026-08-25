@@ -18,7 +18,8 @@ for path in (ROOT, ROOT / "src"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from sylph_tr.adequacy.api import assess_native_fragment_adequacy, requirement_contract  # noqa: E402
+from sylph_tr.adequacy.contracts import requirement_contract  # noqa: E402
+from sylph_tr.adequacy.native_obligations import assess_native_fragment_adequacy  # noqa: E402
 from sylph_tr.adequacy.native_ir import canonical_hash  # noqa: E402
 from sylph_tr.adequacy.native_syntax import parse_term  # noqa: E402
 from sylph_tr.adequacy.tamarin_attestation import build_tamarin_frontend_attestation  # noqa: E402

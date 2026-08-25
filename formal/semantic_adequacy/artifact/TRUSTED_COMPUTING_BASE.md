@@ -4,10 +4,10 @@
 
 The proof sources are checked by Lean 4.33.0.  No source file contains a custom
 `axiom`, `sorry`, `admit`, `unsafe` declaration, or `native_decide`.  The audit
-contains 87 reported results:
+contains 90 reported results:
 
-- 53 do not depend on any axioms;
-- 29 use Lean's standard `propext` only;
+- 54 do not depend on any axioms;
+- 31 use Lean's standard `propext` only;
 - 4 use `propext` and `Quot.sound`;
 - 1 timed-exception specialization uses `propext`, `Classical.choice`, and
   `Quot.sound`;
@@ -23,17 +23,21 @@ These dependency counts are checked from the actual output of
 2. The ordinary Lean logical principles listed above.
 3. For the conditional unrestricted theorem only, the premise that a successful
    Tamarin universal proof implies the represented trace property.
-4. Translation validation from the supported raw `.spthy` surface to the
-   bounded Lean reference representation.
-5. Correct computation and collision resistance of concrete SHA-256 hashes;
+4. The Python NativeFragment parser, canonical-IR constructor, source-witness
+   validator, and their per-evaluator refinement obligations.
+5. The Tamarin parser/wellformedness checker and the exact registered built-in
+   equational profile bound into the canonical observation.
+6. Correct computation and collision resistance of concrete SHA-256 hashes;
    Lean proves equality/mismatch consequences for already computed values.
-6. Candidate-independent requirement elicitation, dual annotation,
+7. Candidate-independent requirement elicitation, dual annotation,
    adjudication, and provenance isolation.
 
 ## Fail-closed engineering boundary
 
-The production bridge accepts only the supported syntax and exact bound
-evidence.  Custom equations, includes, process syntax, missing evidence,
+The production bridge accepts only the supported syntax, hash-valid source
+witnesses, a registered equation profile, and source-bound real-Tamarin
+front-end evidence. Custom equations without a registered profile, unresolved
+includes, process syntax, missing evidence,
 truncated prover output, hash mismatch, an unrecognized proof transcript, or an
 unsupported term returns `unknown`, `missing`, `fail`, or `provenance_error`.
 None is coerced to pass.
@@ -47,6 +51,7 @@ proof for the Python parser and all Tamarin surface syntax is not claimed.
 - mutation testing is complete for natural semantic errors;
 - verifier success implies requirement adequacy;
 - the independent contract completely captures unrestricted natural language;
+- candidate blindness or annotator agreement implies error independence;
 - the bounded reference semantics is unrestricted Tamarin;
 - the local four-slot bridge alone proves injective agreement, authentic peer
   origin, freshness uniqueness, or compromise-sensitive security;

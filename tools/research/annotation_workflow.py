@@ -10,6 +10,7 @@ from typing import Any
 from sylph_tr.adequacy.annotation import (
     adjudicate_annotations,
     make_blind_annotation_packet,
+    make_family_annotation_template,
     submit_blind_annotation,
 )
 
@@ -31,11 +32,21 @@ def _packet(args: argparse.Namespace) -> int:
     for row in requirements:
         if not isinstance(row, dict):
             raise ValueError("each requirement must be an object")
+        family_template = None
+        if row.get("protocol_family"):
+            family_template = make_family_annotation_template(
+                template_id=str(row.get("template_id") or f"{row['protocol_family']}-v1"),
+                protocol_family=str(row["protocol_family"]),
+                allowed_obligation_kinds=[str(item) for item in row.get("allowed_obligation_kinds", [])],
+                interpretation_rules=[str(item) for item in row.get("interpretation_rules", [])],
+            )
         packet = make_blind_annotation_packet(
             packet_id=str(row["packet_id"]),
             protocol_id=str(row["protocol_id"]),
             split=str(row["split"]),
             requirement_text=str(row["requirement_text"]),
+            protocol_family=str(row["protocol_family"]) if row.get("protocol_family") else None,
+            family_template=family_template,
         )
         target = args.output_dir / f"{packet['packet_id']}.packet.json"
         _write(target, packet)
@@ -52,11 +63,20 @@ def _submit(args: argparse.Namespace) -> int:
     obligations = _read(args.obligations)
     if not isinstance(obligations, list):
         raise ValueError("obligations JSON must be a list")
+    dispositions = _read(args.component_dispositions) if args.component_dispositions else None
+    access_attestation = {
+        "candidate_artifacts_accessed": False,
+        "generator_context_accessed": not args.attest_no_generator_context,
+        "other_annotation_accessed": not args.attest_no_other_annotation,
+        "direct_annotator_coordination": not args.attest_no_coordination,
+    }
     submission = submit_blind_annotation(
         packet,
         annotator_code=args.annotator_code,
         obligations=obligations,
         candidate_access_attestation=False,
+        component_dispositions=dispositions,
+        access_attestation=access_attestation,
     )
     _write(args.output, submission)
     print(json.dumps({"submission_sha256": submission["submission_sha256"], "output": str(args.output)}, indent=2))
@@ -99,6 +119,10 @@ def main() -> int:
     submit.add_argument("--obligations", type=Path, required=True)
     submit.add_argument("--output", type=Path, required=True)
     submit.add_argument("--attest-candidate-blind", action="store_true")
+    submit.add_argument("--component-dispositions", type=Path)
+    submit.add_argument("--attest-no-generator-context", action="store_true")
+    submit.add_argument("--attest-no-other-annotation", action="store_true")
+    submit.add_argument("--attest-no-coordination", action="store_true")
     submit.set_defaults(handler=_submit)
 
     adjudicate = subparsers.add_parser("adjudicate")

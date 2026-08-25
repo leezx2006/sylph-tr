@@ -34,6 +34,7 @@ theorems.  An empty list is printed as `depends on axioms: []`.
 #print axioms SemanticAdequacy.candidate_hash_mismatch_not_bound
 #print axioms SemanticAdequacy.unproduced_action_vacuity
 #print axioms SemanticAdequacy.candidate_blind_extensional_noninterference
+#print axioms SemanticAdequacy.candidate_blind_not_error_independent
 #print axioms SemanticAdequacy.compile_contract_preserves
 #print axioms SemanticAdequacy.clause_implication_sound
 #print axioms SemanticAdequacy.dnf_implication_sound
@@ -73,6 +74,7 @@ theorems.  An empty list is printed as `depends on axioms: []`.
 #print axioms SemanticAdequacy.NativeTamarin.bounded_universal_check_sound
 #print axioms SemanticAdequacy.NativeTamarin.complete_bounded_certificate_sound
 #print axioms SemanticAdequacy.NativeObserver.native_observer_acceptance_sound
+#print axioms SemanticAdequacy.NativeObserver.supported_valid_accept_implies_bounded_adequacy
 #print axioms SemanticAdequacy.NativeObserver.fail_closed_unknown
 #print axioms SemanticAdequacy.NativeObserver.fail_closed_provenance_error
 #print axioms SemanticAdequacy.sound_checker_rejects_inadequate

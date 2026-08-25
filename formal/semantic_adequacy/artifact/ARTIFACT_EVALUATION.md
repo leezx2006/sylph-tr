@@ -12,8 +12,8 @@ this package.
 | Component | Purpose |
 |---|---|
 | `../*.lean` | definitions, checkers, proofs, and executable counterexamples |
-| `../SemanticAdequacyAudit.lean` | exact `#print axioms` audit over 87 results |
-| `../proof-manifest.json` | T1--T9 theorem mapping and boundaries |
+| `../SemanticAdequacyAudit.lean` | exact `#print axioms` audit over 90 results |
+| `../proof-manifest.json` | T1--T11 theorem mapping and boundaries |
 | `MATHEMATICAL_APPENDIX.md` | paper-level statements and proof arguments |
 | `CLAIM_EVIDENCE_MATRIX.csv` | claim/assumption/evidence/status ledger |
 | `results/full-verification.json` | frozen full-run record from the development environment |
@@ -44,9 +44,9 @@ Expected result:
 - the proof library builds from an archive with no pre-existing `_build` cache;
 - all source hashes match;
 - placeholder/custom-axiom scan is empty;
-- 87 of 87 audit entries are observed;
-- dependency classes are 53/29/4/1;
-- all T1--T9 manifest theorem names occur in the audit;
+- 90 of 90 audit entries are observed;
+- dependency classes are 54/31/4/1;
+- all T1--T11 manifest theorem names occur in the audit;
 - JSON report states `overall_status: pass`.
 
 Expected runtime: under 30 seconds on a modern notebook; allow two minutes in a
@@ -61,7 +61,7 @@ python formal/semantic_adequacy/artifact/scripts/verify_artifact.py --mode full
 ```
 
 In addition to the smoke checks, this runs `lake clean` and `lake build` for all
-16 configured targets.  It does not delete sources or any directory outside
+18 configured targets.  It does not delete sources or any directory outside
 `formal/semantic_adequacy/_build`.
 
 Expected runtime: under one minute on the development machine; allow five

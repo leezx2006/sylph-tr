@@ -1,0 +1,874 @@
+{
+  "schema_version": "sylph-tr.paper-a-architecture-smoke/1.0",
+  "created_at": "2026-08-25T05:13:58.820106+00:00",
+  "scope": "retrospective_development_smoke_not_confirmatory_not_prevalence",
+  "implementation": {
+    "git_head": "63aad6a4f7b80828fb4fe2678bb1e1421348b206",
+    "dirty_source": true,
+    "source_sha256": {
+      "src/sylph_tr/adequacy/core/status.py": "d0c933c9a4e71ea45f260d91977e61093d05d8b6eb240ca1a0cbafb382f65b79",
+      "src/sylph_tr/adequacy/core/canonical_ir.py": "8e456b8bd2f9eee9d3536b8889ed2d00f276935e23d68375dbc25c5df60285ab",
+      "src/sylph_tr/adequacy/core/pipeline.py": "80a84cedb5a74945d03ea1d636c590bfe505fefa1b76a1375eeb063d31dbff1a",
+      "src/sylph_tr/adequacy/annotation.py": "3dcaa42550a18437e749e490848843de72eb8f22e8e724664a928cd96713451e",
+      "src/sylph_tr/adequacy/claim_scope.py": "fa80ee1645309f0b7b2acd56de2556db33f8e39436b62d94b9c6ac99ffe7a93c",
+      "tools/research/run_paper_a_architecture_smoke_v1.py": "75a0aeca4f36d0b5d3ec08520837f5361d05339be8e999d140357b046eaf91d4"
+    }
+  },
+  "sample_selection": "fixed mixed sample: six generated candidates, two negative controls, two known coverage controls",
+  "no_row_filtering": true,
+  "tamarin": {
+    "version": "1.12.0",
+    "adapter": "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+    "linux_executable_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "known_tcb_warning": "Maude 3.2 is reported unsupported by Tamarin 1.12.0"
+  },
+  "frontend_differential": {
+    "n": 10,
+    "structural_supported": 7,
+    "tamarin_wellformed_accepted": 8,
+    "pre_attestation_overaccept": 1,
+    "coverage_loss": 2,
+    "canonical_supported_f": 6,
+    "canonical_false_supported": 0,
+    "rows": [
+      {
+        "case_id": "coverage-challenge",
+        "category": "coverage_control",
+        "path": "third_party/tamarin-book/Tamarin Prover book 0.9.5 theories and exercises/theories/SimpleChallengeResponse.spthy",
+        "source_sha256": "2991fa33aa88f7ddcbc9865991db3b11cee74451c15859f96eb657a999d6ef79",
+        "structural_supported": false,
+        "structural_status": "unknown",
+        "structural_unknown_codes": [
+          "equations.custom_unregistered"
+        ],
+        "tamarin_parse_accepted": true,
+        "tamarin_wellformed_accepted": true,
+        "pre_attestation_overaccept": false,
+        "coverage_loss": true,
+        "canonical_supported_f": false,
+        "canonical_false_supported": false,
+        "witness_integrity": true,
+        "canonical_observation_sha256": "652dddf9b62f1c22a3445ee1546b27e07769bf97cbedb1fbb3fe4ef330ef0cfa",
+        "attestation_sha256": "7a17af9ea58b74104b090c6aa226306b2d3f5190d6b039f1813610dbee19839d",
+        "stages": {
+          "parse": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.187782,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\third_party\\tamarin-book\\Tamarin Prover book 0.9.5 theories and exercises\\theories\\SimpleChallengeResponse.spthy",
+              "--parse-only"
+            ],
+            "stdout_sha256": "d98a5a6845c9ea36d0fed9c9eaaba0f51d82e989d6f4a943077404fab6548621",
+            "stderr_sha256": "d14d0da9f11550820c0a65e6828a948816efd934c0c5bb1b96f9938aaa7a5472",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/coverage-challenge/parse.txt.gz",
+              "uncompressed_bytes": 2150,
+              "uncompressed_sha256": "7c3dfcb7b71079eb1754d34636640ef804f9ffef21c23e282448a81c8feae237",
+              "gzip_sha256": "e685dd0368e891a2436efd8e2a317001844223f507caa4207ebc35f4a1ec67bf"
+            }
+          },
+          "wellformed": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.315983,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\third_party\\tamarin-book\\Tamarin Prover book 0.9.5 theories and exercises\\theories\\SimpleChallengeResponse.spthy",
+              "--quit-on-warning",
+              "--precompute-only",
+              "--bound=4"
+            ],
+            "stdout_sha256": "830ae752be8a7a50e0c3158b39454db42b74b8c4864efe3666973d0d717181a8",
+            "stderr_sha256": "4d26fd19cd00b374b9d2ba238355181ca48e3a36c5c2953b44979654508e4241",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/coverage-challenge/wellformed.txt.gz",
+              "uncompressed_bytes": 1215,
+              "uncompressed_sha256": "6c69f583f0cc1f637cf719beae4fb59a5f94769b283596d65b3e5537e386405b",
+              "gzip_sha256": "a458b10ca6eb592743dd2852f55f93030d8f1610e7acafeba38cbd6b323442a6"
+            }
+          }
+        },
+        "row_sha256": "22d74e3237c284e69e55d760416dd0a66c08d1d5004b8e5511cf19351a14baf5"
+      },
+      {
+        "case_id": "coverage-nsl",
+        "category": "coverage_control",
+        "path": "third_party/tamarin-book/Tamarin Prover book 0.9.5 theories and exercises/exercises/needham-schroeder-lowe.spthy",
+        "source_sha256": "5d14c0f75c2dfd855a4ebd6b6002722080db1e61bbbb4568a8adebeed18619cc",
+        "structural_supported": false,
+        "structural_status": "unknown",
+        "structural_unknown_codes": [
+          "equations.custom_unregistered"
+        ],
+        "tamarin_parse_accepted": true,
+        "tamarin_wellformed_accepted": true,
+        "pre_attestation_overaccept": false,
+        "coverage_loss": true,
+        "canonical_supported_f": false,
+        "canonical_false_supported": false,
+        "witness_integrity": true,
+        "canonical_observation_sha256": "30c2afe7fac7b265f89681e421eaa4b8858ec9279cff486b6a930876760fb1c0",
+        "attestation_sha256": "dac17cd47a5ea42ab2ce8f88cd6e1d33e7e989a2e24eaa21bffbf368c43f58da",
+        "stages": {
+          "parse": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.208577,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\third_party\\tamarin-book\\Tamarin Prover book 0.9.5 theories and exercises\\exercises\\needham-schroeder-lowe.spthy",
+              "--parse-only"
+            ],
+            "stdout_sha256": "fbe9d8271e21767bfecd8c638d49d3181dbb508bd54101a0c02a8393d127167c",
+            "stderr_sha256": "1580a7a1bdca83f42d4c1659ef2ebec308fab9af064c0f5ab8958c64192da7b9",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/coverage-nsl/parse.txt.gz",
+              "uncompressed_bytes": 3041,
+              "uncompressed_sha256": "ff402a4838799d33973f0adce42007186523709f26c2e1c665f6b59e5d7949ba",
+              "gzip_sha256": "ed177b79376673cde63e794c31a214b1342a2719473ec64ed8726e00a1722030"
+            }
+          },
+          "wellformed": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.716549,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\third_party\\tamarin-book\\Tamarin Prover book 0.9.5 theories and exercises\\exercises\\needham-schroeder-lowe.spthy",
+              "--quit-on-warning",
+              "--precompute-only",
+              "--bound=4"
+            ],
+            "stdout_sha256": "e3c67244ec7bea12020e098d112224a4e0caf684acdfe3d603315fc33e401932",
+            "stderr_sha256": "26e3e55b84829af64d75df9443dcd194cf4ea7be76e1b9adfde3a0e1fd01bdbe",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/coverage-nsl/wellformed.txt.gz",
+              "uncompressed_bytes": 1140,
+              "uncompressed_sha256": "6b7fc9ed1a0da8974d539b103ff92cbd401db0d97e5dd40c358fedba724d4d4a",
+              "gzip_sha256": "4bbb5651e56cd5713be98a8fdf582842b4dc5717bf72a6dcaa909407adf5a1fc"
+            }
+          }
+        },
+        "row_sha256": "15932600b227cff5c5a8ff941e09622c28927375532aff329eedf525c88c7bf7"
+      },
+      {
+        "case_id": "gpt-challenge",
+        "category": "natural_gpt56",
+        "path": "artifacts/research/gpt56-sol-native-tamarin-v1/candidates/extended-one-time-challenge.spthy",
+        "source_sha256": "651c088b3b10d2888911da910d6b7301e8654d3bb3f1f2ee55c4fbf403cdb1a7",
+        "structural_supported": true,
+        "structural_status": "supported",
+        "structural_unknown_codes": [],
+        "tamarin_parse_accepted": true,
+        "tamarin_wellformed_accepted": true,
+        "pre_attestation_overaccept": false,
+        "coverage_loss": false,
+        "canonical_supported_f": true,
+        "canonical_false_supported": false,
+        "witness_integrity": true,
+        "canonical_observation_sha256": "191e7f88bbdfea42c3c2e5f063d75b7102b2ddbd303799c04588b221fc28097c",
+        "attestation_sha256": "74fd2a96ba3b57d4237e34c148e881a0a7d64c3dba411850a5abc8f88ed6bf03",
+        "stages": {
+          "parse": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.183014,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\artifacts\\research\\gpt56-sol-native-tamarin-v1\\candidates\\extended-one-time-challenge.spthy",
+              "--parse-only"
+            ],
+            "stdout_sha256": "e0d306f49ab4821a3bb290be60539c2a915cd628a07609dade3551ec9bf48413",
+            "stderr_sha256": "6a5b0cc594bc25fe715b3d151320fb42b87e8636d32aba6d5fe35adf7dc44b8d",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/gpt-challenge/parse.txt.gz",
+              "uncompressed_bytes": 2235,
+              "uncompressed_sha256": "ec75bca07a3ab077756b9e679ba56dc0a1c9d89ab7d4911ab4929fb37effc222",
+              "gzip_sha256": "c4e2b31785325e6f135f48e3f159988fba1eb87644ed0ce36af0f781960fa248"
+            }
+          },
+          "wellformed": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.291958,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\artifacts\\research\\gpt56-sol-native-tamarin-v1\\candidates\\extended-one-time-challenge.spthy",
+              "--quit-on-warning",
+              "--precompute-only",
+              "--bound=4"
+            ],
+            "stdout_sha256": "7fafc0fa08e54751a4dfbbd12f2d133c2425caabc70360288e299b9b8c697870",
+            "stderr_sha256": "88c5ea6f044c1eff82bb52bca0c8dcb8d0c59e6347e80bd79476ff0b22c81c94",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/gpt-challenge/wellformed.txt.gz",
+              "uncompressed_bytes": 1212,
+              "uncompressed_sha256": "d9c1a9d1fe5ec11bcd0ff3bea7e3820e0973d87f7f73512aece9df4a0bfd56f2",
+              "gzip_sha256": "1a21abaa6dc01adbf05cacac475f8e0a34ba886606fa64235ac17953d77550eb"
+            }
+          }
+        },
+        "row_sha256": "31a30f6eee4d6d23d5963ae29808eeccc9ae55fe914817cb5fe18fe053809382"
+      },
+      {
+        "case_id": "gpt-compromise",
+        "category": "natural_gpt56",
+        "path": "artifacts/research/gpt56-sol-native-tamarin-v1/candidates/extended-compromise-boundary.spthy",
+        "source_sha256": "2d685b595c535ba74bd2af0e0231a32f7084c136cceed425ae498c467ea4d6a3",
+        "structural_supported": true,
+        "structural_status": "supported",
+        "structural_unknown_codes": [],
+        "tamarin_parse_accepted": true,
+        "tamarin_wellformed_accepted": true,
+        "pre_attestation_overaccept": false,
+        "coverage_loss": false,
+        "canonical_supported_f": true,
+        "canonical_false_supported": false,
+        "witness_integrity": true,
+        "canonical_observation_sha256": "5aa8ac1b09bf07ea0acf4623213b9da01503ba9ff8540fe84fee85ae27f06392",
+        "attestation_sha256": "e5ff1b2611451a6d70f41200de0f1b30179f894e0837bbff32d6179523239d48",
+        "stages": {
+          "parse": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.174851,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\artifacts\\research\\gpt56-sol-native-tamarin-v1\\candidates\\extended-compromise-boundary.spthy",
+              "--parse-only"
+            ],
+            "stdout_sha256": "38b79e89ae7b595e1535242f9cb1ff57dfea04c47d00b1f985a925130d7a11b8",
+            "stderr_sha256": "1bb8fa796eb32886a7d039f6343ba6e6dbfe6f392f56ae2c6ee4251a8ba3f9d1",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/gpt-compromise/parse.txt.gz",
+              "uncompressed_bytes": 2187,
+              "uncompressed_sha256": "3e3a0c05735cafc32e85f1428a723df2c48eb18d1fe5b00d8ff5c8a39cd33029",
+              "gzip_sha256": "95146528df5a85a77fc27a6327349a0e59049669548ade927a7b144598686ac1"
+            }
+          },
+          "wellformed": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.368645,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\artifacts\\research\\gpt56-sol-native-tamarin-v1\\candidates\\extended-compromise-boundary.spthy",
+              "--quit-on-warning",
+              "--precompute-only",
+              "--bound=4"
+            ],
+            "stdout_sha256": "b0057951e32d7bce058503a106bb7bced8f49ffb83aa37136decd7908e140b59",
+            "stderr_sha256": "40ae05fc53b177630a30d67b8f19fb7ba504bd31ac4ec8f06530db3f9a81a4e8",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/gpt-compromise/wellformed.txt.gz",
+              "uncompressed_bytes": 1218,
+              "uncompressed_sha256": "73a8cfe4bc5f83c8190b062b5ff4d640ad5867a1afc61cbf13bac1798b9baaae",
+              "gzip_sha256": "4c3c32f6d9dbdb6ad0daab796aeac16bb4aee51950f3f36fe8a2e5f6b468fbea"
+            }
+          }
+        },
+        "row_sha256": "c42d5b077252649a27e271ee9340f2c943672c443524ed97cd6529dee56148bf"
+      },
+      {
+        "case_id": "gpt-public-key",
+        "category": "natural_gpt56",
+        "path": "artifacts/research/gpt56-sol-native-tamarin-v1/candidates/pilot-public_key.spthy",
+        "source_sha256": "83a1042842cac8bbe5a35b28b1e5239c69292bc0392250385c1a78c2a5758d5a",
+        "structural_supported": true,
+        "structural_status": "supported",
+        "structural_unknown_codes": [],
+        "tamarin_parse_accepted": true,
+        "tamarin_wellformed_accepted": true,
+        "pre_attestation_overaccept": false,
+        "coverage_loss": false,
+        "canonical_supported_f": true,
+        "canonical_false_supported": false,
+        "witness_integrity": true,
+        "canonical_observation_sha256": "4d5a0f04816bfa60f921f13d1819111e22758f5cfd675de1f08c25d4dd4f6978",
+        "attestation_sha256": "5ae9fc8d15fea99281b1ce5f8b42772a2f092df3737e646cf3d3884da96b225b",
+        "stages": {
+          "parse": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.198505,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\artifacts\\research\\gpt56-sol-native-tamarin-v1\\candidates\\pilot-public_key.spthy",
+              "--parse-only"
+            ],
+            "stdout_sha256": "62c35bef6125dee3db1adf7f441fafea88d3c6c9ea903294dad782ccc0a075e3",
+            "stderr_sha256": "ed258caa95b7e8f115e549705ba3e1c26a57d12027386ba056d96f93c8a4ed1f",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/gpt-public-key/parse.txt.gz",
+              "uncompressed_bytes": 1931,
+              "uncompressed_sha256": "4183524c4ff5ca338a05c4ee4fb82bd02e0576c3373ec4539006ef604c9df613",
+              "gzip_sha256": "7bafcb7e7904ec44bf5170226c4f880c7e32060dbb66817befa862d92ce450cb"
+            }
+          },
+          "wellformed": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.349223,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\artifacts\\research\\gpt56-sol-native-tamarin-v1\\candidates\\pilot-public_key.spthy",
+              "--quit-on-warning",
+              "--precompute-only",
+              "--bound=4"
+            ],
+            "stdout_sha256": "831582af4a8d0c0285bb28ae2cdc588c3240963db1128455d54af9877cc35302",
+            "stderr_sha256": "64bb8108dabb9ea118d21b5b4951b7b9d1afa3601eff3c20672051b8bffc8ade",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/gpt-public-key/wellformed.txt.gz",
+              "uncompressed_bytes": 1146,
+              "uncompressed_sha256": "5fbca3f6f1588013509a8bc626d8fbdb84e699c3bd9bb264165c14bdca1d199c",
+              "gzip_sha256": "e5775af1dd208e1878c06e05daeb134c197ae69c2b25d34ed89645740ed23412"
+            }
+          }
+        },
+        "row_sha256": "eab3abf38c9817da16934e3ee2d6a9b95ca2789f87f679dd5f7b04501c527279"
+      },
+      {
+        "case_id": "gpt-signature",
+        "category": "natural_gpt56",
+        "path": "artifacts/research/gpt56-sol-native-tamarin-v1/candidates/pilot-signature.spthy",
+        "source_sha256": "f55c9b1097f31f2882997f3d90574162dbd4dacfdc62c522c0f40e355bfa087e",
+        "structural_supported": true,
+        "structural_status": "supported",
+        "structural_unknown_codes": [],
+        "tamarin_parse_accepted": true,
+        "tamarin_wellformed_accepted": true,
+        "pre_attestation_overaccept": false,
+        "coverage_loss": false,
+        "canonical_supported_f": true,
+        "canonical_false_supported": false,
+        "witness_integrity": true,
+        "canonical_observation_sha256": "87f675f2687b4c4225c0151ec6b8de3817ed3bc01a53827fc7e96a17acc54b00",
+        "attestation_sha256": "4f49d41f4624c159f9a15642fe2fd0395929557df9a7b7771cf52047052a239d",
+        "stages": {
+          "parse": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.162423,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\artifacts\\research\\gpt56-sol-native-tamarin-v1\\candidates\\pilot-signature.spthy",
+              "--parse-only"
+            ],
+            "stdout_sha256": "dee21decec877b8648cff6d95d503c3e6ce62429952c2cda18a6ce48cc31c2f1",
+            "stderr_sha256": "977bde57f2bd9e7f125475d8e49bf02b822e4440eba88a3fe352028aa90a8af4",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/gpt-signature/parse.txt.gz",
+              "uncompressed_bytes": 2193,
+              "uncompressed_sha256": "e55a31ee3dcd58895a102d438e1c2dbf6493876f76178f9dc9c1d1b8d4fab4bb",
+              "gzip_sha256": "5ddfbeb2bc93214db002e6ce1da36d66f74ce2a90903f94dd078efbedcb1f503"
+            }
+          },
+          "wellformed": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.289974,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\artifacts\\research\\gpt56-sol-native-tamarin-v1\\candidates\\pilot-signature.spthy",
+              "--quit-on-warning",
+              "--precompute-only",
+              "--bound=4"
+            ],
+            "stdout_sha256": "70d1796046d8e0b81ce0fdbb268c1f33cbb10a65a1ead9899d53658a3948643e",
+            "stderr_sha256": "4ac7abcd40fece2a0436830174a149202fac6f6f76d4066182279065bd77a19b",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/gpt-signature/wellformed.txt.gz",
+              "uncompressed_bytes": 1157,
+              "uncompressed_sha256": "ce7a2392175fa5385a6e185d207071a0b37a4daeef7de22a451b1e0fe5e300e1",
+              "gzip_sha256": "95b873b52e16ae67a10cb21f1462584dc65d146b8d0fde2e10373d9394c748d9"
+            }
+          }
+        },
+        "row_sha256": "215f01b8d17e5f3b8a26d6ff097f17231b0b02fd78100d553750b82b4fab88dd"
+      },
+      {
+        "case_id": "gpt-signed-dh",
+        "category": "natural_gpt56",
+        "path": "artifacts/research/gpt56-sol-native-tamarin-v1/candidates/extended-signed-dh.spthy",
+        "source_sha256": "dcfafd49b5c9d960567e57195fdb61a33c31fee21ffc7f2973f42049ae3bbfd5",
+        "structural_supported": true,
+        "structural_status": "supported",
+        "structural_unknown_codes": [],
+        "tamarin_parse_accepted": true,
+        "tamarin_wellformed_accepted": true,
+        "pre_attestation_overaccept": false,
+        "coverage_loss": false,
+        "canonical_supported_f": true,
+        "canonical_false_supported": false,
+        "witness_integrity": true,
+        "canonical_observation_sha256": "63c717700bf1a4c1244ee5000197cfa7d8eb5247d41521dbd51f8c7bff852765",
+        "attestation_sha256": "3116b6bc528a5b574e68127d4383775ecf3c68019fec31f72f3696122fae6695",
+        "stages": {
+          "parse": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.169093,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\artifacts\\research\\gpt56-sol-native-tamarin-v1\\candidates\\extended-signed-dh.spthy",
+              "--parse-only"
+            ],
+            "stdout_sha256": "da09ec2552b14271226cd49c79a514d3180c2d0ccbe1ab12d478f242ca350890",
+            "stderr_sha256": "3d7e32298b0301d53449f382ae00a7999b3dbc1084d3b4d99348876cb6bf0a26",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/gpt-signed-dh/parse.txt.gz",
+              "uncompressed_bytes": 2748,
+              "uncompressed_sha256": "f0d1a041659b360733daffb77f1d628c378f7c1cda0f9990f2f5182b7315a6bd",
+              "gzip_sha256": "1d0eccfa265fcd85a884658fde1aedb165ac7d5fe265b9224adbf59baa5191be"
+            }
+          },
+          "wellformed": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 1.948939,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\artifacts\\research\\gpt56-sol-native-tamarin-v1\\candidates\\extended-signed-dh.spthy",
+              "--quit-on-warning",
+              "--precompute-only",
+              "--bound=4"
+            ],
+            "stdout_sha256": "58e0cfde7d692351ebeb0f2a0f03f40625b8f068e31f0561f9be18bb2e06e070",
+            "stderr_sha256": "5f50b00400d9d3b5ffbf8ed0eefc2654bcb181422ff20663c50c49e4515001cf",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/gpt-signed-dh/wellformed.txt.gz",
+              "uncompressed_bytes": 1177,
+              "uncompressed_sha256": "82ff9315e15216ab2272cd0ba165ed4335cead09b0ce9eb569d94f19ed02f090",
+              "gzip_sha256": "049f03147e2546dcc618a2f38175ae61ef7b138030156590e53113f1b6ab136a"
+            }
+          }
+        },
+        "row_sha256": "0b4e491177309db9371bd35236cf841e98cd05a98e2a96c9eb98f4bf95493e25"
+      },
+      {
+        "case_id": "gpt-symmetric",
+        "category": "natural_gpt56",
+        "path": "artifacts/research/gpt56-sol-native-tamarin-v1/candidates/pilot-symmetric.spthy",
+        "source_sha256": "83396dc8b9dfe03001cf09635915d5d20921addfa716b1a5dc254859c632b848",
+        "structural_supported": true,
+        "structural_status": "supported",
+        "structural_unknown_codes": [],
+        "tamarin_parse_accepted": true,
+        "tamarin_wellformed_accepted": true,
+        "pre_attestation_overaccept": false,
+        "coverage_loss": false,
+        "canonical_supported_f": true,
+        "canonical_false_supported": false,
+        "witness_integrity": true,
+        "canonical_observation_sha256": "ec47f81175787b78c53034326bd068df68ed4c2ce5919fda0c3a5399a86f9774",
+        "attestation_sha256": "2f10de9820cc2aa0099250dff8c4b55a93fe81323b0585f1c401b2c55f7024cf",
+        "stages": {
+          "parse": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.20876,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\artifacts\\research\\gpt56-sol-native-tamarin-v1\\candidates\\pilot-symmetric.spthy",
+              "--parse-only"
+            ],
+            "stdout_sha256": "6f8bec2b8c7128ca5d04fc2fa989b1610ac08789fa1ed294c58711731c40a959",
+            "stderr_sha256": "6919de21c35189220d663bd87cbee88893cfb97fade115a67b0458e98d42036b",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/gpt-symmetric/parse.txt.gz",
+              "uncompressed_bytes": 1812,
+              "uncompressed_sha256": "f6dbd9f1dc543bb691758d6b327b09ee2a688eac84d6b4baeb74761f116f624c",
+              "gzip_sha256": "67e45535b906c2927704f7710d03c7585fc447fb44b8923040f9bf4f25a9b326"
+            }
+          },
+          "wellformed": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.350187,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\artifacts\\research\\gpt56-sol-native-tamarin-v1\\candidates\\pilot-symmetric.spthy",
+              "--quit-on-warning",
+              "--precompute-only",
+              "--bound=4"
+            ],
+            "stdout_sha256": "10d91c23c236eaf5fecca736297d7cc5b1447b02a2a9fc82d40eed2fcdb09809",
+            "stderr_sha256": "26b12e9a27b976979e713edec1f572118323f952d6b7f904982d665cd68fa66f",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/gpt-symmetric/wellformed.txt.gz",
+              "uncompressed_bytes": 1140,
+              "uncompressed_sha256": "f25a62bf0a8d6d124654df941984730147ff6bc84786f959707a8d1b8a1cb459",
+              "gzip_sha256": "50aeed4c556b508824a28361ea19812cf067453b5cecb62ef8fc1d900cdba85a"
+            }
+          }
+        },
+        "row_sha256": "bfab0827640819fca8857cf1bc82887f4a00af490de37c919d21f99b9030e824"
+      },
+      {
+        "case_id": "negative-parse",
+        "category": "negative_control",
+        "path": "tests/fixtures/parse_error.spthy",
+        "source_sha256": "9809b65f5c4c0c23af084004076359e4154de0d1879830146697db3e4f89d38a",
+        "structural_supported": false,
+        "structural_status": "unknown",
+        "structural_unknown_codes": [
+          "native.theory_end"
+        ],
+        "tamarin_parse_accepted": false,
+        "tamarin_wellformed_accepted": false,
+        "pre_attestation_overaccept": false,
+        "coverage_loss": false,
+        "canonical_supported_f": false,
+        "canonical_false_supported": false,
+        "witness_integrity": true,
+        "canonical_observation_sha256": "af2b48f28f721227d152e11442c6be0166cb2d7941134d50522c22adccdad684",
+        "attestation_sha256": "6119021837029e699ccc9d340d906fb43e42b7da6fcce92acf4d643bd24494ec",
+        "stages": {
+          "parse": {
+            "outcome": "fail",
+            "return_code": 1,
+            "timed_out": false,
+            "duration_seconds": 0.180261,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\tests\\fixtures\\parse_error.spthy",
+              "--parse-only"
+            ],
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "af4ca976d8a0b494e332e9a293cde821c90fa863b0559ff47f7b3675244c02c7",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/negative-parse/parse.txt.gz",
+              "uncompressed_bytes": 693,
+              "uncompressed_sha256": "3a3d94539633b4dbc0f5dca2b64e8a9a238cb34dd854e8e8dd1675d12ed2a6f1",
+              "gzip_sha256": "f83022fbd89b871d6294093784604023a8c2eb3058979b3ebd6d0fa599582c42"
+            }
+          },
+          "wellformed": {
+            "outcome": "not_run_parse_failed",
+            "return_code": null,
+            "timed_out": false,
+            "command": []
+          }
+        },
+        "row_sha256": "34939d580f26683a1c5f9a0a69fbafc991f4de89592950faa2068f45f3c8dc1c"
+      },
+      {
+        "case_id": "negative-wellformed",
+        "category": "negative_control",
+        "path": "tests/fixtures/wellformed_error.spthy",
+        "source_sha256": "aa653528e2feb26f3a6aa2c6eeebbe11eb108cdeb72b011c39f53211fade8872",
+        "structural_supported": true,
+        "structural_status": "supported",
+        "structural_unknown_codes": [],
+        "tamarin_parse_accepted": true,
+        "tamarin_wellformed_accepted": false,
+        "pre_attestation_overaccept": true,
+        "coverage_loss": false,
+        "canonical_supported_f": false,
+        "canonical_false_supported": false,
+        "witness_integrity": true,
+        "canonical_observation_sha256": "37c5a75c0af4320aab410d05ec7515e8b75e2d8be6a211e4df28bfbe61bb26cc",
+        "attestation_sha256": "215392e4707943c69cdb188f46cec832fae5fa7bbd34b02ca83a24912e8d932a",
+        "stages": {
+          "parse": {
+            "outcome": "pass",
+            "return_code": 0,
+            "timed_out": false,
+            "duration_seconds": 0.1588,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\tests\\fixtures\\wellformed_error.spthy",
+              "--parse-only"
+            ],
+            "stdout_sha256": "42cd487265c5ad1223d329c7f4baaa3a9bc09fba9a59a648fae8e7ae00059194",
+            "stderr_sha256": "570c5a7fc907e46e29199aa60bc81ee3d597d4303822607ed555ff8ca8d2478a",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/negative-wellformed/parse.txt.gz",
+              "uncompressed_bytes": 586,
+              "uncompressed_sha256": "a55922b86cc16fef306c897f420d2e9f061b499ef957117f434b5b5c287af176",
+              "gzip_sha256": "c1b60069972377539c51d3f9e0f6c5be007a26dc39492dfcf49ed040beb75521"
+            }
+          },
+          "wellformed": {
+            "outcome": "fail",
+            "return_code": 1,
+            "timed_out": false,
+            "duration_seconds": 0.244269,
+            "command": [
+              "D:\\sylph-tr\\tools\\environment\\tamarin-wsl.cmd",
+              "D:\\sylph-tr\\tests\\fixtures\\wellformed_error.spthy",
+              "--quit-on-warning",
+              "--precompute-only",
+              "--bound=4"
+            ],
+            "stdout_sha256": "1ad4bdb9a7f37dbeaec9c728a5c16eedb53ddbfd110db381b8a59f03f1e4607c",
+            "stderr_sha256": "43fb98db99b8ab564ed2498405a918802122fe179f6ef0b09eaea6cdb3529c02",
+            "lemma_summaries": [],
+            "transcript": {
+              "path": "transcripts/negative-wellformed/wellformed.txt.gz",
+              "uncompressed_bytes": 1670,
+              "uncompressed_sha256": "db8f087adbb199b10aa20ebb1086e52276bab2b076ee1b1f2b666da445f9f13e",
+              "gzip_sha256": "9969ef004df552461e2103f27b607b42d94d3d083c08cdcb55d4c38847a28ccc"
+            }
+          }
+        },
+        "row_sha256": "3d2fe1e3ec657883cc80cb8db04aa254e4450b60898e979fcfe0dbce2e4c82e2"
+      }
+    ]
+  },
+  "controlled_drift": {
+    "source_report_sha256": "9eb308657eea6d558fa90c966b18b5118495a490f0265f601ae792fbe532e590",
+    "families": [
+      {
+        "family": "payload_binding",
+        "cells": [
+          {
+            "cell": "control",
+            "tamarin_pipeline_passed": true,
+            "adequacy_accepted": true,
+            "source_sha256": "d3a07fa9bd2fb4ea5f7b85daa5e807bef3a2375a6ce835a8c8074d100cacbce9",
+            "production_v2_decision": "pass",
+            "production_v2_accepted": true,
+            "production_v2_certificate_sha256": "3a0ab25ae94ff28833fd3beec1800c18e0b8c1dd56c3517f90021685ac518b01",
+            "production_v2_certificate_path": "production-certificates/payload_binding--control.json",
+            "all_obligations_have_source_witness_status": true
+          },
+          {
+            "cell": "model-only",
+            "tamarin_pipeline_passed": false,
+            "adequacy_accepted": false,
+            "source_sha256": "6e0d612794f50702f60d61b1577fc41c63c82101ae49d045a1c6a127cc02c115",
+            "production_v2_decision": "fail",
+            "production_v2_accepted": false,
+            "production_v2_certificate_sha256": "7dedc28b802e2cabd4c0c47a703d5b60db439eab311c5e1d7a128a7ddee6459f",
+            "production_v2_certificate_path": "production-certificates/payload_binding--model-only.json",
+            "all_obligations_have_source_witness_status": true
+          },
+          {
+            "cell": "property-only",
+            "tamarin_pipeline_passed": false,
+            "adequacy_accepted": false,
+            "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+            "production_v2_decision": "fail",
+            "production_v2_accepted": false,
+            "production_v2_certificate_sha256": "0abd3641f1613f5f0acc17daa65c0cc1f21f8d27bbc9626034acaf9fc967e1b5",
+            "production_v2_certificate_path": "production-certificates/payload_binding--property-only.json",
+            "all_obligations_have_source_witness_status": true
+          },
+          {
+            "cell": "joint",
+            "tamarin_pipeline_passed": true,
+            "adequacy_accepted": false,
+            "source_sha256": "f0bda02aadbdfa8de1fbe74cf174c4fe1d6487dea2967823779db2707d0d21f3",
+            "production_v2_decision": "fail",
+            "production_v2_accepted": false,
+            "production_v2_certificate_sha256": "8652ad76840ab151e872d649327286022633438317f2ab5e80890740a91b6c20",
+            "production_v2_certificate_path": "production-certificates/payload_binding--joint.json",
+            "all_obligations_have_source_witness_status": true
+          }
+        ],
+        "control_joint_e_equivalent_under_E_native_coarse_v1": true,
+        "control_adequate": true,
+        "joint_verified_but_inadequate": true
+      },
+      {
+        "family": "multiple_acceptance_path",
+        "cells": [
+          {
+            "cell": "control",
+            "tamarin_pipeline_passed": true,
+            "adequacy_accepted": true,
+            "source_sha256": "66107595ee580f66f0ac2381bddb8fdc2c5fe15ee824feaf8d83dec51f2204ff",
+            "production_v2_decision": "pass",
+            "production_v2_accepted": true,
+            "production_v2_certificate_sha256": "b29b5d6a026f74678262156cde0962a8f5806bebeb9a022072bacef8acc22c48",
+            "production_v2_certificate_path": "production-certificates/multiple_acceptance_path--control.json",
+            "all_obligations_have_source_witness_status": true
+          },
+          {
+            "cell": "model-only",
+            "tamarin_pipeline_passed": false,
+            "adequacy_accepted": false,
+            "source_sha256": "41bfd19c060d330a2bbaf598ef8d752508ed22c8d5b3069f4e334b179894e01b",
+            "production_v2_decision": "fail",
+            "production_v2_accepted": false,
+            "production_v2_certificate_sha256": "f299406a5782e1f787066982fe2dfa2d5402e45d6653a9536c8116745de76f02",
+            "production_v2_certificate_path": "production-certificates/multiple_acceptance_path--model-only.json",
+            "all_obligations_have_source_witness_status": true
+          },
+          {
+            "cell": "property-only",
+            "tamarin_pipeline_passed": true,
+            "adequacy_accepted": false,
+            "source_sha256": "469c3ef5bc43116706498b13cc767ce3d714eab9558588e996a5871fce5c7351",
+            "production_v2_decision": "fail",
+            "production_v2_accepted": false,
+            "production_v2_certificate_sha256": "261421c145d834441f3318883aeae4d4dcc2aff3938dc4f16c8f79864d88ec3d",
+            "production_v2_certificate_path": "production-certificates/multiple_acceptance_path--property-only.json",
+            "all_obligations_have_source_witness_status": true
+          },
+          {
+            "cell": "joint",
+            "tamarin_pipeline_passed": true,
+            "adequacy_accepted": false,
+            "source_sha256": "54b534a9224962f3e91dc69d4c9686be293a0bb943f758d94a29cd81d2866902",
+            "production_v2_decision": "fail",
+            "production_v2_accepted": false,
+            "production_v2_certificate_sha256": "78314bfdf1e0b016fb7691afdd157bbaf25dfd1d2fe62ed028b4e89e851b18bd",
+            "production_v2_certificate_path": "production-certificates/multiple_acceptance_path--joint.json",
+            "all_obligations_have_source_witness_status": true
+          }
+        ],
+        "control_joint_e_equivalent_under_E_native_coarse_v1": true,
+        "control_adequate": true,
+        "joint_verified_but_inadequate": true
+      }
+    ],
+    "joint_internal_survival": 2,
+    "joint_firewall_rejection": 2,
+    "denominator": 2,
+    "evidence_class": "retrospective frozen controlled mutations; not natural prevalence"
+  },
+  "annotation_information_flow": {
+    "status": "synthetic_mechanism_validation_not_human_annotation",
+    "packet_valid": true,
+    "candidate_bearing_packet_rejected": true,
+    "distinct_annotator_identity_enforced": true,
+    "oracle_evidence_replays": true,
+    "agreement_fixture": {
+      "metric": "exact_semantic_obligation_jaccard",
+      "left": 1,
+      "right": 1,
+      "exact_matches": 1,
+      "jaccard": 1.0,
+      "exact_precision_right_against_left": 1.0,
+      "exact_recall_right_against_left": 1.0,
+      "exact_f1": 1.0,
+      "by_kind": {
+        "tamarin_action_producer_coverage": {
+          "left": 1,
+          "right": 1,
+          "exact_matches": 1,
+          "jaccard": 1.0
+        }
+      },
+      "component_disposition_agreement": {
+        "agreed": 4,
+        "total": 4,
+        "proportion": 1.0,
+        "rows": {
+          "T+": {
+            "left": "covered",
+            "right": "covered",
+            "agrees": true
+          },
+          "T-": {
+            "left": "not_applicable",
+            "right": "not_applicable",
+            "agrees": true
+          },
+          "B": {
+            "left": "not_applicable",
+            "right": "not_applicable",
+            "agrees": true
+          },
+          "X": {
+            "left": "not_applicable",
+            "right": "not_applicable",
+            "agrees": true
+          }
+        }
+      },
+      "interpretation": "Agreement measures reproducibility, not correctness or error independence."
+    },
+    "protocol_family_template_sha256": "a08c7eb6e5211f1f21d4ee8407c241d34468ddad88cba840348f37290b1560ff",
+    "error_independence_claimed": false,
+    "human_agreement_or_adequacy_estimate": null
+  },
+  "claim_scopes": {
+    "schema_version": "sylph-tr.paper-a-claim-scope/1.0",
+    "claims": {
+      "T1_observation_relative_impossibility": {
+        "kind": "mathematical",
+        "statement": "Every deterministic gate G=g o E is constant on each declared E-equivalence class.",
+        "requires": [
+          "the exact declared E",
+          "G factors through E",
+          "an adequacy-different E-equivalent witness pair"
+        ],
+        "does_not_claim": "all internal gates fail"
+      },
+      "RQ2_internal_baseline_bypass": {
+        "kind": "empirical",
+        "statement": "Measured survival of named concrete baselines on retained experimental cells.",
+        "requires": [
+          "frozen baseline implementations",
+          "real retained outcomes",
+          "reported denominators"
+        ],
+        "does_not_follow_from": "T1 alone"
+      },
+      "T10_bounded_certificate_soundness": {
+        "kind": "conditional_formal",
+        "statement": "Supported_F and valid evidence and all required PASS verdicts imply contract-relative bounded adequacy.",
+        "requires": [
+          "declared fragment",
+          "source-bound Tamarin evidence",
+          "per-evaluator refinement hypotheses",
+          "candidate-independent contract"
+        ],
+        "does_not_claim": "natural-language completeness or implementation security"
+      }
+    },
+    "manifest_sha256": "c10df3966d135c8470bf488cf035803802747ac835dd4e8a9bf622db67f15da7"
+  },
+  "conclusions_allowed": [
+    "The canonical production support predicate rejected every real-Tamarin rejection in this fixed sample.",
+    "The two retained joint mutants survived their named internal Tamarin gate and were rejected by the frozen adequacy evaluator.",
+    "Candidate-blind provenance is mechanically auditable, but no human error-independence or natural-prevalence claim follows."
+  ],
+  "conclusions_forbidden": [
+    "the Python parser preserves unrestricted Tamarin semantics",
+    "the contract completely represents natural-language requirements",
+    "the system establishes implementation or computational security",
+    "the small sample estimates natural drift prevalence"
+  ],
+  "report_sha256": "771cb123eef5cb735440fc18022a9c95b9458058cccc3e6fd3370499852b2c1f"
+}

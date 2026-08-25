@@ -11,13 +11,35 @@ from pathlib import Path
 import random
 from typing import Any, Mapping
 
-from sylph_tr.adequacy.annotation import make_blind_annotation_packet
+from sylph_tr.adequacy.annotation import (
+    make_blind_annotation_packet,
+    make_family_annotation_template,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DESIGN = ROOT / "benchmarks/semantic-drift/paper-a-development-32-v1-public.json"
 DEFAULT_OUTPUT = ROOT / "artifacts/research/paper-a-development-annotation-v1"
 SEEDS = {"a": 2026082501, "b": 2026082502}
+TEMPLATE_KINDS = (
+    "tamarin_action_producer_coverage",
+    "tamarin_positive_trace",
+    "action_signature",
+    "property_present",
+    "state_linearity",
+    "compromise_scope",
+    "contract_component_policy",
+    "native_action_argument",
+    "native_formula_action",
+    "native_formula_action_absent",
+)
+INTERPRETATION_RULES = (
+    "T+ records at least one complete honest execution reaching each acceptance trigger.",
+    "T- records each explicitly forbidden attacker outcome or unauthorized acceptance alternative.",
+    "B records identity, session, payload, and freshness bindings named by the requirement.",
+    "X records permitted compromise subjects and timing, or an explicit not-applicable rationale.",
+    "Every component must be marked covered or not_applicable; omission is not a negative judgment.",
+)
 
 
 def file_hash(path: Path) -> str:
@@ -49,6 +71,16 @@ def build_packets(design_path: Path, output: Path) -> dict[str, Any]:
     requirements = design.get("requirements") if isinstance(design, Mapping) else None
     if not isinstance(requirements, list) or len(requirements) != 32:
         raise ValueError("exactly 32 frozen development requirements are required")
+    templates = {
+        str(row["family"]): make_family_annotation_template(
+            template_id=f"paper-a-dev32-{row['family']}-v1",
+            protocol_family=str(row["family"]),
+            allowed_obligation_kinds=TEMPLATE_KINDS,
+            interpretation_rules=INTERPRETATION_RULES,
+        )
+        for row in requirements
+    }
+    write_json(output / "family-templates.json", templates)
     indexes: dict[str, list[dict[str, Any]]] = {}
     for annotator, seed in SEEDS.items():
         order = list(requirements)
@@ -61,6 +93,8 @@ def build_packets(design_path: Path, output: Path) -> dict[str, Any]:
                 protocol_id=str(requirement["protocol_id"]),
                 split="development",
                 requirement_text=str(requirement["input_packet"]["natural_language"]),
+                protocol_family=str(requirement["family"]),
+                family_template=templates[str(requirement["family"])],
             )
             target = output / f"annotator-{annotator}" / "packets" / f"{blinded_id}.packet.json"
             write_json(target, packet)
@@ -90,6 +124,9 @@ def build_packets(design_path: Path, output: Path) -> dict[str, Any]:
         "adjudicated_contracts": 0,
         "candidate_artifacts_in_packets": False,
         "same_agent_impersonation_permitted": False,
+        "family_templates": len(templates),
+        "information_flow_attestation_required": True,
+        "error_independence_claimed": False,
         "unlock_condition": (
             "Two distinct humans independently submit all packets with candidate access attested false; "
             "conflicts are then adjudicated under the frozen workflow."

@@ -29,7 +29,7 @@ python formal/semantic_adequacy/artifact/scripts/verify_artifact.py --mode smoke
 
 The smoke test performs an incremental build, then checks the pinned Lean
 version, source integrity, absence of proof placeholders and custom axioms, all
-87 audited results, the declared axiom-dependency classes, and consistency of
+90 audited results, the declared axiom-dependency classes, and consistency of
 `proof-manifest.json`.  The incremental build also makes the command work from
 a freshly extracted archive with no pre-existing `_build` cache.
 
@@ -40,7 +40,7 @@ python formal/semantic_adequacy/artifact/scripts/verify_artifact.py --mode full
 ```
 
 The full mode deletes only Lean's generated `_build` directory through
-`lake clean`, rebuilds all 16 configured targets, reruns the axiom audit, and
+`lake clean`, rebuilds all 18 configured targets, reruns the axiom audit, and
 writes a JSON verification record.  Typical runtime on the development machine
 is under one minute; reviewers should allow five minutes on a clean VM.
 

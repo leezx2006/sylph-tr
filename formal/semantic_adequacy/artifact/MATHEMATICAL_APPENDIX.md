@@ -445,6 +445,28 @@ no candidate argument.  `candidate_blind_extensional_noninterference` captures
 this extensional fact.  It does not prove human blindness, process isolation,
 or absence of external-state leakage.
 
+`InterpretationCorrect` separately relates a candidate-blind oracle to an
+external gold interpretation. The axiom-free theorem
+`candidate_blind_not_error_independent` constructs two candidate-blind oracles
+that agree on every requirement yet are both wrong. Thus candidate blindness,
+inter-annotator agreement, interpretation correctness, and error independence
+are four distinct notions.
+
+### Final bounded production guarantee
+
+`supported_valid_accept_implies_bounded_adequacy` states the exact public
+guarantee:
+
+```text
+Supported_F(A) and ValidEvidence(A) and Accept(Cert)
+  -> Adeq_bounded_CR(A).
+```
+
+The theorem assumes the documented per-evaluator refinement implications.
+The concrete Python canonical-IR builder, source witnesses, registered equation
+profile, and real-Tamarin attestation discharge or expose those premises at the
+engineering boundary; they are not silently proved by the theorem.
+
 ## M. Proof-status summary
 
 | Obligation | Status | Principal Lean evidence | Exact boundary |
@@ -459,6 +481,7 @@ or absence of external-state leakage.
 | T8a | `PROVED-LEAN-BOUNDED` | complete bounded certificate | finite alphabet and bound |
 | T8b | `CONDITIONAL-PROVED-LEAN` | unrestricted composition | Tamarin soundness premise |
 | T9 | `PROVED-LEAN` | covered-drift rejection | declared applicable mutation family |
+| T10 | `CONDITIONAL-PROVED-LEAN` | final three-antecedent bounded guarantee | concrete parser/evaluator refinement and TCB |
 
 The authoritative machine-readable mapping is `../proof-manifest.json`; the
 authoritative kernel audit is `../SemanticAdequacyAudit.lean`.

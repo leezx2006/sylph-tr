@@ -1,0 +1,83 @@
+{
+  "schema_version": "sylph-tr.architecture-boundaries/1.0",
+  "layers": {
+    "generation": {
+      "path": "src/sylph_tr/generation",
+      "owns": ["Protocol IR", "candidate generation", "repair search"],
+      "must_not_own": ["requirement oracle", "adequacy acceptance"]
+    },
+    "verification": {
+      "path": "src/sylph_tr/verification",
+      "owns": ["Tamarin execution", "proof transcripts", "tool identity"],
+      "must_not_own": ["requirement adequacy verdict"]
+    },
+    "paper_a_production": {
+      "path": "src/sylph_tr/adequacy",
+      "public_module": "sylph_tr.adequacy.public",
+      "core_module": "sylph_tr.adequacy.core",
+      "owns": ["independent contract", "canonical NativeFragment observation", "uniform verdict algebra", "fail-closed certificate"],
+      "must_not_own": ["candidate generation", "natural-language completeness claim"]
+    },
+    "paper_a_legacy": {
+      "public_module": "sylph_tr.adequacy.legacy",
+      "owns": ["DSL compatibility", "pre-NativeFragment source certificates"],
+      "production_eligible": false
+    },
+    "paper_a_research": {
+      "public_module": "sylph_tr.adequacy.research",
+      "path": "tools/research",
+      "owns": ["mutations", "factorial experiments", "result analysis"],
+      "production_eligible": false
+    },
+    "paper_b": {
+      "path": "src/sylph_tr/generation",
+      "workflow": "src/sylph_tr/obligations/workflow.py",
+      "owns": ["online semantic-constrained generation", "typed repair", "verifier-guided search"],
+      "must_not_own": ["Paper-A oracle construction", "final adequacy truth"]
+    },
+    "paper_c": {
+      "path": "src/sylph_tr/refinement",
+      "owns": ["refinement evidence", "strict-success recertification"],
+      "must_not_own": ["Paper-A oracle construction", "Paper-B generation"]
+    },
+    "formal": {
+      "path": "formal",
+      "owns": ["Lean theorem sources", "machine-check manifests"],
+      "runtime_dependency": false
+    },
+    "artifacts": {
+      "path": "artifacts/research",
+      "owns": ["immutable evidence", "development runs", "confirmatory runs"],
+      "source_code": false
+    }
+  },
+  "dependency_rules": [
+    "paper_b -> verification",
+    "verification evidence -> paper_a_production",
+    "external requirement contract -> paper_a_production",
+    "paper_a_production certificate -> paper_b final acceptance",
+    "paper_a_production certificate -> paper_c input",
+    "production !-> paper_a_research",
+    "paper_a_production !-> generation",
+    "paper_a_production !-> paper_b generation",
+    "paper_a_production !-> paper_c"
+  ],
+  "acceptance_path": [
+    "external requirement bytes",
+    "candidate-independent contract",
+    "native Tamarin source",
+    "source-bound Tamarin attestation",
+    "structural NativeFragment observer",
+    "canonical observation IR and source-witness validation",
+    "bounded obligation evaluation",
+    "Paper B gates and Paper A PASS",
+    "PASS | FAIL | UNKNOWN | PROVENANCE_ERROR"
+  ],
+  "compatibility_policy": {
+    "package_root": "sylph_tr.adequacy",
+    "old_api_module": "sylph_tr.adequacy.api",
+    "status": "compatibility aggregator",
+    "new_production_imports_allowed": false,
+    "frozen_artifacts_may_be_relocated": false
+  }
+}

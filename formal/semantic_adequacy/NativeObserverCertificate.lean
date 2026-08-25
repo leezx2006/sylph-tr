@@ -122,4 +122,19 @@ theorem native_observer_acceptance_sound
     exceptions := hRefinement.exceptions hExceptions
   }⟩
 
+/-- Paper-A's final guarantee in its non-compressed form.  Each antecedent is
+visible: fragment support, evidence validity, and all required evaluator
+passes.  The conclusion is only contract-relative bounded adequacy. -/
+theorem supported_valid_accept_implies_bounded_adequacy
+    {bits : EvaluatorBits} {predicates : ContractPredicates}
+    {supported validEvidence : Bool}
+    (hRefinement : RefinementSound bits predicates)
+    (hSupported : supported = true)
+    (hValidEvidence : validEvidence = true)
+    (hAcceptCert : allPass bits = true) :
+    BoundedContractAdequacy predicates := by
+  have hAccept : certificateAccepts supported validEvidence bits = true := by
+    simp [certificateAccepts, hSupported, hValidEvidence, hAcceptCert]
+  exact (native_observer_acceptance_sound hRefinement hAccept).2.2
+
 end SemanticAdequacy.NativeObserver
