@@ -1,9 +1,12 @@
 # Local SSH credentials used only to administer the Tamarin VM.
 .vm_tamarin_ed25519
 .vm_tamarin_ed25519.pub
+/.runtime/
+/.cache/
 .env
 .env.*
 !.env.example
+!/apps/benchmark-web/.env.example
 
 # Generated screenshots and document/PDF render previews.
 /tmp/
@@ -31,6 +34,7 @@ dist/
 # Generated experiment and evaluation outputs.
 /artifacts/
 /checkpoints/
+/output/
 /runs/
 /wandb/
 /tamarin_check_results/
@@ -39,6 +43,7 @@ dist/
 # knowledge-base snapshot is the hash-bound set listed in
 # knowledge_base/distribution-manifest.json, not these acquisition worktrees.
 /knowledge_base/sources/
+/knowledge_base/protocol_census/sources/
 /knowledge_base/vector_store/model_cache/
 /knowledge_base/vector_store/vectors.faiss
 /knowledge_base/vector_store/metadata.sqlite3
@@ -54,6 +59,17 @@ dist/
 
 # Generated local compiler state.
 *.tsbuildinfo
+
+# Local Superpowers brainstorming sessions.
+/.superpowers/
+/.agents/
+
+# Machine-local bundled tools. Keep the reproducible wrapper scripts and
+# installers in Git; reacquire these platform binaries on each workstation.
+/tools/environment/codex-app-cli.exe
+/tools/environment/codex-code-mode-host.exe
+/tools/environment/codex-command-runner.exe
+/tools/environment/tectonic-*/
 
 # Model weights belong in a model registry or release storage.
 *.safetensors

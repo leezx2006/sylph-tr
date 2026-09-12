@@ -1,15 +1,17 @@
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from sylph_tr.obligations.runtime import ObligationService
+from sylph_tr.obligations import GATE_ORDER
 from sylph_tr.obligations.workflow import (
     ObligationGuidedLangGraph,
     generation_constraint_report,
 )
-from sylph_tr.generation import VostSearchStore, patch_signature, source_sha256
+from sylph_tr.generation import VostSearchStore, patch_signature, source_sha256, validate_requirement_analysis
 
 
 GOAL = "Bob only accepts messages sent by Alice"
@@ -114,13 +116,418 @@ class ObligationGuidedWorkflowTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp.cleanup()
 
+    def _valid_requirement_analysis(self) -> dict:
+        return {
+            "schema_version": "1.0",
+            "roles": ["Alice", "Bob"],
+            "ordered_steps": [{"step": 1, "sender": "Alice", "receiver": "Bob", "summary": "Alice sends a fresh message.", "security_bindings": ["freshness"]}],
+            "fresh_values": [{"name": "message", "creator": "Alice"}],
+            "security_goals": [{"goal": GOAL, "kind": "authentication"}],
+            "threat_assumptions": ["Dolev-Yao"], "ambiguities": [],
+            "modeling_decisions": ["Use explicit actions"],
+            "retrieval_plan": [
+                {"purpose": "protocol_structure", "query": "Tamarin one message protocol structure", "obligation_ids": ["O_sim"]},
+                {"purpose": "security_property", "query": "Tamarin authentication action lemma", "obligation_ids": ["O_pres_snd"]},
+            ],
+        }
+
+    def test_retrieval_request_never_exposes_raw_tamarin_output(self) -> None:
+        workflow = ObligationGuidedLangGraph(
+            service=self.service,
+            checker_token="workflow-checker-token",
+            generator=lambda _payload: {},
+            verifier=lambda _model: report(),
+        )
+        request = workflow._retrieval_request({
+            "workflow_id": "e" * 24,
+            "input_packet": self.input_packet,
+            "required_obligations": [{"id": "O_sim"}],
+            "proof_state": {
+                "obligation_status": {},
+                "structured_failure": {"raw_output_evidence": {"stderr_tail": "nested raw"}},
+            },
+            "verification": {
+                "return_code": 2,
+                "stderr": "raw Tamarin stderr",
+                "stdout": "raw Tamarin stdout",
+            },
+            "feedback": [{
+                "obligation_id": "Tamarin_check",
+                "verdict": "failed",
+                "facts": {"stderr": "feedback raw", "return_code": 2},
+            }],
+        }, round_index=1)
+
+        serialized = json.dumps(request, ensure_ascii=False)
+        self.assertEqual(request["failure_types"], ["TOOL_FAILURE"])
+        self.assertNotIn("raw Tamarin", serialized)
+        self.assertNotIn("feedback raw", serialized)
+        self.assertNotIn("nested raw", serialized)
+
+    def test_generate_preserves_requirement_artifacts_when_generator_omits_or_returns_empty(self) -> None:
+        analysis = self._valid_requirement_analysis()
+        validation = validate_requirement_analysis(analysis, self.input_packet)
+        workflow = ObligationGuidedLangGraph(
+            service=self.service, checker_token="workflow-checker-token",
+            generator=lambda _payload: {"model_spthy": MODEL, "confirmed_ir": confirmed_ir(), "requirement_analysis": {}, "requirement_validation": {}, "retrieval_plan": []},
+            verifier=lambda _model: report(),
+        )
+        update = workflow._generate_node({
+            "workflow_id": "f" * 24, "input_packet": self.input_packet,
+            "round_index": 0, "requirement_analysis": analysis,
+            "requirement_validation": validation,
+            "retrieval_plan": analysis["retrieval_plan"], "model_calls": 0,
+            "model_usage": [], "failed_patch_signatures": [], "retrieval": {},
+        })
+        self.assertEqual(update["requirement_analysis"], analysis)
+        self.assertEqual(update["requirement_validation"], validation)
+        self.assertEqual(update["retrieval_plan"], analysis["retrieval_plan"])
+
+    def test_generate_rejects_drifted_requirement_replacement(self) -> None:
+        analysis = self._valid_requirement_analysis()
+        validation = validate_requirement_analysis(analysis, self.input_packet)
+        changed = {**analysis, "modeling_decisions": ["drifted"]}
+        workflow = ObligationGuidedLangGraph(
+            service=self.service, checker_token="workflow-checker-token",
+            generator=lambda _payload: {"model_spthy": MODEL, "confirmed_ir": confirmed_ir(), "requirement_analysis": changed, "requirement_validation": validation},
+            verifier=lambda _model: report(),
+        )
+        with self.assertRaisesRegex(ValueError, "drifted requirement"):
+            workflow._generate_node({
+                "workflow_id": "e" * 24, "input_packet": self.input_packet,
+                "round_index": 0, "requirement_analysis": analysis,
+                "requirement_validation": validation,
+                "retrieval_plan": analysis["retrieval_plan"], "model_calls": 0,
+                "model_usage": [], "failed_patch_signatures": [], "retrieval": {},
+            })
+
+    def test_full_search_routes_duplicate_source_to_next_strategy(self) -> None:
+        store = VostSearchStore(Path(self.temp.name) / "dedup.sqlite3")
+        generator_payloads: list[dict] = []
+
+        def generator(payload):
+            generator_payloads.append(dict(payload))
+            return {
+                "model_spthy": MODEL,
+                "confirmed_ir": confirmed_ir(),
+            }
+
+        workflow = ObligationGuidedLangGraph(
+            service=self.service,
+            checker_token="workflow-checker-token",
+            generator=generator,
+            verifier=lambda _model: report(property_status="falsified"),
+            search_store=store,
+            search_ablation="full_verifier_guided_search",
+        )
+        update = workflow._generate_node({
+            "workflow_id": "7" * 24,
+            "input_packet": self.input_packet,
+            "max_rounds": 4,
+            "round_index": 1,
+            "model_spthy": MODEL,
+            "search_dag": {"nodes": [{"source_sha256": source_sha256(MODEL)}]},
+            "search_tree": [],
+            "requirement_analysis": self._valid_requirement_analysis(),
+            "requirement_validation": validate_requirement_analysis(
+                self._valid_requirement_analysis(), self.input_packet
+            ),
+            "retrieval_plan": [],
+            "model_calls": 0,
+            "model_usage": [],
+            "failed_patch_signatures": [],
+            "retrieval": {},
+        })
+
+        self.assertEqual(update["route"], "retry_or_repair")
+        self.assertEqual(update["remaining_budget"], 2)
+        self.assertEqual(update["candidate_pool"], [])
+        self.assertEqual(update["feedback"][-1]["code"], "duplicate_candidate")
+        self.assertEqual(len(update["duplicate_candidates"]), 1)
+        self.assertTrue(update["failed_patch_signatures"])
+        diversification = generator_payloads[0]["diversification"]
+        self.assertIn(source_sha256(MODEL), diversification["forbidden_source_sha256"])
+        self.assertTrue(
+            diversification["required_structural_delta"]["property_ast_must_be_preserved"]
+        )
+
+    def test_no_candidate_dedup_ablation_allows_repeated_source(self) -> None:
+        workflow = ObligationGuidedLangGraph(
+            service=self.service,
+            checker_token="workflow-checker-token",
+            generator=lambda _payload: {
+                "model_spthy": MODEL,
+                "confirmed_ir": confirmed_ir(),
+            },
+            verifier=lambda _model: report(property_status="falsified"),
+            search_ablation="no_candidate_dedup",
+        )
+        update = workflow._generate_node({
+            "workflow_id": "8" * 24,
+            "input_packet": self.input_packet,
+            "round_index": 1,
+            "model_spthy": MODEL,
+            "search_dag": {"nodes": [{"source_sha256": source_sha256(MODEL)}]},
+            "search_tree": [],
+            "requirement_analysis": self._valid_requirement_analysis(),
+            "requirement_validation": validate_requirement_analysis(
+                self._valid_requirement_analysis(), self.input_packet
+            ),
+            "retrieval_plan": [],
+            "model_calls": 0,
+            "model_usage": [],
+            "failed_patch_signatures": [],
+            "retrieval": {},
+        })
+        self.assertEqual(update["model_spthy"], MODEL)
+        self.assertEqual(len(update["candidate_pool"]), 1)
+        self.assertEqual(
+            update["duplicate_candidates"][0]["category"],
+            "model_generation_duplicate",
+        )
+        self.assertEqual(
+            update["duplicate_candidates"][0]["action"],
+            "allowed_by_ablation",
+        )
+
+    def test_audit_only_dag_source_is_not_a_duplicate_candidate(self) -> None:
+        current_model = MODEL.replace(
+            "theory WorkflowExample", "theory WorkflowExampleCurrent", 1
+        )
+        workflow = ObligationGuidedLangGraph(
+            service=self.service,
+            checker_token="workflow-checker-token",
+            generator=lambda _payload: {
+                "model_spthy": MODEL,
+                "confirmed_ir": confirmed_ir(),
+            },
+            verifier=lambda _model: report(property_status="falsified"),
+            search_ablation="full_verifier_guided_search",
+        )
+        update = workflow._generate_node({
+            "workflow_id": "9" * 24,
+            "input_packet": self.input_packet,
+            "round_index": 1,
+            "model_spthy": current_model,
+            "search_dag": {
+                "nodes": [{
+                    "source_sha256": source_sha256(MODEL),
+                    "phase": "closed",
+                }]
+            },
+            "search_tree": [{"source_sha256": source_sha256(current_model)}],
+            "requirement_analysis": self._valid_requirement_analysis(),
+            "requirement_validation": validate_requirement_analysis(
+                self._valid_requirement_analysis(), self.input_packet
+            ),
+            "retrieval_plan": [],
+            "model_calls": 0,
+            "model_usage": [],
+            "failed_patch_signatures": [],
+            "retrieval": {},
+        })
+
+        self.assertEqual(len(update["candidate_pool"]), 1)
+        self.assertEqual(update["duplicate_candidates"], [])
+
+    def test_split_ablations_disable_exactly_one_search_capability(self) -> None:
+        store = VostSearchStore(Path(self.temp.name) / "split-ablations.sqlite3")
+        feature_by_condition = {
+            "no_candidate_dedup": "candidate_dedup",
+            "no_transposition_table": "transposition_table",
+            "no_verification_cache": "verification_cache",
+            "no_trajectory_retrieval": "trajectory_retrieval",
+        }
+        for index, (condition, disabled_feature) in enumerate(
+            feature_by_condition.items(), start=1
+        ):
+            workflow = ObligationGuidedLangGraph(
+                service=self.service,
+                checker_token="workflow-checker-token",
+                generator=lambda _payload: {
+                    "model_spthy": MODEL,
+                    "confirmed_ir": confirmed_ir(),
+                },
+                verifier=lambda _model: report(property_status="falsified"),
+                search_store=store,
+                search_ablation=condition,
+            )
+            state = workflow._initial_state(
+                workflow_id=f"{index}" * 24,
+                input_packet=self.input_packet,
+                max_rounds=2,
+            )
+            config = state["search_config"]
+            for feature in feature_by_condition.values():
+                self.assertEqual(
+                    config[feature],
+                    feature != disabled_feature,
+                    msg=f"{condition} unexpectedly changed {feature}",
+                )
+
+    def test_disabled_transposition_table_persists_equal_states_separately(self) -> None:
+        store = VostSearchStore(Path(self.temp.name) / "no-transposition.sqlite3")
+        workflow_id = "a" * 24
+        store.register_workflow(
+            workflow_id,
+            protocol_ir_sha256="b" * 64,
+            required_obligations=["O_proof"],
+        )
+        base = {
+            "parent_id": None,
+            "depth": 1,
+            "phase": "open",
+            "protocol_ir_sha256": "b" * 64,
+            "source_sha256": source_sha256(MODEL),
+            "open_obligations": ["O_proof"],
+            "failure_codes": [],
+            "score": [],
+        }
+        first, first_merged = store.upsert_node(
+            workflow_id=workflow_id,
+            proof_state={**base, "node_id": "1" * 24},
+            source=MODEL,
+            obligation_status={"O_proof": {"status": "open"}},
+            transposition_enabled=False,
+        )
+        second, second_merged = store.upsert_node(
+            workflow_id=workflow_id,
+            proof_state={**base, "node_id": "2" * 24},
+            source=MODEL,
+            obligation_status={"O_proof": {"status": "open"}},
+            transposition_enabled=False,
+        )
+        self.assertFalse(first_merged)
+        self.assertFalse(second_merged)
+        self.assertNotEqual(first, second)
+        self.assertEqual(len(store.snapshot(workflow_id)["nodes"]), 2)
+
+    def test_no_verification_cache_bypasses_a_real_cached_certificate(self) -> None:
+        store = VostSearchStore(Path(self.temp.name) / "cache-ablation.sqlite3")
+        store.put_cached_verification(
+            source_sha256=source_sha256(MODEL),
+            verifier_key="fixture-verifier",
+            report=report(),
+        )
+        calls = 0
+
+        def verifier(_model):
+            nonlocal calls
+            calls += 1
+            return report()
+
+        static_report = generation_constraint_report(
+            source=MODEL,
+            confirmed_ir=confirmed_ir(),
+            input_packet=self.input_packet,
+        )
+        workflow = ObligationGuidedLangGraph(
+            service=self.service,
+            checker_token="workflow-checker-token",
+            generator=lambda _payload: {},
+            verifier=verifier,
+            search_store=store,
+            verifier_key="fixture-verifier",
+            search_ablation="no_verification_cache",
+        )
+        state = workflow._initial_state(
+            workflow_id="c" * 24,
+            input_packet=self.input_packet,
+            max_rounds=1,
+        )
+        state.update(
+            {
+                "round_index": 1,
+                "candidate_pool": [
+                    {
+                        "model_spthy": MODEL,
+                        "source_sha256": source_sha256(MODEL),
+                        "static_report": static_report,
+                        "confirmed_ir": confirmed_ir(),
+                        "candidate_event_id": "candidate-cache-test",
+                    }
+                ],
+                "ir_validation": {"protocol_ir_sha256": "d" * 64},
+            }
+        )
+        update = workflow._check_node(state)
+        self.assertEqual(calls, 1)
+        self.assertFalse(update["search_tree"][0]["verification_cache_hit"])
+
+    def test_real_graph_recovers_after_duplicate_candidate(self) -> None:
+        store = VostSearchStore(Path(self.temp.name) / "recover-duplicate.sqlite3")
+        different_model = MODEL.replace("theory WorkflowExample", "theory WorkflowExampleDiversified")
+        proposed_models = iter([MODEL, MODEL, different_model])
+        generator_calls = 0
+        verifier_calls = 0
+
+        def generator(_payload):
+            nonlocal generator_calls
+            generator_calls += 1
+            return {
+                "model_spthy": next(proposed_models),
+                "confirmed_ir": confirmed_ir(),
+            }
+
+        def verifier(_model):
+            nonlocal verifier_calls
+            verifier_calls += 1
+            return report(
+                property_status="falsified" if verifier_calls == 1 else "verified"
+            )
+
+        workflow = ObligationGuidedLangGraph(
+            service=self.service,
+            checker_token="workflow-checker-token",
+            generator=generator,
+            verifier=verifier,
+            search_store=store,
+            search_ablation="full_verifier_guided_search",
+        )
+        state = workflow.invoke(
+            workflow_id="6" * 24,
+            input_packet=self.input_packet,
+            max_rounds=3,
+        )
+
+        self.assertTrue(state["accepted"])
+        self.assertEqual(generator_calls, 3)
+        self.assertEqual(verifier_calls, 2)
+        self.assertEqual(len(state["duplicate_candidates"]), 1)
+        self.assertEqual(
+            state["duplicate_candidates"][0]["reason"],
+            "previously_rejected_source",
+        )
+        self.assertNotEqual(source_sha256(state["model_spthy"]), source_sha256(MODEL))
+
+    def test_protocol_semantic_graph_is_forwarded_to_repair_retrieval(self) -> None:
+        workflow = ObligationGuidedLangGraph(
+            service=self.service, checker_token="workflow-checker-token",
+            generator=lambda _payload: {"model_spthy": MODEL, "confirmed_ir": confirmed_ir()},
+            verifier=lambda _model: report(),
+        )
+        request = workflow._retrieval_request({
+            "workflow_id": "d" * 24, "input_packet": self.input_packet,
+            "rag_evidence": {"protocol_semantic_graph": {"graph_hash": "a" * 64, "nodes": [], "edges": []}, "protocol_semantic_graph_hash": "a" * 64},
+            "dsl_validation": {"protocol_dsl_sha256": "b" * 64},
+            "feedback": [{"code": "lifecycle.dropped_future_variable"}],
+        }, round_index=2)
+        self.assertEqual(request["protocol_semantic_graph_hash"], "a" * 64)
+        self.assertEqual(request["protocol_dsl_sha256"], "b" * 64)
+        self.assertTrue(request["feedback"])
+
     def test_real_langgraph_repairs_then_certifies_closure(self) -> None:
         generator_calls: list[dict] = []
         verifier_calls = 0
 
         def generator(payload):
             generator_calls.append(dict(payload))
-            return {"model_spthy": MODEL, "confirmed_ir": confirmed_ir()}
+            repaired = (
+                MODEL.replace("WorkflowExample", "WorkflowExampleRepaired", 1)
+                if payload.get("feedback")
+                else MODEL
+            )
+            return {"model_spthy": repaired, "confirmed_ir": confirmed_ir()}
 
         def verifier(_model):
             nonlocal verifier_calls
@@ -148,12 +555,57 @@ class ObligationGuidedWorkflowTests(unittest.TestCase):
         self.assertEqual(len(state["attempt_ids"]), 2)
         self.assertTrue(generator_calls[1]["feedback"])
         self.assertTrue(state["attempt"]["certification"]["accepted"])
+        self.assertTrue(state["layered_constraint_report"]["passed"])
+        self.assertEqual(
+            state["artifact_bindings_sha256"],
+            state["certificate_evidence_chain"]["artifact_bindings_sha256"],
+        )
+        self.assertEqual(
+            [gate["gate_id"] for gate in state["constraint_gates"]],
+            list(GATE_ORDER),
+        )
         self.assertEqual(state["attempt"]["missing_leaf_obligations"], [])
         statuses = {
             item["id"]: item["status"] for item in state["attempt"]["obligations"]
         }
         self.assertTrue(all(status == "discharged" for status in statuses.values()))
         self.assertIn("langgraph", type(workflow.graph).__module__)
+
+    def test_failed_requirement_analysis_blocks_every_downstream_stage(self) -> None:
+        downstream_calls: list[str] = []
+
+        def analyzer(_payload):
+            return {
+                "requirement_analysis": {"retrieval_plan": []},
+                "requirement_validation": {
+                    "passed": False,
+                    "violations": [{"code": "missing_security_goal"}],
+                },
+            }
+
+        def forbidden(name):
+            def call(*_args, **_kwargs):
+                downstream_calls.append(name)
+                raise AssertionError(f"{name} must not run")
+
+            return call
+
+        workflow = ObligationGuidedLangGraph(
+            service=self.service,
+            checker_token="workflow-checker-token",
+            requirement_analyzer=analyzer,
+            retriever=forbidden("retriever"),
+            generator=forbidden("generator"),
+            verifier=forbidden("verifier"),
+        )
+
+        with self.assertRaisesRegex(ValueError, "requirement analysis"):
+            workflow.invoke(
+                workflow_id="r" * 24,
+                input_packet=self.input_packet,
+                max_rounds=1,
+            )
+        self.assertEqual(downstream_calls, [])
 
     def test_vost_beam_runs_verifier_on_survivors_and_selects_verified_branch(self) -> None:
         bad = MODEL.replace("theory WorkflowExample", "theory WorkflowExample\n// branch-bad")
@@ -377,6 +829,12 @@ class ObligationGuidedWorkflowTests(unittest.TestCase):
         bad_ir = confirmed_ir()
         bad_ir["honest_trace_actions"] = ["Sent(x)", "Done(x)"]
         verifier_calls = 0
+        generated_models = iter([
+            MODEL,
+            MODEL.replace(
+                "theory WorkflowExample", "theory WorkflowExampleStillInvalid", 1
+            ),
+        ])
 
         def verifier(_model):
             nonlocal verifier_calls
@@ -387,7 +845,7 @@ class ObligationGuidedWorkflowTests(unittest.TestCase):
             service=self.service,
             checker_token="workflow-checker-token",
             generator=lambda _payload: {
-                "model_spthy": MODEL,
+                "model_spthy": next(generated_models),
                 "confirmed_ir": bad_ir,
             },
             verifier=verifier,
@@ -410,6 +868,48 @@ class ObligationGuidedWorkflowTests(unittest.TestCase):
             state["constraint_report"]["failed_generation_obligations"],
         )
         self.assertIn("constraint budget exhausted", state["terminal_reason"])
+
+    def test_failed_ir_validation_never_reaches_tamarin(self) -> None:
+        verifier_calls = 0
+
+        def verifier(_model):
+            nonlocal verifier_calls
+            verifier_calls += 1
+            return report(property_status="verified")
+
+        workflow = ObligationGuidedLangGraph(
+            service=self.service,
+            checker_token="workflow-checker-token",
+            generator=lambda _payload: {
+                "model_spthy": MODEL,
+                "confirmed_ir": confirmed_ir(),
+                "ir_validation": {
+                    "passed": False,
+                    "violations": [
+                        {
+                            "code": "ir.fixture",
+                            "message": "deterministic IR validation failed",
+                        }
+                    ],
+                },
+            },
+            verifier=verifier,
+        )
+        state = workflow.invoke(
+            workflow_id="8" * 24,
+            input_packet=self.input_packet,
+            max_rounds=1,
+        )
+
+        self.assertFalse(state["accepted"])
+        self.assertEqual(state["current_node"], "constraint_gate")
+        self.assertEqual(verifier_calls, 0)
+        self.assertTrue(
+            any(
+                item["code"] == "protocol_ir.ir.fixture"
+                for item in state["constraint_report"]["violations"]
+            )
+        )
 
     def test_constraint_report_enforces_exact_goal_bijection(self) -> None:
         ir = confirmed_ir()
@@ -459,7 +959,12 @@ class ObligationGuidedWorkflowTests(unittest.TestCase):
 
         def generator(payload):
             generator_calls.append(dict(payload))
-            return {"model_spthy": MODEL, "confirmed_ir": confirmed_ir()}
+            repaired = (
+                MODEL.replace("WorkflowExample", "WorkflowExampleRetrieved", 1)
+                if payload.get("feedback")
+                else MODEL
+            )
+            return {"model_spthy": repaired, "confirmed_ir": confirmed_ir()}
 
         def verifier(_model):
             nonlocal verifier_calls

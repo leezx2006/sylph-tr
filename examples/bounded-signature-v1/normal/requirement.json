@@ -1,0 +1,195 @@
+{
+  "schema_version": "sylph-tr.requirement-environment/1.0",
+  "protocol_id": "SignedChallenge",
+  "roles": [
+    {
+      "id": "Alice",
+      "initial_values": []
+    },
+    {
+      "id": "Bob",
+      "initial_values": []
+    }
+  ],
+  "values": [
+    {
+      "id": "alice_id",
+      "type": {
+        "kind": "Agent"
+      },
+      "creator": null,
+      "public": true
+    },
+    {
+      "id": "bob_id",
+      "type": {
+        "kind": "Agent"
+      },
+      "creator": null,
+      "public": true
+    },
+    {
+      "id": "challenge",
+      "type": {
+        "kind": "Challenge"
+      },
+      "creator": "Bob",
+      "public": false
+    },
+    {
+      "id": "auth_transcript",
+      "type": {
+        "kind": "Transcript"
+      },
+      "creator": null,
+      "public": false
+    },
+    {
+      "id": "alice_signature",
+      "type": {
+        "kind": "Signature",
+        "signer": "Alice",
+        "message_type": {
+          "kind": "Transcript"
+        },
+        "key_ref": "alice_sk"
+      },
+      "creator": null,
+      "public": false
+    },
+    {
+      "id": "verified_auth",
+      "type": {
+        "kind": "Verified",
+        "message_type": {
+          "kind": "Transcript"
+        }
+      },
+      "creator": null,
+      "public": false
+    }
+  ],
+  "keys": [
+    {
+      "id": "alice_sk",
+      "kind": "signing_private",
+      "owner": "Alice",
+      "owners": [],
+      "trust_source": "initial",
+      "initialization": "at_most_once"
+    },
+    {
+      "id": "alice_pk",
+      "kind": "verification_public",
+      "owner": "Alice",
+      "owners": [],
+      "trust_source": "registered",
+      "paired_with": "alice_sk"
+    }
+  ],
+  "messages": [
+    {
+      "id": "ChallengeMessage",
+      "sender": "Bob",
+      "receiver": "Alice",
+      "fields": [
+        "challenge"
+      ]
+    },
+    {
+      "id": "AuthenticationMessage",
+      "sender": "Alice",
+      "receiver": "Bob",
+      "fields": [
+        "alice_signature"
+      ]
+    }
+  ],
+  "states": [
+    {
+      "id": "PendingChallenge",
+      "owner": "Bob",
+      "access_roles": [
+        "Bob"
+      ],
+      "persistent": false,
+      "initial": false,
+      "fields": [
+        "challenge"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "AliceRunning",
+      "kind": "running",
+      "arguments": [
+        "alice_id",
+        "bob_id",
+        "challenge",
+        "auth_transcript"
+      ],
+      "guard_verified": [],
+      "emitter_roles": [
+        "Alice"
+      ]
+    },
+    {
+      "id": "BobCommit",
+      "kind": "commit",
+      "arguments": [
+        "alice_id",
+        "bob_id",
+        "challenge",
+        "auth_transcript"
+      ],
+      "guard_verified": [
+        "verified_auth"
+      ],
+      "emitter_roles": [
+        "Bob"
+      ]
+    }
+  ],
+  "security_goals": [
+    {
+      "id": "PeerAgreement",
+      "kind": "noninjective_agreement",
+      "running_event": "AliceRunning",
+      "commit_event": "BobCommit",
+      "secret_ref": null
+    }
+  ],
+  "translation_profile": {
+    "schema_version": "sylph-tr.translation-profile/1.0",
+    "profile_id": "signed-authentication-v1",
+    "threat_model": {
+      "network": "active",
+      "signing_keys": "uncompromised"
+    },
+    "identity_bindings": {
+      "Alice": "alice_id",
+      "Bob": "bob_id"
+    }
+  },
+  "semantic_relations": {
+    "transcripts": {
+      "auth_transcript": [
+        "alice_id",
+        "bob_id",
+        "challenge"
+      ]
+    },
+    "hash_bindings": {},
+    "authentications": {
+      "verified_auth": {
+        "kind": "signature",
+        "producer_role": "Alice",
+        "verifier_role": "Bob",
+        "message_ref": "auth_transcript",
+        "evidence_ref": "alice_signature"
+      }
+    },
+    "dh_exchanges": {}
+  }
+}

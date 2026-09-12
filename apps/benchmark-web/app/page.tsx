@@ -1,5 +1,6 @@
 import { BenchmarkConsole } from "./BenchmarkConsole";
+import { LocalSession } from "./components/LocalSession";
 
 export default function Home() {
-  return <BenchmarkConsole />;
+  return <><LocalSession /><BenchmarkConsole /></>;
 }

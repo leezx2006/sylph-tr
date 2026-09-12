@@ -28,9 +28,20 @@ from .langgraph_adapter import (
     submit_candidate_node,
 )
 from .workflow import (
+    DUPLICATE_CATEGORIES,
     GenerationWorkflowState,
     ObligationGuidedLangGraph,
+    SEARCH_ABLATIONS,
+    SEARCH_ABLATION_SCHEMA_VERSION,
+    dsl_generation_constraint_report,
     generation_constraint_report,
+)
+from .constraint_gates import (
+    GATE_ORDER,
+    append_evidence_constraint_gate,
+    append_tamarin_constraint_gates,
+    build_static_constraint_gates,
+    layered_constraint_summary,
 )
 
 __all__ = [
@@ -45,17 +56,26 @@ __all__ = [
     "Hyperedge",
     "HypergraphValidationError",
     "GenerationWorkflowState",
+    "DUPLICATE_CATEGORIES",
+    "GATE_ORDER",
     "Obligation",
     "ObligationHypergraph",
     "ObligationKind",
     "ObligationService",
     "ObligationGuidedLangGraph",
+    "SEARCH_ABLATIONS",
+    "SEARCH_ABLATION_SCHEMA_VERSION",
     "ObligationWorkflowState",
     "build_tamarin_certificate_graph",
+    "dsl_generation_constraint_report",
     "generation_constraint_report",
+    "append_evidence_constraint_gate",
+    "append_tamarin_constraint_gates",
+    "build_static_constraint_gates",
     "initialize_attempt_node",
     "record_checker_node",
     "refresh_attempt_node",
     "route_after_audit",
+    "layered_constraint_summary",
     "submit_candidate_node",
 ]

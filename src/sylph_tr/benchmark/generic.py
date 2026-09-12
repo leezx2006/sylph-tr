@@ -32,6 +32,7 @@ UNKNOWN_PROOF_STATUSES = {
     ProofStatus.TIMEOUT.value,
     ProofStatus.TOOL_ERROR.value,
     ProofStatus.UNKNOWN.value,
+    ProofStatus.CANCELLED.value,
 }
 
 
@@ -164,13 +165,13 @@ def _proof_stage(
         label = "exists-trace" if name == "executability" else "all-traces"
         return StageResult(
             name=name,
-            outcome=StageOutcome.PASSED.value,
+            outcome=StageOutcome.UNKNOWN.value,
             observed_status="not_declared",
-            expected_status="optional",
+            expected_status="requires_frozen_task_decision",
             duration_seconds=0.0,
             diagnostic=f"候选代码未声明 {label} lemma，本模式不作该类性质结论。",
             command=[],
-            return_code=0,
+            return_code=None,
             stdout="",
             stderr="",
             details={"obligations": []},
@@ -315,7 +316,7 @@ def run_generic_check(
             )
         else:
             stages.append(_skipped_stage("executability", stages[-1]))
-        if stages[-1].outcome == StageOutcome.PASSED.value:
+        if stages[-1].outcome == StageOutcome.PASSED.value or stages[-1].observed_status == "not_declared":
             stages.append(
                 _proof_stage(
                     "property_verification",

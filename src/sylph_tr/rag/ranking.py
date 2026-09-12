@@ -1,0 +1,139 @@
+"""Deterministic ranking of an explicitly supplied in-memory public subset.
+
+These primitives never open an index or expand the candidate set. Callers own
+provenance filtering BEFORE ranking. Relevance scores carry no proof authority.
+BM25 here uses this finite subset's statistics, not a hidden/full corpus.
+"""
+from __future__ import annotations
+
+from collections import Counter
+from copy import deepcopy
+import json
+import math
+import re
+from typing import Any, Mapping, Sequence
+
+from sylph_tr.hashing import canonical_sha256
+from .crypto_lexical import analyze, analyzer_identity, tokens
+
+RANKING_SCHEMA = "sylph-tr.public-subset-ranking/2.0"
+LEGACY_RANKING_SCHEMA = "sylph-tr.public-subset-ranking/1.0"
+_TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9_-]{2,}|[\u4e00-\u9fff]{2,}")
+
+
+def _legacy_tokens(value: Any) -> list[str]:
+    """Frozen overlap behavior. Never reinterpret old packet scores/hashes."""
+    material = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False)
+    return [token.lower() for token in _TOKEN.findall(material)]
+
+
+def reciprocal_rank_contribution(*, rank: int, weight: float, rrf_k: int = 60) -> float:
+    if type(rank) is not int or rank < 1 or type(rrf_k) is not int or rrf_k < 0:
+        raise ValueError("RRF rank and offset must be valid integers")
+    if type(weight) not in (int, float) or not math.isfinite(weight) or weight < 0:
+        raise ValueError("RRF weight must be finite and non-negative")
+    return weight / (rrf_k + rank)
+
+
+def weighted_reciprocal_rank_fusion(
+    rankings: Mapping[str, Sequence[str]], *, weights: Mapping[str, float], rrf_k: int = 60,
+) -> list[dict[str, Any]]:
+    """Fuse unique channel ranks; repeated hits cannot inflate their score."""
+    if not isinstance(rankings, Mapping) or set(rankings) != set(weights):
+        raise ValueError("RRF channel weights must exactly match the ranked channels")
+    candidates: dict[str, dict[str, Any]] = {}
+    for channel in sorted(rankings):
+        reciprocal_rank_contribution(rank=1, weight=weights[channel], rrf_k=rrf_k)
+        rows = rankings[channel]
+        if not isinstance(channel, str) or not channel or not isinstance(rows, (list, tuple)):
+            raise ValueError("RRF channels must be explicit ranked identifier sequences")
+        unique: list[str] = []
+        seen: set[str] = set()
+        for identifier in rows:
+            if not isinstance(identifier, str) or not identifier:
+                raise ValueError("RRF candidate identifier must be a non-empty string")
+            if identifier not in seen:
+                seen.add(identifier)
+                unique.append(identifier)
+        for rank, identifier in enumerate(unique, 1):
+            contribution = reciprocal_rank_contribution(rank=rank, weight=weights[channel], rrf_k=rrf_k)
+            row = candidates.setdefault(identifier, {"id": identifier, "score": 0.0, "channels": {}})
+            row["score"] += contribution
+            row["channels"][channel] = {"rank": rank, "contribution": contribution}
+    return sorted(candidates.values(), key=lambda row: (-row["score"], row["id"]))
+
+
+def rank_documents(*, query: Any, documents: Sequence[Mapping[str, Any]], id_key: str,
+                   mode: str = "bm25_rrf") -> dict[str, Any]:
+    """Return an auditable ranking without mutating/copying content into a prompt."""
+    if mode not in {"overlap", "bm25_rrf"}:
+        raise ValueError("unknown public subset ranking mode")
+    if not isinstance(documents, (list, tuple)):
+        raise ValueError("ranking candidates must be an explicit document sequence")
+    by_id: dict[str, dict[str, Any]] = {}
+    for document in documents:
+        identifier = document.get(id_key) if isinstance(document, Mapping) else None
+        if not isinstance(identifier, str) or not identifier or identifier in by_id:
+            raise ValueError("ranking candidate identity must be present and unique")
+        by_id[identifier] = deepcopy(dict(document))
+    ordered = sorted(by_id)
+    analyze_input = (lambda value: {"terms": _legacy_tokens(value)}) if mode == "overlap" else analyze
+    analyzed = {identifier: analyze_input(by_id[identifier]) for identifier in ordered}
+    analyzed_query = analyze_input(query)
+    terms = {identifier: Counter(analyzed[identifier]["terms"]) for identifier in ordered}
+    query_terms = sorted(set(analyzed_query["terms"]))
+    overlap = {identifier: sum(term in terms[identifier] for term in query_terms) for identifier in ordered}
+    lengths = {identifier: sum(terms[identifier].values()) for identifier in ordered}
+    average_length = sum(lengths.values()) / len(ordered) if ordered else 0.0
+    bm25: dict[str, float] = {identifier: 0.0 for identifier in ordered}
+    k1, b, rrf_k = 1.2, 0.75, 60
+    for term in query_terms:
+        frequency = sum(term in terms[identifier] for identifier in ordered)
+        if not frequency:
+            continue
+        idf = math.log(1 + (len(ordered) - frequency + 0.5) / (frequency + 0.5))
+        for identifier in ordered:
+            count = terms[identifier][term]
+            if count:
+                normalization = k1 * (1 - b + b * lengths[identifier] / average_length)
+                bm25[identifier] += idf * count * (k1 + 1) / (count + normalization)
+    channels = {"overlap": sorted(ordered, key=lambda identifier: (-overlap[identifier], identifier)),
+                "bm25": sorted(ordered, key=lambda identifier: (-bm25[identifier], identifier))}
+    if mode == "bm25_rrf":
+        scores = {"overlap": overlap, "bm25": bm25}
+        weights = {"overlap": 1.0, "bm25": 2.0, "cjk_bigrams": 0.25, "identifiers": 0.1}
+        for name in ("cjk_bigrams", "identifiers"):
+            query_set = set(analyzed_query[name])
+            scores[name] = {identifier: len(query_set & set(analyzed[identifier][name])) for identifier in ordered}
+            channels[name] = sorted(ordered, key=lambda identifier: (-scores[name][identifier], identifier))
+        fused = weighted_reciprocal_rank_fusion(
+            {name: [identifier for identifier in values if scores[name][identifier] > 0]
+             for name, values in channels.items()}, weights=weights, rrf_k=rrf_k)
+        fused_by_id = {row["id"]: row for row in fused}
+        ranked = [fused_by_id.get(identifier, {"id": identifier, "score": 0.0, "channels": {}}) for identifier in ordered]
+        ranked.sort(key=lambda row: (-row["score"], row["id"]))
+    else:
+        weights = {"overlap": 1.0}
+        ranked = [{"id": identifier, "score": float(overlap[identifier]),
+                   "channels": {"overlap": {"rank": rank, "contribution": float(overlap[identifier])}}}
+                  for rank, identifier in enumerate(channels["overlap"], 1)]
+    for row in ranked:
+        row["content_sha256"] = canonical_sha256(by_id[row["id"]])
+        row["overlap_count"] = overlap[row["id"]]
+        row["bm25_score"] = bm25[row["id"]]
+        if mode == "bm25_rrf":
+            row["analyzed_content_sha256"] = canonical_sha256(analyzed[row["id"]])
+            row["fallback_counts"] = {name: scores[name][row["id"]] for name in ("cjk_bigrams", "identifiers")}
+    return {"schema_version": LEGACY_RANKING_SCHEMA if mode == "overlap" else RANKING_SCHEMA, "mode": mode,
+            **({"analyzer": analyzer_identity(), "analyzed_query_sha256": canonical_sha256(analyzed_query)}
+               if mode == "bm25_rrf" else {}),
+            "query_sha256": canonical_sha256(query),
+            "candidates_sha256": canonical_sha256([by_id[identifier] for identifier in ordered]),
+            "candidate_count": len(ordered), "ordered_ids": [row["id"] for row in ranked],
+            "ranked_candidates": ranked, "channel_rankings": channels,
+            "parameters": {"bm25_k1": k1, "bm25_b": b, "rrf_k": rrf_k, "weights": weights,
+                           "statistics_scope": "supplied_subset_only", "tie_break": "stable_identifier"},
+            "proof_authority": "none"}
+
+
+__all__ = ["rank_documents", "tokens", "analyze", "analyzer_identity", "reciprocal_rank_contribution", "weighted_reciprocal_rank_fusion"]

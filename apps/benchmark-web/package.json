@@ -10,12 +10,16 @@
     "dev": "vinext dev",
     "build": "vinext build",
     "start": "vinext start",
-    "test": "pnpm run build && pnpm run test:rendered",
+    "test:strict-verdict": "node --experimental-strip-types --test tests/strict-verdict.test.mjs tests/budget-state-display.test.mjs",
+    "test": "pnpm run test:workflow && pnpm run test:strict-verdict && pnpm run test:frozen-model && pnpm run test:legacy-v3 && pnpm run build && pnpm run test:rendered",
+    "test:workflow": "node --experimental-strip-types --test tests/workflow-workspace.test.mjs tests/studio-layout.test.mjs",
+    "test:legacy-v3": "node --experimental-strip-types --test tests/legacy-v3-retirement.test.mjs",
+    "test:frozen-model": "node --experimental-strip-types --test tests/frozen-document-model.test.mjs",
     "test:rendered": "node --test tests/rendered-html.test.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next"
   },
   "dependencies": {
-    "next": "16.2.6",
+    "next": "16.3.1",
     "react": "19.2.6",
     "react-dom": "19.2.6"
   },
@@ -28,7 +32,7 @@
     "@vitejs/plugin-react": "6.0.2",
     "@vitejs/plugin-rsc": "0.5.26",
     "eslint": "9.39.4",
-    "eslint-config-next": "16.2.6",
+    "eslint-config-next": "16.3.1",
     "react-server-dom-webpack": "19.2.6",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",

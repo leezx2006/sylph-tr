@@ -12,6 +12,7 @@ authors = [
   { name = "Sylph-TR contributors" }
 ]
 dependencies = [
+  "cryptography==50.0.1",
   "langgraph==1.2.10",
   "PyYAML==6.0.3"
 ]
@@ -35,3 +36,8 @@ where = ["src"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+norecursedirs = ["artifacts", "output", "knowledge_base/vector-build-*"]

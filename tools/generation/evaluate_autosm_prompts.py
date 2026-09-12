@@ -137,7 +137,13 @@ def sha256_bytes(value: bytes) -> str:
 
 
 def upstream_paths() -> list[str]:
-    paths = ["README.md", "LICENSE", "src/gpt/prompt.py", "src/gpt/prompt_all.py"]
+    paths = [
+        "README.md",
+        "LICENSE",
+        "src/gpt/prompt.py",
+        "src/gpt/prompt_all.py",
+        "benchmark/summarized_results.txt",
+    ]
     for description, reference in UPSTREAM_CASES.values():
         paths.extend((f"benchmark/{description}", f"benchmark/{reference}"))
     return list(dict.fromkeys(paths))

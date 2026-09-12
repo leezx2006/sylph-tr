@@ -1,183 +1,103 @@
 # Sylph-TR
 
-稳定、可复现的安装与分层验证命令见
-[工程基线说明](docs/engineering-baseline.md)。
+**面向 Tamarin 的 LLM 辅助密码协议建模与验证反馈修复研究原型。**
 
-Verifier-guided typed-patch beam search：参见
-[docs/verifier-guided-test-time-search.md](docs/verifier-guided-test-time-search.md)。
-规则变量来源、状态生命周期与受约束自动修复：参见
-[docs/variable-origin-and-state-lifecycle.md](docs/variable-origin-and-state-lifecycle.md)。
-Linux VM 正式后端、部署前探针和真实 Tamarin smoke：参见
-[docs/vm-backend-deployment.md](docs/vm-backend-deployment.md)。
+Sylph-TR is a research prototype for LLM-assisted security protocol modeling in Tamarin, combining structured semantic plans, deterministic compilation, retrieval guidance, and verifier-guided repair.
 
-> 当前 benchmark 已包含 6 个“安全参考模型 + 最小漏洞变体”协议家族，
-> 并在真实 Tamarin 1.12.0 环境完成 13/13 端到端验收。范围、变体契约和
-> 运行方法见 [Benchmark 协议语料与漏洞变体](docs/benchmark-corpus.md)。
+它不是已经训练完成的专用大模型，也不是任意自然语言协议的一键安全认证器。项目研究的是：如何把现有 LLM 接入受约束、可检查、可恢复的建模流程，并保留候选与验证证据之间的对应关系。
 
-Benchmark Web 控制台位于 `apps/benchmark-web/`，支持协议浏览、候选
-`.spthy`/`.zip` 通用检查、按案例 Action 接口进行隐藏 Oracle 评测、报告导入、
-指标重算和 CLI 命令生成。在线前端通过受限 API 把检查交给本地或 Oracle VM
-中的 Tamarin 执行。操作说明见
-[Benchmark Console 使用手册](docs/benchmark-web-manual.md)。
-
-Sylph-TR 是一个面向 Tamarin Prover 的专用大语言模型项目，目标是通过微调让模型把自然语言安全协议、威胁模型和安全目标转换为可验证、语义忠实的 `.spthy` 代码。
-
-项目中的 benchmark 是 Sylph-TR 的内部评价系统，用来测量代码生成、性质形式化、Tamarin 验证、错误修复和跨协议泛化能力；它不是项目本体。
-
-## 项目目标
+## 工作流程
 
 ```text
-自然语言协议 + 威胁模型 + 安全目标
-                 ↓
-          Sylph-TR 生成模型
-                 ↓
-           Tamarin 验证
-                 ↓
-      诊断反馈与自动修复（规划中）
-                 ↓
-          Benchmark 统一评分
+自然语言协议描述
+    ↓
+结构化需求草案 → 用户澄清与确认
+    ↓
+公开知识检索与依赖上下文
+    ↓
+LLM 生成 Semantic Action Plan
+    ↓
+主机确定性编译 → 类型、作用域、来源、状态与事件检查
+    ↓
+Tamarin Rule Seal → 完整良构检查 → 可执行性与安全性质分析
+    ↓
+失败诊断 → 受限补丁或重新搜索 → 重新验证
+    ↓
+独立保真审核与证据绑定检查 → 严格验收
 ```
 
-最终希望覆盖四类核心任务：
+已经给定的固定模型使用独立的输入模式，不应被当成 LLM 自主生成结果。未注册、未审核或证据不完整的任务，不会因为工具返回 `verified` 就自动获得严格接受资格。
 
-- `ModelGen`：从协议描述生成完整 Tamarin 模型；
-- `PlanGen`：生成角色、密钥、消息流和性质组成的结构化建模计划；
-- `PropertyGen`：把自然语言安全目标转换成 action facts 与 lemmas；
-- `ModelRepair`：根据 Tamarin 日志或攻击轨迹修复模型。
+## 目前具备什么
 
-## 当前状态
+| 部分 | 职责 |
+|---|---|
+| 需求整理 | 将协议描述组织为参与方、密码机制、安全目标与交互/状态约定，保留不确定项供澄清 |
+| 检索与上下文 | 使用公开协议知识、草图和原子算子，提供当前候选的依赖信息，并执行 benchmark 隔离策略 |
+| 结构化生成 | 让模型输出语义动作计划；主机负责低层 IR 和 Tamarin 代码的确定性构造 |
+| 编译与检查 | 检查变量与类型、密钥使用、值来源、状态生命周期及事件条件 |
+| 验证与修复 | 对接 Tamarin，区分证明、攻击、超时与工具错误，并将受限修复重新送入检查链 |
+| 长时任务 | 逐引理持久化、受控暂停/恢复、证据身份校验及有效结果复用 |
+| Web/API | 提交与查看任务、检查诊断、重试、审核和下载；区分执行状态与严格验收结果 |
 
-Sylph-TR 目前处于工程原型阶段。仓库只对已经完成的能力做可运行承诺：
+上述能力的成熟度并不一致。当前可执行合成与搜索主要集中于受支持的签名认证及相关有限组合；草图库中的条目数量不等于已支持的端到端协议族数量。
 
-| 模块 | 状态 | 说明 |
-|---|---|---|
-| 项目与 benchmark 设计 | 已有 | 包含任务、指标、数据切分与实验方案 |
-| Tamarin 分层验证器 | 可运行 | 已实现语法/良构、隐藏可达性、安全性质 oracle 和语义契约四层验证 |
-| Benchmark Web/API | 可运行 | 前端检测 VM 执行链、提交受控任务、可视化 LangGraph-style 生成流程并自动加载四层验证报告 |
-| 自然语言生成桥接 | 可运行接口 | Web 输入自然语言协议，后端生成 Prompt Bundle、输入 hash，并预留受信 AI Agent 回调 |
-| 义务闭包超图后端 | 可运行 | 有限 AND 超图、双向闭包、哈希绑定证据账本、失败关闭和认证 API |
-| 数据集契约 | 建设中 | 案例契约可自动校验，已有 smoke 案例；正式语料和固定 split 尚待扩充 |
-| 微调训练 | 待实现 | 尚未选择并固化基座模型、训练框架和正式配置 |
-| 模型推理 | 待实现 | 尚未发布 Sylph-TR adapter 或推理服务 |
-| 验证反馈修复 | 待实现 | 当前验证器将作为修复闭环的基础 |
+## 如何理解结果
 
-仓库当前不包含已训练权重，也不宣称已经获得模型实验结果。
+系统分别判断：
 
-## 仓库结构
+1. **可执行性**：指定执行见证是否被证明；
+2. **安全性质**：固定目标引理是否得到证明，或是否发现攻击；
+3. **语义保真**：模型是否忠实对应受信需求，仍需相应独立审核；
+4. **证据绑定**：模型、性质、合同、工具结果及审核是否属于同一候选。
 
-```text
-src/sylph_tr/        Sylph-TR Python 包与验证能力
-configs/             模型、训练和生成配置契约
-data/                数据构建约定（不混入 benchmark 测试答案）
-benchmark/           Benchmark 案例、切分、指标与评测说明
-tests/               单元测试和 fake Tamarin fixtures
-docs/                Benchmark 设计、模型卡、数据卡和项目材料
-tools/               Tamarin 环境与报告生成工具
-third_party/         第三方 Tamarin 教材和示例
-references/          研究参考文献
-```
+`timeout`、`unknown`、`tool_error`、缺失结果和缺失目标不能算作安全证明成功。
+对于原本不安全的协议，忠实建模并找到攻击可以是分析任务的正确结果，但不能算作“安全协议生成成功”。
 
-生成的权重、实验运行目录和评测报告应写入 `checkpoints/`、`runs/` 或 `artifacts/`，这些目录不会提交到 Git。
+Tamarin 的符号模型证明不自动意味着标准合规、计算安全或实现安全。本仓库中的 Lean 探索和局部编译检查，也不代表已经完成整个自然语言 → Python → Tamarin 链路的通用 refinement 证明。
 
-## 当前可运行能力
+## 工程结构
 
-要求 Python 3.10 或更高版本：
+- `src/sylph_tr/generation/`：需求表示、语义动作、编译、知识状态与受限搜索；
+- `src/sylph_tr/rag/`：知识治理、分词与检索；
+- `src/sylph_tr/verification/`：Tamarin 适配、结果解析、证明队列与编译检查；
+- `src/sylph_tr/benchmark/`：合同、任务编排、受限修复、证据与严格验收；
+- `apps/benchmark-web/`：Web 控制台、前端状态展示与本地鉴权代理；
+- `tests/`：单元、边界与回归测试；
+- `examples/`：公开开发示例及负例；
+- `formal/`：范围明确的形式化定义与证明探索。
+
+语义动作执行主链已按需求、动作、验证、确定性修复、跨层修复、局部修复和收尾拆分。原有任务存储、锁、证明队列和信任资源仍由既有服务管理，不为新模块重复创建另一套运行时。
+
+## 开始使用
+
+从仓库根目录安装 Python 包：
 
 ```bash
 python -m pip install -c constraints/core.txt -e .
-python tools/testing/run_test_group.py core
-python tools/testing/run_test_group.py search
 ```
 
-安装 Tamarin 后，可以检查单个模型或整个目录：
+使用已有 Tamarin 检查模型：
 
 ```bash
 sylph-tr check path/to/model.spthy
-sylph-tr check path/to/models --timeout 60 --jobs 4
 ```
 
-校验正式 benchmark 案例契约：
+实际证明还需要配置受支持的 Tamarin / Maude 环境。当前项目使用 Tamarin Prover 1.12.0 与 Maude 3.2.1；安装 Python 包本身不会安装证明工具或配置模型提供器。
 
-```bash
-sylph-tr benchmark validate benchmarks/sylph_tr_legacy/cases
-```
+- [安装、依赖与测试分组](docs/engineering-baseline.md)
+- [公开签名认证正例与攻击负例](examples/bounded-signature-v1/README.md)
+- [当前入口与历史功能边界](docs/runtime-entrypoints-and-history-zh.md)
+- [Web 控制台说明](docs/benchmark-web-manual.md)
+- [VM 验证后端说明](docs/vm-backend-deployment.md)
 
-运行参考模型自检，依次执行语法/良构、可执行性、安全性质和语义契约验证：
+当前新生成任务使用 `semantic_action` canonical workflow。`semantic_v3` 已退役，只保留历史读取与审计，不允许新建、重试或恢复，也不会自动继承旧证据资格。
 
-```bash
-sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases \
-  --output-dir artifacts/benchmark-reference
-```
+## 研究与发布边界
 
-评测模型生成的候选代码：
-
-```bash
-sylph-tr benchmark run benchmarks/sylph_tr_legacy/cases \
-  --candidates path/to/generated-models \
-  --fail-on-case-failure \
-  --fail-on-unknown
-```
-
-也可以显式指定 Tamarin：
-
-```bash
-sylph-tr check path/to/models \
-  --tamarin /usr/local/bin/tamarin-prover \
-  --output-dir artifacts/syntax-check
-```
-
-`check` 命令只负责通用 Tamarin 检查；`benchmark run` 使用案例 oracle、
-evaluator-held lemmas 和版本化语义契约驱动四层 stage 链。完整操作、案例制作
-和核心技术说明见 [验证与评测说明手册](docs/validation-manual.md)。
-
-Benchmark API 还提供自然语言到 Tamarin 的桥接入口：`GET /api/generation-agent`
-读取未来 AI Agent 合约，`POST /api/generation-requests` 创建自然语言生成请求，
-`POST /api/generation-requests/{request_id}/agent-result` 供配置
-`SYLPH_TR_AGENT_TOKEN` 的受信 Agent 回传 `model_spthy`。如果后端配置
-`DEEPSEEK_API_KEY`，前端还可以通过
-`POST /api/generation-requests/{request_id}/deepseek-run` 让后端直接调用
-DeepSeek 生成候选模型。该入口默认执行两阶段生成：第一阶段只生成 Protocol
-IR，并对角色、消息顺序、builtin、action/state fact 符号表、状态生命周期、
-安全目标映射和 witness 总体性做确定性校验；只有 IR 通过后，第二阶段才能依据
-这个已绑定 IR 生成 `.spthy`。第二阶段不得重新解释协议，源码还会经过 IR
-一致性约束门。后端记录 source / IR / model hash、阶段调用次数和校验报告，供
-后续 Tamarin 检查和义务闭包认证使用。主工作流现在默认采用 VOST-CoT：初始轮
-生成候选束，修复轮只生成与父源码哈希绑定的 rule/lemma 局部补丁；静态门幸存
-分支逐个交给 Tamarin，并按可信验证进展保留分支和回溯。直接 `/deepseek-run`
-仍默认两阶段以兼容旧客户端；显式设置 `reasoning_mode=vost_cot` 时，同步入口也会
-执行真实 Tamarin 候选排序和受限修复，并在修复预算耗尽后失败关闭。详见
-[VOST-CoT 设计与接口](docs/vost-cot.md)和
-[Tamarin-in-the-loop](docs/tamarin-in-the-loop.md)。
-
-## 文档
-
-- [可复现工程基线](docs/engineering-baseline.md)
-- [知识库分发归属清单](knowledge_base/distribution-manifest.json)
-- [固定效果评测清单](benchmarks/effectiveness/fixed-evaluation.json)
-- [现阶段使用手册](docs/current-user-manual.md)
-- [Benchmark 总体设计](docs/benchmark-design.md)
-- [模型卡模板](docs/model-card.md)
-- [数据卡与防泄漏要求](docs/dataset-card.md)
-- [CrypFormBench 复现入口](benchmark/README.md)
-- [原 Sylph-TR Benchmark 案例契约](benchmarks/sylph_tr_legacy/cases/README.md)
-- [Benchmark 切分规则](benchmark/splits/README.md)
-- [验证与评测说明手册](docs/validation-manual.md)
-- [义务闭包超图：数学内核、证明与后端实现](docs/obligation-hypergraph.md)
-- [VOST-CoT：验证器引导的义务搜索树](docs/vost-cot.md)
-- [Tamarin-in-the-loop：同步候选验证与受限修复](docs/tamarin-in-the-loop.md)
-
-当前 VOST 已升级到 V2–V4：后端使用持久化 AND-OR DAG 和成功证书缓存，修复轮强制使用 schema 2.0 typed AST，并将真实失败—修复—验证轨迹作为独立检索通道。实现与验证边界见 [VOST V2–V4 文档](docs/vost-cot.md)。
-
-## 近期工程里程碑
-
-1. 固定基座模型、tokenizer 和训练框架；
-2. 建立可追溯的数据转换流水线与首批完整案例；
-3. 提供 LoRA/QLoRA 训练入口和可复现配置；
-4. 提供自然语言协议到 `.spthy` 的推理入口；
-5. 扩充真实协议案例，并持续扩展第四层语义约束类型；
-6. 接入验证日志驱动的自动修复循环；
-7. 发布模型卡、数据卡、adapter 和基准实验结果。
-
-## 第三方材料
-
-`third_party/` 和 `references/` 中的材料不自动视为 Sylph-TR 的训练集或 benchmark。使用前必须确认来源、许可、版本和数据切分归属，避免测试集泄漏。
+- 本项目没有发布已训练的 Sylph-TR 模型权重；主机合成能力与 LLM 自主生成能力必须分开评价。
+- 代码重构、单元测试通过和固定响应接口测试，不构成 LLM 生成成功率提升的证据。
+- 工程原型仍有历史测试失败与未完成的集成边界，不宣称全库测试全绿。
+- 此次发布以代码与公开说明为范围，不新增上传隐藏评测答案、私有审核材料、运行缓存、模型权重或本地密钥；并非完整实验 artifact 发布。
+- 文档中的历史实验和路线记录仅代表对应版本，不能直接作为当前版本的能力承诺。
+- 第三方知识与模型的使用仍需核对来源、许可证和数据切分；公开检索材料不能自动成为可信审核证据。

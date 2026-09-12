@@ -14,12 +14,13 @@ import re
 from collections import Counter
 from typing import Any, Mapping, Sequence
 
+from sylph_tr.constraints import make_verifier_constraint
 from .tamarin_ast import render_tamarin_unit
 
 
 SCHEMA_VERSION = "1.0"
 PROPERTY_KINDS = frozenset(
-    {"reachability", "secrecy", "correspondence", "agreement"}
+    {"reachability", "secrecy", "correspondence", "agreement", "authentication_evidence"}
 )
 _IDENTIFIER = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 
@@ -32,7 +33,11 @@ def _canonical_hash(value: Any) -> str:
 
 
 def _violation(code: str, path: str, message: str, **facts: Any) -> dict[str, Any]:
-    return {"code": code, "path": path, "message": message, "facts": facts}
+    return make_verifier_constraint(
+        code, message, source="property_ast", target=path,
+        expected=facts.get("expected"), actual=facts.get("actual", facts.get("observed")),
+        allowed_values=facts.get("allowed_values"), facts=facts,
+    )
 
 
 def property_ast_contract(
@@ -66,6 +71,7 @@ def property_ast_contract(
             ],
         },
         "property_shapes": {
+            "authentication_evidence": {"kind": "authentication_evidence", "lemma_name": "exact expected lemma name", "goal": "exact input goal or null", "evidence": "sylph-tr.authentication-evidence/1.0; explicit bounded noninjective alternatives"},
             "reachability": {
                 "kind": "reachability",
                 "lemma_name": "exact expected lemma name",
@@ -309,6 +315,7 @@ def validate_property_ast(
         goal = raw_property.get("goal")
         common = {"kind", "lemma_name", "goal"}
         allowed_by_kind = {
+            "authentication_evidence": common | {"evidence"},
             "reachability": common | {"events", "ordered"},
             "secrecy": common
             | {"secret_event", "secret_variable", "compromise_exceptions"},
@@ -381,7 +388,13 @@ def validate_property_ast(
             "lemma_name": lemma_name,
             "goal": goal,
         }
-        if kind == "reachability":
+        if kind == "authentication_evidence":
+            from .authentication_evidence import validate_evidence
+            try:
+                normalized["evidence"] = validate_evidence(raw_property.get("evidence"), actions)
+            except (ValueError, TypeError, KeyError) as exc:
+                violations.append(_violation("property.authentication_evidence", path, str(exc)))
+        elif kind == "reachability":
             events_raw = raw_property.get("events")
             if not isinstance(events_raw, list) or not events_raw:
                 violations.append(
@@ -629,6 +642,27 @@ def _variables(events: Sequence[Mapping[str, Any]]) -> list[str]:
     )
 
 
+class _FreshVariableNames:
+    """One deterministic name supply for every generated binder in a property.
+
+    Reserve semantic names from *all* events before adding quantifiers. Using
+    one supply across message and time sorts also avoids confusing cross-sort
+    spellings at callers which consume the generated FormulaAST.
+    """
+
+    def __init__(self, reserved: Sequence[str]) -> None:
+        self.used = set(reserved)
+
+    def allocate(self, preferred: str) -> str:
+        candidate = preferred
+        index = 2
+        while candidate in self.used:
+            candidate = f"{preferred}_{index}"
+            index += 1
+        self.used.add(candidate)
+        return candidate
+
+
 def _event_formula(event: Mapping[str, Any], timepoint: str) -> dict[str, Any]:
     return {
         "kind": "action",
@@ -670,14 +704,136 @@ def _or(operands: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     return {"kind": "or", "operands": [dict(item) for item in operands]}
 
 
+def compile_event_relation_formula(
+    *,
+    trigger: Mapping[str, Any],
+    witness: Mapping[str, Any],
+    trigger_variables: Sequence[Mapping[str, str]],
+    witness_variables: Sequence[Mapping[str, str]],
+    trigger_time: str = "i",
+    witness_time: str = "j",
+    strictly_before: bool = True,
+    duplicate_trigger: Mapping[str, Any] | None = None,
+    duplicate_variables: Sequence[Mapping[str, str]] = (),
+    duplicate_time: str = "i2",
+) -> dict[str, Any]:
+    """Build the one canonical correspondence/agreement formula shape.
+
+    ``duplicate_trigger`` enables injectivity.  It must be the trigger event
+    with exactly the agreement key retained and every non-key variable renamed.
+    Consequently, one witness key cannot justify two distinct trigger events.
+    Both the standalone PropertyAST compiler and the typed Protocol DSL use
+    this constructor so their injectivity semantics cannot drift apart.
+    """
+
+    # A message j and time #j are distinct variables. Comparing bare names
+    # used to silently remove the witness time binder in that case.
+    trigger_bindings = {
+        (str(row.get("sort", "message")), str(row["name"]))
+        for row in trigger_variables
+    }
+    existential_witness_variables = [
+        dict(row)
+        for row in witness_variables
+        if (str(row.get("sort", "message")), str(row["name"]))
+        not in trigger_bindings
+    ]
+    witness_operands: list[Mapping[str, Any]] = [dict(witness)]
+    if strictly_before:
+        witness_operands.append(
+            {
+                "kind": "order",
+                "left": "#" + witness_time.lstrip("#"),
+                "right": "#" + trigger_time.lstrip("#"),
+                "operator": "<",
+            }
+        )
+    if duplicate_trigger is not None:
+        outer_bindings = trigger_bindings | {
+            (str(row.get("sort", "message")), str(row["name"]))
+            for row in witness_variables
+        }
+        duplicate_bindings = [
+            (str(row.get("sort", "message")), str(row["name"]))
+            for row in duplicate_variables
+        ] + [("time", duplicate_time.lstrip("#"))]
+        # The shared constructor also accepts already-lowered DSL events.
+        # Their scalar compound terms cannot be safely alpha-renamed here.
+        # Reject ambiguous caller-created binders instead of guessing which
+        # occurrence was meant to be the retained agreement key.
+        if (
+            len(duplicate_bindings) != len(set(duplicate_bindings))
+            or outer_bindings.intersection(duplicate_bindings)
+        ):
+            raise ValueError("duplicate event binders must be fresh and distinct")
+        duplicate_body = _and(
+            [
+                dict(duplicate_trigger),
+                {
+                    "kind": "not",
+                    "operand": {
+                        "kind": "equality",
+                        "left": "#" + trigger_time.lstrip("#"),
+                        "right": "#" + duplicate_time.lstrip("#"),
+                        "operator": "=",
+                    },
+                },
+            ]
+        )
+        witness_operands.append(
+            {
+                "kind": "not",
+                "operand": {
+                    "kind": "quantifier",
+                    "quantifier": "exists",
+                    "variables": [
+                        *[dict(row) for row in duplicate_variables],
+                        {"name": duplicate_time.lstrip("#"), "sort": "time"},
+                    ],
+                    "body": duplicate_body,
+                },
+            }
+        )
+    witness_exists = {
+        "kind": "quantifier",
+        "quantifier": "exists",
+        "variables": existential_witness_variables,
+        "body": _and(witness_operands),
+    }
+    return {
+        "kind": "quantifier",
+        "quantifier": "all",
+        "variables": [dict(row) for row in trigger_variables],
+        "body": {
+            "kind": "implies",
+            "left": dict(trigger),
+            "right": witness_exists,
+        },
+    }
+
+
 def compile_property(property_ast: Mapping[str, Any]) -> dict[str, Any]:
     """Compile one validated PropertyAST object to a typed lemma unit."""
 
     kind = property_ast["kind"]
     lemma_name = property_ast["lemma_name"]
+    if kind == "authentication_evidence":
+        from .authentication_evidence import compile_evidence
+        return {"kind": "lemma", "name": lemma_name, "trace_quantifier": "all-traces", "attributes": [], "formula": compile_evidence(property_ast["evidence"])}
+    all_events = list(property_ast.get("events", []))
+    all_events.extend(
+        property_ast[key]
+        for key in ("secret_event", "trigger", "witness")
+        if key in property_ast
+    )
+    all_events.extend(
+        exception["event"]
+        for exception in property_ast.get("compromise_exceptions", [])
+    )
+    names = _FreshVariableNames(_variables(all_events))
     if kind == "reachability":
         events = list(property_ast["events"])
-        timepoints = [f"#i{index + 1}" for index in range(len(events))]
+        timepoints = ["#" + names.allocate(f"i{index + 1}") for index in range(len(events))]
         operands = [
             _event_formula(event, timepoint)
             for event, timepoint in zip(events, timepoints)
@@ -698,18 +854,19 @@ def compile_property(property_ast: Mapping[str, Any]) -> dict[str, Any]:
         trace_quantifier = "exists-trace"
     elif kind == "secrecy":
         secret_event = property_ast["secret_event"]
-        secret_time = "#i"
+        secret_time = "#" + names.allocate("i")
+        knowledge_time = "#" + names.allocate("k")
         knowledge = _quantifier(
             "exists",
             [],
-            ["#k"],
+            [knowledge_time],
             {
                 "kind": "action",
                 "fact": {
                     "name": "K",
                     "arguments": [property_ast["secret_variable"]],
                 },
-                "timepoint": "#k",
+                "timepoint": knowledge_time,
             },
         )
         alternatives: list[Mapping[str, Any]] = [
@@ -717,7 +874,7 @@ def compile_property(property_ast: Mapping[str, Any]) -> dict[str, Any]:
         ]
         for index, exception in enumerate(property_ast.get("compromise_exceptions", [])):
             event = exception["event"]
-            reveal_time = f"#r{index + 1}"
+            reveal_time = "#" + names.allocate(f"r{index + 1}")
             operands: list[Mapping[str, Any]] = [
                 _event_formula(event, reveal_time)
             ]
@@ -732,7 +889,7 @@ def compile_property(property_ast: Mapping[str, Any]) -> dict[str, Any]:
                 )
             extra_variables = [
                 variable
-                for variable in event.get("arguments", [])
+                for variable in _variables([event])
                 if variable not in secret_event.get("arguments", [])
             ]
             alternatives.append(
@@ -756,70 +913,57 @@ def compile_property(property_ast: Mapping[str, Any]) -> dict[str, Any]:
         witness = property_ast["witness"]
         trigger_variables = _variables([trigger])
         witness_variables = _variables([witness])
-        extra_variables = [
-            variable for variable in witness_variables if variable not in trigger_variables
-        ]
-        witness_operands: list[Mapping[str, Any]] = [
-            _event_formula(witness, "#j"),
-            {
-                "kind": "order",
-                "left": "#j",
-                "right": "#i",
-                "operator": "<",
-            },
-        ]
-        if kind == "correspondence" and not property_ast.get("strictly_before", True):
-            witness_operands.pop()
+        trigger_time = names.allocate("i")
+        witness_time = names.allocate("j")
+        duplicate_time = names.allocate("i2")
+        duplicate_event: Mapping[str, Any] | None = None
+        duplicate_declarations: list[dict[str, str]] = []
         if kind == "agreement" and property_ast.get("injective"):
             unique_by = set(property_ast["unique_by"])
-            duplicate_arguments: list[str] = []
-            duplicate_variables: list[str] = []
-            for variable in trigger["arguments"]:
-                if variable in unique_by:
-                    duplicate_arguments.append(variable)
-                else:
-                    duplicate = f"{variable}2"
-                    duplicate_arguments.append(duplicate)
-                    if duplicate not in trigger_variables:
-                        duplicate_variables.append(duplicate)
-            duplicate_event = {
-                "action": trigger["action"],
-                "arguments": duplicate_arguments,
+            # Construct an AST-level variable substitution once per semantic
+            # variable. Repeated fields retain the same renamed variable, and
+            # retained unique_by fields retain their outer binding exactly.
+            duplicate_substitution = {
+                variable: names.allocate(f"{variable}2")
+                for variable in trigger_variables
+                if variable not in unique_by
             }
-            duplicate_body = _and(
-                [
-                    _event_formula(duplicate_event, "#i2"),
-                    {
-                        "kind": "not",
-                        "operand": {
-                            "kind": "equality",
-                            "left": "#i",
-                            "right": "#i2",
-                            "operator": "=",
-                        },
-                    },
-                ]
-            )
-            witness_operands.append(
+            duplicate_arguments = [
+                duplicate_substitution.get(variable, variable)
+                for variable in trigger["arguments"]
+            ]
+            duplicate_event = _event_formula(
                 {
-                    "kind": "not",
-                    "operand": _quantifier(
-                        "exists", duplicate_variables, ["#i2"], duplicate_body
-                    ),
-                }
+                    "action": trigger["action"],
+                    "arguments": duplicate_arguments,
+                },
+                "#" + duplicate_time,
             )
-        witness_exists = _quantifier(
-            "exists", extra_variables, ["#j"], _and(witness_operands)
-        )
-        formula = _quantifier(
-            "all",
-            trigger_variables,
-            ["#i"],
-            {
-                "kind": "implies",
-                "left": _event_formula(trigger, "#i"),
-                "right": witness_exists,
-            },
+            duplicate_declarations = [
+                {"name": name, "sort": "message"}
+                for name in duplicate_substitution.values()
+            ]
+        formula = compile_event_relation_formula(
+            trigger=_event_formula(trigger, "#" + trigger_time),
+            witness=_event_formula(witness, "#" + witness_time),
+            trigger_variables=[
+                *({"name": name, "sort": "message"} for name in trigger_variables),
+                {"name": trigger_time, "sort": "time"},
+            ],
+            witness_variables=[
+                *({"name": name, "sort": "message"} for name in witness_variables),
+                {"name": witness_time, "sort": "time"},
+            ],
+            trigger_time=trigger_time,
+            witness_time=witness_time,
+            strictly_before=(
+                property_ast.get("strictly_before", True)
+                if kind == "correspondence"
+                else True
+            ),
+            duplicate_trigger=duplicate_event,
+            duplicate_variables=duplicate_declarations,
+            duplicate_time=duplicate_time,
         )
         trace_quantifier = "all-traces"
     return {
@@ -856,6 +1000,7 @@ __all__ = [
     "SCHEMA_VERSION",
     "compile_property",
     "compile_property_ast",
+    "compile_event_relation_formula",
     "normalize_property_ast_event_aliases",
     "property_ast_contract",
     "validate_property_ast",

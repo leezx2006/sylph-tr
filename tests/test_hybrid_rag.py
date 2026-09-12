@@ -20,17 +20,24 @@ class HybridRagTests(unittest.TestCase):
 
     def test_stats_prove_all_persisted_channels_are_live(self) -> None:
         stats = self.retriever.stats()
-        self.assertEqual(stats["retriever"], "hybrid-tamarin-rag-v1")
+        self.assertEqual(stats["retriever"], "hybrid-tamarin-rag-v3-model-first")
+        self.assertEqual(stats["governance"]["benchmark_generation_leakage_count"], 0)
         self.assertEqual(set(stats["channels"]), {
-            "property_template_bm25", "semantic_vector", "neural_vector", "structural_chunk_bm25",
+            "model_first", "property_template_bm25", "semantic_vector", "neural_vector", "structural_chunk_bm25",
             "model_catalog_bm25", "obligation_bm25",
         })
-        self.assertEqual(stats["channels"]["semantic_vector"]["documents"], 1675)
-        self.assertEqual(stats["channels"]["neural_vector"]["documents"], 26938)
+        self.assertEqual(
+            stats["channels"]["semantic_vector"]["documents"],
+            stats["governance"]["document_count"],
+        )
+        self.assertEqual(
+            stats["channels"]["neural_vector"]["documents"],
+            stats["chunk_count"] + stats["model_count"] + stats["property_template_count"],
+        )
         self.assertEqual(stats["channels"]["neural_vector"]["dimensions"], 384)
         self.assertEqual(stats["property_template_count"], 10)
-        self.assertEqual(stats["model_count"], 1665)
-        self.assertEqual(stats["chunk_count"], 25263)
+        self.assertEqual(stats["channels"]["model_catalog_bm25"]["models"], stats["model_count"])
+        self.assertEqual(stats["channels"]["structural_chunk_bm25"]["chunks"], stats["chunk_count"])
         self.assertEqual(len(stats["corpus_hash"]), 64)
 
     def test_hybrid_returns_verified_property_and_code_context(self) -> None:
@@ -39,7 +46,7 @@ class HybridRagTests(unittest.TestCase):
             obligation_ids=["O_pres_snd", "O_proof"],
             max_total_hits=8,
         )
-        self.assertEqual(result["retriever"], "hybrid-tamarin-rag-v1")
+        self.assertEqual(result["retriever"], "hybrid-tamarin-rag-v3-model-first")
         self.assertEqual(result["hits"][0]["template_id"], "C_FORWARD_SECRECY")
         self.assertEqual(result["hits"][0]["validation_status"], "verified_pair")
         self.assertTrue(any(hit["context_type"] == "code_example" for hit in result["hits"]))
@@ -47,6 +54,8 @@ class HybridRagTests(unittest.TestCase):
         self.assertGreater(result["channels"]["semantic_vector"], 0)
         self.assertGreater(result["channels"]["neural_vector"], 0)
         self.assertGreater(result["channels"]["structural_chunk_bm25"], 0)
+        self.assertGreater(result["channels"]["model_first"], 0)
+        self.assertTrue(all(hit["governance"]["license_verified"] for hit in result["hits"]))
 
     def test_replay_paraphrase_routes_to_replay_template(self) -> None:
         result = self.retriever.retrieve(
@@ -66,6 +75,51 @@ class HybridRagTests(unittest.TestCase):
             max_total_hits=6,
         )
         self.assertEqual(result["hits"][0]["template_id"], "C_FORWARD_SECRECY")
+
+    def test_cross_protocol_graph_changes_a_fixed_retrieval_result(self) -> None:
+        request = {
+            "query": "Generate a WireGuard authenticated key exchange model with forward secrecy and replay protection",
+            "obligation_ids": ["O_syn", "O_live", "O_pres_auth"],
+            "max_total_hits": 8,
+        }
+        disabled = self.retriever.retrieve(**request, graph_enabled=False)
+        enabled = self.retriever.retrieve(**request, graph_rerank=True)
+        disabled_order = [row["chunk_id"] for row in disabled["hits"]]
+        enabled_order = [row["chunk_id"] for row in enabled["hits"]]
+
+        self.assertNotEqual(disabled_order, enabled_order)
+        self.assertFalse(disabled["graph"]["enabled"])
+        self.assertEqual(disabled["graph"]["path_count"], 0)
+        self.assertGreater(enabled["graph"]["path_count"], 0)
+        self.assertGreater(enabled["graph"]["cross_protocol_related_documents"], 0)
+        self.assertTrue(
+            any(float(row.get("graph_rerank_contribution", 0)) > 0 for row in enabled["hits"])
+        )
+        self.assertEqual(enabled["knowledge_graph_hash"], enabled["graph"]["graph_hash"])
+        self.assertEqual(enabled["graph"]["authority"], "retrieval_ranking_and_context_expansion_only")
+
+    def test_phase5_channel_ablations_change_live_candidates(self) -> None:
+        request = {
+            "query": "mutual authentication with a reachable honest trace and forward secrecy",
+            "obligation_ids": ["O_live_theta", "O_pres_snd"],
+            "max_total_hits": 6,
+            "graph_enabled": False,
+        }
+        bm25 = self.retriever.retrieve(**request, channel_mode="bm25_only")
+        vector = self.retriever.retrieve(**request, channel_mode="vector_only")
+        chunk = self.retriever.retrieve(
+            **request, channel_mode="chunk_only", model_first_enabled=False
+        )
+        self.assertEqual(bm25["enabled_channels"], [
+            "model_catalog_bm25", "obligation_bm25",
+            "property_template_bm25", "structural_chunk_bm25",
+        ])
+        self.assertEqual(vector["enabled_channels"], ["neural_vector", "semantic_vector"])
+        self.assertNotIn("model_first", chunk["enabled_channels"])
+        self.assertNotEqual(
+            [row["chunk_id"] for row in bm25["hits"]],
+            [row["chunk_id"] for row in vector["hits"]],
+        )
 
 
 if __name__ == "__main__":

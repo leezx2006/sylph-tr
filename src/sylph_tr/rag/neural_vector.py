@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import datetime, timezone
+import errno
 import hashlib
 import importlib.metadata
+import gc
 import json
 import os
 from pathlib import Path
+import shutil
 import sqlite3
 import tempfile
 import threading
@@ -33,6 +36,47 @@ def _sha256_file(path: Path) -> str:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def faiss_readable_index_path(
+    index_path: Path,
+    *,
+    expected_sha256: str | None = None,
+    cache_root: Path | None = None,
+) -> Path:
+    """Return an integrity-bound ASCII path for FAISS on Windows."""
+
+    source = index_path.resolve()
+    actual_sha256 = _sha256_file(source)
+    if expected_sha256 and actual_sha256 != expected_sha256:
+        raise ValueError("FAISS index hash does not match manifest")
+    try:
+        str(source).encode("ascii")
+        return source
+    except UnicodeEncodeError:
+        if os.name != "nt":
+            return source
+    configured_root = os.environ.get("SYLPH_TR_FAISS_PATH_CACHE")
+    mirror_root = Path(
+        cache_root
+        or configured_root
+        or Path(tempfile.gettempdir()) / "sylph-tr-faiss-cache"
+    ).resolve()
+    try:
+        str(mirror_root).encode("ascii")
+    except UnicodeEncodeError as exc:
+        raise ValueError("FAISS path cache must use an ASCII-only path") from exc
+    mirror_dir = mirror_root / actual_sha256
+    mirror_dir.mkdir(parents=True, exist_ok=True)
+    mirror = mirror_dir / "vectors.faiss"
+    if not mirror.is_file() or _sha256_file(mirror) != actual_sha256:
+        temporary = mirror_dir / f"vectors-{os.getpid()}-{threading.get_ident()}.tmp"
+        shutil.copyfile(source, temporary)
+        if _sha256_file(temporary) != actual_sha256:
+            temporary.unlink(missing_ok=True)
+            raise ValueError("FAISS ASCII mirror failed its integrity check")
+        os.replace(temporary, mirror)
+    return mirror
 
 
 def _canonical_json(value: Any) -> str:
@@ -83,6 +127,16 @@ def _template_text(item: Mapping[str, Any]) -> str:
             " ".join(item.get("anti_patterns", [])),
         ]
     )
+
+
+def _embedding_text(document_type: str, metadata: Mapping[str, Any]) -> str:
+    if document_type == "chunk":
+        return _chunk_text(metadata)
+    if document_type == "model":
+        return _model_text(metadata)
+    if document_type == "property_template":
+        return _template_text(metadata)
+    raise ValueError(f"unsupported vector document type: {document_type}")
 
 
 def _document_rows(
@@ -212,11 +266,14 @@ def build_neural_vector_store(
     model_cache: Path,
     batch_size: int = 64,
     threads: int = 8,
+    temporary_parent: Path | None = None,
 ) -> dict[str, Any]:
     faiss, np, _TextEmbedding = _imports()
     TextEmbedding = _configured_text_embedding()
     started = time.perf_counter()
     output_dir.mkdir(parents=True, exist_ok=True)
+    build_parent = (temporary_parent or output_dir.parent).resolve()
+    build_parent.mkdir(parents=True, exist_ok=True)
     model_cache.mkdir(parents=True, exist_ok=True)
     _verify_cached_model_file(model_cache)
     encoder = TextEmbedding(
@@ -234,8 +291,37 @@ def build_neural_vector_store(
     counts: Counter[str] = Counter()
     quality_counts: Counter[str] = Counter()
     total = 0
+    reused_total = 0
+    embedded_total = 0
     model_verified_after_load = False
-    with tempfile.TemporaryDirectory(prefix="vector-build-", dir=output_dir.parent) as temp_name:
+    reusable: dict[str, tuple[str, Any]] = {}
+    previous_index_path = output_dir / "vectors.faiss"
+    previous_metadata_path = output_dir / "metadata.sqlite3"
+    if previous_index_path.is_file() and previous_metadata_path.is_file():
+        previous_index = faiss.read_index(
+            str(faiss_readable_index_path(previous_index_path))
+        )
+        with sqlite3.connect(previous_metadata_path) as previous_connection:
+            previous_connection.row_factory = sqlite3.Row
+            previous_rows = list(previous_connection.execute(
+                "SELECT vector_id,doc_id,document_type,metadata_json FROM documents"
+            ))
+        if previous_index.ntotal == len(previous_rows):
+            for row in previous_rows:
+                    metadata = json.loads(row["metadata_json"])
+                    text_hash = hashlib.sha256(
+                        _embedding_text(str(row["document_type"]), metadata).encode("utf-8")
+                    ).hexdigest()
+                    reusable[str(row["doc_id"])] = (
+                        text_hash, previous_index.reconstruct(int(row["vector_id"])).copy()
+                    )
+        del previous_index
+        gc.collect()
+    # FAISS 1.15 on Windows opens paths through a narrow-character API.  A
+    # caller can therefore place only the temporary FAISS file under an ASCII
+    # path and still atomically publish the finished artifacts to a Unicode
+    # repository path with Python's Unicode-aware filesystem operations.
+    with tempfile.TemporaryDirectory(prefix="vector-build-", dir=build_parent) as temp_name:
         temp = Path(temp_name)
         metadata_path = temp / "metadata.sqlite3"
         index_path = temp / "vectors.faiss"
@@ -257,19 +343,32 @@ def build_neural_vector_store(
         batch_docs: list[dict[str, Any]] = []
 
         def flush() -> None:
-            nonlocal model_verified_after_load, total
+            nonlocal model_verified_after_load, total, reused_total, embedded_total
             if not batch_docs:
                 return
-            vectors = np.asarray(
-                list(encoder.embed(
-                    [doc["text_for_embedding"] for doc in batch_docs],
-                    batch_size=min(batch_size, len(batch_docs)),
-                )),
-                dtype="float32",
-            )
-            if not model_verified_after_load:
-                _verify_cached_model_file(model_cache, required=True)
-                model_verified_after_load = True
+            vectors = np.empty((len(batch_docs), VECTOR_DIMENSIONS), dtype="float32")
+            missing_positions: list[int] = []
+            missing_texts: list[str] = []
+            for position, doc in enumerate(batch_docs):
+                text_hash = hashlib.sha256(doc["text_for_embedding"].encode("utf-8")).hexdigest()
+                previous = reusable.get(str(doc["doc_id"]))
+                if previous is not None and previous[0] == text_hash:
+                    vectors[position] = previous[1]
+                    reused_total += 1
+                else:
+                    missing_positions.append(position)
+                    missing_texts.append(doc["text_for_embedding"])
+            if missing_texts:
+                fresh = np.asarray(
+                    list(encoder.embed(missing_texts, batch_size=min(batch_size, len(missing_texts)))),
+                    dtype="float32",
+                )
+                if not model_verified_after_load:
+                    _verify_cached_model_file(model_cache, required=True)
+                    model_verified_after_load = True
+                for position, vector in zip(missing_positions, fresh):
+                    vectors[position] = vector
+                embedded_total += len(missing_positions)
             faiss.normalize_L2(vectors)
             index.add(vectors)
             for offset, doc in enumerate(batch_docs):
@@ -298,6 +397,8 @@ def build_neural_vector_store(
         flush()
         faiss.write_index(index, str(index_path))
         connection.close()
+        del connection
+        gc.collect()
         elapsed = time.perf_counter() - started
         manifest = {
             "schema_version": SCHEMA_VERSION,
@@ -318,16 +419,55 @@ def build_neural_vector_store(
             "source_sha256": source_hashes,
             "build_seconds": round(elapsed, 3),
             "documents_per_second": round(total / elapsed, 3) if elapsed else None,
+            "incremental_build": {
+                "reused_vectors": reused_total,
+                "embedded_vectors": embedded_total,
+                "reuse_requires_identical_doc_id_and_embedding_text_sha256": True,
+            },
         }
         manifest_path = temp / "manifest.json"
-        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        manifest_path.write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
         manifest["artifacts_sha256"] = {
             "vectors.faiss": _sha256_file(index_path),
             "metadata.sqlite3": _sha256_file(metadata_path),
         }
-        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-        for name in ("vectors.faiss", "metadata.sqlite3", "manifest.json"):
-            os.replace(temp / name, output_dir / name)
+        manifest_path.write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        # Publish the manifest last.  On some Windows hosts SQLite files can be
+        # opened with delete-sharing disabled by security software; in that
+        # case rename/replace is denied although an exclusive overwrite is
+        # permitted.  Generated indexes may use the checked copy fallback.
+        for name in ("metadata.sqlite3", "vectors.faiss", "manifest.json"):
+            source = temp / name
+            destination = output_dir / name
+            for attempt in range(5):
+                try:
+                    os.replace(source, destination)
+                    break
+                except OSError as exc:
+                    # ``temporary_parent`` may deliberately be on an ASCII
+                    # path on another Windows volume.  Cross-volume replace
+                    # is impossible, so publish a byte-identical generated
+                    # artifact and remove the temporary source.
+                    if exc.errno == errno.EXDEV or getattr(exc, "winerror", None) == 17:
+                        shutil.copyfile(source, destination)
+                        source.unlink()
+                        break
+                    if not isinstance(exc, PermissionError):
+                        raise
+                    if attempt == 4:
+                        shutil.copyfile(source, destination)
+                        source.unlink()
+                        break
+                    gc.collect()
+                    time.sleep(0.25 * (attempt + 1))
     return manifest
 
 
@@ -351,7 +491,14 @@ class NeuralVectorStore:
         TextEmbedding = _configured_text_embedding()
         self._faiss = faiss
         self._np = np
-        self.index = faiss.read_index(str(self.index_path))
+        expected_index_hash = str(
+            self.manifest.get("artifacts_sha256", {}).get("vectors.faiss", "")
+        )
+        self.faiss_load_path = faiss_readable_index_path(
+            self.index_path,
+            expected_sha256=expected_index_hash or None,
+        )
+        self.index = faiss.read_index(str(self.faiss_load_path))
         if self.index.ntotal != self.manifest["document_count"]:
             raise ValueError("FAISS vector count does not match manifest")
         with sqlite3.connect(self.metadata_path) as connection:
@@ -481,4 +628,5 @@ class NeuralVectorStore:
 
 __all__ = [
     "MODEL_NAME", "NeuralVectorStore", "VECTOR_DIMENSIONS", "build_neural_vector_store",
+    "faiss_readable_index_path",
 ]

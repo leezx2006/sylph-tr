@@ -5,6 +5,7 @@ import unittest
 from sylph_tr.generation import (
     DEFAULT_OBLIGATIONS,
     build_repair_diagnosis,
+    normalize_requirement_local_endpoint,
     tamarin_plan_source_report,
     validate_requirement_analysis,
     validate_tamarin_plan,
@@ -182,6 +183,27 @@ class StructuredCotTests(unittest.TestCase):
         self.assertIn("cot.requirements.goal_bijection", codes)
         self.assertIn("cot.requirements.blocking_ambiguity", codes)
 
+    def test_explicit_local_event_null_endpoint_has_one_safe_normalization(self) -> None:
+        value = valid_analysis()
+        value["ordered_steps"][1]["receiver"] = None
+        value["ambiguities"] = [
+            {
+                "severity": "non_blocking",
+                "issue": "local accept event has no network receiver",
+                "resolution": "Represent it as a local event for Bob.",
+            }
+        ]
+        normalized, evidence = normalize_requirement_local_endpoint(value)
+        self.assertEqual(normalized["ordered_steps"][1]["receiver"], "Bob")
+        self.assertEqual(evidence[0]["code"], "cot.normalize.local_endpoint")
+        self.assertTrue(validate_requirement_analysis(normalized, PACKET)["passed"])
+
+        ambiguous = valid_analysis()
+        ambiguous["ordered_steps"][1]["receiver"] = None
+        untouched, evidence = normalize_requirement_local_endpoint(ambiguous)
+        self.assertIsNone(untouched["ordered_steps"][1]["receiver"])
+        self.assertEqual(evidence, [])
+
     def test_tamarin_plan_covers_ir_and_obligations(self) -> None:
         report = validate_tamarin_plan(valid_plan(), valid_ir())
         self.assertTrue(report["passed"], report["violations"])
@@ -208,11 +230,21 @@ end
         source_report = tamarin_plan_source_report(source, valid_plan())
         self.assertTrue(source_report["passed"])
         diagnosis = build_repair_diagnosis(
-            [{"obligation_id": "Tamarin_check", "facts": {"message": "parse error"}}],
+            [{
+                "obligation_id": "Tamarin_check",
+                "failure_type": "TAMARIN_PARSE_ERROR",
+                "facts": {
+                    "failure_type": "TAMARIN_PARSE_ERROR",
+                    "verification_report_sha256": "c" * 64,
+                    "stderr": "provider-specific parse prose",
+                },
+            }],
             protocol_ir_sha256="a" * 64,
             tamarin_plan_sha256="b" * 64,
         )
         self.assertEqual(diagnosis["error_classes"], ["parse_error"])
+        self.assertEqual(diagnosis["failure_types"], ["TAMARIN_PARSE_ERROR"])
+        self.assertNotIn("provider-specific parse prose", str(diagnosis))
         self.assertTrue(diagnosis["must_preserve"]["message_order"])
 
 

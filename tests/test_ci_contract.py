@@ -19,6 +19,17 @@ class CiContractTests(unittest.TestCase):
         self.assertEqual(service, deploy_service)
         self.assertIn("%h/.venvs/sylph-tr/bin/python", drop_in)
         self.assertNotIn("/home/leezx", drop_in)
+        for directive in (
+            "MemoryHigh=2G",
+            "MemoryMax=3G",
+            "CPUQuota=300%",
+            "TasksMax=512",
+            "ProtectSystem=strict",
+            "ProtectHome=read-only",
+            "ReadWritePaths=%h/.local/state/sylph-tr",
+            "UMask=0077",
+        ):
+            self.assertIn(directive, service)
 
     def test_ci_uses_existing_inputs_and_matching_dependency_layers(self) -> None:
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")

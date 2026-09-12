@@ -13,6 +13,7 @@ import json
 import re
 from typing import Any, Mapping, Sequence
 
+from sylph_tr.constraints import make_verifier_constraint
 from .tamarin_ast import (
     TamarinAstError,
     render_tamarin_unit,
@@ -73,7 +74,11 @@ def typed_patch_contract(*, base_source: str | None, obligation_id: str) -> dict
 
 
 def _violation(code: str, message: str, **facts: Any) -> dict[str, Any]:
-    return {"code": code, "message": message, "facts": facts}
+    return make_verifier_constraint(
+        code, message, source="typed_patch", target=facts.get("path"),
+        expected=facts.get("expected"), actual=facts.get("actual", facts.get("observed")),
+        allowed_values=facts.get("allowed_values"), facts=facts,
+    )
 
 
 def _unit_span(source: str, *, kind: str, name: str) -> tuple[int, int] | None:

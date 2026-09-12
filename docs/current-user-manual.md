@@ -1,26 +1,29 @@
 # Sylph-TR 现阶段使用手册
 
+后端统一编排、接口分层、GraphRAG/义务超图边界和失败关闭规则见
+[`unified-generation-pipeline.md`](unified-generation-pipeline.md)。
+
 > 适用版本：`0.3.0.dev0` 现阶段工作区  
-> 手册日期：2026-08-11  
-> 项目目录：`D:\sylph-tr`
+> 手册日期：2026-08-20
+> 项目目录：下文以 `$ProjectRoot` 表示本地仓库根目录
 
 ## 1. 这套系统现在能做什么
 
-Sylph-TR 当前是一套“自然语言协议描述 → 检索增强 → 两阶段 Tamarin 生成 → 真实 Tamarin 验证 → 证据留存”的工程原型。现阶段已经可用的主链路是：
+Sylph-TR 当前是一套“自然语言协议描述 → 结构化需求 → 图增强检索 → 受约束 Tamarin 生成 → 机器验证 → 义务闭包”的工程原型。规范生成入口是 `/api/generation-workflows`，主链路是：
 
 ```mermaid
 flowchart LR
-    A["协议、威胁模型与安全目标"] --> B["混合检索\nBM25 + 向量 + 硬过滤 + 重排序"]
-    B --> C["阶段一：生成 Protocol IR"]
-    C --> D{"确定性 IR 校验"}
-    D -- 失败 --> E["修复 IR，最多 3 次"]
-    E --> D
-    D -- 通过 --> F["阶段二：由已确认 IR 生成 .spthy"]
-    F --> G{"源码与 IR 一致性门"}
-    G -- 失败 --> H["修复源码，最多 3 次"]
-    H --> G
-    G -- 通过 --> I["Tamarin 1.12.0 验证"]
-    I --> J["报告、哈希与验证证据"]
+    A["协议、威胁模型、安全目标"] --> B["RequirementAnalysis + 校验"]
+    B --> C["Hybrid RAG + GraphRAG"]
+    C --> D["Protocol IR + TamarinPlan"]
+    D --> E["确定性源码生成与约束门"]
+    E --> F["Tamarin 目标验证 + 全回归"]
+    F --> G["VOST 受约束修复"]
+    G --> C
+    F --> H["可信证据 + 义务闭包"]
+    H --> I{"C_sys 已认证？"}
+    I -- 是 --> J["accepted"]
+    I -- 否/预算耗尽 --> K["rejected / failed"]
 ```
 
 系统不会把检索片段、LLM 输出或 `verified` 字样单独当成完整正确性的证明。Protocol IR、源码约束门和 Tamarin 分别解决结构一致性、生成约束与形式验证问题；协议是否忠实表达原始自然语言目标，仍需要结合语义契约或人工审计判断。
@@ -33,14 +36,14 @@ flowchart LR
 | Web 控制台 | 可运行 | `apps/benchmark-web/` |
 | 两阶段生成 | 已接入后端和页面 | `src/sylph_tr/generation/` |
 | 混合检索 | BM25、稠密向量、硬过滤、重排序 | `src/sylph_tr/rag/` |
-| 结构化知识库 | 1,665 个模型、25,263 个结构块 | `knowledge_base/active/` |
-| 神经向量库 | 26,938 个文档、384 维 | `knowledge_base/vector_store/` |
+| 结构化知识库 | 1,675 个模型、25,331 个结构块 | `knowledge_base/active/` |
+| 神经向量库 | 27,016 个文档、384 维 | `knowledge_base/vector_store/` |
 | 安全性质模板 | 10 个已验证模板 | `knowledge_base/security_property_templates/` |
 | 当前研究 benchmark | CrypFormBench | `benchmark/` |
 | 原四层 benchmark | 已归档，仍供 Web 隐藏 Oracle 使用 | `benchmarks/sylph_tr_legacy/` |
 | 真实验证环境 | VirtualBox VM `linux`，Tamarin 1.12.0 | VM 内运行 |
 
-向量库的 26,938 个文档由 25,263 个结构块、1,665 个模型级文档和 10 个安全性质模板组成。其中 19,003 个属于默认可信检索层，7,935 个属于受限层。受限内容不会在普通生成中无条件进入上下文。
+向量库的 27,016 个文档由 25,331 个结构块、1,675 个模型级文档和 10 个安全性质模板组成。其中 19,081 个属于默认可信检索层，7,935 个属于受限层。受限内容不会在普通生成中无条件进入上下文。生产检索先建立受治理的模型候选集，再做结构/语义重排和模型内证据选择；旧 chunk-only 通道仅作为融合信号和消融基线。
 
 ## 3. 第一次准备
 
@@ -57,16 +60,17 @@ flowchart LR
 在 PowerShell 中进入项目根目录：
 
 ```powershell
-Set-Location D:\sylph-tr
+$ProjectRoot = 'D:\path\to\sylph-tr'
+Set-Location $ProjectRoot
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -e ".[vector]"
 ```
 
-当前电脑已经有可用的向量环境 `.venv-vector`。日常查询和验证可直接使用：
+若已有单独的向量环境 `.venv-vector`，日常查询和验证也可直接使用：
 
 ```powershell
-Set-Location D:\sylph-tr
+Set-Location $ProjectRoot
 .\.venv-vector\Scripts\python.exe -m sylph_tr --help
 ```
 
@@ -84,9 +88,13 @@ Copy-Item .env.example .env
 DEEPSEEK_API_KEY=你的密钥
 DEEPSEEK_BASE_URL=https://api.deepseek.com
 DEEPSEEK_MODEL=deepseek-chat
+SYLPH_TR_CONSOLE_TOKEN=请生成长随机值
+SYLPH_TR_RATE_LIMIT_PER_MINUTE=120
+SYLPH_TR_HEAVY_RATE_LIMIT_PER_MINUTE=20
+SYLPH_TR_MAX_MODEL_CALLS_PER_WORKFLOW=24
 ```
 
-`SYLPH_TR_AGENT_TOKEN` 和 `SYLPH_TR_CHECKER_TOKEN` 只用于外部受信 Agent/Checker 回调；本机直接使用 DeepSeek 时可以留空。不要把 `.env`、API key 或 token 提交到 Git，也不要放进前端环境变量。
+`SYLPH_TR_AGENT_TOKEN` 和 `SYLPH_TR_CHECKER_TOKEN` 只用于外部受信 Agent/Checker 回调；本机直接使用 DeepSeek 时可以留空。后端监听非回环地址时 `SYLPH_TR_CONSOLE_TOKEN` 必填；前端通过同源 `/api/sylph` 代理读取它，变量不得使用 `NEXT_PUBLIC_` 前缀。不要把 `.env`、API key 或 token 提交到 Git。
 
 ## 4. 日常启动顺序
 
@@ -147,20 +155,16 @@ Invoke-RestMethod http://127.0.0.1:8788/api/health |
 标准方式：
 
 ```powershell
-Set-Location D:\sylph-tr\apps\benchmark-web
-npm ci
-npm run dev
+Set-Location (Join-Path $ProjectRoot 'apps\benchmark-web')
+corepack enable
+corepack install
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 开发服务器会在终端打印实际地址。打开该地址后，后端地址保持为 `http://127.0.0.1:8788`，再点击“检测后端连接”。
 
-当前电脑若尚未把 Node 加入 `PATH`，可以使用 Codex 自带运行时启动已安装依赖的前端：
-
-```powershell
-$NodeExe = 'C:\Users\Leezx\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe'
-Set-Location D:\sylph-tr\apps\benchmark-web
-& $NodeExe node_modules\vinext\dist\cli.js dev
-```
+若 `node`、`corepack` 或 `pnpm` 不可用，请先安装满足 3.1 版本要求的 Node.js；不要依赖某台开发机上的私有运行时路径。
 
 ## 5. 推荐的生成与验证方法
 
@@ -239,9 +243,9 @@ HTTP `202` 表示工作流已受理，不表示代码已正确。必须继续轮
 
 从 VOST V2–V4 开始，还应检查 `search_dag` 和 `verification_cache`。DAG 与修复轨迹持久化在后端 artifacts 目录的 `vost/vost_search.sqlite3`；修复轮只接受 schema 2.0 typed AST。轨迹检索结果会以 `context_type=repair_trajectory` 出现在 `retrieval.hits` 中。详细字段、缓存策略和验证边界见 [VOST V2–V4](vost-cot.md)。
 
-### 5.4 同步 Tamarin-in-the-loop
+### 5.4 兼容入口（已废弃）
 
-已有 generation request 也可以直接执行失败关闭的候选验证和修复：
+旧 generation request 可以请求兼容转发，但不会同步返回生成代码：
 
 ```powershell
 $Body = @{
@@ -253,17 +257,15 @@ $Body = @{
   max_tokens = 12000
 } | ConvertTo-Json
 
-$Result = Invoke-RestMethod `
+$Forward = Invoke-RestMethod `
   "$Api/api/generation-requests/$RequestId/deepseek-run" `
   -Method Post -Headers $Headers -ContentType 'application/json' -Body $Body
 ```
 
-此入口会对每个静态门幸存候选运行真实 Tamarin，并根据验证结果选择候选。失败时
-只允许替换已有规则，PropertyAST 和编译后的 lemma 保持冻结。成功后应检查
-`agent_result.tamarin_verification.return_code`、`agent_result.proof_state.phase`、
-`agent_result.verification_rounds` 和
-`agent_result.generation_pipeline.tamarin_in_loop`。完整字段见
-[Tamarin-in-the-loop](tamarin-in-the-loop.md)。
+响应为 HTTP 202，并包含 `deprecated=true`、`forwarded=true` 和
+`workflow_id`。继续查询 `/api/generation-workflows/{workflow_id}`；所有策略都会经过
+ProtocolIntent、Typed DSL、确定性编译、真实 Tamarin 和同一个证书 acceptance。
+前端只使用规范 workflow，不调用此兼容接口。
 
 ## 6. 检查已有 Tamarin 代码
 
@@ -301,7 +303,7 @@ bash tools/environment/start_tamarin_gui.sh
 
 ## 7. 查询知识库
 
-所有命令均从 `D:\sylph-tr` 运行。
+以下命令均从 `$ProjectRoot` 运行。
 
 ### 7.1 推荐：混合检索
 

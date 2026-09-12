@@ -424,6 +424,34 @@ class BenchmarkPipelineTests(unittest.TestCase):
         self.assertEqual(status, ProofStatus.FALSIFIED)
         self.assertEqual(steps, 7)
 
+    def test_proof_summary_parser_fails_closed_on_process_and_output_errors(self) -> None:
+        status, _, _ = classify_proof_output(
+            "Goal",
+            "all-traces",
+            1,
+            "Goal (all-traces): verified (3 steps)",
+            "fatal error",
+        )
+        self.assertEqual(status, ProofStatus.TOOL_ERROR)
+
+        status, _, _ = classify_proof_output(
+            "Goal",
+            "all-traces",
+            0,
+            "Goal (all-traces): verified (3 steps)\nwellformedness check failed",
+            "",
+        )
+        self.assertEqual(status, ProofStatus.TOOL_ERROR)
+
+        status, _, _ = classify_proof_output(
+            "Goal",
+            "all-traces",
+            0,
+            "Goal (all-traces): verified (3 steps)\nGoal (all-traces): verified (3 steps)",
+            "",
+        )
+        self.assertEqual(status, ProofStatus.TOOL_ERROR)
+
 
 if __name__ == "__main__":
     unittest.main()

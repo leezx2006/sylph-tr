@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import deque
+from copy import deepcopy
 from pathlib import Path
 import tempfile
 import unittest
@@ -208,7 +209,182 @@ class TestTimeSearchTests(unittest.TestCase):
         search = self.make_search(lambda _request: {"typed_patch": rule_patch()}, lambda _source, **_kwargs: report(timeout=True), candidates_per_node=1, max_model_calls=1)
         result = self.run_search(search)
         self.assertFalse(result["verified_success"])
+        self.assertFalse(result["pass_at_1"])
+        self.assertEqual(result["status"], "exhausted")
         self.assertTrue(any(call["report"].get("return_code") == 124 for call in result["search_dag"]["verifier_calls"]))
+
+    def test_explicit_terminal_statuses_are_machine_derived(self) -> None:
+        verified = self.run_search(
+            self.make_search(lambda _request: {}, lambda _source: report(verified=True)),
+            workflow="v" * 24,
+        )
+        timeout = self.run_search(
+            self.make_search(lambda _request: {}, lambda _source: report(timeout=True)),
+            workflow="t" * 24,
+        )
+        tool_error = self.run_search(
+            self.make_search(
+                lambda _request: {},
+                lambda _source: (_ for _ in ()).throw(RuntimeError("validator unavailable")),
+            ),
+            workflow="u" * 24,
+        )
+        falsified = self.run_search(
+            self.make_search(
+                lambda _request: {},
+                lambda _source: report(verified=False),
+                candidates_per_node=1,
+                max_model_calls=2,
+            ),
+            workflow="f" * 24,
+        )
+        parse_error = {
+            "return_code": 1,
+            "results": [{"stages": [{
+                "name": "syntax_wellformed",
+                "outcome": "failed",
+                "details": {"syntax_ok": False, "obligations": []},
+            }]}],
+        }
+        rejected = self.run_search(
+            self.make_search(lambda _request: {}, lambda _source: parse_error),
+            workflow="r" * 24,
+        )
+        self.assertEqual(verified["status"], "verified")
+        self.assertEqual(timeout["status"], "exhausted")
+        self.assertEqual(tool_error["status"], "tool_error")
+        self.assertEqual(falsified["status"], "falsified")
+        self.assertEqual(rejected["status"], "rejected")
+
+    def test_candidate_and_repair_round_budgets_are_enforced(self) -> None:
+        candidate_limited = self.run_search(
+            self.make_search(
+                lambda _request: {"typed_patch": rule_patch()},
+                lambda _source: report(verified=False),
+                max_candidates=1,
+            ),
+            workflow="c" * 24,
+        )
+        self.assertEqual(candidate_limited["terminal_reason"], "max_candidates")
+        self.assertEqual(candidate_limited["status"], "exhausted")
+        self.assertEqual(candidate_limited["consumed_budget"]["candidate_count"], 1)
+
+        search = self.make_search(
+            lambda _request: {"typed_patch": rule_patch()},
+            lambda source: report(verified="~good" in source),
+            candidates_per_node=1,
+            max_repair_rounds=1,
+        )
+        repair_limited = search.run(
+            workflow_id="q" * 24,
+            protocol_ir=IR,
+            tamarin_plan=PLAN,
+            initial_source=BASE,
+            required_obligations=["lemma:safe", "lemma:other"],
+            frozen_lemmas=["safe", "other"],
+        )
+        self.assertEqual(repair_limited["terminal_reason"], "max_repair_rounds")
+        self.assertEqual(repair_limited["status"], "exhausted")
+        self.assertEqual(repair_limited["consumed_budget"]["repair_rounds"], 1)
+
+    def test_candidate_hash_deduplicates_distinct_patch_signatures(self) -> None:
+        first = rule_patch("~same")
+        second = deepcopy(first)
+        second["changes"][0]["unit_ast"]["actions"][0]["persistent"] = False
+        proposals = deque([first, second])
+        calls = []
+        result = self.run_search(
+            self.make_search(
+                lambda _request: {"typed_patch": proposals.popleft()},
+                lambda source: calls.append(source) or report(verified=False),
+                candidates_per_node=2,
+                max_model_calls=2,
+            ),
+            workflow="h" * 24,
+        )
+        reason_codes = [
+            code
+            for item in result["search_dag"]["patch_rejections"]
+            for code in item.get("reason_codes", [])
+        ]
+        self.assertIn("search.duplicate_candidate_hash", reason_codes)
+        self.assertEqual(len(calls), 2)
+
+    def test_error_repeat_and_error_state_cycles_are_pruned(self) -> None:
+        looped = self.run_search(
+            self.make_search(
+                lambda _request: {"typed_patch": rule_patch()},
+                lambda _source: report(verified=False),
+                candidates_per_node=1,
+                max_model_calls=1,
+            ),
+            workflow="l" * 24,
+        )
+        loop_attempt = next(
+            item for item in looped["attempts"]
+            if "search.error_state_loop" in item.get("reason_codes", [])
+        )
+        self.assertTrue(loop_attempt["error_state_loop_detected"])
+
+        def changing_static(source: str) -> dict:
+            suffix = "child" if "~good" in source else "root"
+            return {
+                "passed": True,
+                "violations": [{"code": f"knowledge_flow.{suffix}"}],
+                "constraint_count": 1,
+            }
+
+        repeated_search = VerifierGuidedTestTimeSearch(
+            proposer=lambda _request: {"typed_patch": rule_patch()},
+            verifier=lambda _source: report(verified=False),
+            static_checker=changing_static,
+            semantic_checker=passed,
+            verifier_fingerprint="repeat-limit-fake-tamarin-v1",
+            legacy_typed_patch_proposer=True,
+            budget=SearchBudget(
+                beam_width=1,
+                candidates_per_node=1,
+                max_depth=2,
+                max_model_calls=2,
+                max_tamarin_calls=3,
+                max_wall_seconds=30,
+                per_tamarin_timeout=2,
+                max_repeats_per_error=1,
+            ),
+        )
+        repeated = self.run_search(repeated_search, workflow="p" * 24)
+        repeat_attempt = next(
+            item for item in repeated["attempts"]
+            if "search.error_repeat_limit" in item.get("reason_codes", [])
+        )
+        self.assertIn("KNOWLEDGE_FLOW_VIOLATION", repeat_attempt["repeated_error_types"])
+
+    def test_search_trajectory_and_ranking_are_auditable(self) -> None:
+        result = self.run_search(
+            self.make_search(
+                lambda _request: {"typed_patch": rule_patch()},
+                lambda source: report(verified="~good" in source),
+                candidates_per_node=1,
+            ),
+            workflow="a1" * 12,
+        )
+        transition = result["search_trajectory"][0]
+        self.assertTrue({
+            "candidate",
+            "violated_constraints",
+            "selected_repair",
+            "new_candidate",
+            "new_validation_result",
+        }.issubset(transition))
+        self.assertEqual(
+            result["selection_reason"]["criteria_order"],
+            [
+                "hard_constraint_violations",
+                "verification_progress",
+                "modification_scale",
+            ],
+        )
+        self.assertEqual(transition["new_validation_result"]["status"], "verified")
 
     def test_model_and_verifier_budgets_stop_search(self) -> None:
         model_result = self.run_search(self.make_search(lambda _request: {}, lambda _source: report(), candidates_per_node=1, max_model_calls=1))
@@ -261,6 +437,7 @@ class TestTimeSearchTests(unittest.TestCase):
         self.assertEqual(metrics["complete_success_rate"], 1.0)
         self.assertEqual(metrics["reachability_rate"], 1.0)
         self.assertEqual(metrics["average_model_calls"], 2.0)
+        self.assertEqual(metrics["status_counts"]["verified"], 1)
 
     def test_remaining_wall_budget_is_exposed_to_each_proposer(self) -> None:
         requests = []

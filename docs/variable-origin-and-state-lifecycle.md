@@ -44,7 +44,8 @@ evidence routes to TamarinPlan regeneration.
 1. **Level 1 — deterministic:** the analyzer proves exactly one registered
    template and all slots. The backend compiles it without a model call.
 2. **Level 2 — bounded selection:** several machine-derived options may be
-   exposed as an enum-only decision schema. A model may select an `option_id`,
+   exposed as an enum-only decision schema. A model may select only an
+   `arguments.slot` value bound to one backend `option_id`,
    but cannot emit source, AST, patch, variable, fact, or term text.
 3. **Level 3 — upstream regeneration:** missing/conflicting provenance or
    lifecycle semantics returns `upstream_regeneration_required` for
@@ -90,4 +91,3 @@ python tools/testing/run_test_group.py api
 python tools/evaluation/verify_fixed_effectiveness.py
 python tools/evaluation/verify_diff_results.py
 ```
-

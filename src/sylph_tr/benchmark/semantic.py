@@ -407,6 +407,49 @@ def _evaluate_constraint(
     return False, f"不支持的语义检查类型：{check_type}", {}
 
 
+def evaluate_semantic_constraints(
+    source: str,
+    constraints: Iterable[SemanticConstraint],
+) -> dict[str, Any]:
+    """Evaluate a frozen semantic contract against one Tamarin theory.
+
+    This is the source-level counterpart of :class:`SemanticFidelityStage`.
+    It is intentionally bounded to the documented AST-lite fragment and is
+    suitable for before/after repair certificates where candidate preparation
+    and hidden-lemma injection are handled by a separate trusted evaluator.
+    """
+
+    model = parse_semantic_model([source])
+    obligations: list[dict[str, Any]] = []
+    for constraint in constraints:
+        observed, diagnostic, evidence = _evaluate_constraint(model, constraint)
+        obligations.append(
+            {
+                "id": constraint.constraint_id,
+                "type": constraint.check_type,
+                "mandatory": constraint.mandatory,
+                "description": constraint.description,
+                "expected": constraint.expected,
+                "observed": observed,
+                "matched": observed == constraint.expected,
+                "diagnostic": diagnostic,
+                "evidence": evidence,
+            }
+        )
+    mandatory = [row for row in obligations if row["mandatory"]]
+    return {
+        "schema_version": "sylph-tr.semantic-contract-evaluation/1.0",
+        "passed": bool(mandatory) and all(row["matched"] for row in mandatory),
+        "declared_builtins": sorted(model.builtins),
+        "parsed_rules": [rule.name for rule in model.rules],
+        "obligations": obligations,
+        "interpretation_boundary": (
+            "Deterministic checks over the benchmark AST-lite Tamarin fragment; "
+            "not a proof of unrestricted natural-language equivalence."
+        ),
+    }
+
+
 def _preparation_details(prepared: PreparedCandidate) -> dict[str, object]:
     return {
         "source_sha256": prepared.source_sha256,

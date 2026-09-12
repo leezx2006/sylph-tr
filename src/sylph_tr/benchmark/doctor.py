@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from sylph_tr import __version__
+from sylph_tr.benchmark.security import validate_bind_security
 
 
 def _sha256_file(path: Path) -> str:
@@ -70,6 +71,20 @@ def deployment_doctor(
         "api_binding": _row(ready=bool(host) and 1 <= port <= 65535, message=f"{host}:{port}"),
         "cors": _row(ready=bool(allowed_origins), message=f"{len(allowed_origins)} allowed origins", allowed_origins=list(allowed_origins)),
     }
+    console_token = os.environ.get("SYLPH_TR_CONSOLE_TOKEN")
+    try:
+        validate_bind_security(host, console_token)
+        checks["api_security"] = _row(
+            ready=True,
+            message="bearer token configured" if console_token else "loopback-only development mode",
+            authentication_required=bool(console_token),
+        )
+    except ValueError:
+        checks["api_security"] = _row(
+            ready=False,
+            message="non-loopback listeners require SYLPH_TR_CONSOLE_TOKEN",
+            authentication_required=False,
+        )
     vector_modules = {name: importlib.util.find_spec(name) is not None for name in ("faiss", "fastembed", "onnxruntime")}
     checks["vector_dependencies"] = _row(ready=all(vector_modules.values()), message="available" if all(vector_modules.values()) else "install sylph-tr[vector]", modules=vector_modules)
     cache_value = os.environ.get("SYLPH_TR_VECTOR_MODEL_CACHE")
@@ -95,7 +110,7 @@ def deployment_doctor(
         _status, health = runtime.health()
     finally:
         runtime.close()
-    for name in ("tamarin", "rag", "corpus"):
+    for name in ("tamarin", "rag", "corpus", "release"):
         checks[name] = dict(health["checks"][name])
     for name, binary in (("maude", "maude"), ("graphviz", "dot")):
         resolved = shutil.which(binary)
@@ -105,11 +120,12 @@ def deployment_doctor(
         deepseek_configured=bool(os.environ.get("DEEPSEEK_API_KEY")),
         agent_token_configured=bool(os.environ.get("SYLPH_TR_AGENT_TOKEN")),
         checker_token_configured=bool(os.environ.get("SYLPH_TR_CHECKER_TOKEN")),
+        console_token_configured=bool(console_token),
     )
     required = (
-        "python", "sylph_tr", "api_binding", "cors", "vector_dependencies",
+        "python", "sylph_tr", "api_binding", "api_security", "cors", "vector_dependencies",
         "vector_model_cache", "artifacts", "sqlite", "tamarin", "rag",
-        "corpus", "maude", "graphviz",
+        "corpus", "release", "maude", "graphviz",
     )
     ready = all(bool(checks[name].get("ready")) for name in required)
     return {"schema_version": "1.0", "ready": ready, "exit_code": 0 if ready else 1, "checks": checks, "recovery": health.get("recovery", {})}

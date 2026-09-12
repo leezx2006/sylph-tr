@@ -15,6 +15,7 @@ import re
 from collections import Counter
 from typing import Any, Mapping
 
+from sylph_tr.constraints import normalize_verifier_constraints
 
 ALLOWED_BUILTINS = frozenset(
     {
@@ -564,6 +565,9 @@ def validate_protocol_ir(
                     observed=action,
                 )
 
+    violations = normalize_verifier_constraints(
+        violations, source="protocol_ir", phase="static_validation"
+    )
     normalized = json.loads(json.dumps(dict(ir), ensure_ascii=False)) if isinstance(raw, Mapping) else {}
     return {
         "schema_version": "1.0",

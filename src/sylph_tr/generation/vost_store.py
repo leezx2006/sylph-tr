@@ -108,7 +108,7 @@ def obligation_status_from_report(
 class VostSearchStore:
     """SQLite evidence store shared by AND-OR search and trajectory retrieval."""
 
-    schema_version = "2.0"
+    schema_version = "3.0"
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path).resolve()
@@ -211,6 +211,15 @@ class VostSearchStore:
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS search_checkpoints (
+                    workflow_id TEXT PRIMARY KEY,
+                    state_json TEXT NOT NULL,
+                    state_sha256 TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    terminal_reason TEXT,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 CREATE INDEX IF NOT EXISTS idx_nodes_workflow ON search_nodes(workflow_id, depth);
                 CREATE INDEX IF NOT EXISTS idx_edges_parent ON search_edges(workflow_id, parent_id);
                 CREATE INDEX IF NOT EXISTS idx_cache_source ON verification_cache(source_sha256, verifier_key);
@@ -235,6 +244,20 @@ class VostSearchStore:
                 # Some minimal SQLite distributions omit FTS5. Exact-code and
                 # token-overlap fallback below still keep the channel usable.
                 pass
+            # A row left running can only come from a process that stopped
+            # before recording a terminal checkpoint.  We fail closed and make
+            # that interruption explicit instead of silently restarting from a
+            # stale LLM/verifier boundary.
+            connection.execute(
+                """
+                UPDATE search_checkpoints
+                SET status='interrupted',
+                    terminal_reason='service_restarted_before_terminal_checkpoint',
+                    updated_at=?
+                WHERE status='running'
+                """,
+                (_utc_now(),),
+            )
 
     def register_workflow(
         self,
@@ -257,6 +280,78 @@ class VostSearchStore:
                 (workflow_id, protocol_ir_sha256, _json(list(required_obligations)), now, now),
             )
 
+    def record_checkpoint(
+        self,
+        workflow_id: str,
+        state: Mapping[str, Any],
+        *,
+        status: str = "running",
+        terminal_reason: str | None = None,
+    ) -> dict[str, Any]:
+        """Atomically persist the complete public search state and its hash."""
+
+        if status not in {
+            "running", "accepted", "rejected", "interrupted", "failed",
+            "exhausted", "tool_error", "falsified", "verified",
+        }:
+            raise ValueError("invalid search checkpoint status")
+        payload = dict(state)
+        digest = _hash(payload)
+        now = _utc_now()
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO search_checkpoints(
+                    workflow_id, state_json, state_sha256, status,
+                    terminal_reason, created_at, updated_at
+                ) VALUES(?,?,?,?,?,?,?)
+                ON CONFLICT(workflow_id) DO UPDATE SET
+                    state_json=excluded.state_json,
+                    state_sha256=excluded.state_sha256,
+                    status=excluded.status,
+                    terminal_reason=excluded.terminal_reason,
+                    updated_at=excluded.updated_at
+                """,
+                (
+                    workflow_id, _json(payload), digest, status,
+                    terminal_reason, now, now,
+                ),
+            )
+        return {
+            "workflow_id": workflow_id,
+            "status": status,
+            "state_sha256": digest,
+            "terminal_reason": terminal_reason,
+            "updated_at": now,
+        }
+
+    def checkpoint(self, workflow_id: str) -> dict[str, Any] | None:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT * FROM search_checkpoints WHERE workflow_id=?",
+                (workflow_id,),
+            ).fetchone()
+        if not row:
+            return None
+        state = json.loads(str(row["state_json"]))
+        digest = _hash(state)
+        return {
+            "workflow_id": workflow_id,
+            "status": str(row["status"]),
+            "terminal_reason": row["terminal_reason"],
+            "state": state,
+            "state_sha256": str(row["state_sha256"]),
+            "hash_valid": digest == str(row["state_sha256"]),
+            "updated_at": str(row["updated_at"]),
+        }
+
+    def interrupted_workflows(self) -> list[str]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT workflow_id FROM search_checkpoints WHERE status='interrupted' ORDER BY workflow_id"
+            ).fetchall()
+        return [str(row["workflow_id"]) for row in rows]
+
     def upsert_node(
         self,
         *,
@@ -265,10 +360,11 @@ class VostSearchStore:
         source: str,
         obligation_status: Mapping[str, Any],
         selected: bool = False,
+        transposition_enabled: bool = True,
     ) -> tuple[str, bool]:
         source_digest = str(proof_state.get("source_sha256"))
         open_obligations = [str(item) for item in proof_state.get("open_obligations", [])]
-        state_key = search_state_key(
+        logical_state_key = search_state_key(
             protocol_ir_sha256=(
                 str(proof_state.get("protocol_ir_sha256"))
                 if proof_state.get("protocol_ir_sha256")
@@ -276,6 +372,17 @@ class VostSearchStore:
             ),
             source_sha256=source_digest,
             open_obligations=open_obligations,
+        )
+        state_key = (
+            logical_state_key
+            if transposition_enabled
+            else _hash(
+                {
+                    "schema_version": "unmerged-search-state/1.0",
+                    "logical_state_key": logical_state_key,
+                    "node_id": proof_state.get("node_id"),
+                }
+            )
         )
         node_id = _hash({"workflow_id": workflow_id, "state_key": state_key})[:24]
         now = _utc_now()
@@ -294,6 +401,7 @@ class VostSearchStore:
             normalized_state = dict(proof_state)
             normalized_state["node_id"] = node_id
             normalized_state["state_key"] = state_key
+            normalized_state["logical_state_key"] = logical_state_key
             normalized_state["obligation_status"] = dict(obligation_status)
             connection.execute(
                 """

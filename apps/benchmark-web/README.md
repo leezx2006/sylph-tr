@@ -25,13 +25,36 @@ Sylph-TR benchmark 的 Web 前端，用于浏览协议语料、漏洞变体和�
 - 根据并发数、超时和变体选项生成 CLI 命令；
 - 响应式布局，支持键盘操作和移动端。
 
-默认 API 地址是 `http://127.0.0.1:8788`。虚拟机和 Benchmark API
-运行时，在线控制台可以通过本机端口转发提交真实 Tamarin 任务；后端不可用时，
+默认 API 地址是同源路径 `/api/sylph`。前端 route handler 从服务端环境变量
+`SYLPH_TR_BACKEND_URL` 读取真实后端地址，并从 `SYLPH_TR_CONSOLE_TOKEN` 或
+`SYLPH_TR_CONSOLE_TOKEN_FILE` 指向的仅令牌文件注入
+Bearer token；token 不会打包或下发到浏览器。虚拟机和 Benchmark API
+运行时，在线控制台可以通过该代理提交真实 Tamarin 任务；后端不可用时，
 仍可复制 `sylph-tr benchmark run` 命令手动运行并导入结果。
+
+代理默认只接受 Sites 平台转发的已登录用户标识；公开或匿名访问不能借代理
+获得后端权限。纯本机开发且前后端都只监听回环地址时，可以在前端进程中显式
+设置 `SYLPH_TR_PROXY_ALLOW_ANONYMOUS=1`。网络可见或托管环境不得启用该开关。
 
 ## Benchmark API
 
-在仓库根目录启动：
+在仓库根目录启动。Windows 本地开发必须把当前工作树的 `src` 放在
+`PYTHONPATH` 首位，避免误载另一份已安装的 Sylph-TR：
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path '.\src').Path
+$env:PYTHONUTF8 = '1'
+python -m sylph_tr benchmark serve `
+  --host 127.0.0.1 `
+  --port 8788 `
+  --repository-root . `
+  --cases benchmarks/sylph_tr_legacy/cases `
+  --artifacts-dir artifacts/benchmark-api `
+  --allowed-origin http://localhost:3000 `
+  --allowed-origin http://127.0.0.1:3000
+```
+
+Linux/VM 等价命令：
 
 ```bash
 sylph-tr benchmark serve \
@@ -55,18 +78,40 @@ sylph-tr benchmark serve \
 
 后端还提供自然语言生成桥接接口：
 
+- `POST /api/generation-workflows` 与
+  `GET /api/generation-workflows/{workflow_id}` 是统一 Job 接口。论文主链固定使用
+  `workflow_kind=semantic_action`，页面直接消费其
+  `pipeline` 只读投影、GraphRAG 路径、Tamarin 结果、义务 attempt 和最终
+  `C_sys` 认证；轮询中的每个真实状态都会增量更新，而不是只在结束后刷新。
+  `typed_dsl`、`semantic_v3`、`online` 和 `sketch` 只保留给历史结果与消融，
+  不得为论文主端点提供独立成功真值。`/api/direct-generation-workflows` 仅保留为
+  兼容别名。
+- canonical Semantic Action workflow 支持 `provider=codex_app_cli`、
+  `model=gpt-5.6-sol` 和
+  `reasoning_effort=low|medium|high|xhigh`。该提供方使用当前 ChatGPT/Codex
+  登录态，不读取 DeepSeek API key，并持久化独立调用证据。
+  若本地网络阻断 Codex WebSocket、CLI 需要回退到 HTTPS，请把
+  `timeout_seconds` 提高到 `600`；传输超时会失败关闭，不能记作模型或验证成功。
 - `GET /api/generation-agent` 返回未来 AI Agent 需要遵守的输入/输出合约；
 - `POST /api/generation-requests` 从自然语言、威胁模型、安全目标和建模备注
   创建生成请求，并返回 `prompt_bundle`、`source_sha256` 和 `input_sha256`；
 - `POST /api/generation-requests/{request_id}/agent-result` 预留给受信 Agent
   回调。只有配置 `SYLPH_TR_AGENT_TOKEN` 后才会启用，且后端会重新计算
   `source_sha256`、`ir_sha256` 和 `model_sha256`，再进入后续检查/闭包认证。
-- `POST /api/generation-requests/{request_id}/deepseek-run` 由后端主动调用
-  DeepSeek OpenAI-compatible Chat Completions。后端先生成并校验 Protocol
-  IR，再以已验证 IR 生成 Tamarin；无效 IR 失败关闭，不会进入代码阶段。
-  返回结果包含 `confirmed_ir`、`ir_validation` 和 `generation_pipeline`，页面会
-  展示两个阶段及 IR hash。该接口只读取后端环境变量 `DEEPSEEK_API_KEY`，不会
-  把 key 暴露给浏览器。
+- `POST /api/generation-requests/{request_id}/deepseek-run` 已废弃为兼容转发器：
+  它只创建旧 typed-DSL workflow 并返回 workflow ID，不再拥有 ProtocolIR/
+  RuleAST 生成、源码修复或 accepted 真值。生产页面不会调用它。
+- `GET /api/history` 提供后端持久化、分页和类型/状态过滤的任务索引；
+  localStorage 只缓存最近视图，刷新后会重新读取后端。
+
+`/api/generation-requests` 保留为专家/兼容入口，不承担最终 accepted 真值；
+普通用户应使用 generation workflow。RAG 图路径的权威边界固定为
+`retrieval_context_only`，不能替代 Tamarin 证据或义务闭包。
+
+正式 benchmark 必须设置 `benchmark_mode=true`、独立的
+`evaluation_case_id` 和该任务全部资料的精确 `excluded_source_hashes`。后端还
+必须配置独立语义保真信任库；任一条件缺失时拒绝创建任务。普通开发模式不会
+冒充正式 benchmark，也不能把模型或前端自报的语义保真字段当作证明。
 
 本地启用 DeepSeek：
 
@@ -75,6 +120,21 @@ DEEPSEEK_API_KEY=... \
 DEEPSEEK_MODEL=deepseek-chat \
 sylph-tr benchmark serve --host 127.0.0.1 --port 8788 --repository-root . --cases benchmarks/sylph_tr_legacy/cases
 ```
+
+后端监听 `0.0.0.0` 时必须配置随机的 `SYLPH_TR_CONSOLE_TOKEN`，否则服务拒绝
+启动。启动前端时配置相同 token，并保持变量没有 `NEXT_PUBLIC_` 前缀：
+
+```bash
+SYLPH_TR_BACKEND_URL=http://127.0.0.1:8788 \
+SYLPH_TR_CONSOLE_TOKEN=... \
+pnpm run dev
+```
+
+上面的本机开发命令若没有 Sites 登录上下文，还需显式设置
+`SYLPH_TR_PROXY_ALLOW_ANONYMOUS=1`；该值只用于回环地址开发。
+
+除 `/api/health` 和使用独立 checker/agent token 的受信回调外，后端接口都要求
+Bearer token。`X-Sylph-TR-Client` 仅是客户端类型标识，不是认证凭据。
 
 ### 证据闭包工作台
 

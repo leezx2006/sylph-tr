@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import time
 from pathlib import Path
 from urllib.error import HTTPError
@@ -14,6 +15,9 @@ from urllib.request import Request, urlopen
 def request(base: str, path: str, *, payload: dict | None = None) -> tuple[int, dict]:
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     headers = {"Accept": "application/json"}
+    console_token = os.environ.get("SYLPH_TR_CONSOLE_TOKEN", "").strip()
+    if console_token:
+        headers["Authorization"] = f"Bearer {console_token}"
     if data is not None:
         headers.update({"Content-Type": "application/json", "X-Sylph-TR-Client": "benchmark-console"})
     try:

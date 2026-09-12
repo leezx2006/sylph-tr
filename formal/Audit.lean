@@ -1,0 +1,170 @@
+import SylphTRFormal
+
+-- Core semantics
+#print axioms SylphTRFormal.Term.rename_id
+#print axioms SylphTRFormal.Term.rename_comp
+#print axioms SylphTRFormal.Term.rename_inverse
+#print axioms SylphTRFormal.renameEnv_apply
+#print axioms SylphTRFormal.HasType.rename
+#print axioms SylphTRFormal.renameEnv_inverse
+#print axioms SylphTRFormal.alpha_typing_invariance
+#print axioms SylphTRFormal.state_interface_alpha_invariance
+#print axioms SylphTRFormal.owner_may_access
+#print axioms SylphTRFormal.explicit_state_access_safety
+#print axioms SylphTRFormal.ordered_subsequence_trans
+
+-- Incremental generation and repair
+#print axioms SylphTRFormal.runs_preserve_invariant
+#print axioms SylphTRFormal.constrained_generation_finish_sound
+#print axioms SylphTRFormal.semantic_beam_inherits_safety
+#print axioms SylphTRFormal.finish_from_batch_iff
+#print axioms SylphTRFormal.finish_from_batch_sound
+#print axioms SylphTRFormal.repair_invariant_preservation
+#print axioms SylphTRFormal.strict_lex_repair_measure_well_founded
+
+-- Search and typed holes
+#print axioms SylphTRFormal.bounded_prefix_tolerance_with_fuel
+#print axioms SylphTRFormal.bounded_prefix_tolerance
+#print axioms SylphTRFormal.safe_forward_pruning_preserves_solutions
+#print axioms SylphTRFormal.hole_completion_sound
+#print axioms SylphTRFormal.finite_beam_incomplete_counterexample
+
+-- Adequacy boundary
+#print axioms SylphTRFormal.bounded_certificate_soundness
+#print axioms SylphTRFormal.requirement_blind_gate_insufficiency
+#print axioms SylphTRFormal.unproduced_event_absent
+#print axioms SylphTRFormal.unproduced_action_vacuity
+
+-- Compilation boundary and conditional chain
+#print axioms SylphTRFormal.canonical_input_byte_determinism
+#print axioms SylphTRFormal.tau_is_unobservable
+#print axioms SylphTRFormal.observable_trace_equivalence_of_two_simulations
+#print axioms SylphTRFormal.end_to_end_conditional_safety
+
+-- Direct partial-Tamarin construction
+#print axioms SylphTRFormal.committed_fact_preserved
+#print axioms SylphTRFormal.sealed_binder_membership_preserved
+#print axioms SylphTRFormal.sealed_fact_membership_preserved
+#print axioms SylphTRFormal.materialize_extends
+#print axioms SylphTRFormal.verifyStableErrorCert_iff
+#print axioms SylphTRFormal.stable_error_certificate_sound
+#print axioms SylphTRFormal.rejection_sound
+#print axioms SylphTRFormal.no_false_rejection_prefix_tolerance
+#print axioms SylphTRFormal.partial_invariant_implies_static_viable
+#print axioms SylphTRFormal.rejection_sound_for_goal
+#print axioms SylphTRFormal.no_false_rejection_for_goal
+#print axioms SylphTRFormal.belongsToRuleB_sound
+#print axioms SylphTRFormal.belongsToRuleB_complete
+#print axioms SylphTRFormal.belongsToRuleB_iff
+#print axioms SylphTRFormal.commitAllowedB_sound
+#print axioms SylphTRFormal.commitAllowedB_complete
+#print axioms SylphTRFormal.commitAllowedB_iff
+#print axioms SylphTRFormal.commitRuleChecked_result
+#print axioms SylphTRFormal.commitRuleChecked_allowed
+#print axioms SylphTRFormal.commitRuleChecked_preserves_invariant
+#print axioms SylphTRFormal.commitRuleChecked_seals_rule
+#print axioms SylphTRFormal.commitRuleChecked_contains_fact
+#print axioms SylphTRFormal.commitRuleChecked_contains_binder
+#print axioms SylphTRFormal.commitRuleChecked_complete
+#print axioms SylphTRFormal.commit_rule_preserves_invariant
+#print axioms SylphTRFormal.finish_sound
+#print axioms SylphTRFormal.uniformArityB_sound
+#print axioms SylphTRFormal.uniformPersistenceB_sound
+#print axioms SylphTRFormal.argumentAritiesMatchB_sound
+#print axioms SylphTRFormal.positionsLegalB_sound
+#print axioms SylphTRFormal.specialFactShapesLegalB_sound
+#print axioms SylphTRFormal.variablesBoundB_sound
+#print axioms SylphTRFormal.actionShapesLegalB_sound
+#print axioms SylphTRFormal.freshVariablesHaveOriginB_sound
+#print axioms SylphTRFormal.outputVariablesConstructibleB_sound
+#print axioms SylphTRFormal.uniformArityB_complete
+#print axioms SylphTRFormal.uniformPersistenceB_complete
+#print axioms SylphTRFormal.argumentAritiesMatchB_complete
+#print axioms SylphTRFormal.positionsLegalB_complete
+#print axioms SylphTRFormal.specialFactShapesLegalB_complete
+#print axioms SylphTRFormal.variablesBoundB_complete
+#print axioms SylphTRFormal.actionShapesLegalB_complete
+#print axioms SylphTRFormal.freshVariablesHaveOriginB_complete
+#print axioms SylphTRFormal.outputVariablesConstructibleB_complete
+#print axioms SylphTRFormal.linearPremisesProducedB_sound
+#print axioms SylphTRFormal.linearPremisesProducedB_complete
+#print axioms SylphTRFormal.linearPremisesProducedB_iff
+#print axioms SylphTRFormal.staticGoodB_sound
+#print axioms SylphTRFormal.staticGoodB_complete
+#print axioms SylphTRFormal.staticGoodB_iff
+#print axioms SylphTRFormal.readyToFinishB_sound
+#print axioms SylphTRFormal.readyToFinishB_complete
+#print axioms SylphTRFormal.readyToFinishB_iff
+#print axioms SylphTRFormal.ready_state_is_not_rejected
+#print axioms SylphTRFormal.finishChecked_ready
+#print axioms SylphTRFormal.finishChecked_result
+#print axioms SylphTRFormal.finishChecked_sound
+#print axioms SylphTRFormal.finishChecked_complete
+#print axioms SylphTRFormal.arity_conflict_certificate_checks
+#print axioms SylphTRFormal.arity_conflict_state_has_no_static_completion
+#print axioms SylphTRFormal.unsealed_unbound_variable_is_not_stable
+#print axioms SylphTRFormal.sealed_unbound_variable_is_stable
+#print axioms SylphTRFormal.executable_finish_check_accepts_good_state
+#print axioms SylphTRFormal.executable_finish_returns_materialized_theory
+#print axioms SylphTRFormal.executable_finish_rejects_arity_conflict
+#print axioms SylphTRFormal.executable_finish_is_sound_for_witness
+#print axioms SylphTRFormal.unsealed_missing_fresh_origin_is_not_stable
+#print axioms SylphTRFormal.sealed_missing_fresh_origin_is_stable
+#print axioms SylphTRFormal.sealed_missing_fresh_origin_has_no_static_completion
+#print axioms SylphTRFormal.executable_finish_accepts_explicit_fresh_origin
+#print axioms SylphTRFormal.ready_witness_cannot_be_rejected
+#print axioms SylphTRFormal.unsealed_unconstructible_variable_is_not_stable
+#print axioms SylphTRFormal.sealed_unconstructible_variable_is_stable
+#print axioms SylphTRFormal.sealed_unconstructible_state_has_no_static_completion
+#print axioms SylphTRFormal.explicit_premise_makes_output_constructible
+#print axioms SylphTRFormal.malformed_special_fact_shape_is_stable
+#print axioms SylphTRFormal.malformed_special_fact_has_no_static_completion
+
+-- Protocol contract and bound external evidence
+#print axioms SylphTRFormal.contractCoveredB_sound
+#print axioms SylphTRFormal.contractCoveredB_complete
+#print axioms SylphTRFormal.contractCoveredB_iff
+#print axioms SylphTRFormal.action_witness_is_committed_action
+#print axioms SylphTRFormal.finalAcceptB_sound
+#print axioms SylphTRFormal.final_acceptance_cannot_coexist_with_stable_rejection
+#print axioms SylphTRFormal.covered_contract_checks
+#print axioms SylphTRFormal.uncovered_contract_fails
+#print axioms SylphTRFormal.final_accepts_matching_bound_evidence
+#print axioms SylphTRFormal.final_rejects_stale_evidence
+#print axioms SylphTRFormal.final_witness_has_all_acceptance_properties
+#print axioms SylphTRFormal.final_witness_cannot_be_stably_rejected
+
+-- Concrete direct online kernel
+#print axioms SylphTRFormal.directBoundaryStep_preserves
+#print axioms SylphTRFormal.empty_partial_theory_invariant
+#print axioms SylphTRFormal.direct_boundary_runs_preserve
+#print axioms SylphTRFormal.direct_boundary_finish_sound
+#print axioms SylphTRFormal.direct_generated_finish_sound
+#print axioms SylphTRFormal.direct_boundary_beam_inherits_safety
+
+-- Attack dependency, conservative slicing, and auditable rollback
+#print axioms SylphTRFormal.dependency_path_trans
+#print axioms SylphTRFormal.dependency_path_mono
+#print axioms SylphTRFormal.dependency_path_map
+#print axioms SylphTRFormal.backward_slice_contains_sink
+#print axioms SylphTRFormal.backward_slice_predecessor_closed
+#print axioms SylphTRFormal.backward_slice_least_predecessor_closed
+#print axioms SylphTRFormal.backward_slice_mono
+#print axioms SylphTRFormal.actual_ancestors_subset_conservative_slice
+#print axioms SylphTRFormal.direct_trace_edge_erases_to_static_dependency
+#print axioms SylphTRFormal.direct_trace_path_erases_to_static_path
+#print axioms SylphTRFormal.direct_fragment_actual_ancestor_is_in_static_slice
+#print axioms SylphTRFormal.dependency_pathN_to_path
+#print axioms SylphTRFormal.dependency_path_has_finite_depth
+#print axioms SylphTRFormal.backward_slice_within_sound
+#print axioms SylphTRFormal.backward_slice_has_sufficient_finite_fuel
+#print axioms SylphTRFormal.backward_slice_within_mono
+#print axioms SylphTRFormal.strict_growth_run_length_bounded_by_final_measure
+#print axioms SylphTRFormal.finite_backward_saturation_bound
+#print axioms SylphTRFormal.earliest_rollback_is_candidate
+#print axioms SylphTRFormal.earliest_rollback_precedes_every_candidate
+#print axioms SylphTRFormal.mapped_candidate_not_in_preserved_prefix
+#print axioms SylphTRFormal.conservative_rollback_precedes_actual_cause
+#print axioms SylphTRFormal.regenerate_suffix_preserves_prefix
+#print axioms SylphTRFormal.regenerate_suffix_discards_mapped_candidate
+#print axioms SylphTRFormal.digest_binding_sound_under_injectivity

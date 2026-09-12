@@ -139,7 +139,15 @@ def render_formula(raw: Any, *, path: str = "formula") -> str:
         if not isinstance(operands, list) or not 2 <= len(operands) <= 32:
             raise TamarinAstError(f"{path}.operands must contain 2..32 formulas")
         separator = " & " if kind == "and" else " | "
-        rendered = [render_formula(item, path=f"{path}.operands[{index}]") for index, item in enumerate(operands)]
+        rendered = []
+        for index, item in enumerate(operands):
+            value = render_formula(item, path=f"{path}.operands[{index}]")
+            # Tamarin quantifiers otherwise absorb a following conjunction or
+            # disjunction.  Preserve the FormulaAST tree by making quantified
+            # operands explicit grouping boundaries.
+            if isinstance(item, Mapping) and item.get("kind") == "quantifier":
+                value = f"({value})"
+            rendered.append(value)
         return "(" + separator.join(rendered) + ")"
     if kind in {"implies", "iff"}:
         _reject_unknown(raw, {"kind", "left", "right"}, path)

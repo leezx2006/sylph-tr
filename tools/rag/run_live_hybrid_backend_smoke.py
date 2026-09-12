@@ -113,9 +113,10 @@ def main() -> int:
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))
     passed = (
-        report["health"]["retriever"] == "hybrid-tamarin-rag-v1"
+        report["health"]["retriever"] == "hybrid-tamarin-rag-v3-model-first"
         and report["health"]["neural_vector_store"] is True
-        and report["health"]["neural_vector_documents"] == 26938
+        and report["health"]["neural_vector_documents"] == 27016
+        and report["generation_request"]["channels"].get("model_first", 0) > 0
         and report["generation_request"]["channels"].get("neural_vector", 0) > 0
         and {"property_template", "code_example"}.issubset(report["generation_request"]["context_types"])
         and report["generation_request"]["received_via"] == "deepseek_two_stage"

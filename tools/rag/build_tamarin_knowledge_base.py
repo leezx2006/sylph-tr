@@ -15,6 +15,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 KB_ROOT = REPOSITORY_ROOT / "knowledge_base"
 SOURCES = KB_ROOT / "sources"
 USER_AGENT = "sylph-tr-knowledge-base-builder/1.0"
+TAMARIN_REPOSITORY_REVISION = "ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59"
 
 MANUAL_PAGES = [
     "000_prelims.html",
@@ -175,10 +176,13 @@ def fetch_manual() -> list[FetchResult]:
 
 def fetch_official_github_snapshot() -> list[FetchResult]:
     target_root = SOURCES / "tamarin-prover-official"
-    archive = SOURCES / "_downloads" / "tamarin-prover-develop.zip"
-    url = "https://codeload.github.com/tamarin-prover/tamarin-prover/zip/refs/heads/develop"
+    archive = SOURCES / "_downloads" / f"tamarin-prover-{TAMARIN_REPOSITORY_REVISION}.zip"
+    url = (
+        "https://codeload.github.com/tamarin-prover/tamarin-prover/zip/"
+        f"{TAMARIN_REPOSITORY_REVISION}"
+    )
     digest = write_download(url, archive)
-    extract_root = SOURCES / "_downloads" / "tamarin-prover-develop-expanded"
+    extract_root = SOURCES / "_downloads" / f"tamarin-prover-{TAMARIN_REPOSITORY_REVISION}-expanded"
     if extract_root.exists():
         shutil.rmtree(extract_root)
     extract_root.mkdir(parents=True, exist_ok=True)
@@ -207,7 +211,7 @@ def fetch_official_github_snapshot() -> list[FetchResult]:
     return [
         FetchResult(
             type="github_snapshot",
-            title="tamarin-prover/tamarin-prover develop snapshot",
+            title=f"tamarin-prover/tamarin-prover snapshot {TAMARIN_REPOSITORY_REVISION}",
             local_path=target_root.relative_to(REPOSITORY_ROOT).as_posix(),
             url=url,
             tier="official_example",

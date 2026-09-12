@@ -27,6 +27,12 @@ def main() -> int:
         if os.environ.get("SYLPH_TR_VECTOR_MODEL_CACHE")
         else ROOT / ".cache" / "fastembed",
     )
+    parser.add_argument(
+        "--temporary-parent",
+        type=Path,
+        default=None,
+        help="ASCII-only temporary directory for FAISS on Windows Unicode paths",
+    )
     args = parser.parse_args()
     vector_root = ROOT / "knowledge_base" / "vector_store"
     manifest = build_neural_vector_store(
@@ -37,6 +43,7 @@ def main() -> int:
         model_cache=args.model_cache,
         batch_size=args.batch_size,
         threads=args.threads,
+        temporary_parent=args.temporary_parent,
     )
     print(json.dumps(manifest, ensure_ascii=False, indent=2))
     return 0
