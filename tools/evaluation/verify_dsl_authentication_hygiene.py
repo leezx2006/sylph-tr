@@ -7,7 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "tests")]
 from tools.evaluation.verify_authentication_evidence import write_json, sha, collect_proof_toolchain_fingerprint, run_proof, ProofConfig
-from test_protocol_dsl import challenge_response
+from unit.test_protocol_dsl import challenge_response
 from sylph_tr.generation.protocol_dsl import compile_protocol_dsl
 
 parser = argparse.ArgumentParser(description=__doc__)

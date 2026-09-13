@@ -1,0 +1,37 @@
+{
+  "counterexample_formula": "∃ #i a b k kk.\n  (Commit( 'Resp', 'Init', <a, b, k, kk> ) @ #i)\n ∧\n  (∀ #j. (Running( 'Resp', 'Init', <a, b, k, kk> ) @ #j) ⇒ ¬(#j < #i)) ∧\n  (∀ #j. (Corrupted( a ) @ #j) ⇒ ⊥) ∧\n  (∀ #j. (Corrupted( b ) @ #j) ⇒ ⊥)",
+  "evidence_kind": "counterexample",
+  "excerpt_truncated": false,
+  "interpretation_boundary": "structured evidence extracted from Tamarin text; not a reconstructed timestamped execution graph",
+  "lemma": "auth_resp",
+  "mutation_id": "initiator-session-key-exposure",
+  "proof_excerpt": "solve( Commit( 'Resp', 'Init', <a, b, k, kk> ) @ #i )\n  case Receive_First_Resp\n  solve( St_Resp_2( ~sidR, a, b, prologue, info, sidI, k, kk ) ▶₀ #i )\n    case Handshake_St_Resp_2\n    solve( splitEqs(2) )\n      case split_case_2\n      solve( !KU( format4('4', x.2, n,\n        case c_format4\n        solve( !KU( format1('1', sidI, x^x.1,\n          case Handshake_St_Init_1\n          solve( !KU( aead(kdf1_(kdf1(kdf1(kdf1(kdf1(kdf1(kdf1(kdf1(h_('i'),\n            case c_aead\n            solve( !KU( kdf1_(kdf1(kdf1(kdf1(kdf1(kdf1(kdf1(kdf1(h_('i'), 'g'^~ekI),\n              case Handshake_St_Init_2\n              solve( !KU( format2('2', sidR.1, ~sidI, 'g'^~ekR,\n                case Handshake_St_Resp_2\n                SOLVED // trace found",
+  "raw_output_sha256": "bc2e873186972ed989029d39621329ff2bd75c1994b3a8933ae1f80f50d8092e",
+  "rule_case_sequence": [
+    "Receive_First_Resp",
+    "Handshake_St_Resp_2",
+    "split_case_2",
+    "c_format4",
+    "Handshake_St_Init_1",
+    "c_aead",
+    "Handshake_St_Init_2",
+    "Handshake_St_Resp_2"
+  ],
+  "rule_sequence": [
+    "Receive_First_Resp",
+    "Handshake_St_Resp_2",
+    "split_case_2",
+    "c_format4",
+    "Handshake_St_Init_1",
+    "c_aead",
+    "Handshake_St_Init_2"
+  ],
+  "schema_version": "sylph-tr.tamarin-attack-evidence/1.0",
+  "solved_markers": [
+    "SOLVED // trace found"
+  ],
+  "steps": 10,
+  "supported_toolchain": true,
+  "verdict": "falsified",
+  "witness_formula": null
+}

@@ -299,7 +299,7 @@ def main() -> int:
 - `src/sylph_tr/generation/test_time_search.py`：失败驱动检索、受约束补丁 prompt、候选 DAG 与去重。
 - `src/sylph_tr/obligations/workflow.py`：LangGraph 节点 checkpoint、{benchmark_condition_count} 种实验模式、强闭包接受。
 - `src/sylph_tr/benchmark/server.py` 与 `workflow_projection.py`：生产 API 接入、模型调用证据刷新、严格投影；并修复跨协议图升级后的单候选语义图兼容回归。
-- `tests/test_phase4_verifier_search.py`：分类、检索到 prompt、恢复、重复补丁和篡改负向测试。
+- `tests/regression/test_phase4_verifier_search.py`：分类、检索到 prompt、恢复、重复补丁和篡改负向测试。
 - `benchmarks/effectiveness/verifier-search-repair-v1.json`：冻结的 {benchmark_task_count} 任务/{benchmark_condition_count} 条件开发集，oracle 禁止进入生成检索。
 - `tools/generation/build_phase4_search_benchmark.py`、`run_phase4_ablation.py`、`build_phase4_report.py`：可重复数据集、有限预算实验和证据包生成。
 

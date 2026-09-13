@@ -1,0 +1,22 @@
+{
+  "classification": "injected_benchmark_fault",
+  "expected_properties": {
+    "executability": "verified",
+    "handshake_key_secrecy": "falsified",
+    "server_authentication": "falsified"
+  },
+  "fault_class": "certificate_trust_binding_missing",
+  "mutation_id": "untrusted-server-certificate-key",
+  "schema_version": "sylph-tr.typed-mutation/3.0",
+  "single_semantic_fault": true,
+  "target_lemmas": [
+    "server_authentication",
+    "handshake_key_secrecy"
+  ],
+  "typed_path": [
+    "rules",
+    "Client_Verify_And_Finish",
+    "premises",
+    "server_certificate_trust"
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": "sylph-tr.semantic-action-experiment-freeze/1.0",
+  "status": "frozen_before_model_execution",
+  "code": {
+    "git_commit": "96e17b66360a4ee1f149edeb096c44e953d4ffb1",
+    "python_import_root": "src",
+    "canonical_acceptance_entrypoint": "tools/testing/run_test_group.py",
+    "acceptance_groups": [
+      "core",
+      "vector",
+      "search",
+      "api",
+      "real-tamarin"
+    ]
+  },
+  "generation": {
+    "provider": "codex_app_cli",
+    "model": "gpt-5.6-sol",
+    "reasoning_effort": "low",
+    "model_output_authority": "semantic_actions_only"
+  },
+  "execution_budget": {
+    "cell_timeout_seconds": 7200,
+    "model_timeout_seconds": 1800,
+    "rule_seal_timeout_seconds": 180,
+    "static_timeout_seconds": 180,
+    "proof_timeout_seconds": 180
+  },
+  "arms": {
+    "no_sketch": {
+      "text_rag_enabled": false,
+      "executable_operator_mode": false
+    },
+    "text_rag": {
+      "text_rag_enabled": true,
+      "executable_operator_mode": false
+    },
+    "executable_operator": {
+      "text_rag_enabled": true,
+      "executable_operator_mode": true
+    }
+  },
+  "split_bindings": {
+    "small5_public": {
+      "path": "benchmarks/paper-b/semantic-action-small5-public.json",
+      "sha256": "2f0d83960a9a1c50c74c1d5ca1d533d90814e7b9d3080d5a78288ae8cb3e02fd"
+    },
+    "small5_oracle": {
+      "path": "benchmarks/paper-b/semantic-action-small5-oracle.json",
+      "sha256": "c64447f353fd9bacd871df4e26e5c483d7a296c948e2b2f76fb3d157dc6c93ab"
+    },
+    "stratified_small5_public": {
+      "path": "benchmarks/paper-b/semantic-action-stratified-small5-public.json",
+      "sha256": "b0885c7514744ff5fd5251839b81668442237dcb62f937de4970350647a1de66"
+    },
+    "stratified_small5_private": {
+      "path": "benchmarks/paper-b/semantic-action-stratified-small5-private.json",
+      "sha256": "2632043d33d42f45e510eb22ed18478f5c4c829d0cfc8619f39edbded3e0f487"
+    }
+  },
+  "knowledge_bindings": {
+    "operator_catalog": {
+      "path": "knowledge_base/executable-protocol-operators/catalog.json",
+      "file_sha256": "4a635c16335826925e9616a8dd46abf53c8c8bba4d919e0072caef60b448001a",
+      "canonical_catalog_sha256": "a8dad46c2326bad128660ad2f014aaa2b0de413495c042de7a2ef228b61284fb"
+    },
+    "vector_manifest": {
+      "path": "knowledge_base/vector_store/manifest.json",
+      "sha256": "c2cf1a8fdd29d90acb71308eb9528a8e4fd70f62bddd210d43e3cb379709f353",
+      "vectors_faiss_sha256": "c8919363307c0bc380d60497fa4bd051dabd3e4ec90c214a8b3c5d7559d6845e",
+      "metadata_sqlite3_sha256": "c2e2800a2e5bd609dd6e203304d5643ff396c8c6c761f16c706205ce642f12a0"
+    },
+    "toolchain_lock": {
+      "path": "knowledge_base/verified_sketches-v2/toolchain-lock.json",
+      "sha256": "c30a0577867fa201f12e95dab597f6edc486d03a50ddbf0425e1643798707d64"
+    }
+  },
+  "isolation": {
+    "oracle_loaded_during_generation": false,
+    "same_family_rag_excluded": true,
+    "distinct_output_directory_per_arm": true,
+    "resume_rejects_model_reasoning_split_arm_or_budget_drift": true
+  }
+}

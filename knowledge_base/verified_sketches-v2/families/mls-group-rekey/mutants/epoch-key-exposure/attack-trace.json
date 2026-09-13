@@ -1,0 +1,26 @@
+{
+  "counterexample_formula": "∃ key #i. (Secret( key ) @ #i) ∧ ∃ #j. (K( key ) @ #j)",
+  "evidence_kind": "counterexample",
+  "excerpt_truncated": false,
+  "interpretation_boundary": "structured evidence extracted from Tamarin text; not a reconstructed timestamped execution graph",
+  "lemma": "removed_member_exclusion",
+  "mutation_id": "epoch-key-exposure",
+  "proof_excerpt": "solve( GroupEpoch( G, 'epoch0', epoch0key, A, skA, B, skB, Admin, skAdmin\n  case Create_Group_Epoch_Zero\n  solve( !KU( ~epoch1key ) @ #vk )\n    case Commit_Remove_And_Rekey_case_2\n    SOLVED // trace found",
+  "raw_output_sha256": "9f2d257f6807fa5741cabd662845b748138300b418f864a6ca3a459f0b9d46d4",
+  "rule_case_sequence": [
+    "Create_Group_Epoch_Zero",
+    "Commit_Remove_And_Rekey_case_2"
+  ],
+  "rule_sequence": [
+    "Create_Group_Epoch_Zero",
+    "Commit_Remove_And_Rekey_case_2"
+  ],
+  "schema_version": "sylph-tr.tamarin-attack-evidence/1.0",
+  "solved_markers": [
+    "SOLVED // trace found"
+  ],
+  "steps": 4,
+  "supported_toolchain": true,
+  "verdict": "falsified",
+  "witness_formula": null
+}

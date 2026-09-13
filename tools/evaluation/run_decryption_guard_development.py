@@ -12,7 +12,7 @@ import tempfile
 from sylph_tr.benchmark.semantic_action_pipeline import SemanticActionPipelineConfig, run_semantic_action_pipeline
 from sylph_tr.generation.tamarin_ast import render_tamarin_unit
 from sylph_tr.verification.proofs import ProofConfig, run_proof
-from test_semantic_asymmetric_encryption import encrypted_secret_fixture
+from unit.test_semantic_asymmetric_encryption import encrypted_secret_fixture
 
 
 def main():

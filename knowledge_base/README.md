@@ -4,18 +4,17 @@
 
 ## 当前规模
 
-- 1,691 个内容去重后的模型，25,601 个结构块。
-- 167,534 条 `规则→事实→规则`、`规则→action→lemma` 依赖边。
-- 15 个登记来源族；新增真实协议覆盖包括 SecureDrop、Olvid、iMessage PQ3、AKMA+、V2X、BPMN、OpenID4VCI、TamRL 和 Tamgram。
-- 1,237 个模型允许进入默认生成上下文；T3/T4 必须显式开启。
-- 活动知识库约 665 MiB；已清理约 10.225 GiB 的下载缓存、通用语料、PDF 缓存和超大证明导出。
+- 2,658 个内容去重后的模型，31,425 个结构块。
+- 193,363 条 `规则→事实→规则`、`规则→action→lemma` 依赖边。
+- 13 个活动来源族；12 个已许可、固定 commit 的 GitHub 快照覆盖 IKEv2/PQ-IKEv2、PUF、V2X、nonce misuse、OpenID4VCI holder binding、TamRL 案例、签名 DH/实现 refinement 和密码学域验证。
+- 1,970 个模型通过模型目录的默认生成信任门；T3/T4 必须显式开启，治理后的模型级主索引收紧到 1,961 个候选。
 
 ## 信任层级
 
-- `T1_analyzed_reference`：430 个，带上游 Tamarin 分析证据。
-- `T2_trusted_unreproduced`：834 个，来自官方或论文工件，但尚未在本机复现。
-- `T3_teaching_or_unverified`：212 个，教学或实验生成数据；默认生成检索不可见。
-- `T4_negative_or_invalid`：215 个，攻击、失败修复、含反例或无效样本；仅用于纠错和攻击分析。
+- `T1_analyzed_reference`：956 个，带上游 Tamarin 分析证据。
+- `T2_trusted_unreproduced`：1,196 个，来自官方或论文工件，但尚未在本机复现。
+- `T3_teaching_or_unverified`：59 个，教学或实验生成数据；默认生成检索不可见。
+- `T4_negative_or_invalid`：447 个，攻击、失败修复、含反例或无效样本；仅用于纠错和攻击分析。
 
 `static_status` 只是结构 lint，不等于 Tamarin 解析或证明结果。`local_tamarin_level`、`upstream_evidence_level` 和静态检查分别存储，避免把来源声誉误当成本地验证。
 
@@ -47,14 +46,18 @@
 - `security_property_templates/`：经过正反例配对验证的安全性质模板、fixture 和独立检索索引。
 - `hybrid_retrieval/`：五路混合检索向量索引、消融评测和真实后端冒烟证据。
 - `source_registry.json`：来源、版本/校验值、许可证和清洗记录。
+- `protocol_census/source_manifest.json`：GitHub 来源的许可证、精确提交号、收录/拒绝理由与本机 checkout。
+- `../artifacts/protocol-census/`：模型级属性总结、协议组、协议类型/原语/威胁模型矩阵和草图晋升候选。
 - `SOURCE_AUDIT_2026-08-10.md`：本轮全网搜索与收录/拒绝审计。
 
 ## 构建与查询
 
 ```bash
 python tools/rag/build_paper_aligned_tamarin_kb.py
-python tools/rag/build_tamarin_model_catalog.py --jobs 4
+python tools/rag/build_tamarin_model_catalog.py --jobs 8
 python tools/rag/build_security_property_templates.py
+python tools/rag/fetch_protocol_sources.py
+python tools/rag/build_protocol_census.py
 ```
 
 ```bash
@@ -69,10 +72,10 @@ python tools/rag/query_tamarin_model_catalog.py \
 
 ## 规模策略
 
-目前 1,691 模型 / 25,601 块位于推荐的 1,000–3,000 模型、15,000–40,000 结构块区间。下一轮不建议按容量盲目扩张；只应针对评测暴露的属性或协议空白补充，并继续要求许可证、版本、验证证据和负例隔离。
+目前 2,658 模型 / 31,425 块位于推荐的 1,000–3,000 模型、15,000–40,000 结构块区间。下一轮不建议按容量盲目扩张；只应针对评测暴露的属性或协议空白补充，并继续要求许可证、版本、验证证据和负例隔离。
 
-Windows 宿主机未直接安装 `tamarin-prover`，协议模型目录中的 `local_tamarin_level` 因此仍按逐模型证据记录，不能把上游分析证据冒充本地复现结果。安全性质模板库则已通过本机 VirtualBox Linux VM 中的真实 Tamarin 1.12.0 完成 20 个正反 fixture 验证；两类证据相互独立，不作混用。
+Windows 宿主机通过受控 WSL 桥接使用 Tamarin 1.12.0。协议目录仍按逐模型证据记录 `local_tamarin_level`，不能把上游分析证据冒充本地复现结果；新增 NSL 草图的 5 条引理另存真实本地验证报告，两类证据相互独立，不作混用。
 
-## 全量向量库（2026-08-11）
+## 全量向量库（2026-08-28）
 
-`vector_store/` 包含 27,302 个真实神经向量，完整覆盖 25,601 个代码块、1,691 个模型和 10 个已验证安全性质模板。生产后端使用精确 FAISS 余弦检索，并按文档类型、安全性质族、任务能力和信任等级过滤；详情见 `vector_store/README.md`。混合检索现在共六路，详见 `hybrid_retrieval/README.md`。
+`vector_store/` 包含 34,093 个真实神经向量，完整覆盖 31,425 个代码块、2,658 个模型和 10 个已验证安全性质模板；其中 25,195 个文档允许进入默认受信检索。生产后端使用精确 FAISS 余弦检索，并按文档类型、安全性质族、任务能力和信任等级过滤；详情见 `vector_store/README.md`。混合检索现在共七路，详见 `hybrid_retrieval/README.md`。

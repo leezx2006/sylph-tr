@@ -1,17 +1,18 @@
 # Tamarin 混合检索
 
-这是 Sylph-TR 生成后端实际使用的检索层。`POST /api/rag/retrieve`、普通生成请求和 LangGraph 生成工作流均调用 `hybrid-tamarin-rag-v1`。
+这是 Sylph-TR 生成后端实际使用的检索层。`POST /api/rag/retrieve`、普通生成请求和 LangGraph 生成工作流均调用 `hybrid-tamarin-rag-v3-model-first`。
 
-## 六路检索
+## 七路检索
 
-1. 已验证安全性质模板 FTS5/BM25；
-2. 可复现的双语安全概念向量；
-3. 全库神经向量检索（27,302 条，FAISS 精确余弦）；
-4. 25,601 个结构化代码块 FTS5/BM25；
-5. 1,691 个模型的可信目录 FTS5/BM25；
-6. obligation-aware BM25。
+1. 模型级 FTS 候选、结构/语义重排与块选择；
+2. 已验证安全性质模板 FTS5/BM25；
+3. 可复现的双语安全概念向量；
+4. 全库神经向量检索（34,093 条，FAISS 精确余弦）；
+5. 31,425 个结构化代码块 FTS5/BM25；
+6. 2,658 个模型的可信目录 FTS5/BM25；
+7. obligation-aware BM25。
 
-六路结果使用加权 Reciprocal Rank Fusion 合并。默认只允许 `verified_pair` 性质模板和允许生成的可信 T1/T2 数据进入生成上下文。每条结果保留来源、SHA-256、验证状态、通道排名和融合贡献。
+七路结果使用加权 Reciprocal Rank Fusion 合并。默认只允许 `verified_pair` 性质模板和允许生成的可信 T1/T2 数据进入生成上下文。每条结果保留来源、SHA-256、验证状态、通道排名和融合贡献。
 
 神经向量查询先用安全性质分类结果做查询扩展，再分别过滤模板、模型和代码块。确定性的概念向量仍作为互补通道，用于约束安全术语和中英文别名，避免让神经模型单独决定性质路由。
 

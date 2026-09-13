@@ -11,7 +11,7 @@ from dataclasses import dataclass
 import json
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
-from .canonical_spthy import render_canonical_spthy
+from sylph_tr.compiler.canonical_spthy import render_canonical_spthy
 from .direct_tamarin_actions import DIRECT_ACTION_SCHEMA, DecisionStatus
 from .direct_tamarin_state import DirectTamarinState, new_direct_tamarin_state
 from .direct_tamarin_types import DirectTamarinError, FactKind, canonical_sha256, require_identifier
@@ -21,7 +21,8 @@ from .online_constraint_engine import (
     generate_dynamic_constraints,
 )
 from .json_schema import validate_json_schema
-from .verifier_conditioned_rag import RetrievalScope, VerifierConditionedRag
+from sylph_tr.rag.verifier_conditioned_rag import RetrievalScope
+from sylph_tr.rag.verifier_conditioned_rag import VerifierConditionedRag
 
 
 class DirectGenerationError(RuntimeError):

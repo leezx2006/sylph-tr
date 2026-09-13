@@ -1,0 +1,132 @@
+theory TLS13_Certificate_Handshake_Scoped
+
+begin
+
+// Function signature and definition of the equational theory E
+
+builtins: diffie-hellman
+functions: fst/1, h/1, pair/2, pk/1, sign/2, snd/1, true/0, verify/3
+equations:
+    fst(<x.1, x.2>) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+builtins: signing
+
+builtins: diffie-hellman
+
+builtins: hashing
+
+restriction Equality:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+rule (modulo E) Register_Server_Certificate:
+   [ Fr( ~skS ) ]
+  -->
+   [ !ServerKey( $S, ~skS ), !TrustedServer( $S, pk(~skS) ), Out( pk(~skS) )
+   ]
+
+rule (modulo E) Client_Hello:
+   [ Fr( ~x ), Fr( ~nc ) ]
+  --[ ClientHelloSent( $C, $S, 'g'^~x, ~nc ) ]->
+   [ ClientState( $C, $S, ~x, ~nc ), Out( <$C, $S, 'g'^~x, ~nc> ) ]
+
+rule (modulo E) Server_Certificate_Flight:
+   [ In( <C, S, X, nc> ), !ServerKey( S, skS ), Fr( ~y ), Fr( ~ns ) ]
+  --[
+  RunningServer( S, C, h(<X^~y, 'tls13-1rtt', C, S, X, 'g'^~y, nc, ~ns>),
+                 <'tls13-1rtt', C, S, X, 'g'^~y, nc, ~ns>
+  )
+  ]->
+   [
+   ServerState( S, C, ~y, X, <'tls13-1rtt', C, S, X, 'g'^~y, nc, ~ns>,
+                h(<X^~y, 'tls13-1rtt', C, S, X, 'g'^~y, nc, ~ns>)
+   ),
+   Out( <S, C, 'g'^~y, ~ns, pk(skS), 
+         sign(<'TLS 1.3, server CertificateVerify', 'tls13-1rtt', C, S, X, 
+               'g'^~y, nc, ~ns>,
+              skS), 
+         h(<h(<X^~y, 'tls13-1rtt', C, S, X, 'g'^~y, nc, ~ns>), 'server-finished', 
+            'tls13-1rtt', C, S, X, 'g'^~y, nc, ~ns>)
+        >
+   ),
+   Out( h(<X^~y, 'tls13-1rtt', C, S, X, 'g'^~y, nc, ~ns>) )
+   ]
+
+rule (modulo E) Client_Verify_And_Finish:
+   [
+   ClientState( C, S, ~x, ~nc ),
+   In( <S, C, Y, ns, pkS, certificate_verify, server_finished> ),
+   !TrustedServer( S, pkS )
+   ]
+  --[
+  Eq( verify(certificate_verify,
+             <'TLS 1.3, server CertificateVerify', 'tls13-1rtt', C, S, 'g'^~x, Y, 
+              ~nc, ns>,
+             pkS),
+      true
+  ),
+  Eq( server_finished,
+      h(<h(<Y^~x, 'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>), 'server-finished', 
+         'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>)
+  ),
+  RunningClient( C, S, h(<Y^~x, 'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>),
+                 <'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>
+  ),
+  CommitClient( C, S, h(<Y^~x, 'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>),
+                <'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>
+  ),
+  Secret( h(<Y^~x, 'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>) )
+  ]->
+   [
+   Out( h(<h(<Y^~x, 'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>), 
+           'client-finished', 'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>)
+   )
+   ]
+
+rule (modulo E) Server_Verify_Client_Finished:
+   [ ServerState( S, C, y, X, transcript, key ), In( client_finished ) ]
+  --[
+  Eq( client_finished, h(<key, 'client-finished', transcript>) ),
+  CommitServer( S, C, key, transcript )
+  ]->
+   [ ]
+
+lemma executability:
+  exists-trace
+  "∃ C S key transcript #i #j.
+    (CommitClient( C, S, key, transcript ) @ #i) ∧
+    (CommitServer( S, C, key, transcript ) @ #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ C S key transcript #i #j.
+  (CommitClient( C, S, key, transcript ) @ #i) ∧
+  (CommitServer( S, C, key, transcript ) @ #j)"
+*/
+by sorry
+
+lemma server_authentication:
+  all-traces
+  "∀ C S key transcript #i.
+    (CommitClient( C, S, key, transcript ) @ #i) ⇒
+    (∃ #j. (RunningServer( S, C, key, transcript ) @ #j) ∧ (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ C S key transcript #i.
+  (CommitClient( C, S, key, transcript ) @ #i)
+ ∧
+  ∀ #j. (RunningServer( S, C, key, transcript ) @ #j) ⇒ ¬(#j < #i)"
+*/
+by sorry
+
+lemma handshake_key_secrecy:
+  all-traces "∀ key #i. (Secret( key ) @ #i) ⇒ (¬(∃ #j. K( key ) @ #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ key #i. (Secret( key ) @ #i) ∧ ∃ #j. (K( key ) @ #j)"
+*/
+by sorry
+
+end
+

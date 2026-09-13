@@ -23,7 +23,7 @@ SUPPORTED_OPERATIONS = frozenset({
 
 def _fail(code: str, path: str, message: str) -> None:
     # Shared leaf type; do not re-enter the compiler facade on error paths.
-    from .semantic_action_types import SemanticActionError
+    from sylph_tr.generation.planning.semantic_action_types import SemanticActionError
     raise SemanticActionError(code, path, message)
 
 

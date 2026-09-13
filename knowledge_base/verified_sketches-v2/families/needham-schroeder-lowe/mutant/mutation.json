@@ -1,0 +1,30 @@
+{
+  "classification": "reported_attack",
+  "mutation_id": "lowe-responder-identity-binding",
+  "operation": "remove_tuple_field",
+  "property_ast_sha256": "6682da4146a94c857215d34801192c585776e794bac38318a864b82f12bc6587",
+  "reference_repair": {
+    "operation": "insert_tuple_field",
+    "typed_path": [
+      "messages",
+      1,
+      "encrypted_payload",
+      3
+    ],
+    "value": "R"
+  },
+  "removed_field": {
+    "name": "R",
+    "security_role": "responder_identity_binding",
+    "type": "Principal"
+  },
+  "schema_version": "sylph-tr.typed-mutation/2.0",
+  "single_semantic_fault": true,
+  "threat_model_sha256": "b06855bd2f1a63567d65615a6b5967d7c382dda32b0722d33ac0ad8e233ac26d",
+  "typed_path": [
+    "messages",
+    1,
+    "encrypted_payload",
+    3
+  ]
+}

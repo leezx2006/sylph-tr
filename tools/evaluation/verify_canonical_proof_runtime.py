@@ -16,7 +16,8 @@ from sylph_tr.generation.semantic_action_plan import compile_semantic_action_pla
 from sylph_tr.verification.resumable_proofs import ResumableProofQueue, ResumableProofConfig, proof_endpoint_from_queue
 from sylph_tr.verification.proofs import classify_proof_output
 from sylph_tr.verification.checker import classify_result
-from test_semantic_action_plan import base_environment, base_plan
+from sylph_tr.source_layout import migration_source_files
+from unit.test_semantic_action_plan import base_environment, base_plan
 
 
 def summarize_outputs(output):
@@ -106,7 +107,7 @@ def main():
         "source_hashes": {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in (Path(__file__), ROOT / "src/sylph_tr/verification/bounded_process.py",
                 ROOT / "src/sylph_tr/verification/proofs.py", ROOT / "src/sylph_tr/verification/resumable_proofs.py",
-                ROOT / "src/sylph_tr/benchmark/semantic_action_pipeline.py")}}
+                *migration_source_files())}}
     report["passed"] = (resumed["proof_execution_counts"]["new_proof_calls"] == 0
         and drift["status"] == "evidence_binding_rejected"
         and [row["state"] for row in negative["lemmas"]] == ["verified", "falsified"])

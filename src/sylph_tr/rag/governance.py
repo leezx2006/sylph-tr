@@ -16,10 +16,8 @@ from pathlib import Path
 import re
 from typing import Any, Iterable, Mapping, Sequence
 
-from sylph_tr.benchmark.phase4_contract import (
-    benchmark_artifact_fingerprints,
-    normalized_artifact_sha256,
-)
+from sylph_tr.acceptance.phase4_contract import benchmark_artifact_fingerprints
+from sylph_tr.acceptance.phase4_contract import normalized_artifact_sha256
 
 
 SCHEMA_VERSION = "2.0"

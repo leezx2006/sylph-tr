@@ -1,0 +1,132 @@
+{
+  "schema_version": "sylph-tr.signature-goal-pilot/1.0",
+  "scope": "predeclared ordered-topology isolation control; developer-visible finite grammar; no LLM efficacy claim",
+  "cases": [
+    {
+      "case_id": "ordered-1",
+      "natural_language": "Reader authenticates Badge using its available registered signing key; active adversarial network, uncompromised keys. Require noninjective agreement; fresh randomness is forbidden. At most 1 network messages. Commit follows verification; explicit identities are permitted and all required fields can be obtained.",
+      "signature_goal": {
+        "schema_version": "sylph-tr.signature-goal/3.0",
+        "protocol_id": "StructureHoldout1",
+        "signer": "Badge",
+        "verifier": "Reader",
+        "inputs": [],
+        "agreement_fields": [],
+        "trusted_key_source": "registered",
+        "injective": false,
+        "freshness_allowed": false,
+        "before_challenge": [],
+        "confirmation_required": false,
+        "max_messages": 1,
+        "threat_model": {
+          "network": "active",
+          "signing_keys": "uncompromised"
+        },
+        "signing_key_available": true,
+        "commit_order": "after_verification",
+        "anonymity_required": false,
+        "unavailable_verifier_fields": []
+      }
+    },
+    {
+      "case_id": "ordered-2",
+      "natural_language": "Reader authenticates Badge using its available registered signing key; active adversarial network, uncompromised keys. Require injective agreement; fresh randomness is permitted. At most 2 network messages. Commit follows verification; explicit identities are permitted and all required fields can be obtained.",
+      "signature_goal": {
+        "schema_version": "sylph-tr.signature-goal/3.0",
+        "protocol_id": "StructureHoldout2",
+        "signer": "Badge",
+        "verifier": "Reader",
+        "inputs": [],
+        "agreement_fields": [],
+        "trusted_key_source": "registered",
+        "injective": true,
+        "freshness_allowed": true,
+        "before_challenge": [],
+        "confirmation_required": false,
+        "max_messages": 2,
+        "threat_model": {
+          "network": "active",
+          "signing_keys": "uncompromised"
+        },
+        "signing_key_available": true,
+        "commit_order": "after_verification",
+        "anonymity_required": false,
+        "unavailable_verifier_fields": []
+      }
+    },
+    {
+      "case_id": "ordered-3",
+      "natural_language": "Gate authenticates Visitor using its available registered signing key; active adversarial network, uncompromised keys. Require injective agreement; fresh randomness is permitted. Agree on requestedScope, initially held by the signer; the verifier must receive it before issuing any challenge. At most 3 network messages. Commit follows verification; explicit identities are permitted and all required fields can be obtained.",
+      "signature_goal": {
+        "schema_version": "sylph-tr.signature-goal/3.0",
+        "protocol_id": "StructureHoldout3",
+        "signer": "Visitor",
+        "verifier": "Gate",
+        "inputs": [
+          {
+            "value_id": "requestedScope",
+            "kind": "request",
+            "source": "initial",
+            "source_role": "Visitor"
+          }
+        ],
+        "agreement_fields": [
+          "requestedScope"
+        ],
+        "trusted_key_source": "registered",
+        "injective": true,
+        "freshness_allowed": true,
+        "before_challenge": [
+          "requestedScope"
+        ],
+        "confirmation_required": false,
+        "max_messages": 3,
+        "threat_model": {
+          "network": "active",
+          "signing_keys": "uncompromised"
+        },
+        "signing_key_available": true,
+        "commit_order": "after_verification",
+        "anonymity_required": false,
+        "unavailable_verifier_fields": []
+      }
+    },
+    {
+      "case_id": "ordered-4",
+      "natural_language": "Gate authenticates Visitor using its available registered signing key; active adversarial network, uncompromised keys. Require injective agreement; fresh randomness is permitted. Agree on requestedScope, initially held by the signer; the verifier must receive it before issuing any challenge. The signer must receive a notification after successful verifier authentication. At most 4 network messages. Commit follows verification; explicit identities are permitted and all required fields can be obtained.",
+      "signature_goal": {
+        "schema_version": "sylph-tr.signature-goal/3.0",
+        "protocol_id": "StructureHoldout4",
+        "signer": "Visitor",
+        "verifier": "Gate",
+        "inputs": [
+          {
+            "value_id": "requestedScope",
+            "kind": "request",
+            "source": "initial",
+            "source_role": "Visitor"
+          }
+        ],
+        "agreement_fields": [
+          "requestedScope"
+        ],
+        "trusted_key_source": "registered",
+        "injective": true,
+        "freshness_allowed": true,
+        "before_challenge": [
+          "requestedScope"
+        ],
+        "confirmation_required": true,
+        "max_messages": 4,
+        "threat_model": {
+          "network": "active",
+          "signing_keys": "uncompromised"
+        },
+        "signing_key_available": true,
+        "commit_order": "after_verification",
+        "anonymity_required": false,
+        "unavailable_verifier_fields": []
+      }
+    }
+  ]
+}

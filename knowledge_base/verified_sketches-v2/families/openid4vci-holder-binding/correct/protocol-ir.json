@@ -1,0 +1,668 @@
+{
+  "canonical_typed_source_sha256": "98bcf21699110986298c3d6b520f091bfb785e1121c4c40a8cfd2e5918d4a24c",
+  "derivability": {
+    "checked_rule_count": 14,
+    "claim_boundary": "This conservative check proves only that action/conclusion variables are supplied by the same canonical rule premise (or are public/natural). It records direct Fr introductions but does not independently reconstruct transitive freshness provenance across facts. Tamarin remains authoritative.",
+    "passed": true,
+    "schema_version": "sylph-tr.imported-local-derivability/1.0",
+    "violations": []
+  },
+  "family_id": "openid4vci-holder-binding",
+  "ir_sha256": "61739c7c7e6cf065544aa006bc6d47cb11f9d883d411a164877f618cd9375811",
+  "schema_version": "sylph-tr.imported-tamarin-ir/3.0",
+  "segments": {
+    "preamble": "theory OID4VCI_A1_Fixed_Strict\n\nbegin\n\n// Function signature and definition of the equational theory E\n\nfunctions: aToken/3[private,constructor], adec/2, aenc/2, fst/1, h/1,\n           pair/2, pk/1, sign/2, snd/1, true/0, verify/3\nequations:\n    adec(aenc(x.1, pk(x.2)), x.2) = x.1,\n    fst(<x.1, x.2>) = x.1,\n    snd(<x.1, x.2>) = x.2,\n    verify(sign(x.1, x.2), x.1, pk(x.2)) = true\n\ntactic: a1_witness_tactic\npresort: C\nprio: {id}\n  regex\"CI_Issued\\(\"\n  regex\"CI_Accepted_Presentation\\(\"\n  regex\"Victim_Presented\\(\"\n  regex\"AdversaryKey\\(\"\n  regex\"!CI_Authorized\"\n  regex\"!CI_IAE_Pending\\(\"\ndeprio: {id}\n  regex\"!KU\\(~ltkCI\"\n  regex\"!KU\\(~skH\"\n  regex\"!KU\\(~\"\ntactic: a1_continuity_tactic\npresort: C\nprio: {id}\n  regex\"CI_Issued\\(\"\n  regex\"CI_Accepted_Presentation\\(\"\n  regex\"Victim_Presented\\(\"\n  regex\"Victim_Committed\\(\"\n  regex\"Reveal_HolderKey\\(\"\n  regex\"!CI_Authorized\"\n  regex\"!CI_IAE_Pending\\(\"\ndeprio: {id}\n  regex\"!KU\\(~ltkCI\"\n  regex\"!KU\\(~skH\"\n  regex\"!KU\\(~\"\ntactic: a1_impersonation_tactic\npresort: C\nprio: {id}\n  regex\"CI_Issued\\(\"\n  regex\"AdversaryKey\\(\"\n  regex\"CI_Accepted_Presentation\\(\"\n  regex\"Victim_Presented\\(\"\n  regex\"Victim_Committed\\(\"\n  regex\"!CI_Authorized\"\n  regex\"!CI_IAE_Pending\\(\"\ndeprio: {id}\n  regex\"!KU\\(~ltkCI\"\n  regex\"!KU\\(~skH\"\n  regex\"!KU\\(~\"\n\nbuiltins: signing\n\nbuiltins: hashing\n\nbuiltins: asymmetric-encryption\n\nfunction: aToken (Any, Any, Any) : Any  [private]\n\nmacros: iarAud( CI ) =  <'iar', CI>,\n        presReqPayload( CI, nonce ) =  <'openid4vp-request', CI, iarAud(CI), \n                                        nonce>,\n        presReqSigned( CI, nonce, ltkCI ) =  <presReqPayload(CI, nonce), \n                                              sign(presReqPayload(CI, nonce), ltkCI)>,\n        prereqPayload( PI, sub, pkH ) =  <'prereq-vc', PI, sub, pkH>,\n        prereqVC( PI, sub, pkH, ltkPI ) =  sign(prereqPayload(PI, sub, pkH),\n                                                ltkPI),\n        kbPayload( CI, nonce ) =  <'kb-jwt', iarAud(CI), nonce>,\n        kbProof( CI, nonce, skH ) =  sign(kbPayload(CI, nonce), skH),\n        kbPayloadTx( CI, nonce, cmt ) =  <'kb-jwt-tx', iarAud(CI), nonce, cmt>,\n        kbProofTx( CI, nonce, cmt, skH ) =  sign(kbPayloadTx(CI, nonce, cmt),\n                                                 skH),\n        keyProofPayload( CI, pkH ) =  <'oid4vci-proof', CI, pkH>,\n        keyProofJWT( CI, pkH, skH ) =  sign(keyProofPayload(CI, pkH), skH),\n        keyProofPayloadN( CI, pkH, nonce ) =  <'oid4vci-proof-n', CI, pkH, nonce\n                                              >,\n        keyProofJWTN( CI, pkH, nonce, skH ) =  sign(keyProofPayloadN(CI, pkH,\n                                                                     nonce),\n                                                    skH),\n        credPayload( CI, sub, pkH ) =  <'credential', CI, sub, pkH>,\n        credentialSig( CI, sub, pkH, ltkCI ) =  sign(credPayload(CI, sub, pkH),\n                                                     ltkCI)\n\npredicate: HonestCI( CI )<=>¬(∃ #r. Reveal_CI( CI ) @ #r)\n\npredicate: NoHolderKeyLeak( Wid, pkH )<=>¬(∃ #r. Reveal_HolderKey( Wid, pkH ) @ #r)\n\nrestriction Eq:\n  \"∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)\"\n  // safety formula\n\nrestriction OnlyOnceV:\n  \"∀ x #i #j. ((OnlyOnceV( x ) @ #i) ∧ (OnlyOnceV( x ) @ #j)) ⇒ (#i = #j)\"\n  // safety formula\n\n",
+    "rules": [
+      {
+        "action_facts": [
+          "CIKey",
+          "OnlyOnceV",
+          "Register_CI"
+        ],
+        "conclusion_facts": [
+          "Ltk_CI",
+          "Out",
+          "Pk_CI"
+        ],
+        "local_derivability_passed": true,
+        "name": "Register_CI[color=#fef3c7, role='Setup']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr"
+        ],
+        "rule_id": "001:Register_CI[color=#fef3c7, role='Setup']:1",
+        "source": "rule (modulo E) Register_CI[color=#fef3c7, role='Setup']:\n   [ Fr( ~ltkCI ) ]\n  --[\n  Register_CI( $CI ), CIKey( $CI, ~ltkCI ), OnlyOnceV( <'reg-ci', $CI> )\n  ]->\n   [ !Ltk_CI( $CI, ~ltkCI ), !Pk_CI( $CI, pk(~ltkCI) ), Out( pk(~ltkCI) ) ]\n\n",
+        "source_sha256": "0745db3f6a1735307065fbbfa8348fb6ed3998fcb791c88e74c5b63e35b1897a",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$CI"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~ltkCI"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "OnlyOnceV",
+          "Register_PI"
+        ],
+        "conclusion_facts": [
+          "Ltk_PI",
+          "Out",
+          "Pk_PI"
+        ],
+        "local_derivability_passed": true,
+        "name": "Register_PI[color=#fef3c7, role='Setup']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr"
+        ],
+        "rule_id": "002:Register_PI[color=#fef3c7, role='Setup']:1",
+        "source": "rule (modulo E) Register_PI[color=#fef3c7, role='Setup']:\n   [ Fr( ~ltkPI ) ]\n  --[ Register_PI( $PI ), OnlyOnceV( <'reg-pi', $PI> ) ]->\n   [ !Ltk_PI( $PI, ~ltkPI ), !Pk_PI( $PI, pk(~ltkPI) ), Out( pk(~ltkPI) ) ]\n\n",
+        "source_sha256": "35104fd271f67fbc30d819f85b514ae53e52d448a04c7294809e142df93c34ab",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$PI"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~ltkPI"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "PrereqIssued",
+          "VictimKeyFresh"
+        ],
+        "conclusion_facts": [
+          "StoredVictimHolderKey",
+          "Victim_PrereqVC"
+        ],
+        "local_derivability_passed": true,
+        "name": "Issue_Prerequisite_VC[color=#fef3c7, role='Setup']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr",
+          "Ltk_PI"
+        ],
+        "rule_id": "003:Issue_Prerequisite_VC[color=#fef3c7, role='Setup']:1",
+        "source": "rule (modulo E) Issue_Prerequisite_VC[color=#fef3c7, role='Setup']:\n   [ Fr( ~skH ), !Ltk_PI( $PI, ~ltkPI ) ]\n  --[\n  VictimKeyFresh( $Wid, ~skH, pk(~skH) ),\n  PrereqIssued( $PI, $Wid, $sub, pk(~skH) )\n  ]->\n   [\n   !Victim_PrereqVC( $Wid, $PI, $sub, ~skH, pk(~skH),\n                     prereqVC($PI, $sub, pk(~skH), ~ltkPI)\n   ),\n   !StoredVictimHolderKey( $Wid, ~skH, pk(~skH) )\n   ]\n\n",
+        "source_sha256": "6744736f37a4d02798ee8c7df33c0904e64de0c33d914c6efb8f3bcc6a51a01c",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$PI"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$Wid"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$sub"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~ltkPI"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~skH"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "AdversaryKey"
+        ],
+        "conclusion_facts": [
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Adversary_Wallet_Key[color=#fecaca, role='Adv']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr"
+        ],
+        "rule_id": "004:Adversary_Wallet_Key[color=#fecaca, role='Adv']:1",
+        "source": "rule (modulo E) Adversary_Wallet_Key[color=#fecaca, role='Adv']:\n   [ Fr( ~skAdv ) ] --[ AdversaryKey( pk(~skAdv) ) ]-> [ Out( ~skAdv ) ]\n\n",
+        "source_sha256": "a126e065592e9df6389f85ce52547eca6f4dfe263565facc0b0d47c061ef27b2",
+        "variable_origins": [
+          {
+            "origin": "fresh_premise",
+            "variable": "~skAdv"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "Reveal_CI"
+        ],
+        "conclusion_facts": [
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Reveal_CI_Ltk[color=#fecaca, role='Adv']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Ltk_CI"
+        ],
+        "rule_id": "005:Reveal_CI_Ltk[color=#fecaca, role='Adv']:1",
+        "source": "rule (modulo E) Reveal_CI_Ltk[color=#fecaca, role='Adv']:\n   [ !Ltk_CI( $CI, ~ltkCI ) ] --[ Reveal_CI( $CI ) ]-> [ Out( ~ltkCI ) ]\n\n",
+        "source_sha256": "efd2ae8ee9a05ed6c911811978752a958b6322b0989969d589a6c28058a6b6ad",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$CI"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~ltkCI"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "Reveal_HolderKey"
+        ],
+        "conclusion_facts": [
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Reveal_VictimHolderKey[color=#fecaca, role='Adv']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "StoredVictimHolderKey"
+        ],
+        "rule_id": "006:Reveal_VictimHolderKey[color=#fecaca, role='Adv']:1",
+        "source": "rule (modulo E) Reveal_VictimHolderKey[color=#fecaca, role='Adv']:\n   [ !StoredVictimHolderKey( $Wid, ~skH, pkH ) ]\n  --[ Reveal_HolderKey( $Wid, pkH ) ]->\n   [ Out( ~skH ) ]\n\n",
+        "source_sha256": "8419fdf24fb99b6aa8bf1665729ce257dc598d923f8d59ee4cf95b72d4f62ef3",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$Wid"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkH"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~skH"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "CI_IAE_Start"
+        ],
+        "conclusion_facts": [
+          "CI_IAE_Pending",
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "CI_IAE_Require_Presentation[color=#fef9c3, role='CI']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr",
+          "In",
+          "Ltk_CI"
+        ],
+        "rule_id": "007:CI_IAE_Require_Presentation[color=#fef9c3, role='CI']:1",
+        "source": "rule (modulo E) CI_IAE_Require_Presentation[color=#fef9c3, role='CI']:\n   [\n   In( <'iae-init', $CI> ), !Ltk_CI( $CI, ~ltkCI ), Fr( ~authSess ),\n   Fr( ~nonce )\n   ]\n  --[ CI_IAE_Start( $CI, ~authSess, ~nonce ) ]->\n   [\n   !CI_IAE_Pending( $CI, ~authSess, ~nonce ),\n   Out( <'iae-require-interaction', ~authSess, \n         presReqSigned($CI, ~nonce, ~ltkCI)>\n   )\n   ]\n\nrestriction Restr_CI_IAE_Verify_Presentation_1:\n  \"∀ x #NOW. (Restr_CI_IAE_Verify_Presentation_1( x ) @ #NOW) ⇒ (x = true)\"\n  // safety formula\n\nrestriction Restr_CI_IAE_Verify_Presentation_2:\n  \"∀ x #NOW. (Restr_CI_IAE_Verify_Presentation_2( x ) @ #NOW) ⇒ (x = true)\"\n  // safety formula\n\n",
+        "source_sha256": "c258a7857736bffe100b579ecccaaf4dc88c18e3aa03750d8c09336d3a7b4b8a",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$CI"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~authSess"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~ltkCI"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~nonce"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "CI_Accepted_Presentation",
+          "OnlyOnceV",
+          "Restr_CI_IAE_Verify_Presentation_1",
+          "Restr_CI_IAE_Verify_Presentation_2"
+        ],
+        "conclusion_facts": [
+          "CI_Authorized",
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "CI_IAE_Verify_Presentation[color=#fef9c3, role='CI']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "CI_IAE_Pending",
+          "Fr",
+          "In",
+          "Pk_PI"
+        ],
+        "rule_id": "008:CI_IAE_Verify_Presentation[color=#fef9c3, role='CI']:1",
+        "source": "rule (modulo E) CI_IAE_Verify_Presentation[color=#fef9c3, role='CI']:\n   [\n   In( <'iae-followup', $CI, authSess, 'vp', $PI, sub, pkH_pres, vc, kbp> ),\n   !CI_IAE_Pending( $CI, authSess, nonce ), !Pk_PI( $PI, pkPI ),\n   Fr( ~atSecret )\n   ]\n  --[\n  CI_Accepted_Presentation( $CI, authSess, pkH_pres, sub, nonce ),\n  OnlyOnceV( <'presented', authSess> ),\n  Restr_CI_IAE_Verify_Presentation_1( verify(vc,\n                                             prereqPayload($PI, sub, pkH_pres), pkPI)\n  ),\n  Restr_CI_IAE_Verify_Presentation_2( verify(kbp, kbPayload($CI, nonce),\n                                             pkH_pres)\n  )\n  ]->\n   [\n   !CI_Authorized( $CI, authSess, aToken(~atSecret, authSess, $CI),\n                   pkH_pres, sub, nonce\n   ),\n   Out( aToken(~atSecret, authSess, $CI) )\n   ]\n\nrestriction Restr_Victim_Present_VP_1:\n  \"∀ x #NOW. (Restr_Victim_Present_VP_1( x ) @ #NOW) ⇒ (x = true)\"\n  // safety formula\n\n",
+        "source_sha256": "b5c5ef09efeb298d47137e5ced70b88af9ed0461836a90a01bdf7c379fd33737",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$CI"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$PI"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "authSess"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "kbp"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "nonce"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkH_pres"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkPI"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "sub"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "vc"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~atSecret"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "Restr_Victim_Present_VP_1",
+          "Victim_Presented"
+        ],
+        "conclusion_facts": [
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Victim_Present_VP[color=#d1fae5, role='Holder']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "In",
+          "Pk_CI",
+          "Victim_PrereqVC"
+        ],
+        "rule_id": "009:Victim_Present_VP[color=#d1fae5, role='Holder']:1",
+        "source": "rule (modulo E) Victim_Present_VP[color=#d1fae5, role='Holder']:\n   [\n   !Victim_PrereqVC( $Wid, $PI, sub, ~skH, pkH, vc ), !Pk_CI( CI, pkCI ),\n   In( <presReqPayload(CI, nonce), sig> )\n   ]\n  --[\n  Victim_Presented( $Wid, CI, pkH, sub, nonce ),\n  Restr_Victim_Present_VP_1( verify(sig, presReqPayload(CI, nonce), pkCI) )\n  ]->\n   [ Out( <'vp', $PI, sub, pkH, vc, kbProof(CI, nonce, ~skH)> ) ]\n\n",
+        "source_sha256": "0320b11ce22f07d71544742c48502ef5b658c536f2ec66d5a1d094c475d58f13",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$PI"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$Wid"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "CI"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "nonce"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkCI"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkH"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "sig"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "sub"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "vc"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~skH"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "Hon_Init"
+        ],
+        "conclusion_facts": [
+          "Hon_St1",
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Hon_Client_Init[color=#bfdbfe, role='Wallet']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr",
+          "StoredVictimHolderKey"
+        ],
+        "rule_id": "010:Hon_Client_Init[color=#bfdbfe, role='Wallet']:1",
+        "source": "rule (modulo E) Hon_Client_Init[color=#bfdbfe, role='Wallet']:\n   [ !StoredVictimHolderKey( $Wid, ~skH, pkH ), Fr( ~sid ) ]\n  --[ Hon_Init( $Wid, $CI, ~sid ) ]->\n   [ Hon_St1( $Wid, $CI, ~sid, ~skH, pkH ), Out( <'iae-init', $CI> ) ]\n\nrestriction Restr_Hon_Client_Followup_1:\n  \"∀ x #NOW. (Restr_Hon_Client_Followup_1( x ) @ #NOW) ⇒ (x = true)\"\n  // safety formula\n\n",
+        "source_sha256": "2cd0680cd39407845e1cdf640e9f6cfeb759aba1830a8c7350835d41c2de38f5",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$CI"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$Wid"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkH"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~sid"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~skH"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "Hon_Followup",
+          "Restr_Hon_Client_Followup_1"
+        ],
+        "conclusion_facts": [
+          "Hon_St2",
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Hon_Client_Followup[color=#bfdbfe, role='Wallet']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Hon_St1",
+          "In",
+          "Pk_CI"
+        ],
+        "rule_id": "011:Hon_Client_Followup[color=#bfdbfe, role='Wallet']:1",
+        "source": "rule (modulo E) Hon_Client_Followup[color=#bfdbfe, role='Wallet']:\n   [\n   Hon_St1( $Wid, $CI, ~sid, ~skH, pkH ), !Pk_CI( $CI, pkCI ),\n   In( <'iae-require-interaction', authSess, presReqPayload($CI, nonce), sig\n       >\n   ),\n   In( vp )\n   ]\n  --[\n  Hon_Followup( $Wid, $CI, ~sid, authSess, nonce ),\n  Restr_Hon_Client_Followup_1( verify(sig, presReqPayload($CI, nonce),\n                                      pkCI)\n  )\n  ]->\n   [\n   Hon_St2( $Wid, $CI, ~sid, ~skH, pkH, authSess, nonce ),\n   Out( <'iae-followup', $CI, authSess, vp> )\n   ]\n\n",
+        "source_sha256": "cbaf86787feb75a6a1414c41d1605c02e0be9580b940917fa8c0e8c952a517d9",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$CI"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$Wid"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "authSess"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "nonce"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkCI"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkH"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "sig"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "vp"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~sid"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~skH"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "Hon_CredReq"
+        ],
+        "conclusion_facts": [
+          "Hon_St3",
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Hon_Client_CredReq[color=#bfdbfe, role='Wallet']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr",
+          "Hon_St2",
+          "In"
+        ],
+        "rule_id": "012:Hon_Client_CredReq[color=#bfdbfe, role='Wallet']:1",
+        "source": "rule (modulo E) Hon_Client_CredReq[color=#bfdbfe, role='Wallet']:\n   [\n   Hon_St2( $Wid, $CI, ~sid, ~skH, pkH, authSess, nonce ), In( AT ),\n   Fr( ~skE )\n   ]\n  --[ Hon_CredReq( $Wid, $CI, ~sid, pkH ) ]->\n   [\n   Hon_St3( $Wid, $CI, ~sid, ~skE, pk(~skE), pkH ),\n   Out( <'cred-req', AT, pkH, keyProofJWT($CI, pkH, ~skH), pk(~skE)> )\n   ]\n\n",
+        "source_sha256": "4baa76a4a0a7a3223f004ff18231502c97caa2fbf5d71d48531d59cc8e9aba3b",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$CI"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$Wid"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "AT"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "authSess"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "nonce"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkH"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~sid"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~skE"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~skH"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "Finish",
+          "WalletObtained"
+        ],
+        "conclusion_facts": [],
+        "local_derivability_passed": true,
+        "name": "Hon_Client_RecvCred[color=#bfdbfe, role='Wallet']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Hon_St3",
+          "In"
+        ],
+        "rule_id": "013:Hon_Client_RecvCred[color=#bfdbfe, role='Wallet']:1",
+        "source": "rule (modulo E) Hon_Client_RecvCred[color=#bfdbfe, role='Wallet']:\n   [\n   Hon_St3( $Wid, $CI, ~sid, ~skE, pk(~skE), pkH_cred ),\n   In( aenc(<'cred-resp', cred>, pk(~skE)) )\n   ]\n  --[\n  WalletObtained( $Wid, $CI, pkH_cred, cred ), Finish( $Wid, $CI, ~sid )\n  ]->\n   [ ]\n\nrestriction Restr_CI_Credential_Endpoint_1:\n  \"∀ x #NOW. (Restr_CI_Credential_Endpoint_1( x ) @ #NOW) ⇒ (x = true)\"\n  // safety formula\n\n",
+        "source_sha256": "149881f3a139774c212b8dcc8172d3292f597c4f3dee2880a263b4305b1217f3",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$CI"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$Wid"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "cred"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkH_cred"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~sid"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~skE"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "CI_Issued",
+          "Eq",
+          "OnlyOnceV",
+          "Restr_CI_Credential_Endpoint_1"
+        ],
+        "conclusion_facts": [
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "CI_Credential_Endpoint[color=#fef9c3, role='CI']",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "CI_Authorized",
+          "In",
+          "Ltk_CI"
+        ],
+        "rule_id": "014:CI_Credential_Endpoint[color=#fef9c3, role='CI']:1",
+        "source": "rule (modulo E) CI_Credential_Endpoint[color=#fef9c3, role='CI']:\n   [\n   In( <'cred-req', AT, pkH_cred, keyProof, pkE> ),\n   !CI_Authorized( $CI, authSess, AT, pkH_pres, sub, nonce ),\n   !Ltk_CI( $CI, ~ltkCI )\n   ]\n  --[\n  Eq( pkH_cred, pkH_pres ), OnlyOnceV( <'at-redeemed', AT> ),\n  CI_Issued( $CI, authSess, pkH_pres, sub, pkH_cred,\n             credentialSig($CI, sub, pkH_cred, ~ltkCI)\n  ),\n  Restr_CI_Credential_Endpoint_1( verify(keyProof,\n                                         keyProofPayload($CI, pkH_cred), pkH_cred)\n  )\n  ]->\n   [\n   Out( aenc(<'cred-resp', credentialSig($CI, sub, pkH_cred, ~ltkCI)>, pkE)\n   )\n   ]\n\n",
+        "source_sha256": "e7abe88ba17f328188e1a228e7c768d9d65396dfff20ac3a3d6e261456fe42cd",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$CI"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "AT"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "authSess"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "keyProof"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "nonce"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkE"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkH_cred"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkH_pres"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "sub"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~ltkCI"
+          }
+        ],
+        "violations": []
+      }
+    ],
+    "tail": "lemma ltkCI_secrecy [reuse, use_induction]:\n  all-traces\n  \"∀ CI k #r #i.\n    ((CIKey( CI, k ) @ #r) ∧ (!KU( k ) @ #i)) ⇒\n    (∃ #l. (Reveal_CI( CI ) @ #l) ∧ (#l < #i))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ CI k #r #i.\n  (CIKey( CI, k ) @ #r) ∧ (!KU( k ) @ #i)\n ∧\n  ∀ #l. (Reveal_CI( CI ) @ #l) ⇒ ¬(#l < #i)\"\n*/\nby sorry\n\nlemma skH_secrecy [reuse, use_induction]:\n  all-traces\n  \"∀ Wid skH pkH #r #i.\n    ((VictimKeyFresh( Wid, skH, pkH ) @ #r) ∧ (!KU( skH ) @ #i)) ⇒\n    (∃ #l. (Reveal_HolderKey( Wid, pkH ) @ #l) ∧ (#l < #i))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ Wid skH pkH #r #i.\n  (VictimKeyFresh( Wid, skH, pkH ) @ #r) ∧ (!KU( skH ) @ #i)\n ∧\n  ∀ #l. (Reveal_HolderKey( Wid, pkH ) @ #l) ⇒ ¬(#l < #i)\"\n*/\nby sorry\n\nlemma holderkey_unique [reuse, use_induction]:\n  all-traces\n  \"∀ Wid1 Wid2 skH1 skH2 pkH #i #j.\n    ((VictimKeyFresh( Wid1, skH1, pkH ) @ #i) ∧\n     (VictimKeyFresh( Wid2, skH2, pkH ) @ #j)) ⇒\n    (#i = #j)\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ Wid1 Wid2 skH1 skH2 pkH #i #j.\n  (VictimKeyFresh( Wid1, skH1, pkH ) @ #i) ∧\n  (VictimKeyFresh( Wid2, skH2, pkH ) @ #j)\n ∧\n  ¬(#i = #j)\"\n*/\nby sorry\n\nlemma exec_honest_iae_flow:\n  exists-trace\n  \"∃ Wid CI sid pkH_cred cred authSess pkH_pres sub #f #i.\n    (((Finish( Wid, CI, sid ) @ #f) ∧\n      (WalletObtained( Wid, CI, pkH_cred, cred ) @ #f)) ∧\n     (CI_Issued( CI, authSess, pkH_pres, sub, pkH_cred, cred ) @ #i)) ∧\n    (¬(∃ #r. Reveal_CI( CI ) @ #r))\"\n/*\nguarded formula characterizing all satisfying traces:\n\"∃ Wid CI sid pkH_cred cred authSess pkH_pres sub #f #i.\n  (Finish( Wid, CI, sid ) @ #f) ∧\n  (WalletObtained( Wid, CI, pkH_cred, cred ) @ #f) ∧\n  (CI_Issued( CI, authSess, pkH_pres, sub, pkH_cred, cred ) @ #i)\n ∧\n  ∀ #r. (Reveal_CI( CI ) @ #r) ⇒ ⊥\"\n*/\nby sorry\n\nlemma a1_no_impersonation [heuristic={a1_impersonation_tactic}]:\n  all-traces\n  \"¬(∃ CI authSess Wid pkH_pres sub pkH_cred cred skH #iss #v #adv.\n      ((((CI_Issued( CI, authSess, pkH_pres, sub, pkH_cred, cred ) @ #iss) ∧\n         (VictimKeyFresh( Wid, skH, pkH_pres ) @ #v)) ∧\n        (AdversaryKey( pkH_cred ) @ #adv)) ∧\n       (¬(∃ #r. Reveal_CI( CI ) @ #r))) ∧\n      (¬(∃ #r. Reveal_HolderKey( Wid, pkH_pres ) @ #r)))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ CI authSess Wid pkH_pres sub pkH_cred cred skH #iss #v #adv.\n  (CI_Issued( CI, authSess, pkH_pres, sub, pkH_cred, cred ) @ #iss) ∧\n  (VictimKeyFresh( Wid, skH, pkH_pres ) @ #v) ∧\n  (AdversaryKey( pkH_cred ) @ #adv)\n ∧\n  (∀ #r. (Reveal_CI( CI ) @ #r) ⇒ ⊥) ∧\n  (∀ #r. (Reveal_HolderKey( Wid, pkH_pres ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma a1_holder_continuity [heuristic={a1_continuity_tactic}]:\n  all-traces\n  \"∀ CI authSess Wid pkH_pres sub pkH_cred cred skH #iss #v.\n    ((((CI_Issued( CI, authSess, pkH_pres, sub, pkH_cred, cred ) @ #iss) ∧\n       (VictimKeyFresh( Wid, skH, pkH_pres ) @ #v)) ∧\n      (¬(∃ #r. Reveal_CI( CI ) @ #r))) ∧\n     (¬(∃ #r. Reveal_HolderKey( Wid, pkH_pres ) @ #r))) ⇒\n    (pkH_cred = pkH_pres)\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ CI authSess Wid pkH_pres sub pkH_cred cred skH #iss #v.\n  (CI_Issued( CI, authSess, pkH_pres, sub, pkH_cred, cred ) @ #iss) ∧\n  (VictimKeyFresh( Wid, skH, pkH_pres ) @ #v)\n ∧\n  (∀ #r. (Reveal_CI( CI ) @ #r) ⇒ ⊥) ∧\n  (∀ #r. (Reveal_HolderKey( Wid, pkH_pres ) @ #r) ⇒ ⊥) ∧\n  (¬(pkH_cred = pkH_pres))\"\n*/\nby sorry\n\nend\n\n"
+  },
+  "semantic_contract": {
+    "authority": "imported_literature_pinned_model_requires_fresh_tamarin_certification",
+    "family_id": "openid4vci-holder-binding",
+    "schema_version": "sylph-tr.protocol-ir-contract/2.0",
+    "semantic_boundary": "This contract records the imported symbolic model. It does not by itself establish prose-to-model or implementation-to-model fidelity.",
+    "source_mapping": [
+      {
+        "section": "-DFIXED",
+        "source_id": "openid4vci-holder-binding"
+      }
+    ],
+    "variant": "correct"
+  },
+  "source_model_sha256": "dbe625649ff330568bf3a4b8ad6a3e4ee6d6cf66df726e5d73c5a0f4e90136c8",
+  "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023",
+  "variant": "correct"
+}

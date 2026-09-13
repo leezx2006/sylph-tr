@@ -23,7 +23,7 @@ from sylph_tr.generation.semantic_action_plan import compile_semantic_action_pla
 from sylph_tr.verification.checker import CheckConfig, check_file
 from sylph_tr.verification.environment import collect_proof_toolchain_fingerprint
 from sylph_tr.verification.proofs import ProofConfig, run_proof
-from test_session_key_consistency import local_key_fixture, transported_key_fixture
+from unit.test_session_key_consistency import local_key_fixture, transported_key_fixture
 
 
 # Independently handwritten: full actor/context matching plus explicit key
@@ -88,7 +88,7 @@ def main() -> int:
         write_json(output / "report.json", {"passed": False, "reason": "existing locked toolchain unavailable"})
         return 2
     toolchain_hash = hashlib.sha256(json.dumps(toolchain, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    source_paths = [Path(__file__).resolve(), ROOT / "tests/test_session_key_consistency.py", *(
+    source_paths = [Path(__file__).resolve(), ROOT / "tests/unit/test_session_key_consistency.py", *(
         ROOT / "src/sylph_tr" / item for item in (
             "generation/semantic_action_plan.py", "generation/protocol_dsl.py",
             "generation/requirement_semantic_plan.py", "generation/property_ast.py",

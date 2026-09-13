@@ -11,8 +11,8 @@ import tempfile
 from sylph_tr.benchmark.semantic_action_pipeline import SemanticActionPipelineConfig, run_semantic_action_pipeline
 from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
 from sylph_tr.verification.proofs import ProofConfig, run_proof
-from test_key_initialization_policy import initialization_fixture
-from test_sigfox_document_branches import sigfox_frozen_payload
+from unit.test_key_initialization_policy import initialization_fixture
+from unit.test_sigfox_document_branches import sigfox_frozen_payload
 
 
 def main():

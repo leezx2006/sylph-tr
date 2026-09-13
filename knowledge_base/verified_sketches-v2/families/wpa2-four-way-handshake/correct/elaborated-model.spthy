@@ -1,0 +1,364 @@
+theory 4WayHandshake_wpa2_basic
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: fst/1, h/1, mac/2, pair/2, snd/1,
+           staticpsk/0[private,constructor], true/0, verif/3
+equations:
+    fst(<x.1, x.2>) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verif(mac(m, k), m, k) = true
+
+builtins: hashing
+
+function: mac (Any, Any) : Any 
+
+function: verif (Any, Any, Any) : Any 
+
+function: true () : Any 
+
+rule (modulo E) GenRandom1:
+   [ Fr( ~SNonce1 ) ] --> [ Random1( ~SNonce1 ) ]
+
+rule (modulo E) GenRandom0:
+   [ Fr( ~ANonce0 ) ] --> [ Random0( ~ANonce0 ) ]
+
+function: staticpsk () : Any  [private]
+
+rule (modulo E) CreateSession:
+   [ In( <$AP, $Client> ) ]
+  -->
+   [
+   APReady( $AP, $Client, staticpsk ),
+   ClientReady( $AP, $Client, staticpsk ), !Ltk( $AP, staticpsk ),
+   !Ltk( $Client, staticpsk )
+   ]
+
+rule (modulo E) RevLtk:
+   [ !Ltk( A, k ) ] --[ RevLtk( ) ]-> [ Out( k ) ]
+
+rule (modulo E) APCreateSession:
+   [ APReady( $AP, $Client, psk ), Random0( ~ANonce ) ]
+  --[ APStart( ) ]->
+   [ APSentRandom( $AP, $Client, psk, ~ANonce ), Out( <'1', ~ANonce> ) ]
+
+rule (modulo E) ClientCreateSession:
+   [ ClientReady( $AP, $Client, psk ), In( ANonce ), Random1( ~SNonce ) ]
+  --[
+  ClientStart( ), ClientStarted( $AP, $Client, ~SNonce, ANonce ),
+  ClientStartedKeys( $AP, $Client,
+                     h(<$AP, $Client, ANonce, ~SNonce, 'Pairwisekeyexpansion', h(psk)>)
+  )
+  ]->
+   [
+   ClientSentRandom( $AP, $Client, ~SNonce, ANonce,
+                     h(<$AP, $Client, ANonce, ~SNonce, 'Pairwisekeyexpansion', h(psk)>)
+   ),
+   Out( <<'2', ~SNonce>, 
+         mac(<'2', ~SNonce>,
+             h(<$AP, $Client, ANonce, ~SNonce, 'Pairwisekeyexpansion', h(psk)>))
+        >
+   )
+   ]
+
+rule (modulo E) APRecvMsg2:
+   [ In( <<'2', SNonce>, m> ), APSentRandom( $AP, $Client, psk, ~ANonce ) ]
+  --[
+  Eq( verif(m, <'2', SNonce>,
+            h(<$AP, $Client, ~ANonce, SNonce, 'Pairwisekeyexpansion', h(psk)>)),
+      true
+  ),
+  LblRecvMsg2( ),
+  LblAPSentMsg3( $AP, $Client, SNonce, ~ANonce,
+                 h(<$AP, $Client, ~ANonce, SNonce, 'Pairwisekeyexpansion', h(psk)>)
+  ),
+  APStarted( $AP, $Client, SNonce, ~ANonce ),
+  APStartedKeys( $AP, $Client,
+                 h(<$AP, $Client, ~ANonce, SNonce, 'Pairwisekeyexpansion', h(psk)>)
+  )
+  ]->
+   [
+   APSentMsg3( $AP, $Client, psk, SNonce, ~ANonce,
+               h(<$AP, $Client, ~ANonce, SNonce, 'Pairwisekeyexpansion', h(psk)>)
+   ),
+   Out( <<'3', ~ANonce>, 
+         mac(<'3', ~ANonce>,
+             h(<$AP, $Client, ~ANonce, SNonce, 'Pairwisekeyexpansion', h(psk)>))
+        >
+   )
+   ]
+
+rule (modulo E) ClientRecvMsg3:
+   [
+   ClientSentRandom( $AP, $Client, ~SNonce, ANonce, ptk ),
+   In( <<'3', ANonce>, m> )
+   ]
+  --[
+  Eq( verif(m, <'3', ANonce>, ptk), true ),
+  LblClientSentMsg4( $AP, $Client, ~SNonce, ANonce, ptk ), LblRecvMsg3( ),
+  ClientEnded( $AP, $Client, ~SNonce, ANonce ),
+  ClientEndedKeys( $AP, $Client, ptk )
+  ]->
+   [
+   ClientSentMsg4( $AP, $Client, ~SNonce, ANonce, ptk ),
+   Out( <<'4', 'End'>, mac(<'4', 'End'>, ptk)> )
+   ]
+
+rule (modulo E) APRecvMsg4:
+   [
+   APSentMsg3( $AP, $Client, psk, SNonce, ~ANonce, ptk ),
+   In( <<'4', 'End'>, m> )
+   ]
+  --[
+  Eq( verif(m, <'4', 'End'>, ptk), true ),
+  LblAPRecvMsg4( $AP, $Client, SNonce, ~ANonce, ptk ), LblRecvMsg4( ),
+  APEnded( $AP, $Client, SNonce, ~ANonce ),
+  APEndedKeys( $AP, $Client, ptk )
+  ]->
+   [ APRecvMsg4( $AP, $Client, psk, SNonce, ~ANonce, ptk ) ]
+
+restriction RestrEq:
+  "∀ a b #i. (Eq( a, b ) @ #i) ⇒ (a = b)"
+  // safety formula
+
+lemma functional_4way:
+  exists-trace
+  "∃ a c snonce anonce ptk #i #j.
+    (LblClientSentMsg4( a, c, snonce, anonce, ptk ) @ #i) ∧
+    (LblAPRecvMsg4( a, c, snonce, anonce, ptk ) @ #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ a c snonce anonce ptk #i #j.
+  (LblClientSentMsg4( a, c, snonce, anonce, ptk ) @ #i) ∧
+  (LblAPRecvMsg4( a, c, snonce, anonce, ptk ) @ #j)"
+*/
+by sorry
+
+lemma inj_agree_ap:
+  all-traces
+  "∀ ap client snonce anonce #i.
+    (APEnded( ap, client, snonce, anonce ) @ #i) ⇒
+    ((∃ #j.
+       ((ClientEnded( ap, client, snonce, anonce ) @ #j) ∧ (#j < #i)) ∧
+       (¬(∃ ap2 client2 #i2.
+           (APEnded( ap2, client2, snonce, anonce ) @ #i2) ∧ (¬(#i = #i2))))) ∨
+     (∃ #r. RevLtk( ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ ap client snonce anonce #i.
+  (APEnded( ap, client, snonce, anonce ) @ #i)
+ ∧
+  (∀ #j.
+    (ClientEnded( ap, client, snonce, anonce ) @ #j)
+   ⇒
+    ((¬(#j < #i)) ∨
+     (∃ ap2 client2 #i2.
+       (APEnded( ap2, client2, snonce, anonce ) @ #i2) ∧ ¬(#i = #i2)))) ∧
+  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma inj_agree_client:
+  all-traces
+  "∀ ap client snonce anonce #i.
+    (ClientEnded( ap, client, snonce, anonce ) @ #i) ⇒
+    ((∃ #j.
+       ((APStarted( ap, client, snonce, anonce ) @ #j) ∧ (#j < #i)) ∧
+       (¬(∃ ap2 client2 #i2.
+           (ClientEnded( ap2, client2, snonce, anonce ) @ #i2) ∧ (¬(#i = #i2))))) ∨
+     (∃ #r. RevLtk( ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ ap client snonce anonce #i.
+  (ClientEnded( ap, client, snonce, anonce ) @ #i)
+ ∧
+  (∀ #j.
+    (APStarted( ap, client, snonce, anonce ) @ #j)
+   ⇒
+    ((¬(#j < #i)) ∨
+     (∃ ap2 client2 #i2.
+       (ClientEnded( ap2, client2, snonce, anonce ) @ #i2) ∧ ¬(#i = #i2)))) ∧
+  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma noninj_agree_ap:
+  all-traces
+  "∀ ap client snonce anonce #i.
+    (APEnded( ap, client, snonce, anonce ) @ #i) ⇒
+    ((∃ #j. (ClientEnded( ap, client, snonce, anonce ) @ #j) ∧ (#j < #i)) ∨
+     (∃ #r. RevLtk( ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ ap client snonce anonce #i.
+  (APEnded( ap, client, snonce, anonce ) @ #i)
+ ∧
+  (∀ #j. (ClientEnded( ap, client, snonce, anonce ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma noninj_agree_client:
+  all-traces
+  "∀ ap client snonce anonce #i.
+    (ClientEnded( ap, client, snonce, anonce ) @ #i) ⇒
+    ((∃ #j. (APStarted( ap, client, snonce, anonce ) @ #j) ∧ (#j < #i)) ∨
+     (∃ #r. RevLtk( ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ ap client snonce anonce #i.
+  (ClientEnded( ap, client, snonce, anonce ) @ #i)
+ ∧
+  (∀ #j. (APStarted( ap, client, snonce, anonce ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma keys_inj_agree_ap:
+  all-traces
+  "∀ ap client ptk #i.
+    (APEndedKeys( ap, client, ptk ) @ #i) ⇒
+    ((∃ #j.
+       ((ClientEndedKeys( ap, client, ptk ) @ #j) ∧ (#j < #i)) ∧
+       (¬(∃ ap2 client2 #i2.
+           (APEndedKeys( ap2, client2, ptk ) @ #i2) ∧ (¬(#i = #i2))))) ∨
+     (∃ #r. RevLtk( ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ ap client ptk #i.
+  (APEndedKeys( ap, client, ptk ) @ #i)
+ ∧
+  (∀ #j.
+    (ClientEndedKeys( ap, client, ptk ) @ #j)
+   ⇒
+    ((¬(#j < #i)) ∨
+     (∃ ap2 client2 #i2.
+       (APEndedKeys( ap2, client2, ptk ) @ #i2) ∧ ¬(#i = #i2)))) ∧
+  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma keys_inj_agree_client:
+  all-traces
+  "∀ ap client ptk #i.
+    (ClientEndedKeys( ap, client, ptk ) @ #i) ⇒
+    ((∃ #j.
+       ((APStartedKeys( ap, client, ptk ) @ #j) ∧ (#j < #i)) ∧
+       (¬(∃ ap2 client2 #i2.
+           (ClientEndedKeys( ap2, client2, ptk ) @ #i2) ∧ (¬(#i = #i2))))) ∨
+     (∃ #r. RevLtk( ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ ap client ptk #i.
+  (ClientEndedKeys( ap, client, ptk ) @ #i)
+ ∧
+  (∀ #j.
+    (APStartedKeys( ap, client, ptk ) @ #j)
+   ⇒
+    ((¬(#j < #i)) ∨
+     (∃ ap2 client2 #i2.
+       (ClientEndedKeys( ap2, client2, ptk ) @ #i2) ∧ ¬(#i = #i2)))) ∧
+  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma keys_noninj_agree_ap:
+  all-traces
+  "∀ ap client ptk #i.
+    (APEndedKeys( ap, client, ptk ) @ #i) ⇒
+    ((∃ #j. (ClientEndedKeys( ap, client, ptk ) @ #j) ∧ (#j < #i)) ∨
+     (∃ #r. RevLtk( ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ ap client ptk #i.
+  (APEndedKeys( ap, client, ptk ) @ #i)
+ ∧
+  (∀ #j. (ClientEndedKeys( ap, client, ptk ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma keys_noninj_agree_client:
+  all-traces
+  "∀ ap client ptk #i.
+    (ClientEndedKeys( ap, client, ptk ) @ #i) ⇒
+    ((∃ #j. (APStartedKeys( ap, client, ptk ) @ #j) ∧ (#j < #i)) ∨
+     (∃ #r. RevLtk( ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ ap client ptk #i.
+  (ClientEndedKeys( ap, client, ptk ) @ #i)
+ ∧
+  (∀ #j. (APStartedKeys( ap, client, ptk ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma weak_secrecy_ap:
+  all-traces
+  "∀ ap client ptk #i.
+    (APEndedKeys( ap, client, ptk ) @ #i) ⇒
+    ((¬(∃ #j. K( ptk ) @ #j)) ∨ (∃ #r. RevLtk( ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ ap client ptk #i.
+  (APEndedKeys( ap, client, ptk ) @ #i)
+ ∧
+  (∃ #j. (K( ptk ) @ #j)) ∧ (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma weak_secrecy_Client:
+  all-traces
+  "∀ ap client ptk #i.
+    (ClientEndedKeys( ap, client, ptk ) @ #i) ⇒
+    ((¬(∃ #j. K( ptk ) @ #j)) ∨ (∃ #r. RevLtk( ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ ap client ptk #i.
+  (ClientEndedKeys( ap, client, ptk ) @ #i)
+ ∧
+  (∃ #j. (K( ptk ) @ #j)) ∧ (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma key_freshness_client:
+  all-traces
+  "∀ ap client ptk #i.
+    (ClientEndedKeys( ap, client, ptk ) @ #i) ⇒
+    ((¬(∃ ap2 client2 #j.
+         (ClientEndedKeys( ap2, client2, ptk ) @ #j) ∧ (¬(#i = #j)))) ∨
+     (∃ #r. RevLtk( ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ ap client ptk #i.
+  (ClientEndedKeys( ap, client, ptk ) @ #i)
+ ∧
+  (∃ ap2 client2 #j.
+    (ClientEndedKeys( ap2, client2, ptk ) @ #j) ∧ ¬(#i = #j)) ∧
+  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma key_freshness_ap:
+  all-traces
+  "∀ ap client ptk #i.
+    (APEndedKeys( ap, client, ptk ) @ #i) ⇒
+    ((¬(∃ ap2 client2 #j.
+         (APEndedKeys( ap2, client2, ptk ) @ #j) ∧ (¬(#i = #j)))) ∨
+     (∃ #r. RevLtk( ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ ap client ptk #i.
+  (APEndedKeys( ap, client, ptk ) @ #i)
+ ∧
+  (∃ ap2 client2 #j.
+    (APEndedKeys( ap2, client2, ptk ) @ #j) ∧ ¬(#i = #j)) ∧
+  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+end
+

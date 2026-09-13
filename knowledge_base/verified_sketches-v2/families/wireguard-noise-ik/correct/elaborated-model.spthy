@@ -1,0 +1,576 @@
+theory WireGuard
+
+begin
+
+// Function signature and definition of the equational theory E
+
+builtins: diffie-hellman
+functions: aead/4, decrypt/3, ex11/1, ex12/1, ex13/1, ex14/1, ex15/1,
+           ex16/1, ex17/1, ex21/1, ex22/1, ex23/1, ex24/1, ex25/1, ex26/1, ex27/1,
+           ex41/1, ex42/1, ex43/1, ex44/1, extract/1, format1/7, format2/7,
+           format4/4, fst/1, h/2, h_/1, kdf1/2, kdf1_/1, kdf2/2, kdf2_/1, kdf3/2,
+           pair/2, snd/1, true/0, verify/4
+equations:
+    decrypt(k, n, aead(k, n, p, a)) = p,
+    ex11(format1(x1, x2, x3, x4, x5, x6, x7)) = x1,
+    ex12(format1(x1, x2, x3, x4, x5, x6, x7)) = x2,
+    ex13(format1(x1, x2, x3, x4, x5, x6, x7)) = x3,
+    ex14(format1(x1, x2, x3, x4, x5, x6, x7)) = x4,
+    ex15(format1(x1, x2, x3, x4, x5, x6, x7)) = x5,
+    ex16(format1(x1, x2, x3, x4, x5, x6, x7)) = x6,
+    ex17(format1(x1, x2, x3, x4, x5, x6, x7)) = x7,
+    ex21(format2(x1, x2, x3, x4, x5, x6, x7)) = x1,
+    ex22(format2(x1, x2, x3, x4, x5, x6, x7)) = x2,
+    ex23(format2(x1, x2, x3, x4, x5, x6, x7)) = x3,
+    ex24(format2(x1, x2, x3, x4, x5, x6, x7)) = x4,
+    ex25(format2(x1, x2, x3, x4, x5, x6, x7)) = x5,
+    ex26(format2(x1, x2, x3, x4, x5, x6, x7)) = x6,
+    ex27(format2(x1, x2, x3, x4, x5, x6, x7)) = x7,
+    ex41(format4(x1, x2, x3, x4)) = x1,
+    ex42(format4(x1, x2, x3, x4)) = x2,
+    ex43(format4(x1, x2, x3, x4)) = x3,
+    ex44(format4(x1, x2, x3, x4)) = x4,
+    extract(aead(k, n, p, a)) = a,
+    fst(<x.1, x.2>) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(k, n, a, aead(k, n, p, a)) = true
+
+builtins: diffie-hellman
+
+function: kdf1 (Any, Any) : Any 
+
+function: kdf2 (Any, Any) : Any 
+
+function: kdf3 (Any, Any) : Any 
+
+function: kdf1_ (Any) : Any 
+
+function: kdf2_ (Any) : Any 
+
+function: h_ (Any) : Any 
+
+function: h (Any, Any) : Any 
+
+function: aead (Any, Any, Any, Any) : Any 
+
+function: decrypt (Any, Any, Any) : Any 
+
+function: extract (Any) : Any 
+
+function: verify (Any, Any, Any, Any) : Any 
+
+function: true () : Any 
+
+function: format1 (Any, Any, Any, Any, Any, Any, Any) : Any 
+
+function: ex11 (Any) : Any 
+
+function: ex12 (Any) : Any 
+
+function: ex13 (Any) : Any 
+
+function: ex14 (Any) : Any 
+
+function: ex15 (Any) : Any 
+
+function: ex16 (Any) : Any 
+
+function: ex17 (Any) : Any 
+
+function: format2 (Any, Any, Any, Any, Any, Any, Any) : Any 
+
+function: ex21 (Any) : Any 
+
+function: ex22 (Any) : Any 
+
+function: ex23 (Any) : Any 
+
+function: ex24 (Any) : Any 
+
+function: ex25 (Any) : Any 
+
+function: ex26 (Any) : Any 
+
+function: ex27 (Any) : Any 
+
+function: format4 (Any, Any, Any, Any) : Any 
+
+function: ex41 (Any) : Any 
+
+function: ex42 (Any) : Any 
+
+function: ex43 (Any) : Any 
+
+function: ex44 (Any) : Any 
+
+rule (modulo E) LtKGen:
+   [ Fr( ~k ) ]
+  -->
+   [ !LtK( $A, ~k ), !LtpK( $A, 'g'^~k ), Out( <$A, 'g'^~k> ) ]
+
+rule (modulo E) PsKGen:
+   [ ] --> [ !PsK( $A, $B, '00' ) ]
+
+rule (modulo E) MessageGen:
+   [ In( p ) ] --> [ Message( p ) ]
+
+rule (modulo E) TimestampGen:
+   [ In( t ) ] --> [ Timestamp( t ) ]
+
+rule (modulo E) MACGen:
+   [ Fr( ~m ) ] --> [ MAC( ~m ) ]
+
+rule (modulo E) CounterGen:
+   [ ] --> [ Counter( $x ) ]
+
+rule (modulo E) InitGen:
+   [ Fr( ~sidI ) ] --> [ Setup_Init( ~sidI, $A, $B, 'p', 'i' ) ]
+
+rule (modulo E) RespGen:
+   [ Fr( ~sidR ) ] --> [ Setup_Resp( ~sidR, $A, $B, 'p', 'i' ) ]
+
+rule (modulo E) Corrupt:
+   [ !LtK( $A, k ) ] --[ Corrupted( $A ) ]-> [ Out( k ) ]
+
+rule (modulo E) Handshake_St_Init_1:
+   [
+   Setup_Init( ~sidI, a, b, prologue, info ), !LtK( a, ~kI ),
+   !LtpK( b, pkR ), !PsK( a, b, psk ), Fr( ~ekI ), Timestamp( timestamp ),
+   MAC( mac1I ), MAC( mac2I )
+   ]
+  --[
+  SendSIDI( ~sidI ),
+  OutFormat1( format1('1', ~sidI, 'g'^~ekI,
+                      aead(kdf2(kdf1(h_(info), 'g'^~ekI), pkR^~ekI), '0', 'g'^~kI,
+                           h(h(h(h_(info), prologue), pkR), 'g'^~ekI)),
+                      aead(kdf2(kdf1(kdf1(h_(info), 'g'^~ekI), pkR^~ekI), pkR^~kI), '0',
+                           timestamp,
+                           h(h(h(h(h_(info), prologue), pkR), 'g'^~ekI),
+                             aead(kdf2(kdf1(h_(info), 'g'^~ekI), pkR^~ekI), '0', 'g'^~kI,
+                                  h(h(h(h_(info), prologue), pkR), 'g'^~ekI)))),
+                      mac1I, mac2I)
+  )
+  ]->
+   [
+   St_Init_1( ~sidI, a, b, prologue, info, ~kI, pkR, ~ekI, psk,
+              kdf1(kdf1(kdf1(h_(info), 'g'^~ekI), pkR^~ekI), pkR^~kI),
+              h(h(h(h(h(h_(info), prologue), pkR), 'g'^~ekI),
+                  aead(kdf2(kdf1(h_(info), 'g'^~ekI), pkR^~ekI), '0', 'g'^~kI,
+                       h(h(h(h_(info), prologue), pkR), 'g'^~ekI))),
+                aead(kdf2(kdf1(kdf1(h_(info), 'g'^~ekI), pkR^~ekI), pkR^~kI), '0',
+                     timestamp,
+                     h(h(h(h(h_(info), prologue), pkR), 'g'^~ekI),
+                       aead(kdf2(kdf1(h_(info), 'g'^~ekI), pkR^~ekI), '0', 'g'^~kI,
+                            h(h(h(h_(info), prologue), pkR), 'g'^~ekI)))))
+   ),
+   Out( format1('1', ~sidI, 'g'^~ekI,
+                aead(kdf2(kdf1(h_(info), 'g'^~ekI), pkR^~ekI), '0', 'g'^~kI,
+                     h(h(h(h_(info), prologue), pkR), 'g'^~ekI)),
+                aead(kdf2(kdf1(kdf1(h_(info), 'g'^~ekI), pkR^~ekI), pkR^~kI), '0',
+                     timestamp,
+                     h(h(h(h(h_(info), prologue), pkR), 'g'^~ekI),
+                       aead(kdf2(kdf1(h_(info), 'g'^~ekI), pkR^~ekI), '0', 'g'^~kI,
+                            h(h(h(h_(info), prologue), pkR), 'g'^~ekI)))),
+                mac1I, mac2I)
+   )
+   ]
+
+rule (modulo E) Handshake_St_Init_2:
+   [
+   St_Init_1( ~sidI, a, b, prologue, info, ~kI, pkR, ~ekI, psk, c3, h4 ),
+   In( format2('2', sidR, ~sidI, epkR,
+               aead(kdf3(kdf1(kdf1(kdf1(c3, epkR), epkR^~ekI), epkR^~kI), psk), '0',
+                    'e',
+                    h(h(h4, epkR),
+                      kdf2(kdf1(kdf1(kdf1(c3, epkR), epkR^~ekI), epkR^~kI), psk))),
+               mac1R, mac2R)
+   )
+   ]
+  --[
+  Commit( 'Init', 'Resp',
+          <a, b, 
+           kdf1_(kdf1(kdf1(kdf1(kdf1(c3, epkR), epkR^~ekI), epkR^~kI), psk)), 
+           kdf2_(kdf1(kdf1(kdf1(kdf1(c3, epkR), epkR^~ekI), epkR^~kI), psk))>
+  ),
+  Secret( a, b,
+          <kdf1_(kdf1(kdf1(kdf1(kdf1(c3, epkR), epkR^~ekI), epkR^~kI), psk)), 
+           kdf2_(kdf1(kdf1(kdf1(kdf1(c3, epkR), epkR^~ekI), epkR^~kI), psk))>
+  ),
+  InFormat2( format2('2', sidR, ~sidI, epkR,
+                     aead(kdf3(kdf1(kdf1(kdf1(c3, epkR), epkR^~ekI), epkR^~kI), psk), '0',
+                          'e',
+                          h(h(h4, epkR),
+                            kdf2(kdf1(kdf1(kdf1(c3, epkR), epkR^~ekI), epkR^~kI), psk))),
+                     mac1R, mac2R)
+  )
+  ]->
+   [
+   St_Init_2( ~sidI, a, b, prologue, info, sidR,
+              kdf1_(kdf1(kdf1(kdf1(kdf1(c3, epkR), epkR^~ekI), epkR^~kI), psk)),
+              kdf2_(kdf1(kdf1(kdf1(kdf1(c3, epkR), epkR^~ekI), epkR^~kI), psk))
+   )
+   ]
+
+rule (modulo E) Send_First_Init:
+   [ St_Init_2( ~sidI, a, b, prologue, info, sidR, kIR, kRI ), Message( p )
+   ]
+  --[
+  SentFirstInit( ~sidI, sidR, a, b, kIR, kRI, p ),
+  Running( 'Resp', 'Init', <a, b, kIR, kRI> ),
+  OutFormat4( format4('4', sidR, '0', aead(kIR, '0', p, 'e')) )
+  ]->
+   [
+   St_Init_3( ~sidI, a, b, prologue, info, sidR, kIR, kRI ),
+   Out( format4('4', sidR, '0', aead(kIR, '0', p, 'e')) )
+   ]
+
+rule (modulo E) Send_Init_Loop:
+   [
+   St_Init_3( ~sidI, a, b, prologue, info, sidR, kIR, kRI ), Counter( nIR ),
+   Message( p )
+   ]
+  --[
+  SentInitLoop( ~sidI, sidR, a, b, kIR, kRI ), AlreadyKnownSIDR( sidR ),
+  OutFormat4( format4('4', sidR, nIR, aead(kIR, nIR, p, 'e')) )
+  ]->
+   [
+   St_Init_3( ~sidI, a, b, prologue, info, sidR, kIR, kRI ),
+   Out( format4('4', sidR, nIR, aead(kIR, nIR, p, 'e')) )
+   ]
+
+rule (modulo E) Receive_Init_Loop:
+   [
+   St_Init_3( ~sidI, a, b, prologue, info, sidR, kIR, kRI ),
+   In( format4('4', x, nRI, aead(kRI, nRI, p, 'e')) )
+   ]
+  --[
+  ReceivedInitLoop( ~sidI, sidR, a, b, kIR, kRI ),
+  AlreadyKnownSIDR( sidR ),
+  InFormat4( format4('4', x, nRI, aead(kRI, nRI, p, 'e')) )
+  ]->
+   [ St_Init_3( ~sidI, a, b, prologue, info, sidR, kIR, kRI ) ]
+
+rule (modulo E) Handshake_St_Resp_1:
+   [
+   Setup_Resp( ~sidR, a, b, prologue, info ), !LtK( b, ~kR ),
+   !LtpK( a, pkI ), !PsK( a, b, psk ),
+   In( format1('1', sidI, epkI,
+               aead(kdf2(kdf1(h_(info), epkI), epkI^~kR), '0', pkI,
+                    h(h(h(h_(info), prologue), 'g'^~kR), epkI)),
+               aead(kdf2(kdf1(kdf1(h_(info), epkI), epkI^~kR), pkI^~kR), '0', timestamp,
+                    h(h(h(h(h_(info), prologue), 'g'^~kR), epkI),
+                      aead(kdf2(kdf1(h_(info), epkI), epkI^~kR), '0', pkI,
+                           h(h(h(h_(info), prologue), 'g'^~kR), epkI)))),
+               mac1I, mac2I)
+   )
+   ]
+  --[
+  InFormat1( format1('1', sidI, epkI,
+                     aead(kdf2(kdf1(h_(info), epkI), epkI^~kR), '0', pkI,
+                          h(h(h(h_(info), prologue), 'g'^~kR), epkI)),
+                     aead(kdf2(kdf1(kdf1(h_(info), epkI), epkI^~kR), pkI^~kR), '0', timestamp,
+                          h(h(h(h(h_(info), prologue), 'g'^~kR), epkI),
+                            aead(kdf2(kdf1(h_(info), epkI), epkI^~kR), '0', pkI,
+                                 h(h(h(h_(info), prologue), 'g'^~kR), epkI)))),
+                     mac1I, mac2I)
+  )
+  ]->
+   [
+   St_Resp_1( ~sidR, a, b, prologue, info, pkI, ~kR, epkI, psk,
+              kdf1(kdf1(kdf1(h_(info), epkI), epkI^~kR), pkI^~kR),
+              h(h(h(h(h(h_(info), prologue), 'g'^~kR), epkI),
+                  aead(kdf2(kdf1(h_(info), epkI), epkI^~kR), '0', pkI,
+                       h(h(h(h_(info), prologue), 'g'^~kR), epkI))),
+                aead(kdf2(kdf1(kdf1(h_(info), epkI), epkI^~kR), pkI^~kR), '0', timestamp,
+                     h(h(h(h(h_(info), prologue), 'g'^~kR), epkI),
+                       aead(kdf2(kdf1(h_(info), epkI), epkI^~kR), '0', pkI,
+                            h(h(h(h_(info), prologue), 'g'^~kR), epkI))))),
+              sidI
+   )
+   ]
+
+rule (modulo E) Handshake_St_Resp_2:
+   [
+   St_Resp_1( ~sidR, a, b, prologue, info, pkI, ~kR, epkI, psk, c3, h4, sidI
+   ),
+   Fr( ~ekR ), MAC( mac1R ), MAC( mac2R )
+   ]
+  --[
+  Running( 'Init', 'Resp',
+           <a, b, 
+            kdf1_(kdf1(kdf1(kdf1(kdf1(c3, 'g'^~ekR), epkI^~ekR), pkI^~ekR), psk)), 
+            kdf2_(kdf1(kdf1(kdf1(kdf1(c3, 'g'^~ekR), epkI^~ekR), pkI^~ekR), psk))>
+  ),
+  SendSIDR( ~sidR ),
+  OutFormat2( format2('2', ~sidR, sidI, 'g'^~ekR,
+                      aead(kdf3(kdf1(kdf1(kdf1(c3, 'g'^~ekR), epkI^~ekR), pkI^~ekR), psk), '0',
+                           'e',
+                           h(h(h4, 'g'^~ekR),
+                             kdf2(kdf1(kdf1(kdf1(c3, 'g'^~ekR), epkI^~ekR), pkI^~ekR), psk))),
+                      mac1R, mac2R)
+  )
+  ]->
+   [
+   St_Resp_2( ~sidR, a, b, prologue, info, sidI,
+              kdf1_(kdf1(kdf1(kdf1(kdf1(c3, 'g'^~ekR), epkI^~ekR), pkI^~ekR), psk)),
+              kdf2_(kdf1(kdf1(kdf1(kdf1(c3, 'g'^~ekR), epkI^~ekR), pkI^~ekR), psk))
+   ),
+   Out( format2('2', ~sidR, sidI, 'g'^~ekR,
+                aead(kdf3(kdf1(kdf1(kdf1(c3, 'g'^~ekR), epkI^~ekR), pkI^~ekR), psk), '0',
+                     'e',
+                     h(h(h4, 'g'^~ekR),
+                       kdf2(kdf1(kdf1(kdf1(c3, 'g'^~ekR), epkI^~ekR), pkI^~ekR), psk))),
+                mac1R, mac2R)
+   )
+   ]
+
+rule (modulo E) Receive_First_Resp:
+   [
+   St_Resp_2( ~sidR, a, b, prologue, info, sidI, kIR, kRI ),
+   In( format4('4', x, n, aead(kIR, n, p, 'e')) )
+   ]
+  --[
+  ReceivedFirstResp( ~sidR, sidI, a, b, kIR, kRI, p ),
+  Commit( 'Resp', 'Init', <a, b, kIR, kRI> ), Secret( a, b, <kIR, kRI> ),
+  InFormat4( format4('4', x, n, aead(kIR, n, p, 'e')) )
+  ]->
+   [ St_Resp_3( ~sidR, a, b, prologue, info, sidI, kIR, kRI ) ]
+
+rule (modulo E) Send_Resp_Loop:
+   [
+   St_Resp_3( ~sidR, a, b, prologue, info, sidI, kIR, kRI ), Counter( nRI ),
+   Message( p )
+   ]
+  --[
+  SentRespLoop( ~sidR, sidI, a, b, kIR, kRI ), AlreadyKnownSIDI( sidI ),
+  OutFormat4( format4('4', sidI, nRI, aead(kRI, nRI, p, 'e')) )
+  ]->
+   [
+   St_Resp_3( ~sidR, a, b, prologue, info, sidI, kIR, kRI ),
+   Out( format4('4', sidI, nRI, aead(kRI, nRI, p, 'e')) )
+   ]
+
+rule (modulo E) Receive_Resp_Loop:
+   [
+   St_Resp_3( ~sidR, a, b, prologue, info, sidI, kIR, kRI ),
+   In( format4('4', x, nIR, aead(kIR, nIR, p, 'e')) )
+   ]
+  --[
+  ReceivedRespLoop( ~sidR, sidI, a, b, kIR, kRI ),
+  AlreadyKnownSIDI( sidI ),
+  InFormat4( format4('4', x, nIR, aead(kIR, nIR, p, 'e')) )
+  ]->
+   [ St_Resp_3( ~sidR, a, b, prologue, info, sidI, kIR, kRI ) ]
+
+lemma sources [sources]:
+  all-traces
+  "((((∀ x1 x2 x3 x4 x5 x6 x7 #i.
+        (InFormat1( format1(x1, x2, x3, x4, x5, x6, x7) ) @ #i) ⇒
+        ((∃ #j. OutFormat1( format1(x1, x2, x3, x4, x5, x6, x7) ) @ #j) ∨
+         (((((((∃ #k. (!KU( x1 ) @ #k) ∧ (#k < #i)) ∧
+               (∃ #k. (!KU( x2 ) @ #k) ∧ (#k < #i))) ∧
+              (∃ #k. (!KU( x3 ) @ #k) ∧ (#k < #i))) ∧
+             (∃ #k. (!KU( x4 ) @ #k) ∧ (#k < #i))) ∧
+            (∃ #k. (!KU( x5 ) @ #k) ∧ (#k < #i))) ∧
+           (∃ #k. (!KU( x6 ) @ #k) ∧ (#k < #i))) ∧
+          (∃ #k. (!KU( x7 ) @ #k) ∧ (#k < #i))))) ∧
+      (∀ x1 x2 x3 x4 x5 x6 x7 #i.
+        (InFormat2( format2(x1, x2, x3, x4, x5, x6, x7) ) @ #i) ⇒
+        ((∃ #j. OutFormat2( format2(x1, x2, x3, x4, x5, x6, x7) ) @ #j) ∨
+         (((((((∃ #k. (!KU( x1 ) @ #k) ∧ (#k < #i)) ∧
+               (∃ #k. (!KU( x2 ) @ #k) ∧ (#k < #i))) ∧
+              (∃ #k. (!KU( x3 ) @ #k) ∧ (#k < #i))) ∧
+             (∃ #k. (!KU( x4 ) @ #k) ∧ (#k < #i))) ∧
+            (∃ #k. (!KU( x5 ) @ #k) ∧ (#k < #i))) ∧
+           (∃ #k. (!KU( x6 ) @ #k) ∧ (#k < #i))) ∧
+          (∃ #k. (!KU( x7 ) @ #k) ∧ (#k < #i)))))) ∧
+     (∀ x1 x2 x3 x4 #i.
+       (InFormat4( format4(x1, x2, x3, x4) ) @ #i) ⇒
+       ((∃ #j. OutFormat4( format4(x1, x2, x3, x4) ) @ #j) ∨
+        ((((∃ #k. (!KU( x1 ) @ #k) ∧ (#k < #i)) ∧
+           (∃ #k. (!KU( x2 ) @ #k) ∧ (#k < #i))) ∧
+          (∃ #k. (!KU( x3 ) @ #k) ∧ (#k < #i))) ∧
+         (∃ #k. (!KU( x4 ) @ #k) ∧ (#k < #i)))))) ∧
+    (∀ sidR #i.
+      (AlreadyKnownSIDR( sidR ) @ #i) ⇒
+      ((∃ #j. SendSIDR( sidR ) @ #j) ∨
+       (∃ #k. (!KU( sidR ) @ #k) ∧ (#k < #i))))) ∧
+   (∀ sidI #i.
+     (AlreadyKnownSIDI( sidI ) @ #i) ⇒
+     ((∃ #j. SendSIDI( sidI ) @ #j) ∨
+      (∃ #k. (!KU( sidI ) @ #k) ∧ (#k < #i))))"
+/*
+guarded formula characterizing all counter-examples:
+"((∃ x1 x2 x3 x4 x5 x6 x7 #i.
+    (InFormat1( format1(x1, x2, x3, x4, x5, x6, x7) ) @ #i)
+   ∧
+    (∀ #j. (OutFormat1( format1(x1, x2, x3, x4, x5, x6, x7) ) @ #j) ⇒ ⊥) ∧
+    (((∀ #k. (!KU( x1 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x2 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x3 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x4 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x5 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x6 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x7 ) @ #k) ⇒ ¬(#k < #i))))) ∨
+  (∃ x1 x2 x3 x4 x5 x6 x7 #i.
+    (InFormat2( format2(x1, x2, x3, x4, x5, x6, x7) ) @ #i)
+   ∧
+    (∀ #j. (OutFormat2( format2(x1, x2, x3, x4, x5, x6, x7) ) @ #j) ⇒ ⊥) ∧
+    (((∀ #k. (!KU( x1 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x2 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x3 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x4 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x5 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x6 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x7 ) @ #k) ⇒ ¬(#k < #i))))) ∨
+  (∃ x1 x2 x3 x4 #i.
+    (InFormat4( format4(x1, x2, x3, x4) ) @ #i)
+   ∧
+    (∀ #j. (OutFormat4( format4(x1, x2, x3, x4) ) @ #j) ⇒ ⊥) ∧
+    (((∀ #k. (!KU( x1 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x2 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x3 ) @ #k) ⇒ ¬(#k < #i)) ∨
+      (∀ #k. (!KU( x4 ) @ #k) ⇒ ¬(#k < #i))))) ∨
+  (∃ sidR #i.
+    (AlreadyKnownSIDR( sidR ) @ #i)
+   ∧
+    (∀ #j. (SendSIDR( sidR ) @ #j) ⇒ ⊥) ∧
+    (∀ #k. (!KU( sidR ) @ #k) ⇒ ¬(#k < #i))) ∨
+  (∃ sidI #i.
+    (AlreadyKnownSIDI( sidI ) @ #i)
+   ∧
+    (∀ #j. (SendSIDI( sidI ) @ #j) ⇒ ⊥) ∧
+    (∀ #k. (!KU( sidI ) @ #k) ⇒ ¬(#k < #i))))"
+*/
+by sorry
+
+lemma loop_induction_resp [use_induction, reuse]:
+  all-traces
+  "(∀ #i sidI sidR a b kIR kRI.
+     (SentRespLoop( sidR, sidI, a, b, kIR, kRI ) @ #i) ⇒
+     (∃ #j pp.
+       (ReceivedFirstResp( sidR, sidI, a, b, kIR, kRI, pp ) @ #j) ∧
+       (#j < #i))) ∧
+   (∀ #i sidI sidR a b kIR kRI.
+     (ReceivedRespLoop( sidR, sidI, a, b, kIR, kRI ) @ #i) ⇒
+     (∃ #j pp.
+       (ReceivedFirstResp( sidR, sidI, a, b, kIR, kRI, pp ) @ #j) ∧ (#j < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"((∃ #i sidI sidR a b kIR kRI.
+    (SentRespLoop( sidR, sidI, a, b, kIR, kRI ) @ #i)
+   ∧
+    ∀ #j pp.
+     (ReceivedFirstResp( sidR, sidI, a, b, kIR, kRI, pp ) @ #j)
+    ⇒
+     ¬(#j < #i)) ∨
+  (∃ #i sidI sidR a b kIR kRI.
+    (ReceivedRespLoop( sidR, sidI, a, b, kIR, kRI ) @ #i)
+   ∧
+    ∀ #j pp.
+     (ReceivedFirstResp( sidR, sidI, a, b, kIR, kRI, pp ) @ #j)
+    ⇒
+     ¬(#j < #i)))"
+*/
+by sorry
+
+lemma loop_induction_init [use_induction, reuse]:
+  all-traces
+  "(∀ #i sidI sidR a b kIR kRI.
+     (SentInitLoop( sidI, sidR, a, b, kIR, kRI ) @ #i) ⇒
+     (∃ #j pp.
+       (SentFirstInit( sidI, sidR, a, b, kIR, kRI, pp ) @ #j) ∧ (#j < #i))) ∧
+   (∀ #i sidI sidR a b kIR kRI.
+     (ReceivedInitLoop( sidI, sidR, a, b, kIR, kRI ) @ #i) ⇒
+     (∃ #j pp.
+       (SentFirstInit( sidI, sidR, a, b, kIR, kRI, pp ) @ #j) ∧ (#j < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"((∃ #i sidI sidR a b kIR kRI.
+    (SentInitLoop( sidI, sidR, a, b, kIR, kRI ) @ #i)
+   ∧
+    ∀ #j pp.
+     (SentFirstInit( sidI, sidR, a, b, kIR, kRI, pp ) @ #j) ⇒ ¬(#j < #i)) ∨
+  (∃ #i sidI sidR a b kIR kRI.
+    (ReceivedInitLoop( sidI, sidR, a, b, kIR, kRI ) @ #i)
+   ∧
+    ∀ #j pp.
+     (SentFirstInit( sidI, sidR, a, b, kIR, kRI, pp ) @ #j) ⇒ ¬(#j < #i)))"
+*/
+by sorry
+
+lemma first_message_exec:
+  exists-trace
+  "∃ #i #j sidI sidR a b k kk p.
+    ((((SentFirstInit( sidI, sidR, a, b, k, kk, p ) @ #i) ∧
+       (ReceivedFirstResp( sidR, sidI, a, b, k, kk, p ) @ #j)) ∧
+      (#i < #j)) ∧
+     (¬(∃ #l. Corrupted( a ) @ #l))) ∧
+    (¬(∃ #l. Corrupted( b ) @ #l))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ #i #j sidI sidR a b k kk p.
+  (SentFirstInit( sidI, sidR, a, b, k, kk, p ) @ #i) ∧
+  (ReceivedFirstResp( sidR, sidI, a, b, k, kk, p ) @ #j)
+ ∧
+  (#i < #j) ∧
+  (∀ #l. (Corrupted( a ) @ #l) ⇒ ⊥) ∧
+  (∀ #l. (Corrupted( b ) @ #l) ⇒ ⊥)"
+*/
+by sorry
+
+lemma auth_resp:
+  all-traces
+  "∀ #i a b k kk.
+    (Commit( 'Resp', 'Init', <a, b, k, kk> ) @ #i) ⇒
+    (((∃ #j. (Running( 'Resp', 'Init', <a, b, k, kk> ) @ #j) ∧ (#j < #i)) ∨
+      (∃ #j. Corrupted( a ) @ #j)) ∨
+     (∃ #j. Corrupted( b ) @ #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ #i a b k kk.
+  (Commit( 'Resp', 'Init', <a, b, k, kk> ) @ #i)
+ ∧
+  (∀ #j. (Running( 'Resp', 'Init', <a, b, k, kk> ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #j. (Corrupted( a ) @ #j) ⇒ ⊥) ∧
+  (∀ #j. (Corrupted( b ) @ #j) ⇒ ⊥)"
+*/
+by sorry
+
+lemma auth_init:
+  all-traces
+  "∀ #i a b k kk.
+    (Commit( 'Init', 'Resp', <a, b, k, kk> ) @ #i) ⇒
+    (((∃ #j. (Running( 'Init', 'Resp', <a, b, k, kk> ) @ #j) ∧ (#j < #i)) ∨
+      (∃ #j. Corrupted( a ) @ #j)) ∨
+     (∃ #j. Corrupted( b ) @ #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ #i a b k kk.
+  (Commit( 'Init', 'Resp', <a, b, k, kk> ) @ #i)
+ ∧
+  (∀ #j. (Running( 'Init', 'Resp', <a, b, k, kk> ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #j. (Corrupted( a ) @ #j) ⇒ ⊥) ∧
+  (∀ #j. (Corrupted( b ) @ #j) ⇒ ⊥)"
+*/
+by sorry
+
+lemma forward_secrecy:
+  all-traces
+  "∀ #i a b m.
+    (Secret( a, b, m ) @ #i) ⇒
+    (((¬(∃ #j. K( m ) @ #j)) ∨ (∃ #j. (Corrupted( a ) @ #j) ∧ (#j < #i))) ∨
+     (∃ #j. (Corrupted( b ) @ #j) ∧ (#j < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ #i a b m.
+  (Secret( a, b, m ) @ #i)
+ ∧
+  (∃ #j. (K( m ) @ #j)) ∧
+  (∀ #j. (Corrupted( a ) @ #j) ⇒ ¬(#j < #i)) ∧
+  (∀ #j. (Corrupted( b ) @ #j) ⇒ ¬(#j < #i))"
+*/
+by sorry
+
+end
+

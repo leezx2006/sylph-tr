@@ -1,0 +1,319 @@
+{
+  "accepted_under_v2_policy": true,
+  "attack_trace_obtained": true,
+  "blocking_reasons": [],
+  "commands": [
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wpa2-four-way-handshake/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=functional_4way"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wpa2-four-way-handshake/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=inj_agree_ap"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wpa2-four-way-handshake/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=inj_agree_client"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wpa2-four-way-handshake/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=noninj_agree_ap"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wpa2-four-way-handshake/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=noninj_agree_client"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wpa2-four-way-handshake/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=keys_inj_agree_ap"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wpa2-four-way-handshake/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=keys_inj_agree_client"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wpa2-four-way-handshake/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=keys_noninj_agree_ap"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wpa2-four-way-handshake/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=keys_noninj_agree_client"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wpa2-four-way-handshake/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=weak_secrecy_ap"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wpa2-four-way-handshake/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=weak_secrecy_Client"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wpa2-four-way-handshake/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=key_freshness_client"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wpa2-four-way-handshake/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=key_freshness_ap"
+    ]
+  ],
+  "executability_verified": true,
+  "parse_success": true,
+  "proofs": [
+    {
+      "lemma": "functional_4way",
+      "property_id": "functional_4way",
+      "status": "verified",
+      "steps": 9,
+      "target": false,
+      "trace_quantifier": "exists-trace"
+    },
+    {
+      "lemma": "inj_agree_ap",
+      "property_id": "inj_agree_ap",
+      "status": "falsified",
+      "steps": 11,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "inj_agree_client",
+      "property_id": "inj_agree_client",
+      "status": "verified",
+      "steps": 13,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "noninj_agree_ap",
+      "property_id": "noninj_agree_ap",
+      "status": "verified",
+      "steps": 9,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "noninj_agree_client",
+      "property_id": "noninj_agree_client",
+      "status": "verified",
+      "steps": 9,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "keys_inj_agree_ap",
+      "property_id": "keys_inj_agree_ap",
+      "status": "falsified",
+      "steps": 10,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "keys_inj_agree_client",
+      "property_id": "keys_inj_agree_client",
+      "status": "verified",
+      "steps": 13,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "keys_noninj_agree_ap",
+      "property_id": "keys_noninj_agree_ap",
+      "status": "verified",
+      "steps": 9,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "keys_noninj_agree_client",
+      "property_id": "keys_noninj_agree_client",
+      "status": "verified",
+      "steps": 9,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "weak_secrecy_ap",
+      "property_id": "weak_secrecy_ap",
+      "status": "verified",
+      "steps": 7,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "weak_secrecy_Client",
+      "property_id": "weak_secrecy_Client",
+      "status": "verified",
+      "steps": 7,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "key_freshness_client",
+      "property_id": "key_freshness_client",
+      "status": "verified",
+      "steps": 8,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "key_freshness_ap",
+      "property_id": "key_freshness_ap",
+      "status": "falsified",
+      "steps": 10,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    }
+  ],
+  "raw_output_path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-output.txt",
+  "raw_output_sha256": "963ef6734f51ee8214065620cb10182d712cfaf70259e9728a01a32fe2fc8719",
+  "raw_outputs": [
+    {
+      "lemma": "functional_4way",
+      "path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-functional_4way.txt",
+      "return_code": 0,
+      "sha256": "da3e5d3dbce5a52fc1cfaaee507ecc4ee3d1bdd89ae796caa400c58cf72facc3"
+    },
+    {
+      "lemma": "inj_agree_ap",
+      "path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-inj_agree_ap.txt",
+      "return_code": 0,
+      "sha256": "f559ca19f3016615a14c65725bdebbeb8ccd4df15f69d2d314ab92aa6c2c4d84"
+    },
+    {
+      "lemma": "inj_agree_client",
+      "path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-inj_agree_client.txt",
+      "return_code": 0,
+      "sha256": "448dd9a28240ab94b44578d21081a0e80992e98ce23eeb12122116e69ee67a2c"
+    },
+    {
+      "lemma": "noninj_agree_ap",
+      "path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-noninj_agree_ap.txt",
+      "return_code": 0,
+      "sha256": "067a31555882561d1c77c6078008e95689d3b9aea2ce83d2471ce1aa13860747"
+    },
+    {
+      "lemma": "noninj_agree_client",
+      "path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-noninj_agree_client.txt",
+      "return_code": 0,
+      "sha256": "6bffb661989418c6786a1ee2a9d4322885191037ca0910987a2936a0f40f3f63"
+    },
+    {
+      "lemma": "keys_inj_agree_ap",
+      "path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-keys_inj_agree_ap.txt",
+      "return_code": 0,
+      "sha256": "f722aec3694bcdcb6c85af7242a840dad0f035ba71898b98168e3f4a42308aa0"
+    },
+    {
+      "lemma": "keys_inj_agree_client",
+      "path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-keys_inj_agree_client.txt",
+      "return_code": 0,
+      "sha256": "b796d9ace71d91fa84209ee215c0b52788e5c9a34e3769a3e09a692f8ab7a6b9"
+    },
+    {
+      "lemma": "keys_noninj_agree_ap",
+      "path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-keys_noninj_agree_ap.txt",
+      "return_code": 0,
+      "sha256": "ef0a645568af11c3ee24dd27ad790f5576e898acf2b2a92fa96ee433736c10d0"
+    },
+    {
+      "lemma": "keys_noninj_agree_client",
+      "path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-keys_noninj_agree_client.txt",
+      "return_code": 0,
+      "sha256": "239725fb0e307cec45acbfa0ab3b96aed9d02ab7ce840555c9dcfe714ea95f9d"
+    },
+    {
+      "lemma": "weak_secrecy_ap",
+      "path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-weak_secrecy_ap.txt",
+      "return_code": 0,
+      "sha256": "e2c3fd2fab7992ab91539900c25643817f74b2dae75ab2727f1895982ae6678b"
+    },
+    {
+      "lemma": "weak_secrecy_Client",
+      "path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-weak_secrecy_Client.txt",
+      "return_code": 0,
+      "sha256": "45733ee3fb0899ae505b0ad5da4686b3dfdc8a821a3c51b01d691dd8601fa8a1"
+    },
+    {
+      "lemma": "key_freshness_client",
+      "path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-key_freshness_client.txt",
+      "return_code": 0,
+      "sha256": "2c9f907d276a2699ef8fe914d4cefebf40fde9b1edf4ce7d9b239cf543f8a799"
+    },
+    {
+      "lemma": "key_freshness_ap",
+      "path": "artifacts/verified-sketches-v2-certification/wpa2-four-way-handshake/mutant/proof-key_freshness_ap.txt",
+      "return_code": 0,
+      "sha256": "e2afa5b5f944b5c63957ec214a0afc9c596093b5760e9e9c5f7a3f54b4a27159"
+    }
+  ],
+  "return_code": 0,
+  "schema_version": "sylph-tr.attack-report/3.0",
+  "target_security_properties_falsified": [
+    "inj_agree_ap",
+    "keys_inj_agree_ap",
+    "key_freshness_ap"
+  ],
+  "toolchain": {
+    "maude_binary": "/opt/maude-3.2.1/maude.linux64",
+    "maude_binary_sha256": "9eded3b48756c9a38c130fdf9616d193a4e28e1f118e066f32908353adef7698",
+    "maude_version": "3.2.1",
+    "supported_by_policy": true,
+    "tamarin_binary": "/usr/local/bin/tamarin-prover",
+    "tamarin_binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023"
+  },
+  "variant": "mutant",
+  "wellformedness_passed": true
+}

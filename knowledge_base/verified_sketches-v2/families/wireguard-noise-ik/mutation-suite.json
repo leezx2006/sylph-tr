@@ -1,0 +1,19 @@
+{
+  "family_id": "wireguard-noise-ik",
+  "minimum_distinct_fault_classes": 2,
+  "mutations": [
+    {
+      "fault_class": "peer_key_identity_binding_missing",
+      "mutant_path": "mutant",
+      "mutation_id": "responder-accepts-untrusted-initiator-key",
+      "repair_path": "repair"
+    },
+    {
+      "fault_class": "session_key_exposure",
+      "mutant_path": "mutants/initiator-session-key-exposure",
+      "mutation_id": "initiator-session-key-exposure",
+      "repair_path": "repairs/initiator-session-key-exposure"
+    }
+  ],
+  "schema_version": "sylph-tr.mutation-suite/1.0"
+}

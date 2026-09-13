@@ -82,7 +82,7 @@ def child(mode, output):
         with (output / "before-source-identities.json").open("x", encoding="utf-8") as handle:
             json.dump({name: hashlib.sha256(source.encode()).hexdigest() for name, source in sources.items()}, handle, indent=2)
     import pytest
-    return pytest.main(["tests/test_semantic_action_server_adapter.py", "-q", "--tb=short",
+    return pytest.main(["tests/integration/test_semantic_action_server_adapter.py", "-q", "--tb=short",
                         f"--junitxml={output / (mode + '.xml')}"])
 
 

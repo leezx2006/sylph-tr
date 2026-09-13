@@ -1,0 +1,19 @@
+{
+  "family_id": "oauth-dpop-resource-access",
+  "minimum_distinct_fault_classes": 2,
+  "mutations": [
+    {
+      "fault_class": "replay_state_lifecycle_error",
+      "mutant_path": "mutant",
+      "mutation_id": "server-nonce-reuse",
+      "repair_path": "repair"
+    },
+    {
+      "fault_class": "request_context_binding_missing",
+      "mutant_path": "mutants/request-target-unbound",
+      "mutation_id": "request-target-unbound",
+      "repair_path": "repairs/request-target-unbound"
+    }
+  ],
+  "schema_version": "sylph-tr.mutation-suite/1.0"
+}

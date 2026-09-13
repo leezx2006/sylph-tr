@@ -265,7 +265,7 @@ Separately, VM task `{tamarin['task_id']}` ran real `{tamarin['tamarin_version']
         "apps/benchmark-web/app/BenchmarkConsole.tsx",
         "apps/benchmark-web/app/components/WorkflowPipeline.tsx",
         "benchmarks/retrieval/graphrag-semantic-dev-v1.json",
-        "tests/test_phase3_graphrag.py",
+        "tests/regression/test_phase3_graphrag.py",
         "tools/rag/build_cross_protocol_graph.py",
         "tools/rag/build_graphrag_benchmark.py",
         "tools/rag/evaluate_graphrag_phase3.py",

@@ -11,8 +11,8 @@ from sylph_tr.benchmark.semantic_action_pipeline import SemanticActionPipelineCo
 from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan, validate_requirement_environment
 from sylph_tr.verification.event_compilation import check_event_compilation
 from sylph_tr.verification.proofs import ProofConfig, run_proof
-from test_transcript_compilation_check import transcript_fault
-from test_verified_state_provenance import verified_state_fixture
+from unit.test_transcript_compilation_check import transcript_fault
+from unit.test_verified_state_provenance import verified_state_fixture
 
 
 def main():
@@ -29,7 +29,7 @@ def main():
         path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
 
     for relative in ["src/sylph_tr/verification/event_compilation.py", "tools/evaluation/run_transcript_binding_development.py",
-                     "tests/test_transcript_compilation_check.py", "src/sylph_tr/generation/semantic_action_plan.py"]:
+                     "tests/unit/test_transcript_compilation_check.py", "src/sylph_tr/generation/semantic_action_plan.py"]:
         source = root / relative
         shutil.copyfile(source, output / source.name)
         summary["source_sha256"][relative] = hashlib.sha256(source.read_bytes()).hexdigest()

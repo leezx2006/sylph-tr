@@ -1,0 +1,45 @@
+{
+  "schema_version": "sylph-tr.signature-goal-pilot/1.0",
+  "scope": "Separate staged binding and persistent state CEGIS probe, not an efficacy estimate. The frozen goal does not expose a protocol topology.",
+  "cases": [
+    {
+      "case_id": "staged-binding-replay",
+      "natural_language": "Service authenticates Device with injective agreement on Service's sessionLabel and deploymentContext. Use trusted uncompromised registered signing keys and an active adversarial network. Fresh randomness is permitted; at most four messages. No business input ordering is imposed.",
+      "signature_goal": {
+        "schema_version": "sylph-tr.signature-goal/2.0",
+        "protocol_id": "ContextAuthentication",
+        "signer": "Device",
+        "verifier": "Service",
+        "inputs": [
+          {
+            "value_id": "sessionLabel",
+            "kind": "session_id",
+            "source": "initial",
+            "source_role": "Service"
+          },
+          {
+            "value_id": "deploymentContext",
+            "kind": "payload",
+            "source": "initial",
+            "source_role": "Service"
+          }
+        ],
+        "agreement_fields": [
+          "sessionLabel",
+          "deploymentContext"
+        ],
+        "trusted_key_source": "registered",
+        "injective": true,
+        "freshness_allowed": true,
+        "before_challenge": [],
+        "confirmation_required": false,
+        "max_messages": 4,
+        "threat_model": {
+          "network": "active",
+          "signing_keys": "uncompromised"
+        },
+        "signing_key_available": true
+      }
+    }
+  ]
+}

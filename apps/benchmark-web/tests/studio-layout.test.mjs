@@ -18,6 +18,7 @@ const props = { lane: "semantic_action", state: "idle", setup: h("textarea", { "
 test("the landing workspace offers the task flow without exposing audit tools as primary navigation", () => {
   const { BenchmarkConsole } = loadSource(path.resolve("app/BenchmarkConsole.tsx"));
   const html = renderToStaticMarkup(h(BenchmarkConsole));
+  assert.ok(html.includes("<strong>sylphtr</strong>"), "the workspace must display the current project name sylphtr");
   const nav = html.match(/<nav aria-label="工作区导航">([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(nav);
   assert.match(nav, /协议任务/);

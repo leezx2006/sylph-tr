@@ -1,0 +1,23 @@
+{
+  "construction_source": "mutant/model.spthy",
+  "mutant_model_sha256": "8971ae824d34b24c0902a164d5a755179f95d9978851c2ee5f7d9b8f7febbcb4",
+  "operations": [
+    {
+      "after": "    !LtpK(a, pkI),                            // long-term public key of a",
+      "before": "    In(<a, pkI>),                              // MUTATION: attacker-selected initiator key",
+      "expected_occurrences": 1,
+      "operation": "replace_exact"
+    }
+  ],
+  "patch_id": "repair-responder-accepts-untrusted-initiator-key",
+  "reference_correct_model_used_as_input": false,
+  "repair_model_sha256": "2198e84ac13d32d8b3bcdd695a4c3cd068ccaca164fc0d57b144548d3268de36",
+  "repairs_mutation_id": "responder-accepts-untrusted-initiator-key",
+  "schema_version": "sylph-tr.deterministic-repair-patch/1.0",
+  "typed_path": [
+    "rules",
+    "Handshake_St_Resp_1",
+    "premises",
+    "initiator_public_key"
+  ]
+}

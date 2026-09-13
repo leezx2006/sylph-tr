@@ -13,15 +13,14 @@ from typing import Any, Mapping
 
 from sylph_tr.hashing import canonical_sha256
 
-from .protocol_dsl import compile_protocol_dsl, validate_protocol_dsl
-from .certified_protocol_sketch import (
-    CertifiedSketchError,
-    compile_certified_protocol_sketch,
-    completion_contract as certified_completion_contract,
-    get_certified_protocol_sketch,
-    list_certified_protocol_sketches,
-    validate_completion as validate_certified_completion,
-)
+from sylph_tr.compiler.protocol_dsl import compile_protocol_dsl
+from sylph_tr.compiler.protocol_dsl import validate_protocol_dsl
+from sylph_tr.rag.sketches.certified_protocol_sketch import CertifiedSketchError
+from sylph_tr.rag.sketches.certified_protocol_sketch import compile_certified_protocol_sketch
+from sylph_tr.rag.sketches.certified_protocol_sketch import completion_contract as certified_completion_contract
+from sylph_tr.rag.sketches.certified_protocol_sketch import get_certified_protocol_sketch
+from sylph_tr.rag.sketches.certified_protocol_sketch import list_certified_protocol_sketches
+from sylph_tr.rag.sketches.certified_protocol_sketch import validate_completion as validate_certified_completion
 
 
 SKETCH_SCHEMA_VERSION = "sylph-tr.protocol-sketch/1.0"

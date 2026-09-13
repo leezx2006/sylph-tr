@@ -1,0 +1,54 @@
+{
+  "cryptographic_assumptions": [
+    "perfect symbolic authenticated encryption",
+    "fresh RA and RB",
+    "fresh shared association key kAB"
+  ],
+  "family_id": "iso9798-2-4-aead-challenge",
+  "messages": [
+    {
+      "receiver": "A",
+      "sender": "B",
+      "step": 1,
+      "term": "<RB,Text1>"
+    },
+    {
+      "receiver": "B",
+      "sender": "A",
+      "step": 2,
+      "term": "<Text3,aead_enc(kAB,<sid1,RA,RB,IdB,Text2>)>"
+    },
+    {
+      "receiver": "A",
+      "sender": "B",
+      "step": 3,
+      "term": "<Text5,aead_enc(kAB,<sid2,RA,IdB,Text4>)>"
+    }
+  ],
+  "roles": [
+    {
+      "id": "A",
+      "trust": "honest_unless_shared_key_revealed"
+    },
+    {
+      "id": "B",
+      "trust": "honest_unless_shared_key_revealed"
+    }
+  ],
+  "schema_version": "sylph-tr.requirement-ast/2.0",
+  "security_goals": [
+    "honest execution exists",
+    "injective agreement for both roles",
+    "noninjective agreement for both roles"
+  ],
+  "source_mapping": [
+    {
+      "exact_section": "mechanism 4",
+      "source_id": "iso-9798-2-2019"
+    },
+    {
+      "exact_path": "study/models/nonces_and_keys/9798-2-4",
+      "source_id": "csf2025-randomness"
+    }
+  ]
+}

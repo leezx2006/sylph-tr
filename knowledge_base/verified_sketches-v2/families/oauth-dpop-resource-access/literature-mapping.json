@@ -1,0 +1,66 @@
+{
+  "claim_mapping": [
+    {
+      "events": [
+        "Running",
+        "Commit"
+      ],
+      "ir_rules": [
+        "Resource_Server_Accept"
+      ],
+      "property_id": "dpop-request-binding",
+      "requirement_id": "dpop-possession",
+      "tamarin_lemma": "request_binding"
+    },
+    {
+      "events": [
+        "Running",
+        "Commit"
+      ],
+      "ir_fields": [
+        "method",
+        "uri"
+      ],
+      "property_id": "dpop-request-binding",
+      "requirement_id": "dpop-target-binding",
+      "tamarin_lemma": "request_binding"
+    },
+    {
+      "ir_facts": [
+        "Challenge"
+      ],
+      "property_id": "dpop-injective-acceptance",
+      "requirement_id": "dpop-replay",
+      "tamarin_lemma": "injective_proof_acceptance"
+    }
+  ],
+  "family_id": "oauth-dpop-resource-access",
+  "formal_analysis_sources": [],
+  "independent_expert_review": false,
+  "modeling_abstractions": [
+    "JWT/JWS represented by perfect symbolic signatures",
+    "authorization-server nonce made mandatory and single-use",
+    "token issuance and HTTP transport abstracted"
+  ],
+  "normative_sources": [
+    {
+      "evidence_status": "primary_normative_source_mapped",
+      "exact_sections": [
+        "4.2",
+        "4.3",
+        "7",
+        "8",
+        "11.1"
+      ],
+      "source_id": "rfc9449",
+      "title": "OAuth 2.0 Demonstrating Proof of Possession (DPoP)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9449"
+    }
+  ],
+  "unsupported_claims": [
+    "full RFC 9449 conformance",
+    "OAuth authorization correctness",
+    "JOSE or HTTP implementation security",
+    "computational security"
+  ]
+}

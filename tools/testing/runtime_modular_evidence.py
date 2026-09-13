@@ -4,8 +4,11 @@ import argparse
 import hashlib
 import json
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+from sylph_tr.source_layout import migration_source_files
 SOURCES = [
     "src/sylph_tr/benchmark/server.py",
     "src/sylph_tr/benchmark/runtime_semantic_execution.py",
@@ -28,6 +31,8 @@ def main():
     if args.phase == "after":
         paths += [str(p.relative_to(ROOT)).replace("\\", "/") for p in
                   (ROOT / "src/sylph_tr/benchmark").glob("semantic_execution_*.py")]
+    paths += [path.relative_to(ROOT).as_posix() for path in migration_source_files()]
+    paths = sorted(set(paths))
     manifest = {}
     for name in paths:
         source = ROOT / name

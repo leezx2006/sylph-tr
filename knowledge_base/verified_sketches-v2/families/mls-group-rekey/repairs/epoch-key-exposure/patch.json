@@ -1,0 +1,23 @@
+{
+  "construction_source": "mutant/model.spthy",
+  "mutant_model_sha256": "b01bc4837f588bef668f985190949145226cb502bae221407cf64ba6031f7bae",
+  "operations": [
+    {
+      "after": "    Out(<G, 'epoch1', A, B, updateA, commit>) ]",
+      "before": "    Out(<G, 'epoch1', A, B, updateA, commit>), Out(~epoch1key) ] // MUTATION: epoch key exposed",
+      "expected_occurrences": 1,
+      "operation": "replace_exact"
+    }
+  ],
+  "patch_id": "repair-epoch-key-exposure",
+  "reference_correct_model_used_as_input": false,
+  "repair_model_sha256": "a7ab1305f675548d20d8e15d8b2fb11a25d359714246f1dcc532a1cac93e3418",
+  "repairs_mutation_id": "epoch-key-exposure",
+  "schema_version": "sylph-tr.deterministic-repair-patch/1.0",
+  "typed_path": [
+    "rules",
+    "Commit_Remove_And_Rekey",
+    "conclusions",
+    "epoch1key"
+  ]
+}

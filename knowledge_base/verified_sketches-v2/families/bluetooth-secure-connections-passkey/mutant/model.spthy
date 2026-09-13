@@ -1,0 +1,66 @@
+theory Bluetooth_SC_Passkey_Scoped
+begin
+builtins: diffie-hellman
+functions: mac/2 [private], kdf/1
+
+restriction Equality:
+  "All x y #i. Eq(x,y) @i ==> x = y"
+
+rule Register_Pair:
+  [ Fr(~passkey) ] --> [ !Passkey($A, $B, ~passkey) ]
+
+rule Initiator_Public_Key:
+  [ !Passkey(A, B, passkey), Fr(~xi) ]
+  --> [ IKeyState(A, B, passkey, ~xi, 'g'^~xi), Out(<A, B, 'g'^~xi>) ]
+
+rule Responder_Commitment:
+  let gy = 'g'^~yr
+      transcript = <A, B, gx, gy>
+      commitment = mac(<'bt-f4', transcript, ~nonceB>, passkey)
+      linkkey = kdf(<'bt-f5', passkey, gx^~yr, transcript, ~nonceB>)
+  in
+  [ !Passkey(A, B, passkey), In(<A, B, gx>), Fr(~yr), Fr(~nonceB) ]
+  --[ RunningR(B, A, transcript, ~nonceB, linkkey) ]->
+  [ RRevealState(B, A, transcript, ~nonceB, linkkey),
+    Out(<B, A, gy, commitment>) ]
+
+rule Initiator_Request_Reveal:
+  [ IKeyState(A, B, passkey, xi, gx), In(<B, A, gy, commitment>) ]
+  --> [ IRevealState(A, B, passkey, xi, gx, gy, commitment),
+        Out(<A, B, 'reveal'>) ]
+
+rule Responder_Reveal:
+  [ RRevealState(B, A, transcript, nonceB, linkkey), In(<A, B, 'reveal'>) ]
+  --> [ RCheckState(B, A, transcript, nonceB, linkkey), Out(<B, A, nonceB>) ]
+
+rule Initiator_Verify_And_Check:
+  let transcript = <A, B, gx, gy>
+      expected = mac(<'bt-f4', transcript, nonceB>, passkey)
+      linkkey = kdf(<'bt-f5', passkey, gy^xi, transcript, nonceB>)
+      checkI = mac(<'bt-f6-i', transcript, nonceB>, linkkey)
+  in
+  [ IRevealState(A, B, passkey, xi, gx, gy, commitment),
+    In(<B, A, nonceB>) ]
+  --[ Eq(commitment, commitment), CommitI(A, B, transcript, nonceB, linkkey),
+      Secret(linkkey) ]->
+  [ Out(<A, B, checkI>) ]
+
+rule Responder_Verify_Check:
+  [ RCheckState(B, A, transcript, nonceB, linkkey), In(<A, B, checkI>) ]
+  --[ Eq(checkI, mac(<'bt-f6-i', transcript, nonceB>, linkkey)),
+      CommitR(B, A, transcript, nonceB, linkkey), Secret(linkkey) ]-> [ ]
+
+lemma executability:
+  exists-trace "Ex A B transcript nonce key #i. CommitR(B,A,transcript,nonce,key) @i"
+
+lemma passkey_commitment_agreement:
+  "All A B transcript nonce key #i. CommitI(A,B,transcript,nonce,key) @i
+   ==> (Ex #j. RunningR(B,A,transcript,nonce,key) @j & #j < #i)"
+
+lemma responder_key_confirmation:
+  "All A B transcript nonce key #i. CommitR(B,A,transcript,nonce,key) @i
+   ==> (Ex #j. CommitI(A,B,transcript,nonce,key) @j & #j < #i)"
+
+lemma link_key_secrecy:
+  "All key #i. Secret(key) @i ==> not (Ex #j. K(key) @j)"
+end

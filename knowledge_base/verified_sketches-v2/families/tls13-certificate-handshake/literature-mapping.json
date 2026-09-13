@@ -1,0 +1,83 @@
+{
+  "claim_mapping": [
+    {
+      "ir_rules": [
+        "Client_Hello",
+        "Server_Certificate_Flight",
+        "Client_Verify_And_Finish",
+        "Server_Verify_Client_Finished"
+      ],
+      "property_id": "tls13-exec",
+      "requirement_id": "tls13-flow",
+      "tamarin_lemma": "executability"
+    },
+    {
+      "events": [
+        "RunningServer",
+        "CommitClient"
+      ],
+      "ir_fields": [
+        "transcript",
+        "certificate_verify",
+        "pkS"
+      ],
+      "property_id": "tls13-server-auth",
+      "requirement_id": "tls13-server-auth",
+      "tamarin_lemma": "server_authentication"
+    },
+    {
+      "ir_fields": [
+        "server_finished",
+        "client_finished"
+      ],
+      "requirement_id": "tls13-finished",
+      "status": "modeled_for_executability_not_claimed_as_client_identity_authentication"
+    },
+    {
+      "events": [
+        "Secret"
+      ],
+      "property_id": "tls13-key-secrecy",
+      "requirement_id": "tls13-key-secrecy",
+      "tamarin_lemma": "handshake_key_secrecy"
+    }
+  ],
+  "family_id": "tls13-certificate-handshake",
+  "formal_analysis_sources": [],
+  "independent_expert_review": false,
+  "modeling_abstractions": [
+    "single fixed ciphersuite",
+    "perfect signatures/hash/DH",
+    "certificate trust as a preconfigured public-key relation",
+    "no record layer",
+    "server-only TLS does not authenticate a client identity"
+  ],
+  "normative_sources": [
+    {
+      "evidence_status": "primary_normative_source_mapped",
+      "exact_sections": [
+        "4.1",
+        "4.4.3",
+        "4.4.4",
+        "7.1"
+      ],
+      "source_id": "rfc8446",
+      "title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446"
+    },
+    {
+      "evidence_status": "primary_trace_source_identified",
+      "exact_section": "Section 3",
+      "source_id": "rfc8448",
+      "title": "Example Handshake Traces for TLS 1.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc8448"
+    }
+  ],
+  "unsupported_claims": [
+    "full RFC 8446 conformance",
+    "X.509 or implementation correctness",
+    "client identity authentication",
+    "0-RTT security",
+    "computational security"
+  ]
+}

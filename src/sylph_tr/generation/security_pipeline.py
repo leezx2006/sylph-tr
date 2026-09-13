@@ -25,11 +25,15 @@ from sylph_tr.verification import (
     run_proof,
 )
 
-from .attack_causality import AttackCausalityError, analyze_attack_causality
-from .property_ast import compile_property_ast
-from .protocol_ir import ALLOWED_BUILTINS
-from .tamarin_ast import TamarinAstError, render_tamarin_unit, unit_ast_identity
-from .verifier_conditioned_rag import RetrievalScope, VerifierConditionedRag
+from sylph_tr.generation.repair.attack_causality import AttackCausalityError
+from sylph_tr.generation.repair.attack_causality import analyze_attack_causality
+from sylph_tr.compiler.property_ast import compile_property_ast
+from sylph_tr.compiler.protocol_ir import ALLOWED_BUILTINS
+from sylph_tr.compiler.tamarin_ast import TamarinAstError
+from sylph_tr.compiler.tamarin_ast import render_tamarin_unit
+from sylph_tr.compiler.tamarin_ast import unit_ast_identity
+from sylph_tr.rag.verifier_conditioned_rag import RetrievalScope
+from sylph_tr.rag.verifier_conditioned_rag import VerifierConditionedRag
 
 
 SECURITY_PROTOCOL_AST_VERSION = "1.0"

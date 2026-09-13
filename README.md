@@ -1,10 +1,21 @@
-# Sylph-TR
+# sylphtr
+
+## 开发版本说明
+
+本版本以整理后的 SylphTR 工作区替换旧目录布局，保留 Git 提交历史。它是研究开发版，不是已完成端到端验收的稳定发行版。
+
+- 日常开发看 `src/`，前端看 `apps/benchmark-web/`，测试看 `tests/`，知识数据看 `knowledge_base/`。
+- 保留兼容导入、知识来源及库内历史证据；没有重新签发证书，也不自动继承旧任务验收资格。
+- 本机密钥、私有评测答案、运行记录、依赖安装目录及派生缓存不随源码发布。移出的旧文件可从 Git 历史查阅。
+- 模型提供器、Tamarin/Maude、任务注册和独立审核信任配置需要单独准备。下载源码不等于这些外部条件已就绪。
+- Windows 本地入口为 `tools/environment/start_local_console.ps1`，默认前端 `127.0.0.1:3000`、后端 `127.0.0.1:8788`；不会抢占已有端口。自动会话仅适用于本机同源页面，后端 Bearer 鉴权仍启用，远程部署应关闭 `SYLPH_TR_LOCAL_AUTO_LOGIN` 并配置独立认证。
+- 原有 CI 配置不在此工作区快照内；本版本不声称全库测试、真实 LLM 生成或完整密码学验证全部通过。
 
 **以 LLM 语义解译为起点，面向 Tamarin 的密码协议建模、形式验证与反馈修复研究原型。**
 
-Sylph-TR is a research prototype for LLM-assisted security protocol modeling in Tamarin, combining semantic interpretation, structured action planning, deterministic compilation, and verifier-guided repair.
+sylphtr is a research prototype for LLM-assisted security protocol modeling in Tamarin, combining semantic interpretation, structured action planning, deterministic compilation, and verifier-guided repair.
 
-Sylph-TR 将自然语言协议描述逐步转换为可分析的 Tamarin 模型。系统不是让大模型一次性输出整份代码，而是分离“理解协议”“规划操作”“编译检查”和“验证修复”，让不同阶段的错误能够被定位和审查。
+sylphtr 将自然语言协议描述逐步转换为可分析的 Tamarin 模型。系统不是让大模型一次性输出整份代码，而是分离“理解协议”“规划操作”“编译检查”和“验证修复”，让不同阶段的错误能够被定位和审查。
 
 ## 核心流程
 
@@ -42,7 +53,7 @@ Sylph-TR 将自然语言协议描述逐步转换为可分析的 Tamarin 模型�
 
 ## 当前边界
 
-Sylph-TR 仍处于研究原型阶段，自动合成与搜索主要覆盖受支持的有限协议结构，尚不具备任意密码协议的通用建模保证。当前可执行合成与搜索主要集中于受支持的签名认证及相关有限组合；草图库中的条目数量不等于已支持的端到端协议族数量。
+sylphtr 仍处于研究原型阶段，自动合成与搜索主要覆盖受支持的有限协议结构，尚不具备任意密码协议的通用建模保证。当前可执行合成与搜索主要集中于受支持的签名认证及相关有限组合；草图库中的条目数量不等于已支持的端到端协议族数量。
 
 项目没有发布专用训练权重，也不将主机合成、单元测试或固定响应测试称为 LLM 能力提升。Tamarin 证明仅针对给定模型和威胁假设，不自动意味着标准合规、计算安全或实现安全。
 
@@ -52,20 +63,30 @@ Sylph-TR 仍处于研究原型阶段，自动合成与搜索主要覆盖受支�
 
 ## 工程结构
 
-- `src/sylph_tr/generation/`：需求表示、语义动作、编译、知识状态与受限搜索；
+- `src/sylph_tr/runtime/`：HTTP 入口、任务编排、模型提供器和持久化；
+- `src/sylph_tr/requirements/`：语义解译、标准需求、澄清和需求环境；
+- `src/sylph_tr/generation/`：动作规划、受限搜索和修复决策；
+- `src/sylph_tr/compiler/`：类型、作用域、调度、IR、性质公式与 Tamarin 编译；
 - `src/sylph_tr/rag/`：知识治理、分词与检索；
 - `src/sylph_tr/verification/`：Tamarin 适配、结果解析、证明队列与编译检查；
-- `src/sylph_tr/benchmark/`：合同、任务编排、受限修复、证据与严格验收；
+- `src/sylph_tr/acceptance/`：受信合同、保真审核、证据绑定与严格验收；
+- `src/sylph_tr/evaluation/`：评测任务、阶段评分、指标和实验入口；
+- `src/sylph_tr/compat/`：仍须兼容的旧模式；是否可执行仍由原有准入政策决定；
+- `src/sylph_tr/benchmark/`：旧 Python 导入路径兼容层，不再承载生产实现；
 - `apps/benchmark-web/`：Web 控制台、前端状态展示与本地鉴权代理；
-- `tests/`：单元、边界与回归测试；
+- `tests/unit/`、`tests/integration/`、`tests/regression/`：单元、跨组件和历史回归测试；
 - `examples/`：公开开发示例及负例；
 - `formal/`：范围明确的形式化定义与证明探索。
 
 语义动作执行主链已按需求、动作、验证、确定性修复、跨层修复、局部修复和收尾拆分。原有任务存储、锁、证明队列和信任资源仍由既有服务管理，不为新模块重复创建另一套运行时。
 
+目录职责与兼容规则见 [仓库布局](docs/architecture/repository-layout-zh.md)，使用入口见 [文档导航](docs/README.md)。目录迁移不代表完成全系统依赖解耦；历史数据、冻结源码、证书和 Lean 材料继续保留原址。
+
 ## 开始使用
 
 从仓库根目录安装 Python 包：
+
+项目展示名称统一为 `sylphtr`。现有安装包和命令 `sylph-tr`、Python 包 `sylph_tr` 保持兼容，不改动已绑定的协议标识和历史证据路径。
 
 ```bash
 python -m pip install -c constraints/core.txt -e .
@@ -89,7 +110,7 @@ sylph-tr check path/to/model.spthy
 
 ## 研究与发布边界
 
-- 本项目没有发布已训练的 Sylph-TR 模型权重；主机合成能力与 LLM 自主生成能力必须分开评价。
+- 本项目没有发布已训练的 sylphtr 模型权重；主机合成能力与 LLM 自主生成能力必须分开评价。
 - 代码重构、单元测试通过和固定响应接口测试，不构成 LLM 生成成功率提升的证据。
 - 工程原型仍有历史测试失败与未完成的集成边界，不宣称全库测试全绿。
 - 此次发布以代码与公开说明为范围，不新增上传隐藏评测答案、私有审核材料、运行缓存、模型权重或本地密钥；并非完整实验 artifact 发布。

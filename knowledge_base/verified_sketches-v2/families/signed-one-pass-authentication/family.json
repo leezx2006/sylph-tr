@@ -1,0 +1,46 @@
+{
+  "category": "foundational-authentication",
+  "certified": true,
+  "family_id": "signed-one-pass-authentication",
+  "known_limitations": [],
+  "llm_eligible": true,
+  "local_artifact": null,
+  "maturity": "certified_pair_supported_toolchain",
+  "nearest_family": "iso9798-3-4-signature-challenge",
+  "planned_mutation": {
+    "classification": "literature_motivated_mutation",
+    "fault": "omit recipient context from the signed text",
+    "property_ast_frozen": true,
+    "reality_claim": "injected_for_evaluation_not_a_claim_of_real_protocol_vulnerability",
+    "single_semantic_fault_required": true,
+    "threat_model_frozen": true
+  },
+  "status": "certified_pair",
+  "structure_vector": {
+    "compromise_model": "Dolev-Yao attacker; signer-key compromise",
+    "cryptography_and_equational_theory": [
+      "digital signatures",
+      "timestamp or verifier nonce",
+      "role tags"
+    ],
+    "message_flow_graph": "one signed message carrying freshness evidence and recipient context",
+    "role_and_trust_topology": "single signer and verifier with certified signing key",
+    "security_property_vector": [
+      "executability",
+      "noninjective agreement",
+      "freshness"
+    ],
+    "state_lifecycle": "single acceptance event with replay cache or time window"
+  },
+  "substantive_differences": [
+    "one-pass flow",
+    "unilateral rather than mutual authentication",
+    "replay cache or time semantics"
+  ],
+  "title": "One-pass signed entity authentication",
+  "unsupported_claims": [
+    "semantic equivalence between the future local abstraction and the full protocol",
+    "computational security of the future symbolic model",
+    "production certification before all v2 acceptance gates pass"
+  ]
+}

@@ -16,8 +16,10 @@ from .direct_tamarin_actions import (
 from .direct_tamarin_state import DirectTamarinState
 from .direct_tamarin_types import FactKind, RulePosition, canonical_sha256
 from .stable_certificates import find_stable_certificates, legal_position, static_good
-from .lean_kernel_client import LeanKernelClient, LeanKernelError
-from .producer_consumer_graph import analyze_producer_consumer, linear_premises_produced
+from sylph_tr.verification.lean_kernel_client import LeanKernelClient
+from sylph_tr.verification.lean_kernel_client import LeanKernelError
+from sylph_tr.compiler.producer_consumer_graph import analyze_producer_consumer
+from sylph_tr.compiler.producer_consumer_graph import linear_premises_produced
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,0 +1,29 @@
+{
+  "counterexample_formula": "∃ A B window #i.\n  (Commit( A, B, window ) @ #i)\n ∧\n  ∀ #j. (Running( A, B, window ) @ #j) ⇒ ¬(#j < #i)",
+  "evidence_kind": "counterexample",
+  "excerpt_truncated": false,
+  "interpretation_boundary": "structured evidence extracted from Tamarin text; not a reconstructed timestamped execution graph",
+  "lemma": "recipient_agreement",
+  "mutation_id": "recipient-context-omitted",
+  "proof_excerpt": "solve( !TrustedSigner( A, pk(x) ) ▶₁ #i )\n  case Register_Signer\n  solve( VerificationWindow( B, window ) ▶₂ #i )\n    case Open_Verification_Window\n    solve( !KU( sign(<'one-pass-auth', $A, ~window>, ~sk) ) @ #vk.6 )\n      case Sign_Authentication_Message\n      solve( !KU( ~window ) @ #vk.6 )\n        case Open_Verification_Window\n        SOLVED // trace found",
+  "raw_output_sha256": "fb0578ead6ebed11d301d96cbf37b95966da45278a862be3ab2087416a568e13",
+  "rule_case_sequence": [
+    "Register_Signer",
+    "Open_Verification_Window",
+    "Sign_Authentication_Message",
+    "Open_Verification_Window"
+  ],
+  "rule_sequence": [
+    "Register_Signer",
+    "Open_Verification_Window",
+    "Sign_Authentication_Message"
+  ],
+  "schema_version": "sylph-tr.tamarin-attack-evidence/1.0",
+  "solved_markers": [
+    "SOLVED // trace found"
+  ],
+  "steps": 6,
+  "supported_toolchain": true,
+  "verdict": "falsified",
+  "witness_formula": null
+}

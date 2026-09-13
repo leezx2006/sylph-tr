@@ -1,15 +1,5 @@
-"""Shared fail-closed policy for retired fixed-family v3 execution."""
+"""Compatibility alias; implementation and state live at sylph_tr.compat.legacy_v3."""
+from importlib import import_module as _import_module
+import sys as _sys
 
-
-class LegacyV3RetiredError(ValueError):
-    """Historical records remain readable; no legacy work may be started."""
-
-    code = "legacy_v3_retired"
-
-    def __init__(self) -> None:
-        super().__init__(
-            "Legacy semantic_v3 execution is retired. Historical records remain "
-            "readable but cannot be started, retried, or resumed. Create a new "
-            "semantic_action workflow with a reviewed public host task; legacy "
-            "evidence does not authorize current strict acceptance."
-        )
+_sys.modules[__name__] = _import_module("sylph_tr.compat.legacy_v3")

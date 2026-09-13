@@ -1,0 +1,46 @@
+{
+  "claim_mappings": [
+    {
+      "claim": "Scoped commit/confirm flow and key confirmation",
+      "model_elements": [
+        "Responder_Commit_And_Confirm",
+        "Initiator_Verify_And_Confirm",
+        "Responder_Verify"
+      ],
+      "source_ids": [
+        "ieee-802.11-sae"
+      ]
+    },
+    {
+      "claim": "Explicit exclusion of implementation and side-channel security",
+      "model_elements": [
+        "threat-model.json"
+      ],
+      "source_ids": [
+        "dragonblood"
+      ]
+    }
+  ],
+  "family_id": "wpa3-sae",
+  "fidelity_status": "scoped_abstraction",
+  "schema_version": "sylph-tr.literature-mapping/3.0",
+  "sources": [
+    {
+      "id": "ieee-802.11-sae",
+      "kind": "standard",
+      "license_note": "Bibliographic reference only; no standard text redistributed.",
+      "title": "IEEE Std 802.11 SAE authentication",
+      "url": "https://standards.ieee.org/ieee/802.11/7028/"
+    },
+    {
+      "id": "dragonblood",
+      "kind": "published-analysis",
+      "license_note": "Bibliographic reference and modeling motivation only.",
+      "title": "Dragonblood: Analyzing the Dragonfly Handshake of WPA3 and EAP-pwd",
+      "url": "https://wpa3.mathyvanhoef.com/"
+    }
+  ],
+  "unproved_equivalence": [
+    "No equivalence to the full IEEE 802.11 SAE state machine is claimed."
+  ]
+}

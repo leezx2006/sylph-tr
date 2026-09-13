@@ -1,0 +1,22 @@
+{
+  "classification": "injected_benchmark_fault",
+  "expected_properties": {
+    "executability": "verified",
+    "link_key_secrecy": "verified",
+    "passkey_commitment_agreement": "falsified",
+    "responder_key_confirmation": "verified"
+  },
+  "fault_class": "passkey_commitment_verification_bypass",
+  "mutation_id": "passkey-commitment-bypass",
+  "schema_version": "sylph-tr.typed-mutation/3.0",
+  "single_semantic_fault": true,
+  "target_lemmas": [
+    "passkey_commitment_agreement"
+  ],
+  "typed_path": [
+    "rules",
+    "Initiator_Verify_And_Check",
+    "guards",
+    "Eq"
+  ]
+}

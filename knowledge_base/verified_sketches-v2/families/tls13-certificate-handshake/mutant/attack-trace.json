@@ -1,0 +1,34 @@
+{
+  "counterexample_formula": "∃ C S key transcript #i.\n  (CommitClient( C, S, key, transcript ) @ #i)\n ∧\n  ∀ #j. (RunningServer( S, C, key, transcript ) @ #j) ⇒ ¬(#j < #i)",
+  "evidence_kind": "counterexample",
+  "excerpt_truncated": false,
+  "interpretation_boundary": "structured evidence extracted from Tamarin text; not a reconstructed timestamped execution graph",
+  "lemma": "server_authentication",
+  "proof_excerpt": "solve( ClientState( C, S, ~x, ~nc ) ▶₀ #i )\n  case Client_Hello\n  solve( !KU( sign(<'TLS 1.3, server CertificateVerify', 'tls13-1rtt', $C,\n    case c_sign\n    solve( !KU( h(<h(<z, 'tls13-1rtt', $C, $S, 'g'^~x, Y, ~nc, ns>),\n      case c_h\n      solve( !KU( h(<z, 'tls13-1rtt', $C, $S, 'g'^~x, Y, ~nc, ns>) ) @ #vk.27 )\n        case c_h\n        solve( splitEqs(0) )\n          case split_case_1\n          solve( !KU( Y^~x ) @ #vk.30 )\n            case Client_Hello\n            solve( !KU( pk(x.1) ) @ #vk.24 )\n              case c_pk\n              solve( !KU( ~nc ) @ #vk.28 )\n                case Client_Hello\n                SOLVED // trace found",
+  "raw_output_sha256": "2798bcd68667bb988d9ed737a2d31c1dffbe9760653ff3769ffa4f6ecc51a35f",
+  "rule_case_sequence": [
+    "Client_Hello",
+    "c_sign",
+    "c_h",
+    "c_h",
+    "split_case_1",
+    "Client_Hello",
+    "c_pk",
+    "Client_Hello"
+  ],
+  "rule_sequence": [
+    "Client_Hello",
+    "c_sign",
+    "c_h",
+    "split_case_1",
+    "c_pk"
+  ],
+  "schema_version": "sylph-tr.tamarin-attack-evidence/1.0",
+  "solved_markers": [
+    "SOLVED // trace found"
+  ],
+  "steps": 10,
+  "supported_toolchain": true,
+  "verdict": "falsified",
+  "witness_formula": null
+}

@@ -19,13 +19,16 @@ if (-not (Test-Path (Join-Path $taskWeb 'node_modules/vinext/dist/cli.js'))) {
 $taskLogs = Join-Path $taskRoot ('artifacts/local-console-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $taskLogs | Out-Null
 
-# Server-only session credential. Never put it in URLs, arguments or browser data.
-$env:SYLPH_TR_CONSOLE_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+# Stable per-workspace credentials; never put backend tokens in URLs or browser data.
+. (Join-Path $PSScriptRoot 'local_console_secrets.ps1')
+$taskAuth = Join-Path $taskRoot '.local/console-auth'
+$env:SYLPH_TR_CONSOLE_TOKEN = Get-LocalConsoleSecret -Directory $taskAuth -Name 'backend-token.txt'
 $env:SYLPH_TR_BACKEND_URL = 'http://127.0.0.1:8788'
 $env:SYLPH_TR_PROXY_ALLOW_ANONYMOUS = '0'
-$env:SYLPH_TR_LOCAL_SESSION_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-# Separate browser session secret; never expose the backend bearer credential.
-[IO.File]::WriteAllText((Join-Path $taskLogs 'local-session-token.txt'), $env:SYLPH_TR_LOCAL_SESSION_TOKEN)
+$env:SYLPH_TR_LOCAL_SESSION_TOKEN = Get-LocalConsoleSecret -Directory $taskAuth -Name 'browser-session-token.txt'
+$env:SYLPH_TR_PROXY_AUTH_MODE = 'local'
+# Safe only with the explicit loopback listeners below; hosted mode stays opt-in off.
+$env:SYLPH_TR_LOCAL_AUTO_LOGIN = '1'
 $env:PYTHONPATH = Join-Path $taskRoot 'src'
 $env:PYTHONUTF8 = '1'
 $env:PYTHONIOENCODING = 'utf-8'
@@ -43,10 +46,14 @@ $taskFrontend = Start-Process -FilePath $taskNode -WorkingDirectory $taskWeb -Wi
     -RedirectStandardOutput (Join-Path $taskLogs 'frontend.stdout.log') `
     -RedirectStandardError (Join-Path $taskLogs 'frontend.stderr.log')
 
-[pscustomobject]@{
+$taskState = [pscustomobject]@{
+    repository_root = $taskRoot
     backend_pid = $taskBackend.Id
     frontend_pid = $taskFrontend.Id
     logs = $taskLogs
     url = 'http://127.0.0.1:3000/'
-    authentication = 'local session login plus separate server-only backend bearer token'
-} | ConvertTo-Json
+    authentication = 'automatic loopback-only local session plus separate server-only backend bearer token'
+    session_token_file = Join-Path $taskAuth 'browser-session-token.txt'
+}
+$taskState | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskRoot '.local/console-state.json') -Encoding utf8
+$taskState | ConvertTo-Json

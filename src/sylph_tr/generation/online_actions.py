@@ -7,7 +7,8 @@ from typing import Any, Mapping, Sequence
 
 from sylph_tr.hashing import canonical_sha256
 
-from .dsl_repair import apply_dsl_repair, enumerate_dsl_repairs
+from sylph_tr.generation.repair.dsl_repair import apply_dsl_repair
+from sylph_tr.generation.repair.dsl_repair import enumerate_dsl_repairs
 from .online_state import (
     OnlineStateError,
     OnlineStateStore,
@@ -15,8 +16,11 @@ from .online_state import (
     online_state_sha256,
     validate_online_state,
 )
-from .protocol_dsl import PROPERTY_KINDS, TERM_KINDS, validate_protocol_dsl
-from .semantic_core import validate_state_access, validate_state_declaration
+from sylph_tr.compiler.protocol_dsl import PROPERTY_KINDS
+from sylph_tr.compiler.protocol_dsl import TERM_KINDS
+from sylph_tr.compiler.protocol_dsl import validate_protocol_dsl
+from sylph_tr.compiler.semantic_core import validate_state_access
+from sylph_tr.compiler.semantic_core import validate_state_declaration
 
 
 ONLINE_OPERATION_SCHEMA_VERSION = "sylph-tr.online-operation/1.0"

@@ -191,3 +191,30 @@
   .studio-setup .form-panel { padding: 20px; }
   .stage-empty { min-height: 260px; padding: 24px; }
 }
+
+/* Requirement review owns its form controls; old checkbox sizing must not
+   collapse semantic text fields into 15px boxes. */
+.protocol-review .review-status {
+  padding: 18px 20px;
+  margin: 18px 0;
+  border: 1px solid var(--line);
+  border-left: 4px solid #4f7368;
+  border-radius: 12px;
+  background: #f4f8f6;
+  color: #283c35;
+}
+.protocol-review .review-status-error { background: #fff7f3; border-color: #ebc9b9; border-left-color: #ba6541; color: #663f31; }
+.protocol-review .review-status > strong { display: block; font-size: 1rem; }
+.protocol-review .review-status p { margin: 8px 0; line-height: 1.75; }
+.protocol-review .review-status li { margin: 12px 0; overflow-wrap: anywhere; }
+.protocol-review .review-status li small { display: block; opacity: .72; margin-top: 4px; }
+.protocol-review .review-record { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .8rem; }
+.protocol-review .review-record code { overflow-wrap: anywhere; padding: 3px 7px; background: #edf1ee; border-radius: 5px; }
+.protocol-review .review-persistence-note { display: block; margin: 10px 0 16px; line-height: 1.6; color: var(--muted); }
+.protocol-review .structured-review-fields fieldset { min-width: 0; margin: 16px 0; padding: 18px; }
+.protocol-review .structured-review-fields fieldset > label { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 14px 0; font-size: .875rem; }
+.protocol-review .structured-review-fields fieldset > label small { overflow-wrap: anywhere; color: var(--muted); }
+.protocol-review .structured-review-fields input:not([type="checkbox"]),
+.protocol-review .structured-review-fields select,
+.protocol-review .structured-review-fields textarea { width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 9px 12px; font-size: .875rem; }
+.protocol-review pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }

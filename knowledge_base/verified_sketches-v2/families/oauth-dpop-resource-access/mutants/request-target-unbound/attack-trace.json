@@ -1,0 +1,31 @@
+{
+  "counterexample_formula": "∃ C tok nonce method uri jti #i.\n  (Commit( C, tok, nonce, method, uri, jti ) @ #i)\n ∧\n  ∀ #j. (Running( C, tok, nonce, method, uri, jti ) @ #j) ⇒ ¬(#j < #i)",
+  "evidence_kind": "counterexample",
+  "excerpt_truncated": false,
+  "interpretation_boundary": "structured evidence extracted from Tamarin text; not a reconstructed timestamped execution graph",
+  "lemma": "request_binding",
+  "mutation_id": "request-target-unbound",
+  "proof_excerpt": "solve( !BoundToken( tok, C, pk(x) ) ▶₁ #i )\n  case Issue_Bound_Token\n  solve( Challenge( ~tok, nonce ) ▶₂ #i )\n    case Resource_Server_Challenge\n    solve( !KU( sign(<'dpop-proof', ~tok, ~nonce, jti>, ~sk) ) @ #vk.10 )\n      case Client_Create_Proof\n      solve( !KU( ~tok ) @ #vk.2 )\n        case Issue_Bound_Token\n        solve( !KU( ~nonce ) @ #vk.6 )\n          case Resource_Server_Challenge\n          solve( !KU( ~jti ) @ #vk.12 )\n            case Client_Create_Proof\n            SOLVED // trace found",
+  "raw_output_sha256": "899a3d86c244979e29c1caaaafae2e71e0c76e69e107f0521bdb65a96f5d163a",
+  "rule_case_sequence": [
+    "Issue_Bound_Token",
+    "Resource_Server_Challenge",
+    "Client_Create_Proof",
+    "Issue_Bound_Token",
+    "Resource_Server_Challenge",
+    "Client_Create_Proof"
+  ],
+  "rule_sequence": [
+    "Issue_Bound_Token",
+    "Resource_Server_Challenge",
+    "Client_Create_Proof"
+  ],
+  "schema_version": "sylph-tr.tamarin-attack-evidence/1.0",
+  "solved_markers": [
+    "SOLVED // trace found"
+  ],
+  "steps": 8,
+  "supported_toolchain": true,
+  "verdict": "falsified",
+  "witness_formula": null
+}

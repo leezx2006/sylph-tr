@@ -1,0 +1,118 @@
+{
+  "accepted_under_v2_policy": true,
+  "commands": [
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/bluetooth-secure-connections-passkey/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=executability"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/bluetooth-secure-connections-passkey/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=passkey_commitment_agreement"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/bluetooth-secure-connections-passkey/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=responder_key_confirmation"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/bluetooth-secure-connections-passkey/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=link_key_secrecy"
+    ]
+  ],
+  "evidence_reused_by_exact_model_hash": true,
+  "executability_verified": true,
+  "original_attack_eliminated": true,
+  "proofs": [
+    {
+      "lemma": "executability",
+      "property_id": "bt-exec",
+      "status": "verified",
+      "steps": 7,
+      "target": false,
+      "trace_quantifier": "exists-trace"
+    },
+    {
+      "lemma": "passkey_commitment_agreement",
+      "property_id": "bt-passkey-agreement",
+      "status": "verified",
+      "steps": 4,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "responder_key_confirmation",
+      "property_id": "bt-responder-confirm",
+      "status": "verified",
+      "steps": 4,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "link_key_secrecy",
+      "property_id": "bt-link-key-secrecy",
+      "status": "verified",
+      "steps": 11,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    }
+  ],
+  "raw_output_path": "artifacts/verified-sketches-v2-certification/bluetooth-secure-connections-passkey/correct/proof-output.txt",
+  "raw_output_sha256": "4a966502045d6e24b9a8dd43cf9baf7c81efbcad46bd5e6d39308daf616d7ced",
+  "raw_outputs": [
+    {
+      "lemma": "executability",
+      "path": "artifacts/verified-sketches-v2-certification/bluetooth-secure-connections-passkey/correct/proof-executability.txt",
+      "return_code": 0,
+      "sha256": "c2301efd0a3272a1cbdc643bb91db605ccdce99db672535436c47d882b5ff214"
+    },
+    {
+      "lemma": "passkey_commitment_agreement",
+      "path": "artifacts/verified-sketches-v2-certification/bluetooth-secure-connections-passkey/correct/proof-passkey_commitment_agreement.txt",
+      "return_code": 0,
+      "sha256": "ffe0e2719e7caa09e3caff8c28a68b97ee93107aa53153fd6c9e3ac3639ba116"
+    },
+    {
+      "lemma": "responder_key_confirmation",
+      "path": "artifacts/verified-sketches-v2-certification/bluetooth-secure-connections-passkey/correct/proof-responder_key_confirmation.txt",
+      "return_code": 0,
+      "sha256": "2227d3f1e7ce6b5989ab8aa0d7782d5b8feb3d7b26ace1bce4c43b326135144a"
+    },
+    {
+      "lemma": "link_key_secrecy",
+      "path": "artifacts/verified-sketches-v2-certification/bluetooth-secure-connections-passkey/correct/proof-link_key_secrecy.txt",
+      "return_code": 0,
+      "sha256": "9ad058a8faa4359f01f373d3ff7f1055ee53408f812d39428c3112044c1d4f35"
+    }
+  ],
+  "return_code": 0,
+  "reused_from_variant": "correct",
+  "schema_version": "sylph-tr.regression-report/3.0",
+  "semantic_preservation_passed": true,
+  "target_security_property_verified": true,
+  "toolchain": {
+    "maude_binary": "/opt/maude-3.2.1/maude.linux64",
+    "maude_binary_sha256": "9eded3b48756c9a38c130fdf9616d193a4e28e1f118e066f32908353adef7698",
+    "maude_version": "3.2.1",
+    "supported_by_policy": true,
+    "tamarin_binary": "/usr/local/bin/tamarin-prover",
+    "tamarin_binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023"
+  },
+  "unchanged_properties_regression_passed": true,
+  "wellformedness_passed": true
+}

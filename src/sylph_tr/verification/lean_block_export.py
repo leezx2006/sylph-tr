@@ -11,7 +11,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from sylph_tr.generation.semantic_action_plan import validate_requirement_environment, elaborate_semantic_action_plan
+from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
+from sylph_tr.generation.planning.semantic_action_plan import elaborate_semantic_action_plan
 from sylph_tr.hashing import canonical_sha256, text_sha256
 from sylph_tr.verification.surface_state_bridge_export import (
     build_state_fact_schemas, render_state_fact_schemas, build_state_consumers, render_state_consumers,

@@ -37,14 +37,14 @@ def prepare_fixtures(timeout: int, *, authentication_evidence: bool = False) -> 
     """
     if type(timeout) is not int or not 10 <= timeout <= 86400:
         raise ValueError("timeout must be an integer between 10 and 86400")
-    from test_semantic_action_plan import base_environment, base_plan
+    from unit.test_semantic_action_plan import base_environment, base_plan
     from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan, validate_requirement_environment
     from sylph_tr.generation.protocol_document_contract import DOCUMENT_CONTRACT_VERSION, frozen_document_model_admission
     from sylph_tr.hashing import text_sha256
 
     raw, plan = base_environment(), base_plan()
     if authentication_evidence:
-        from test_authentication_evidence import semantic_evidence_fixture
+        from unit.test_authentication_evidence import semantic_evidence_fixture
         extra, _ = semantic_evidence_fixture()
         raw["security_goals"].extend(extra["security_goals"])
     fixed_properties = deepcopy(compile_semantic_action_plan(plan, raw)["compiled_protocol"]["property_ast"])
@@ -148,7 +148,7 @@ def _save_tool_records(folder: Path, value: Any) -> list[dict]:
 
 def _source_identity() -> dict:
     paths = [Path(__file__), *sorted((ROOT / "src/sylph_tr").rglob("*.py")),
-             ROOT / "tests/test_semantic_action_plan.py", ROOT / "tests/test_authentication_evidence.py"]
+             ROOT / "tests/unit/test_semantic_action_plan.py", ROOT / "tests/unit/test_authentication_evidence.py"]
     return {str(path.relative_to(ROOT)): digest_bytes(path.read_bytes()) for path in paths}
 
 

@@ -33,7 +33,7 @@ from .stable_certificates import (
     static_diagnostics,
     static_good,
 )
-from .producer_consumer_graph import linear_premises_produced
+from sylph_tr.compiler.producer_consumer_graph import linear_premises_produced
 
 
 DIRECT_ACTION_SCHEMA = "sylph-tr.direct-tamarin-action/1.0"

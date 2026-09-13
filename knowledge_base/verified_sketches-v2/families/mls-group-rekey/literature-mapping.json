@@ -1,0 +1,63 @@
+{
+  "claim_mapping": [
+    {
+      "ir_rules": [
+        "Commit_Remove_And_Rekey"
+      ],
+      "property_id": "mls-exec",
+      "requirement_id": "mls-epoch",
+      "tamarin_lemma": "executability"
+    },
+    {
+      "events": [
+        "AdminRekey",
+        "CommitMember"
+      ],
+      "property_id": "mls-authenticated-commit",
+      "requirement_id": "mls-auth",
+      "tamarin_lemma": "authenticated_commit"
+    },
+    {
+      "events": [
+        "Secret"
+      ],
+      "ir_facts": [
+        "RemovedMember",
+        "GroupEpoch"
+      ],
+      "property_id": "mls-removed-member-exclusion",
+      "requirement_id": "mls-removal",
+      "tamarin_lemma": "removed_member_exclusion"
+    }
+  ],
+  "family_id": "mls-group-rekey",
+  "formal_analysis_sources": [],
+  "independent_expert_review": false,
+  "modeling_abstractions": [
+    "two-member group",
+    "single remove Commit",
+    "HPKE represented by perfect public-key encryption",
+    "ratchet tree compressed to one recipient update"
+  ],
+  "normative_sources": [
+    {
+      "evidence_status": "primary_normative_source_mapped",
+      "exact_sections": [
+        "7.5",
+        "7.6",
+        "8",
+        "12",
+        "12.4"
+      ],
+      "source_id": "rfc9420",
+      "title": "The Messaging Layer Security (MLS) Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc9420"
+    }
+  ],
+  "unsupported_claims": [
+    "full RFC 9420 conformance",
+    "TreeKEM correctness",
+    "post-compromise security beyond this transition",
+    "implementation or computational security"
+  ]
+}

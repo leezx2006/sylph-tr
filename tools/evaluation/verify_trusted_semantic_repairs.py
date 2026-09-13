@@ -21,7 +21,7 @@ from sylph_tr.verification.checker import CheckConfig, check_file
 from sylph_tr.verification.proofs import ProofConfig, run_proof
 from sylph_tr.verification.environment import collect_proof_toolchain_fingerprint
 from sylph_tr.verification.resumable_proofs import ResumableProofConfig, ResumableProofQueue
-from test_dsl_semantic_boundaries import authentication_fixture
+from unit.test_dsl_semantic_boundaries import authentication_fixture
 
 
 def main():

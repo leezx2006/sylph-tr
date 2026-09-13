@@ -1,0 +1,31 @@
+{
+  "family_id": "wireguard-noise-ik",
+  "requirements": [
+    {
+      "kind": "message_flow",
+      "requirement_id": "wg-flow",
+      "sources": [
+        "wireguard-formal-sections-2-4"
+      ],
+      "statement": "The initiator handshake, responder handshake, and first transport message are executable."
+    },
+    {
+      "kind": "authentication",
+      "requirement_id": "wg-mutual-auth",
+      "sources": [
+        "wireguard-formal-section-3.1"
+      ],
+      "statement": "Each honest completion agrees with a matching peer run on identities and transport keys, subject to declared corruption exceptions."
+    },
+    {
+      "kind": "secrecy",
+      "requirement_id": "wg-forward-secrecy",
+      "sources": [
+        "wireguard-formal-section-3.3"
+      ],
+      "statement": "Established transport keys remain secret unless an endpoint was compromised before completion."
+    }
+  ],
+  "review_status": "author_mapping_complete_pending_independent_expert_review",
+  "schema_version": "sylph-tr.requirement-ast/3.0"
+}

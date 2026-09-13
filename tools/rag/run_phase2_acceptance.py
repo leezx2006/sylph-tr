@@ -23,7 +23,7 @@ def digest(value: bytes) -> str:
 
 def main() -> int:
     commands = [
-        ("new_unit_and_governance_negative", [sys.executable, "-m", "unittest", "-v", "tests.test_rag_governance", "tests.test_model_level_rag"]),
+        ("new_unit_and_governance_negative", [sys.executable, "-m", "unittest", "-v", "tests.unit.test_rag_governance", "tests.unit.test_model_level_rag"]),
         ("all_existing_rag_and_integration", [str(VECTOR_PYTHON), "tools/testing/run_test_group.py", "vector"]),
         ("backend_api_regression", [sys.executable, "tools/testing/run_test_group.py", "api"]),
         ("backend_core_regression", [sys.executable, "tools/testing/run_test_group.py", "core"]),

@@ -12,7 +12,7 @@ import tempfile
 from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
 from sylph_tr.benchmark.semantic_action_pipeline import SemanticActionPipelineConfig, run_semantic_action_pipeline
 from sylph_tr.verification.proofs import ProofConfig, run_proof
-from test_verified_state_provenance import verified_state_fixture, unverified_state_fixture
+from unit.test_verified_state_provenance import verified_state_fixture, unverified_state_fixture
 
 
 def main():

@@ -1,0 +1,23 @@
+{
+  "construction_source": "mutant/model.spthy",
+  "mutant_model_sha256": "4248bdc767eadb2a397e836c61df90ddb40ecc53a286bba581ff2dbec2e1f033",
+  "operations": [
+    {
+      "after": "    St_Init_2(~sidI, a, b, prologue, info, sidR, kIR, kRI)\n  ]",
+      "before": "    St_Init_2(~sidI, a, b, prologue, info, sidR, kIR, kRI),\n    Out(<kIR, kRI>)                    // MUTATION: transport keys exposed\n  ]",
+      "expected_occurrences": 1,
+      "operation": "replace_exact"
+    }
+  ],
+  "patch_id": "repair-initiator-session-key-exposure",
+  "reference_correct_model_used_as_input": false,
+  "repair_model_sha256": "2198e84ac13d32d8b3bcdd695a4c3cd068ccaca164fc0d57b144548d3268de36",
+  "repairs_mutation_id": "initiator-session-key-exposure",
+  "schema_version": "sylph-tr.deterministic-repair-patch/1.0",
+  "typed_path": [
+    "rules",
+    "Handshake_St_Init_2",
+    "conclusions",
+    "session_keys"
+  ]
+}

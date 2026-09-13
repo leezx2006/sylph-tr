@@ -1,0 +1,75 @@
+{
+  "accepted_under_v2_policy": true,
+  "attack_trace_obtained": true,
+  "blocking_reasons": [],
+  "commands": [
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/openid4vci-holder-binding/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=exec_honest_iae_flow"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/openid4vci-holder-binding/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=a1_holder_continuity"
+    ]
+  ],
+  "executability_verified": true,
+  "parse_success": true,
+  "proofs": [
+    {
+      "lemma": "exec_honest_iae_flow",
+      "property_id": "executability",
+      "status": "verified",
+      "steps": 37,
+      "target": false,
+      "trace_quantifier": "exists-trace"
+    },
+    {
+      "lemma": "a1_holder_continuity",
+      "property_id": "holder_key_continuity",
+      "status": "falsified",
+      "steps": 22,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    }
+  ],
+  "raw_output_path": "artifacts/verified-sketches-v2-certification/openid4vci-holder-binding/mutant/proof-output.txt",
+  "raw_output_sha256": "54b15ce85d0466e847068afeaa0ed442dcf59d58637285fc526abb578e15dd67",
+  "raw_outputs": [
+    {
+      "lemma": "exec_honest_iae_flow",
+      "path": "artifacts/verified-sketches-v2-certification/openid4vci-holder-binding/mutant/proof-exec_honest_iae_flow.txt",
+      "return_code": 0,
+      "sha256": "7b442ee4eafe1c73d1aba099fa69f67e077c3dc5900d1081300c08864159b282"
+    },
+    {
+      "lemma": "a1_holder_continuity",
+      "path": "artifacts/verified-sketches-v2-certification/openid4vci-holder-binding/mutant/proof-a1_holder_continuity.txt",
+      "return_code": 0,
+      "sha256": "8f1105b9967122e0183f757f548b2a409f92afc4caac8e1a476579f38712edd8"
+    }
+  ],
+  "return_code": 0,
+  "schema_version": "sylph-tr.attack-report/3.0",
+  "target_security_properties_falsified": [
+    "a1_holder_continuity"
+  ],
+  "toolchain": {
+    "maude_binary": "/opt/maude-3.2.1/maude.linux64",
+    "maude_binary_sha256": "9eded3b48756c9a38c130fdf9616d193a4e28e1f118e066f32908353adef7698",
+    "maude_version": "3.2.1",
+    "supported_by_policy": true,
+    "tamarin_binary": "/usr/local/bin/tamarin-prover",
+    "tamarin_binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023"
+  },
+  "variant": "mutant",
+  "wellformedness_passed": true
+}

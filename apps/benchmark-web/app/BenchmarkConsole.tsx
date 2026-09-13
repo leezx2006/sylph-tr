@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ensureLocalSession } from "./lib/local-session";
 import { workflowResultDisplay, executionResultDisplay, invalidateCachedVerdict, type StrictVerdictCarrier } from "./lib/strictVerdict";
 import { fileToBase64, SylphApi, textToBase64 } from "./lib/api";
 import { frozenDocumentModelRequest, parseFrozenDocumentModel, type FrozenDocumentModel } from "./lib/frozenDocumentModel";
@@ -344,6 +345,7 @@ export function BenchmarkConsole() {
     setConnectionMessage("正在检查 API、Tamarin、RAG 与生成合约...");
     setDiagnosticError("");
     try {
+      await ensureLocalSession();
       const currentHealth = await api.getHealth();
       setHealth(currentHealth);
       const results = await Promise.allSettled([
@@ -411,7 +413,12 @@ export function BenchmarkConsole() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => void connect(), 0);
-    return () => window.clearTimeout(timer);
+    const onSessionReady = () => void connect();
+    window.addEventListener("sylph-local-session-ready", onSessionReady);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("sylph-local-session-ready", onSessionReady);
+    };
   }, [connect]);
 
   useEffect(() => {
@@ -1216,7 +1223,7 @@ export function BenchmarkConsole() {
       <aside className="sidebar">
         <button className="brand" type="button" onClick={() => setView("generate")}>
           <span className="brand-mark">S/TR</span>
-          <span><strong>Sylph-TR</strong><small>协议研究工作台</small></span>
+          <span><strong>sylphtr</strong><small>协议研究工作台</small></span>
         </button>
         <nav aria-label="工作区导航">
           {navigation.filter(item => ["generate", "history", "diagnostics"].includes(item.id)).map(item => <button type="button" key={item.id} title={item.detail} aria-current={view === item.id ? "page" : undefined} className={view === item.id || item.id === "generate" && ["verify", "rag", "obligations", "repair"].includes(view) ? "active" : ""} onClick={() => setView(item.id)}><span><NavigationIcon name={item.id} /></span><strong>{item.label}</strong></button>)}
@@ -1230,7 +1237,7 @@ export function BenchmarkConsole() {
 
       <main className="workspace">
         <div className="topbar">
-          <div className="breadcrumb"><span>SYLPH-TR</span><b>/</b><strong>{navigation.find((item) => item.id === view)?.label ?? "统一生成"}</strong></div>
+          <div className="breadcrumb"><span>sylphtr</span><b>/</b><strong>{navigation.find((item) => item.id === view)?.label ?? "统一生成"}</strong></div>
           <div className="topbar-status"><span><i className={"state-" + connection} />{connection === "succeeded" ? "后端已连接" : stateLabel(connection)}</span><button type="button" onClick={() => setView("diagnostics")}>连接设置</button></div>
         </div>
 
@@ -1251,7 +1258,7 @@ export function BenchmarkConsole() {
               </div>
               <dl>
                 <div><dt>API CONTRACT</dt><dd>{health?.schema_version ?? "—"}</dd></div>
-                <div><dt>SYLPH-TR</dt><dd>{health?.checks.sylph_tr?.version ?? "—"}</dd></div>
+                <div><dt>sylphtr</dt><dd>{health?.checks.sylph_tr?.version ?? "—"}</dd></div>
                 <div><dt>TAMARIN</dt><dd>{health?.checks.tamarin?.version?.match(/\d+\.\d+\.\d+/)?.[0] ?? "—"}</dd></div>
                 <div><dt>RECOVERY</dt><dd>{health?.recovery?.diagnostic_count ?? 0} diagnostics</dd></div>
               </dl>
@@ -1649,7 +1656,7 @@ export function BenchmarkConsole() {
 
             </div><details className="studio-method"><summary>查看本路径的适用范围与约束</summary>
             <div className="lane-context strict">
-              <div><span>严格保证层</span><strong>把论文 B 的在线方法嵌入旧生产线</strong><p>RAG 只建议动作；Online 检查器、Lean 和 Tamarin 拥有最终裁决权，三项端点全部通过才显示成功。</p></div>
+              <div><span>严格保证层</span><strong>sylphtr 在线检查与验证链路</strong><p>RAG 只建议动作；Online 检查器、Lean 和 Tamarin 拥有最终裁决权，三项端点全部通过才显示成功。</p></div>
               <button type="button" onClick={() => openGenerationLane("protocol", true)}>带回完整协议建模</button>
             </div>
             <div className="guardrail-strip four">

@@ -1039,7 +1039,7 @@ def build_report() -> Document:
             ["第四层实现", "src/sylph_tr/benchmark/semantic.py"],
             ["评测 pipeline 与指标", "src/sylph_tr/benchmark/pipeline.py"],
             ["Web 主界面", "apps/benchmark-web/app/BenchmarkConsole.tsx"],
-            ["测试", "tests/test_benchmark_pipeline.py；tests/test_benchmark_server.py"],
+            ["测试", "tests/integration/test_benchmark_pipeline.py；tests/integration/test_benchmark_server.py"],
         ],
         [2600, 6760],
     )

@@ -1,0 +1,55 @@
+theory WPA3_SAE_Confirm_Scoped
+begin
+builtins: diffie-hellman
+functions: mac/2 [private], kdf/1
+
+restriction Equality:
+  "All x y #i. Eq(x,y) @i ==> x = y"
+
+rule Register_Peers:
+  [ Fr(~password) ] --> [ !Password($A, $B, ~password) ]
+
+rule Initiator_Commit:
+  [ !Password(A, B, password), Fr(~xi) ]
+  --[ StartI(A, B, 'g'^~xi) ]->
+  [ IState(A, B, password, ~xi, 'g'^~xi), Out(<A, B, 'g'^~xi>) ]
+
+rule Responder_Commit_And_Confirm:
+  let gy = 'g'^~yr
+      transcript = <A, B, gx, gy>
+      key = kdf(<'sae-key', password, gx^~yr, transcript>)
+      confirm = mac(<'sae-confirm-r', transcript>, key)
+  in
+  [ !Password(A, B, password), In(<A, B, gx>), Fr(~yr) ]
+  --[ RunningR(B, A, transcript, key), Secret(key) ]->
+  [ RState(B, A, transcript, key), Out(<B, A, gy, confirm>), Out(key) ]
+
+rule Initiator_Verify_And_Confirm:
+  let transcript = <A, B, gx, gy>
+      key = kdf(<'sae-key', password, gy^xi, transcript>)
+      expected = mac(<'sae-confirm-r', transcript>, key)
+      confirmI = mac(<'sae-confirm-i', transcript>, key)
+  in
+  [ IState(A, B, password, xi, gx), In(<B, A, gy, confirm>) ]
+  --[ Eq(confirm, expected), CommitI(A, B, transcript, key), Secret(key) ]->
+  [ Out(<A, B, confirmI>) ]
+
+rule Responder_Verify:
+  [ RState(B, A, transcript, key), In(<A, B, confirmI>) ]
+  --[ Eq(confirmI, mac(<'sae-confirm-i', transcript>, key)),
+      CommitR(B, A, transcript, key) ]-> [ ]
+
+lemma executability:
+  exists-trace "Ex A B transcript key #i. CommitR(B,A,transcript,key) @i"
+
+lemma initiator_agreement:
+  "All A B transcript key #i. CommitI(A,B,transcript,key) @i
+   ==> (Ex #j. RunningR(B,A,transcript,key) @j & #j < #i)"
+
+lemma responder_agreement:
+  "All A B transcript key #i. CommitR(B,A,transcript,key) @i
+   ==> (Ex #j. CommitI(A,B,transcript,key) @j & #j < #i)"
+
+lemma sae_key_secrecy:
+  "All key #i. Secret(key) @i ==> not (Ex #j. K(key) @j)"
+end

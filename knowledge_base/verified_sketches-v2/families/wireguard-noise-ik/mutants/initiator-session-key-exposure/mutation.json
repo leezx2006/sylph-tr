@@ -1,0 +1,23 @@
+{
+  "classification": "injected_benchmark_fault",
+  "expected_properties": {
+    "auth_init": "verified",
+    "auth_resp": "falsified",
+    "first_message_exec": "verified",
+    "forward_secrecy": "falsified"
+  },
+  "fault_class": "session_key_exposure",
+  "mutation_id": "initiator-session-key-exposure",
+  "schema_version": "sylph-tr.typed-mutation/3.0",
+  "single_semantic_fault": true,
+  "target_lemmas": [
+    "auth_resp",
+    "forward_secrecy"
+  ],
+  "typed_path": [
+    "rules",
+    "Handshake_St_Init_2",
+    "conclusions",
+    "session_keys"
+  ]
+}

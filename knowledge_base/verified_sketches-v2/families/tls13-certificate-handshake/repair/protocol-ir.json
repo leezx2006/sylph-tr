@@ -1,0 +1,269 @@
+{
+  "canonical_typed_source_sha256": "8f348e9d051a1aa880cf8c8705d8f39e01cb34dc991da5c2b68ea0b96b4d4957",
+  "derivability": {
+    "checked_rule_count": 5,
+    "claim_boundary": "This conservative check proves only that action/conclusion variables are supplied by the same canonical rule premise (or are public/natural). It records direct Fr introductions but does not independently reconstruct transitive freshness provenance across facts. Tamarin remains authoritative.",
+    "passed": true,
+    "schema_version": "sylph-tr.imported-local-derivability/1.0",
+    "violations": []
+  },
+  "family_id": "tls13-certificate-handshake",
+  "ir_sha256": "25a1c41f3c5a17b247e4ad108c266d9eb3577680e6a34c2b05fa324cea578148",
+  "schema_version": "sylph-tr.imported-tamarin-ir/3.0",
+  "segments": {
+    "preamble": "theory TLS13_Certificate_Handshake_Scoped\n\nbegin\n\n// Function signature and definition of the equational theory E\n\nbuiltins: diffie-hellman\nfunctions: fst/1, h/1, pair/2, pk/1, sign/2, snd/1, true/0, verify/3\nequations:\n    fst(<x.1, x.2>) = x.1,\n    snd(<x.1, x.2>) = x.2,\n    verify(sign(x.1, x.2), x.1, pk(x.2)) = true\n\nbuiltins: signing\n\nbuiltins: diffie-hellman\n\nbuiltins: hashing\n\nrestriction Equality:\n  \"∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)\"\n  // safety formula\n\n",
+    "rules": [
+      {
+        "action_facts": [],
+        "conclusion_facts": [
+          "Out",
+          "ServerKey",
+          "TrustedServer"
+        ],
+        "local_derivability_passed": true,
+        "name": "Register_Server_Certificate",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr"
+        ],
+        "rule_id": "001:Register_Server_Certificate:1",
+        "source": "rule (modulo E) Register_Server_Certificate:\n   [ Fr( ~skS ) ]\n  -->\n   [ !ServerKey( $S, ~skS ), !TrustedServer( $S, pk(~skS) ), Out( pk(~skS) )\n   ]\n\n",
+        "source_sha256": "66998935871fb8cdf0399a01ddce6aa6f6b0013bc4a4de0b5544c3f99c1cd619",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$S"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~skS"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "ClientHelloSent"
+        ],
+        "conclusion_facts": [
+          "ClientState",
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Client_Hello",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr"
+        ],
+        "rule_id": "002:Client_Hello:1",
+        "source": "rule (modulo E) Client_Hello:\n   [ Fr( ~x ), Fr( ~nc ) ]\n  --[ ClientHelloSent( $C, $S, 'g'^~x, ~nc ) ]->\n   [ ClientState( $C, $S, ~x, ~nc ), Out( <$C, $S, 'g'^~x, ~nc> ) ]\n\n",
+        "source_sha256": "e51bd3a8459024aac344ed2844d847b4a7e18a98075b60cc2f9d879677432393",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$C"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$S"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~nc"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~x"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "RunningServer"
+        ],
+        "conclusion_facts": [
+          "Out",
+          "ServerState"
+        ],
+        "local_derivability_passed": true,
+        "name": "Server_Certificate_Flight",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr",
+          "In",
+          "ServerKey"
+        ],
+        "rule_id": "003:Server_Certificate_Flight:1",
+        "source": "rule (modulo E) Server_Certificate_Flight:\n   [ In( <C, S, X, nc> ), !ServerKey( S, skS ), Fr( ~y ), Fr( ~ns ) ]\n  --[\n  RunningServer( S, C, h(<X^~y, 'tls13-1rtt', C, S, X, 'g'^~y, nc, ~ns>),\n                 <'tls13-1rtt', C, S, X, 'g'^~y, nc, ~ns>\n  )\n  ]->\n   [\n   ServerState( S, C, ~y, X, <'tls13-1rtt', C, S, X, 'g'^~y, nc, ~ns>,\n                h(<X^~y, 'tls13-1rtt', C, S, X, 'g'^~y, nc, ~ns>)\n   ),\n   Out( <S, C, 'g'^~y, ~ns, pk(skS), \n         sign(<'TLS 1.3, server CertificateVerify', 'tls13-1rtt', C, S, X, \n               'g'^~y, nc, ~ns>,\n              skS), \n         h(<h(<X^~y, 'tls13-1rtt', C, S, X, 'g'^~y, nc, ~ns>), 'server-finished', \n            'tls13-1rtt', C, S, X, 'g'^~y, nc, ~ns>)\n        >\n   )\n   ]\n\n",
+        "source_sha256": "d40cfef67fd909f9e7fa8cfeef6cd40bbc0b389d25404bcf3050cad309710c8c",
+        "variable_origins": [
+          {
+            "origin": "rule_premise",
+            "variable": "C"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "S"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "X"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "nc"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "skS"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~ns"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~y"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "CommitClient",
+          "Eq",
+          "RunningClient",
+          "Secret"
+        ],
+        "conclusion_facts": [
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Client_Verify_And_Finish",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "ClientState",
+          "In",
+          "TrustedServer"
+        ],
+        "rule_id": "004:Client_Verify_And_Finish:1",
+        "source": "rule (modulo E) Client_Verify_And_Finish:\n   [\n   ClientState( C, S, ~x, ~nc ),\n   In( <S, C, Y, ns, pkS, certificate_verify, server_finished> ),\n   !TrustedServer( S, pkS )\n   ]\n  --[\n  Eq( verify(certificate_verify,\n             <'TLS 1.3, server CertificateVerify', 'tls13-1rtt', C, S, 'g'^~x, Y, \n              ~nc, ns>,\n             pkS),\n      true\n  ),\n  Eq( server_finished,\n      h(<h(<Y^~x, 'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>), 'server-finished', \n         'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>)\n  ),\n  RunningClient( C, S, h(<Y^~x, 'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>),\n                 <'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>\n  ),\n  CommitClient( C, S, h(<Y^~x, 'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>),\n                <'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>\n  ),\n  Secret( h(<Y^~x, 'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>) )\n  ]->\n   [\n   Out( h(<h(<Y^~x, 'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>), \n           'client-finished', 'tls13-1rtt', C, S, 'g'^~x, Y, ~nc, ns>)\n   )\n   ]\n\n",
+        "source_sha256": "28990c7eea4daac11c76f9be109f31604ac472f54db9c8eebb594a50eae71e45",
+        "variable_origins": [
+          {
+            "origin": "rule_premise",
+            "variable": "C"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "S"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "Y"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "certificate_verify"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "ns"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkS"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "server_finished"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~nc"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~x"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "CommitServer",
+          "Eq"
+        ],
+        "conclusion_facts": [],
+        "local_derivability_passed": true,
+        "name": "Server_Verify_Client_Finished",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "In",
+          "ServerState"
+        ],
+        "rule_id": "005:Server_Verify_Client_Finished:1",
+        "source": "rule (modulo E) Server_Verify_Client_Finished:\n   [ ServerState( S, C, y, X, transcript, key ), In( client_finished ) ]\n  --[\n  Eq( client_finished, h(<key, 'client-finished', transcript>) ),\n  CommitServer( S, C, key, transcript )\n  ]->\n   [ ]\n\n",
+        "source_sha256": "606344f7789f729b37e9f113053ea4fec8cc76cdcac7feefa42af2de9b634bc2",
+        "variable_origins": [
+          {
+            "origin": "rule_premise",
+            "variable": "C"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "S"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "X"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "client_finished"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "key"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "transcript"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "y"
+          }
+        ],
+        "violations": []
+      }
+    ],
+    "tail": "lemma executability:\n  exists-trace\n  \"∃ C S key transcript #i #j.\n    (CommitClient( C, S, key, transcript ) @ #i) ∧\n    (CommitServer( S, C, key, transcript ) @ #j)\"\n/*\nguarded formula characterizing all satisfying traces:\n\"∃ C S key transcript #i #j.\n  (CommitClient( C, S, key, transcript ) @ #i) ∧\n  (CommitServer( S, C, key, transcript ) @ #j)\"\n*/\nby sorry\n\nlemma server_authentication:\n  all-traces\n  \"∀ C S key transcript #i.\n    (CommitClient( C, S, key, transcript ) @ #i) ⇒\n    (∃ #j. (RunningServer( S, C, key, transcript ) @ #j) ∧ (#j < #i))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ C S key transcript #i.\n  (CommitClient( C, S, key, transcript ) @ #i)\n ∧\n  ∀ #j. (RunningServer( S, C, key, transcript ) @ #j) ⇒ ¬(#j < #i)\"\n*/\nby sorry\n\nlemma handshake_key_secrecy:\n  all-traces \"∀ key #i. (Secret( key ) @ #i) ⇒ (¬(∃ #j. K( key ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ key #i. (Secret( key ) @ #i) ∧ ∃ #j. (K( key ) @ #j)\"\n*/\nby sorry\n\nend\n\n"
+  },
+  "semantic_contract": {
+    "claim_boundary": "Covers a scoped full 1-RTT server-certificate handshake only; not full RFC or implementation equivalence.",
+    "cryptographic_abstraction": [
+      "symbolic ephemeral Diffie-Hellman",
+      "certificate signature",
+      "transcript-bound Finished hashes"
+    ],
+    "family_id": "tls13-certificate-handshake",
+    "mutation_id": "untrusted-server-certificate-key",
+    "roles": [
+      "client",
+      "certificate-authenticated-server"
+    ],
+    "schema_version": "sylph-tr.protocol-semantic-contract/1.0",
+    "state_lifecycle": [
+      "client-hello",
+      "server-certificate-flight",
+      "client-finished",
+      "server-confirmation"
+    ],
+    "variant": "repair"
+  },
+  "source_model_sha256": "8535085038c219f2dcaf3330bc26db050c845501b5e270b812a514ae8a64e325",
+  "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023",
+  "variant": "repair"
+}

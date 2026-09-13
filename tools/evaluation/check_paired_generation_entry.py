@@ -82,8 +82,8 @@ def main():
         # Imported only for explicitly labelled fixed-response integration.
         # These test fixtures never enter the connectivity probe payload.
         sys.path.insert(1, str(ROOT / "tests"))
-        from test_semantic_action_plan import base_environment, base_plan
-        from test_paired_generation_entry import public_task
+        from unit.test_semantic_action_plan import base_environment, base_plan
+        from unit.test_paired_generation_entry import public_task
         from sylph_tr.benchmark.paired_generation_entry import build_pair_packets, generate_plan_once, evaluate_plan
         from sylph_tr.benchmark.host_contracts import HostContractStore
         from sylph_tr.benchmark.semantic_action_pipeline import SemanticActionPipelineConfig

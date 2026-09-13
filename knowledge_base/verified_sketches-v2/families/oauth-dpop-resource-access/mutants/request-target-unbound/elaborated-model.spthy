@@ -1,0 +1,104 @@
+theory OAuth_DPoP_Nonce_Binding
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: fst/1, pair/2, pk/1, sign/2, snd/1, true/0, verify/3
+equations:
+    fst(<x.1, x.2>) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+builtins: signing
+
+restriction Equality:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+rule (modulo E) Register_Client:
+   [ Fr( ~sk ) ]
+  --[ ClientRegistered( $C, pk(~sk) ) ]->
+   [ !ClientKey( $C, ~sk ), !RegisteredKey( $C, pk(~sk) ), Out( pk(~sk) ) ]
+
+rule (modulo E) Issue_Bound_Token:
+   [ !RegisteredKey( C, pkC ), Fr( ~tok ) ]
+  --[ TokenIssued( C, ~tok, pkC ) ]->
+   [ !BoundToken( ~tok, C, pkC ), Out( ~tok ) ]
+
+rule (modulo E) Resource_Server_Challenge:
+   [ In( tok ), !BoundToken( tok, C, pkC ), Fr( ~nonce ) ]
+  --[ ChallengeIssued( tok, ~nonce ) ]->
+   [ Challenge( tok, ~nonce ), Out( <tok, ~nonce> ) ]
+
+rule (modulo E) Client_Create_Proof:
+   [
+   !ClientKey( C, sk ), !BoundToken( tok, C, pk(sk) ),
+   In( <tok, nonce, method, uri> ), Fr( ~jti )
+   ]
+  --[ Running( C, tok, nonce, method, uri, ~jti ) ]->
+   [
+   Out( <tok, nonce, method, uri, ~jti, 
+         sign(<'dpop-proof', tok, nonce, ~jti>, sk)>
+   )
+   ]
+
+rule (modulo E) Resource_Server_Accept:
+   [
+   In( <tok, nonce, method, uri, jti, proof> ), !BoundToken( tok, C, pkC ),
+   Challenge( tok, nonce )
+   ]
+  --[
+  Eq( verify(proof, <'dpop-proof', tok, nonce, jti>, pkC), true ),
+  Commit( C, tok, nonce, method, uri, jti )
+  ]->
+   [ ]
+
+lemma executability:
+  exists-trace
+  "∃ C tok nonce method uri jti #i.
+    Commit( C, tok, nonce, method, uri, jti ) @ #i"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ C tok nonce method uri jti #i.
+  (Commit( C, tok, nonce, method, uri, jti ) @ #i)"
+*/
+by sorry
+
+lemma request_binding:
+  all-traces
+  "∀ C tok nonce method uri jti #i.
+    (Commit( C, tok, nonce, method, uri, jti ) @ #i) ⇒
+    (∃ #j. (Running( C, tok, nonce, method, uri, jti ) @ #j) ∧ (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ C tok nonce method uri jti #i.
+  (Commit( C, tok, nonce, method, uri, jti ) @ #i)
+ ∧
+  ∀ #j. (Running( C, tok, nonce, method, uri, jti ) @ #j) ⇒ ¬(#j < #i)"
+*/
+by sorry
+
+lemma injective_proof_acceptance:
+  all-traces
+  "∀ C tok nonce method uri jti #i.
+    (Commit( C, tok, nonce, method, uri, jti ) @ #i) ⇒
+    (∃ #j.
+      ((Running( C, tok, nonce, method, uri, jti ) @ #j) ∧ (#j < #i)) ∧
+      (∀ #i2. (Commit( C, tok, nonce, method, uri, jti ) @ #i2) ⇒ (#i2 = #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ C tok nonce method uri jti #i.
+  (Commit( C, tok, nonce, method, uri, jti ) @ #i)
+ ∧
+  ∀ #j.
+   (Running( C, tok, nonce, method, uri, jti ) @ #j)
+  ⇒
+   ((¬(#j < #i)) ∨
+    (∃ #i2.
+      (Commit( C, tok, nonce, method, uri, jti ) @ #i2) ∧ ¬(#i2 = #i)))"
+*/
+by sorry
+
+end
+

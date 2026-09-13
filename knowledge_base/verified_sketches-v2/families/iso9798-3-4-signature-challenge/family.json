@@ -1,0 +1,51 @@
+{
+  "category": "foundational-authentication",
+  "certified": true,
+  "family_id": "iso9798-3-4-signature-challenge",
+  "known_limitations": [],
+  "llm_eligible": true,
+  "local_artifact": {
+    "correct_path": "study/models/nonces_and_keys/9798-3-4/979834_basic.spthy",
+    "license": "GPL-3.0",
+    "revision": "6cf4f44a80673b4bae46c9e2c3b53c0c7ad5d8f5",
+    "source_id": "anssi-tamarin-parser-models",
+    "vulnerable_path": "study/models/nonces_and_keys/9798-3-4/979834_reuse_always_0.spthy"
+  },
+  "maturity": "certified_pair_supported_toolchain",
+  "nearest_family": "needham-schroeder-lowe",
+  "planned_mutation": {
+    "classification": "artifact_derived_variant",
+    "fault": "reuse a signed challenge nonce",
+    "property_ast_frozen": true,
+    "reality_claim": "reported_or_artifact_attack",
+    "single_semantic_fault_required": true,
+    "threat_model_frozen": true
+  },
+  "status": "certified_pair",
+  "structure_vector": {
+    "compromise_model": "Dolev-Yao attacker plus nonce misgeneration",
+    "cryptography_and_equational_theory": [
+      "digital signatures",
+      "fresh nonces"
+    ],
+    "message_flow_graph": "mutual challenge-response with signed identity and nonce tuples",
+    "role_and_trust_topology": "two principals with certified signature keys",
+    "security_property_vector": [
+      "executability",
+      "agreement",
+      "injective agreement"
+    ],
+    "state_lifecycle": "per-session signed challenge state"
+  },
+  "substantive_differences": [
+    "signature verification rather than decryption",
+    "explicit signed transcript",
+    "different compromise consequences"
+  ],
+  "title": "ISO/IEC 9798-3-4 digital-signature challenge-response",
+  "unsupported_claims": [
+    "semantic equivalence between the future local abstraction and the full protocol",
+    "computational security of the future symbolic model",
+    "production certification before all v2 acceptance gates pass"
+  ]
+}

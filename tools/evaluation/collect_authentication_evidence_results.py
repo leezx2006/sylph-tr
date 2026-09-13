@@ -32,8 +32,8 @@ def main():
         result["trusted_runs"][path.parent.name] = {k: raw.get(k) for k in ["passed", "real_validation_completed", "proof_call_counts", "failure"]}
         result["trusted_runs"][path.parent.name]["checks"] = len(raw["checks"])
     paths = [*sorted((ROOT / "src/sylph_tr").rglob("*.py")),
-        *sorted((ROOT / "tests").glob("test_authentication*.py")), ROOT / "tests/test_proof_evidence_binding.py",
-        ROOT / "tests/test_semantic_action_plan.py", ROOT / "tests/test_protocol_dsl.py", ROOT / "tests/test_property_formula_hygiene.py",
+        *sorted((ROOT / "tests").glob("test_authentication*.py")), ROOT / "tests/unit/test_proof_evidence_binding.py",
+        ROOT / "tests/unit/test_semantic_action_plan.py", ROOT / "tests/unit/test_protocol_dsl.py", ROOT / "tests/unit/test_property_formula_hygiene.py",
         *sorted((ROOT / "tools/evaluation").glob("*authentication_evidence*.py")), ROOT / "tools/evaluation/verify_canonical_trust_tamarin.py",
         ROOT / "tools/evaluation/verify_dsl_authentication_hygiene.py",
         ROOT / "tools/evaluation/run_trusted_repair_tests.py"]

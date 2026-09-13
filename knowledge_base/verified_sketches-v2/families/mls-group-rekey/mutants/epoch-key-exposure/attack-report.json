@@ -1,0 +1,98 @@
+{
+  "accepted_under_v2_policy": true,
+  "attack_trace_obtained": true,
+  "blocking_reasons": [],
+  "commands": [
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/mls-group-rekey/mutants/epoch-key-exposure/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=executability"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/mls-group-rekey/mutants/epoch-key-exposure/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=authenticated_commit"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/mls-group-rekey/mutants/epoch-key-exposure/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=removed_member_exclusion"
+    ]
+  ],
+  "executability_verified": true,
+  "mutation_id": "epoch-key-exposure",
+  "parse_success": true,
+  "proofs": [
+    {
+      "lemma": "executability",
+      "property_id": "mls-exec",
+      "status": "verified",
+      "steps": 6,
+      "target": false,
+      "trace_quantifier": "exists-trace"
+    },
+    {
+      "lemma": "authenticated_commit",
+      "property_id": "mls-authenticated-commit",
+      "status": "verified",
+      "steps": 9,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "removed_member_exclusion",
+      "property_id": "mls-removed-member-exclusion",
+      "status": "falsified",
+      "steps": 4,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    }
+  ],
+  "raw_output_path": "artifacts/verified-sketches-v2-certification/mls-group-rekey/mutant-epoch-key-exposure/proof-output.txt",
+  "raw_output_sha256": "9f2d257f6807fa5741cabd662845b748138300b418f864a6ca3a459f0b9d46d4",
+  "raw_outputs": [
+    {
+      "lemma": "executability",
+      "path": "artifacts/verified-sketches-v2-certification/mls-group-rekey/mutant-epoch-key-exposure/proof-executability.txt",
+      "return_code": 0,
+      "sha256": "7476787bdfb2875f76f43d339ec76a06663b49c9685c3e647fcf94a8c4a66f24"
+    },
+    {
+      "lemma": "authenticated_commit",
+      "path": "artifacts/verified-sketches-v2-certification/mls-group-rekey/mutant-epoch-key-exposure/proof-authenticated_commit.txt",
+      "return_code": 0,
+      "sha256": "6841a65514047190e83ab32145f19426bc49be94826e6113673626266d4be477"
+    },
+    {
+      "lemma": "removed_member_exclusion",
+      "path": "artifacts/verified-sketches-v2-certification/mls-group-rekey/mutant-epoch-key-exposure/proof-removed_member_exclusion.txt",
+      "return_code": 0,
+      "sha256": "24ca1e362832dc53d5770bd16200491d58afaacdefe21872fa963d84c62d68a2"
+    }
+  ],
+  "return_code": 0,
+  "schema_version": "sylph-tr.attack-report/4.0",
+  "target_security_properties_falsified": [
+    "removed_member_exclusion"
+  ],
+  "toolchain": {
+    "maude_binary": "/opt/maude-3.2.1/maude.linux64",
+    "maude_binary_sha256": "9eded3b48756c9a38c130fdf9616d193a4e28e1f118e066f32908353adef7698",
+    "maude_version": "3.2.1",
+    "supported_by_policy": true,
+    "tamarin_binary": "/usr/local/bin/tamarin-prover",
+    "tamarin_binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023"
+  },
+  "variant": "mutant",
+  "wellformedness_passed": true
+}

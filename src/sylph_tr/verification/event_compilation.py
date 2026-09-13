@@ -12,8 +12,8 @@ from collections import Counter
 from typing import Any, Mapping
 
 from sylph_tr.hashing import canonical_sha256, text_sha256
-from sylph_tr.generation.semantic_action_plan import RequirementEnvironment
-from sylph_tr.generation.tamarin_ast import render_tamarin_unit
+from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
+from sylph_tr.compiler.tamarin_ast import render_tamarin_unit
 
 
 _CRYPTO_OPERATION_KINDS = frozenset({"build_transcript", "bind_identity", "bind_context", "build_pair", "project_pair", "derive_public_key", "encrypt_registered",

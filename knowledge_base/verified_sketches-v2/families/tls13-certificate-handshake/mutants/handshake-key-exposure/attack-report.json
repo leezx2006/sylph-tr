@@ -1,0 +1,98 @@
+{
+  "accepted_under_v2_policy": true,
+  "attack_trace_obtained": true,
+  "blocking_reasons": [],
+  "commands": [
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/tls13-certificate-handshake/mutants/handshake-key-exposure/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=executability"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/tls13-certificate-handshake/mutants/handshake-key-exposure/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=server_authentication"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/tls13-certificate-handshake/mutants/handshake-key-exposure/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=handshake_key_secrecy"
+    ]
+  ],
+  "executability_verified": true,
+  "mutation_id": "handshake-key-exposure",
+  "parse_success": true,
+  "proofs": [
+    {
+      "lemma": "executability",
+      "property_id": "tls13-exec",
+      "status": "verified",
+      "steps": 13,
+      "target": false,
+      "trace_quantifier": "exists-trace"
+    },
+    {
+      "lemma": "server_authentication",
+      "property_id": "tls13-server-auth",
+      "status": "verified",
+      "steps": 6,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "handshake_key_secrecy",
+      "property_id": "tls13-key-secrecy",
+      "status": "falsified",
+      "steps": 12,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    }
+  ],
+  "raw_output_path": "artifacts/verified-sketches-v2-certification/tls13-certificate-handshake/mutant-handshake-key-exposure/proof-output.txt",
+  "raw_output_sha256": "6b9130c44fcbaaeda095a0121aef2e2116cc07076cd081608ee70857a88e756d",
+  "raw_outputs": [
+    {
+      "lemma": "executability",
+      "path": "artifacts/verified-sketches-v2-certification/tls13-certificate-handshake/mutant-handshake-key-exposure/proof-executability.txt",
+      "return_code": 0,
+      "sha256": "1dd25ba0584f4cd715af2a1e1d4e306abd1bc70e5095bd37a22ca40f63d59311"
+    },
+    {
+      "lemma": "server_authentication",
+      "path": "artifacts/verified-sketches-v2-certification/tls13-certificate-handshake/mutant-handshake-key-exposure/proof-server_authentication.txt",
+      "return_code": 0,
+      "sha256": "f8cb4492a43ff9fd812e7e5d32c9a78a2fb1ee4a8568b3d642b35ac5557baf86"
+    },
+    {
+      "lemma": "handshake_key_secrecy",
+      "path": "artifacts/verified-sketches-v2-certification/tls13-certificate-handshake/mutant-handshake-key-exposure/proof-handshake_key_secrecy.txt",
+      "return_code": 0,
+      "sha256": "c8826d8051871bdff520078fce41e41b5d757d81ad6e62a93852ffdeb6387eda"
+    }
+  ],
+  "return_code": 0,
+  "schema_version": "sylph-tr.attack-report/4.0",
+  "target_security_properties_falsified": [
+    "handshake_key_secrecy"
+  ],
+  "toolchain": {
+    "maude_binary": "/opt/maude-3.2.1/maude.linux64",
+    "maude_binary_sha256": "9eded3b48756c9a38c130fdf9616d193a4e28e1f118e066f32908353adef7698",
+    "maude_version": "3.2.1",
+    "supported_by_policy": true,
+    "tamarin_binary": "/usr/local/bin/tamarin-prover",
+    "tamarin_binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023"
+  },
+  "variant": "mutant",
+  "wellformedness_passed": true
+}

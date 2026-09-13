@@ -4,12 +4,12 @@
 
 ## 数据与索引
 
-- 27,302 个向量：25,601 个结构化代码块、1,691 个模型元数据、10 个安全性质模板；
+- 34,093 个向量：31,425 个结构化代码块、2,658 个模型元数据、10 个安全性质模板；
 - 384 维、L2 归一化；
 - 嵌入模型：`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`；
 - 本地推理实现：FastEmbed 0.8.x / ONNX，模型许可证 MIT；
-- 检索引擎：`faiss.IndexFlatIP`，对当前 27k 规模执行精确余弦搜索，没有近似索引召回损失；
-- 19,055 条可信记录可进入默认生成上下文，8,247 条受限记录仅在显式策略下使用。
+- 检索引擎：`faiss.IndexFlatIP`，对当前 34k 规模执行精确余弦搜索，没有近似索引召回损失；
+- 25,195 条可信记录可进入默认生成上下文，8,898 条受限记录仅在显式策略下使用。
 
 ## 文件
 
@@ -24,6 +24,8 @@
 python -m pip install -e ".[vector]"
 python tools/rag/build_full_vector_store.py --batch-size 64 --threads 8
 ```
+
+Windows 上如果工作区路径包含非 ASCII 字符，需添加 `--temporary-parent D:\sylph-tr-vector-temp`，因为 FAISS 的 Windows 文件 API 无法稳定写入 Unicode 临时路径。
 
 构建器先写临时目录，成功后再原子替换三个索引产物，避免后端读到半成品。每次启动会检查 FAISS 数量、SQLite 完整性和元数据行数；自动化测试还会核验输入快照及产物 SHA-256。
 

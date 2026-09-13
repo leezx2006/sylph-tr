@@ -1,0 +1,140 @@
+{
+  "accepted_under_v2_policy": true,
+  "all_rules_sealed": true,
+  "blocking_reasons": [],
+  "commands": [
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/iso9798-2-4-aead-challenge/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=mut_ts_functional"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/iso9798-2-4-aead-challenge/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=agree_a"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/iso9798-2-4-aead-challenge/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=agree_b"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/iso9798-2-4-aead-challenge/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=noninj_agree_a"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/iso9798-2-4-aead-challenge/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=noninj_agree_b"
+    ]
+  ],
+  "executability_verified": true,
+  "local_derivability_passed": true,
+  "parse_success": true,
+  "proofs": [
+    {
+      "lemma": "mut_ts_functional",
+      "property_id": "executability",
+      "status": "verified",
+      "steps": 9,
+      "target": false,
+      "trace_quantifier": "exists-trace"
+    },
+    {
+      "lemma": "agree_a",
+      "property_id": "injective_agreement_a",
+      "status": "verified",
+      "steps": 15,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "agree_b",
+      "property_id": "injective_agreement_b",
+      "status": "verified",
+      "steps": 11,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "noninj_agree_a",
+      "property_id": "noninjective_agreement_a",
+      "status": "verified",
+      "steps": 11,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "noninj_agree_b",
+      "property_id": "noninjective_agreement_b",
+      "status": "verified",
+      "steps": 7,
+      "target": false,
+      "trace_quantifier": "all-traces"
+    }
+  ],
+  "raw_output_path": "artifacts/verified-sketches-v2-certification/iso9798-2-4-aead-challenge/correct/proof-output.txt",
+  "raw_output_sha256": "308ca36d84bc9903d9a2f649f02bdfb08e2d36e5b6b7631bde33be6125158fbc",
+  "raw_outputs": [
+    {
+      "lemma": "mut_ts_functional",
+      "path": "artifacts/verified-sketches-v2-certification/iso9798-2-4-aead-challenge/correct/proof-mut_ts_functional.txt",
+      "return_code": 0,
+      "sha256": "86ee7276d14033dcecef319964a40c03999592d73bfafd5e6f75bc8ca222aa93"
+    },
+    {
+      "lemma": "agree_a",
+      "path": "artifacts/verified-sketches-v2-certification/iso9798-2-4-aead-challenge/correct/proof-agree_a.txt",
+      "return_code": 0,
+      "sha256": "45e99f127dfe5fb2b485e7f8d9dc5d2c0e2d81494aac3c18ebd50b50e37a50c9"
+    },
+    {
+      "lemma": "agree_b",
+      "path": "artifacts/verified-sketches-v2-certification/iso9798-2-4-aead-challenge/correct/proof-agree_b.txt",
+      "return_code": 0,
+      "sha256": "8f98cbc98b8d074cb5a02b9cfda16a60db7cf56bf303219ec09161a05c77f1ff"
+    },
+    {
+      "lemma": "noninj_agree_a",
+      "path": "artifacts/verified-sketches-v2-certification/iso9798-2-4-aead-challenge/correct/proof-noninj_agree_a.txt",
+      "return_code": 0,
+      "sha256": "0dd2d0482ad7a83ac52768412fcc4e5fe745f508c15157736d2a846a2faa4ead"
+    },
+    {
+      "lemma": "noninj_agree_b",
+      "path": "artifacts/verified-sketches-v2-certification/iso9798-2-4-aead-challenge/correct/proof-noninj_agree_b.txt",
+      "return_code": 0,
+      "sha256": "ed0c6a6b316e5563523bcb9ae3a8c123a2e15d315c07ce6060f16297dbf69dc5"
+    }
+  ],
+  "return_code": 0,
+  "schema_version": "sylph-tr.proof-report/3.0",
+  "target_security_property_verified": true,
+  "toolchain": {
+    "maude_binary": "/opt/maude-3.2.1/maude.linux64",
+    "maude_binary_sha256": "9eded3b48756c9a38c130fdf9616d193a4e28e1f118e066f32908353adef7698",
+    "maude_version": "3.2.1",
+    "supported_by_policy": true,
+    "tamarin_binary": "/usr/local/bin/tamarin-prover",
+    "tamarin_binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023"
+  },
+  "variant": "correct",
+  "wellformedness_passed": true
+}

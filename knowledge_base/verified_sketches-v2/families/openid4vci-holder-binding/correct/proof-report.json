@@ -1,0 +1,74 @@
+{
+  "accepted_under_v2_policy": true,
+  "all_rules_sealed": true,
+  "blocking_reasons": [],
+  "commands": [
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/openid4vci-holder-binding/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=exec_honest_iae_flow"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/openid4vci-holder-binding/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=a1_holder_continuity"
+    ]
+  ],
+  "executability_verified": true,
+  "local_derivability_passed": true,
+  "parse_success": true,
+  "proofs": [
+    {
+      "lemma": "exec_honest_iae_flow",
+      "property_id": "executability",
+      "status": "verified",
+      "steps": 29,
+      "target": false,
+      "trace_quantifier": "exists-trace"
+    },
+    {
+      "lemma": "a1_holder_continuity",
+      "property_id": "holder_key_continuity",
+      "status": "verified",
+      "steps": 2,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    }
+  ],
+  "raw_output_path": "artifacts/verified-sketches-v2-certification/openid4vci-holder-binding/correct/proof-output.txt",
+  "raw_output_sha256": "8b0524e7e90b913cf5d0c56c5c18a981fda23df884c40bd889277d9529e474fa",
+  "raw_outputs": [
+    {
+      "lemma": "exec_honest_iae_flow",
+      "path": "artifacts/verified-sketches-v2-certification/openid4vci-holder-binding/correct/proof-exec_honest_iae_flow.txt",
+      "return_code": 0,
+      "sha256": "d5210dc8abc3b059a831adefc0cc2f4efbe2e77f89027652f7b17bdc40b08eb4"
+    },
+    {
+      "lemma": "a1_holder_continuity",
+      "path": "artifacts/verified-sketches-v2-certification/openid4vci-holder-binding/correct/proof-a1_holder_continuity.txt",
+      "return_code": 0,
+      "sha256": "8e9d651546146e126449109c951f93d1c4b3593b292de9ed593ffdbf72bfa4bb"
+    }
+  ],
+  "return_code": 0,
+  "schema_version": "sylph-tr.proof-report/3.0",
+  "target_security_property_verified": true,
+  "toolchain": {
+    "maude_binary": "/opt/maude-3.2.1/maude.linux64",
+    "maude_binary_sha256": "9eded3b48756c9a38c130fdf9616d193a4e28e1f118e066f32908353adef7698",
+    "maude_version": "3.2.1",
+    "supported_by_policy": true,
+    "tamarin_binary": "/usr/local/bin/tamarin-prover",
+    "tamarin_binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023"
+  },
+  "variant": "correct",
+  "wellformedness_passed": true
+}

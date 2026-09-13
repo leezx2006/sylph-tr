@@ -18,18 +18,18 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: base,
-    title: "Sylph-TR · 协议生成与可信验证控制台",
+    title: "sylphtr · 协议生成与可信验证控制台",
     description:
       "从协议需求、检索证据和模型生成，到 Tamarin 验证、义务闭包与受约束修复的一体化研究控制台。",
     openGraph: {
-      title: "Sylph-TR · 协议生成与可信验证控制台",
+      title: "sylphtr · 协议生成与可信验证控制台",
       description: "真实连接 RAG、DeepSeek 与 Tamarin 的协议研究工作台。",
       type: "website",
       images: [{ url: socialImage, width: 1712, height: 923 }],
     },
     twitter: {
       card: "summary_large_image",
-      title: "Sylph-TR · 协议生成与可信验证控制台",
+      title: "sylphtr · 协议生成与可信验证控制台",
       description: "真实连接 RAG、DeepSeek 与 Tamarin 的协议研究工作台。",
       images: [socialImage],
     },

@@ -1,0 +1,143 @@
+{
+  "schema_version": "sylph-tr.sketch-reference-verification/1.0",
+  "certifications": [
+    {
+      "sketch_id": "needham_schroeder_lowe/v1",
+      "sketch_sha256": "d8ab164452b3f570a613a831cbb893d5c086d9ead80df04cb052f35794df6a3f",
+      "status": "reference_instance_verified",
+      "evidence": {
+        "sketch_id": "needham_schroeder_lowe/v1",
+        "sketch_sha256": "d8ab164452b3f570a613a831cbb893d5c086d9ead80df04cb052f35794df6a3f",
+        "model_sha256": "dc0e20e99f33d9f8bdf19db2661a2782eec6f5bce8c8e56a05ddb18c41426439",
+        "accepted": true,
+        "proof_statuses": {
+          "executable": "verified",
+          "alice_authentication": "verified",
+          "bob_authentication": "verified",
+          "initiator_nonce_secrecy": "verified",
+          "responder_nonce_secrecy": "verified"
+        },
+        "tamarin_driver": "tools\\environment\\tamarin-wsl.cmd",
+        "timeout_seconds_per_call": 120.0,
+        "auto_sources": true,
+        "report_path": "artifacts\\protocol-sketch-library-validation-20260828-nsl-auto-sources\\validation_report.json",
+        "report_sha256": "21953da8b86ee214d9a5357ceb1499a5594de2ca04b07b0d062a30bd47e7011b"
+      },
+      "claim_boundary": "Only this reference completion was proved; every LLM-selected completion requires a fresh canonical Tamarin run."
+    },
+    {
+      "sketch_id": "signed_delivery/v1",
+      "sketch_sha256": "17274955e4f661c41e0a0fcdbf56190e166cfde34508feea4244ed2a0eab3f77",
+      "status": "reference_instance_verified",
+      "evidence": {
+        "sketch_id": "signed_delivery/v1",
+        "sketch_sha256": "17274955e4f661c41e0a0fcdbf56190e166cfde34508feea4244ed2a0eab3f77",
+        "model_sha256": "ef4a26b31e40c0600f1299326ae446d9d9e6ad1981b2506ba463930ccaf632f3",
+        "accepted": true,
+        "proof_statuses": {
+          "executable": "verified",
+          "delivery_authentication": "verified"
+        },
+        "tamarin_driver": "tools\\environment\\tamarin-wsl.cmd",
+        "timeout_seconds_per_call": 120.0,
+        "auto_sources": false,
+        "report_path": "artifacts\\protocol-sketch-library-validation-20260828\\validation_report.json",
+        "report_sha256": "7cec3da9ecc193631eabb20ec3ae3c17820dedc61843d2481f019ba88b32a862"
+      },
+      "claim_boundary": "Only this reference completion was proved; every LLM-selected completion requires a fresh canonical Tamarin run."
+    },
+    {
+      "sketch_id": "symmetric_confidential_delivery/v1",
+      "sketch_sha256": "d61dcbb5b7642bfc7d40d8e8e75c97aada72e9c5fb1a897e1a6cc673651ccc0e",
+      "status": "reference_instance_verified",
+      "evidence": {
+        "sketch_id": "symmetric_confidential_delivery/v1",
+        "sketch_sha256": "d61dcbb5b7642bfc7d40d8e8e75c97aada72e9c5fb1a897e1a6cc673651ccc0e",
+        "model_sha256": "aa6d324e47f6ba5eb554ef6613589c9bd13a37f7397bca0b9ff2488d77e3ee7d",
+        "accepted": true,
+        "proof_statuses": {
+          "executable": "verified",
+          "delivery_authentication": "verified",
+          "payload_secrecy": "verified"
+        },
+        "tamarin_driver": "tools\\environment\\tamarin-wsl.cmd",
+        "timeout_seconds_per_call": 120.0,
+        "auto_sources": false,
+        "report_path": "artifacts\\protocol-sketch-library-validation-20260828\\validation_report.json",
+        "report_sha256": "7cec3da9ecc193631eabb20ec3ae3c17820dedc61843d2481f019ba88b32a862"
+      },
+      "claim_boundary": "Only this reference completion was proved; every LLM-selected completion requires a fresh canonical Tamarin run."
+    }
+  ],
+  "observations": [
+    {
+      "sketch_id": "needham_schroeder_lowe/v1",
+      "sketch_sha256": "d8ab164452b3f570a613a831cbb893d5c086d9ead80df04cb052f35794df6a3f",
+      "model_sha256": "dc0e20e99f33d9f8bdf19db2661a2782eec6f5bce8c8e56a05ddb18c41426439",
+      "accepted": false,
+      "proof_statuses": {
+        "executable": "verified",
+        "alice_authentication": "timeout",
+        "bob_authentication": "timeout",
+        "initiator_nonce_secrecy": "timeout",
+        "responder_nonce_secrecy": "timeout"
+      },
+      "tamarin_driver": "tools\\environment\\tamarin-wsl.cmd",
+      "timeout_seconds_per_call": 120.0,
+      "auto_sources": false,
+      "report_path": "artifacts\\protocol-sketch-library-validation-20260828\\validation_report.json",
+      "report_sha256": "7cec3da9ecc193631eabb20ec3ae3c17820dedc61843d2481f019ba88b32a862"
+    },
+    {
+      "sketch_id": "signed_delivery/v1",
+      "sketch_sha256": "17274955e4f661c41e0a0fcdbf56190e166cfde34508feea4244ed2a0eab3f77",
+      "model_sha256": "ef4a26b31e40c0600f1299326ae446d9d9e6ad1981b2506ba463930ccaf632f3",
+      "accepted": true,
+      "proof_statuses": {
+        "executable": "verified",
+        "delivery_authentication": "verified"
+      },
+      "tamarin_driver": "tools\\environment\\tamarin-wsl.cmd",
+      "timeout_seconds_per_call": 120.0,
+      "auto_sources": false,
+      "report_path": "artifacts\\protocol-sketch-library-validation-20260828\\validation_report.json",
+      "report_sha256": "7cec3da9ecc193631eabb20ec3ae3c17820dedc61843d2481f019ba88b32a862"
+    },
+    {
+      "sketch_id": "symmetric_confidential_delivery/v1",
+      "sketch_sha256": "d61dcbb5b7642bfc7d40d8e8e75c97aada72e9c5fb1a897e1a6cc673651ccc0e",
+      "model_sha256": "aa6d324e47f6ba5eb554ef6613589c9bd13a37f7397bca0b9ff2488d77e3ee7d",
+      "accepted": true,
+      "proof_statuses": {
+        "executable": "verified",
+        "delivery_authentication": "verified",
+        "payload_secrecy": "verified"
+      },
+      "tamarin_driver": "tools\\environment\\tamarin-wsl.cmd",
+      "timeout_seconds_per_call": 120.0,
+      "auto_sources": false,
+      "report_path": "artifacts\\protocol-sketch-library-validation-20260828\\validation_report.json",
+      "report_sha256": "7cec3da9ecc193631eabb20ec3ae3c17820dedc61843d2481f019ba88b32a862"
+    },
+    {
+      "sketch_id": "needham_schroeder_lowe/v1",
+      "sketch_sha256": "d8ab164452b3f570a613a831cbb893d5c086d9ead80df04cb052f35794df6a3f",
+      "model_sha256": "dc0e20e99f33d9f8bdf19db2661a2782eec6f5bce8c8e56a05ddb18c41426439",
+      "accepted": true,
+      "proof_statuses": {
+        "executable": "verified",
+        "alice_authentication": "verified",
+        "bob_authentication": "verified",
+        "initiator_nonce_secrecy": "verified",
+        "responder_nonce_secrecy": "verified"
+      },
+      "tamarin_driver": "tools\\environment\\tamarin-wsl.cmd",
+      "timeout_seconds_per_call": 120.0,
+      "auto_sources": true,
+      "report_path": "artifacts\\protocol-sketch-library-validation-20260828-nsl-auto-sources\\validation_report.json",
+      "report_sha256": "21953da8b86ee214d9a5357ceb1499a5594de2ca04b07b0d062a30bd47e7011b"
+    }
+  ],
+  "built_at": "2026-08-28T14:18:41.052982+00:00",
+  "evidence_sha256": "6a0ceee4804d6bf1b57ddbc37cf4e47109134a8d1f1539543a3078ca79087696"
+}

@@ -1,0 +1,51 @@
+{
+  "category": "application-credential-state",
+  "certified": true,
+  "family_id": "mls-group-rekey",
+  "known_limitations": [],
+  "llm_eligible": true,
+  "local_artifact": null,
+  "maturity": "certified_pair_supported_toolchain",
+  "nearest_family": "v2x-self-revocation",
+  "planned_mutation": {
+    "classification": "literature_motivated_mutation",
+    "fault": "accept a Commit without binding the prior group context/epoch",
+    "property_ast_frozen": true,
+    "reality_claim": "injected_for_evaluation_not_a_claim_of_real_protocol_vulnerability",
+    "single_semantic_fault_required": true,
+    "threat_model_frozen": true
+  },
+  "status": "certified_pair",
+  "structure_vector": {
+    "compromise_model": "malicious delivery service plus member compromise before/after epoch transitions",
+    "cryptography_and_equational_theory": [
+      "TreeKEM",
+      "HPKE",
+      "KDF",
+      "AEAD",
+      "signatures",
+      "confirmation MAC"
+    ],
+    "message_flow_graph": "KeyPackage, Proposal, Commit, Welcome, and epoch transition",
+    "role_and_trust_topology": "dynamic member group with authentication service and untrusted delivery service",
+    "security_property_vector": [
+      "group authentication",
+      "epoch secrecy",
+      "forward secrecy",
+      "post-compromise security",
+      "membership authorization"
+    ],
+    "state_lifecycle": "ratchet tree, membership, transcript, and epoch-secret lifecycle"
+  },
+  "substantive_differences": [
+    "dynamic group rather than credential revocation",
+    "tree-based group key schedule",
+    "post-compromise and epoch properties"
+  ],
+  "title": "Messaging Layer Security group join/remove/rekey",
+  "unsupported_claims": [
+    "semantic equivalence between the future local abstraction and the full protocol",
+    "computational security of the future symbolic model",
+    "production certification before all v2 acceptance gates pass"
+  ]
+}
