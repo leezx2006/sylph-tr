@@ -55,6 +55,7 @@ def prepare_retrieval_search_context(
     benchmark_policy: TrustedRagPolicy | None = None,
     trusted_catalog: Sequence[Mapping[str, Any]] | None = None,
     ranking_mode: str = "bm25_rrf",
+    public_contract_sha256: str | None = None,
 ) -> dict[str, Any]:
     """One public projection feeds ranking, prompts and search tie-breaks.
 
@@ -80,7 +81,8 @@ def prepare_retrieval_search_context(
         # acceptance gate cannot be evaluated on a goal-free public view.
         analysis_input.pop("translation_profile", None)
         dependencies = dependency_context(analysis_input, plan=plan,
-            candidate_id=candidate_id, failed_step_id=failed_step_id)
+            candidate_id=candidate_id, failed_step_id=failed_step_id,
+            public_contract_sha256=public_contract_sha256)
         dependencies["analysis_scope"] = "public_interface_only_not_full_candidate_acceptance"
         dependencies["declared_public_requirement_sha256"] = canonical_sha256(public)
         dependencies["excluded_from_advisory_analysis"] = ["security_goals", "translation_profile"]
@@ -116,6 +118,7 @@ def prepare_retrieval_search_context(
     binding = {"candidate_id": candidate_id, "candidate_sha256": canonical_sha256(plan) if plan is not None else None,
                "phase": phase, "natural_language_sha256": canonical_sha256(natural_language),
                "public_requirement_sha256": canonical_sha256(public) if public is not None else None,
+               "public_contract_sha256": public_contract_sha256,
                "search_root_sha256": canonical_sha256(search_root) if search_root is not None else None,
                "policy_sha256": benchmark_policy.policy_sha256 if benchmark_policy else None,
                "additional_excluded_family_ids": list(excluded_family_ids),

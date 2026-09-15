@@ -1368,6 +1368,9 @@ class BenchmarkApiRuntime:
         init=False,
     )
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
+    # Serializes control requests, never worker persistence. Keep lock ordering:
+    # control -> store; workers must not block acquiring this control lock.
+    _proof_control_lock: Any = field(default_factory=threading.RLock, init=False, repr=False)
     _run_lock: threading.Lock = field(default_factory=threading.Lock, init=False)
     _obligations: ObligationService = field(init=False)
     _workflow_checker_token: str = field(init=False, repr=False)

@@ -111,6 +111,36 @@ def correction_schema(parent, targets):
         'items': {'anyOf': branches}}}), 'x-sylph-tr-structured-output': 'required'}
 
 
+def correction_context(parent, targets):
+    """Bounded conservative structural neighbours, never execution/attack proof.
+
+    References are looked up by exact symbols, not similar names. This is
+    guidance only: the full source remains available and all checks rerun.
+    """
+    indexed = nodes(parent['semantic_plan'])
+    rows = {k: v for k, v in indexed.items() if k.count('/') == 1}
+    def strings(value):
+        if isinstance(value, str): return {value}
+        if isinstance(value, list): return set().union(*(strings(v) for v in value), set())
+        if isinstance(value, dict): return set().union(*(strings(v) for v in value.values()), set())
+        return set()
+    selected = {k for k in rows if any(k == t or t.startswith(k + '/') or k.startswith(t + '/') for t in targets)}
+    symbols = set().union(*(strings(rows[k]) for k in selected), set())
+    related = sorted(k for k, v in rows.items() if k in selected or strings(v) & symbols)
+    kept, omitted, used = {}, [], 0
+    for key in related:
+        size = len(json.dumps(rows[key], ensure_ascii=False))
+        if used + size > 16000 or len(kept) >= 32:
+            omitted.append(key)
+        else:
+            kept[key], used = deepcopy(rows[key]), used + size
+    return dict(parent_draft_sha256=parent['draft_sha256'], related_objects=kept,
+        omitted_objects=omitted, complete=False, scope='one-hop conservative symbol relationships, not execution causality',
+        immutable_targets=deepcopy(parent.get('inherited_user_targets', [])),
+        confirmed_ancestry=bool(parent.get('parent_resolution_sha256')),
+        remaining_dependencies='unknown until complete validation')
+
+
 def _validate_quotes(quotes, source):
     if (not isinstance(quotes, list) or len(quotes) > 12
             or any(not isinstance(q, str) or not q.strip() or q not in source for q in quotes)):

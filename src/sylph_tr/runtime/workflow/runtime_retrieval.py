@@ -454,12 +454,15 @@ def _validate_workflow_rag(self, job, result, *, _ports: Dependencies):
 
 
 def _build_workflow_retrieval(self, job, *, phase, _ports: Dependencies, **kwargs):
+    from sylph_tr.requirements.requirement_clarification import public_document_constraints
     policy = self._rag_policy(job)
     suppress = kwargs.pop("suppress_retrieval", False)
     if type(suppress) is not bool:
         raise ValueError("suppress_retrieval must be a host boolean")
+    constraints = public_document_constraints(job.document_contract)
     context = _ports.prepare_retrieval_search_context(
         **kwargs, phase=phase,
+        public_contract_sha256=constraints["document_contract_sha256"] if constraints else None,
         candidate_id=f"{job.workflow_id}:{phase}:{len(self._retrieval_search_audit.get(job.workflow_id, []))}",
         rag_enabled=job.text_rag_enabled and not suppress, benchmark_policy=policy,
         trusted_catalog=self.trusted_public_rag_catalog,
@@ -492,6 +495,8 @@ def _workflow_prompt_guidance(self, job, packet, *, _ports: Dependencies):
     from sylph_tr.generation.planning.semantic_action_context import protocol_requirement_brief
     context = self._workflow_retrieval_context(job, packet)
     constraints = public_document_constraints(job.document_contract)
+    if context["binding"].get("public_contract_sha256") != (constraints["document_contract_sha256"] if constraints else None):
+        raise ValueError("retrieval context belongs to a different document contract")
     brief = protocol_requirement_brief(context["prompt_context"].get("dependency_context"),
         document_constraints=constraints, task_mode=job.task_mode,
         source_sha256=context["binding"]["natural_language_sha256"],

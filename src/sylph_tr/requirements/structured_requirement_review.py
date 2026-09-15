@@ -15,9 +15,13 @@ from sylph_tr.requirements.requirement_semantic_plan import (
     requirement_semantic_plan_contract, elaborate_requirement_semantic_plan, BASE_TYPE_NAMES,
 )
 from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
+from sylph_tr.requirements.review_choice_policy import (
+    normalize_unknown_policies, pending_choice_values, needs_explicit_answer, review_items,
+    verification_candidates, AUTH_STRENGTHS,
+)
 
 REVIEW_VERSION = 'sylph-tr.structured-requirement-review/1.0'
-DIAGNOSTIC_POLICY_VERSION = 'sylph-tr.review-diagnostics/3.0'
+DIAGNOSTIC_POLICY_VERSION = 'sylph-tr.review-diagnostics/5.0'
 KIND = 'protocol_requirement_outline'
 IDS = {'roles': 'role_id', 'base_values': 'value_id', 'transcripts': 'transcript_id',
        'authentications': 'authentication_id', 'dh_exchanges': 'exchange_id',
@@ -103,7 +107,11 @@ def review_model_contract(protocol_id):
 def decode_review_model_response(response, protocol_id):
     """Deterministically recover existing review AST. No citation guessing."""
     errors = validate_json_schema(response, review_model_contract(protocol_id))['violations']
-    if errors:
+    if errors and not (isinstance(response, dict) and set(response) == {'review_version', 'semantic_plan', 'issues', 'assumption_quotes'}
+            and response['review_version'] == REVIEW_VERSION and isinstance(response['semantic_plan'], dict)
+            and response['semantic_plan'].get('protocol_id') == protocol_id
+            and isinstance(response['issues'], list) and isinstance(response['assumption_quotes'], dict)
+            and all(isinstance(response['semantic_plan'].get(g, []), list) for g in IDS)):
         raise ValueError('extraction_invalid: ' + '; '.join(
             f"{row['target']}: {row['message']}" for row in errors[:12]))
     proposal = deepcopy(response)
@@ -112,7 +120,11 @@ def decode_review_model_response(response, protocol_id):
     provenance = []
     for group, identity in IDS.items():
         for row in proposal['semantic_plan'].get(group, []):
-            provenance.append({'target': f'{group}/{row[identity]}', 'quotes': row.pop('source_quotes')})
+            if not isinstance(row, dict):
+                continue  # Preserved for display and rejected by full schema.
+            quotes = row.pop('source_quotes', [])
+            if isinstance(row.get(identity), str):
+                provenance.append({'target': f'{group}/{row[identity]}', 'quotes': quotes})
     for group, quotes in proposal.pop('assumption_quotes').items():
         if proposal['semantic_plan'].get(group) or quotes:
             provenance.append({'target': group, 'quotes': quotes})
@@ -186,6 +198,8 @@ def _canonical_proposal(proposal):
         indexed = nodes(plan)
     except (ValueError, TypeError, AttributeError):
         return result, addresses, symbols
+    normalize_unknown_policies(plan)
+    indexed = nodes(plan)
     for group in ('issues', 'provenance'):
         if not isinstance(result.get(group), list):
             continue
@@ -229,6 +243,20 @@ def _canonical_proposal(proposal):
             used.add(fresh)
             symbols.append(dict(target=f"authentications/{row['authentication_id']}/{field}",
                 before=None, after=fresh, origin='host_derived_symbol', semantic_decision=False))
+        if row['kind'] == 'signature' and row.get('key_pair_id') is None:
+            # Multiple relations of the same owner may reuse or split keys.
+            # Naming is safe only when there is no such semantic decision.
+            peers = [r for r in plan['authentications'] if isinstance(r, dict)
+                     and r.get('kind') == 'signature' and r.get('producer_role') == row['producer_role']]
+            if len(peers) == 1:
+                stem = f"{row['authentication_id']}KeyPair"
+                fresh, number = stem, 2
+                while fresh in used:
+                    fresh, number = f'{stem}{number}', number + 1
+                row['key_pair_id'] = fresh
+                used.add(fresh)
+                symbols.append(dict(target=f"authentications/{row['authentication_id']}/key_pair_id",
+                    before=None, after=fresh, origin='host_derived_symbol', semantic_decision=False))
     return result, addresses, symbols
 
 
@@ -238,7 +266,8 @@ def _quotes(quotes, source):
     return [{'start': source.index(q), 'end': source.index(q) + len(q), 'quote': q} for q in dict.fromkeys(quotes)]
 
 
-def _check_known_references(plan):
+def _check_known_references(plan, *, collect=False):
+    errors = []
     roles = {row['role_id'] for row in plan['roles']}
     values = {row['value_id'] for row in plan['base_values']}
     outputs = {'transcripts': ['transcript_id'], 'authentications': ['evidence_ref', 'verified_ref'],
@@ -258,8 +287,15 @@ def _check_known_references(plan):
                 if known is not None:
                     for ref in value if isinstance(value, list) else [value]:
                         if ref is not None and ref not in known:
-                            raise ReviewDiagnosticError('review.reference_unknown', f'{group}/{row[IDS[group]]}/{field}',
-                                f'references undeclared {ref}')
+                            if field == 'message_ref' and any(m.get('message_id') == ref for m in plan.get('messages', [])):
+                                error = ReviewDiagnosticError('review.reference_kind', f'{group}/{row[IDS[group]]}/{field}',
+                                    f'{ref} 是消息步骤，不是被签名或认证的数据对象；请选择原文指定的数据值或 transcript。')
+                            else:
+                                error = ReviewDiagnosticError('review.reference_unknown', f'{group}/{row[IDS[group]]}/{field}',
+                                    f'references undeclared {ref}')
+                            if not collect: raise error
+                            errors.append(_diagnostic(error))
+    return errors
 
 
 def editable_fields(plan):
@@ -275,9 +311,20 @@ def editable_fields(plan):
         choices = None
         if parts[-1] in ('source_role', 'owner', 'sender', 'receiver', 'producer_role', 'verifier_role', 'recipient_role'):
             choices = roles
+        elif parts[-1] == 'message_ref':
+            choices = sorted({r['value_id'] for r in plan.get('base_values', [])}
+                | {r['transcript_id'] for r in plan.get('transcripts', [])}
+                | {r.get(field) for group, fields in {'hash_bindings': ['output_ref'], 'pairs': ['output_ref'],
+                    'pair_projections': ['output_ref'], 'encryptions': ['ciphertext_ref', 'decrypted_ref'],
+                    'dh_exchanges': ['exponent_a_ref', 'exponent_b_ref', 'share_a_ref', 'share_b_ref', 'session_key_ref'],
+                    'authentications': ['evidence_ref', 'verified_ref']}.items() for r in plan.get(group, [])
+                    for field in fields if isinstance(r.get(field), str)})
+        elif parts[0] == 'security_intents' and parts[-1] == 'verified_ref':
+            choices = sorted({r['verified_ref'] for r in plan.get('authentications', []) if isinstance(r.get('verified_ref'), str)})
         elif parts[-1] == 'source': choices = ['public', 'fresh', 'initial']
         elif parts[-1] in ('verification_trust_source', 'encryption_trust_source'): choices = ['registered', 'certificate', 'initial']
         elif parts[-1] == 'lifecycle': choices = ['linear', 'persistent']
+        elif parts[-1] == 'key_initialization': choices = ['repeatable', 'at_most_once']
         elif type(value) is bool: choices = [True, False]
         section = next((s for s, groups in GROUPS.items() if parts[0] in groups), 'state_and_threat')
         result.append(dict(target=target, value=deepcopy(value), before_sha256=canonical_sha256(value), section=section,
@@ -420,16 +467,23 @@ def analyze(proposal, source, protocol_id, *, user_targets=(), dismissed_issues=
                 continue
             issue_id = canonical_sha256(row)
             if issue_id not in dismissed_issues and not (
-                    row['kind'] == 'needs_clarification' and row['target'] in user_targets):
+                    row['kind'] == 'needs_clarification' and row['target'] in user_targets
+                    and not needs_explicit_answer(row['target'], indexed)):
                 # A model can raise a question, not adjudicate support or
                 # source entailment. Deterministic host checks below still run.
                 issues.append({**_issue(row['target'], 'needs_clarification', row['question'],
                     code='review.model_question', recovery='review_model_question'),
                     'authority': 'model_proposal', 'reported_kind': row['kind'],
                     'issue_id': issue_id, 'review_status': 'pending_human_review'})
+                for path, value in pending_choice_values(row['target'], indexed):
+                    issues.append({**_issue(path, 'needs_clarification',
+                        '此语义选择已填值，但对应追问尚未解决；该值仅是提议，不能作为已确定需求。请修正或明确审核相关追问。',
+                        code='review.unresolved_choice', recovery='review_model_question'),
+                        'proposed_value': value, 'effective_value': None, 'source_issue_id': issue_id,
+                        'basis': 'typed_question_overlap_not_natural_language_contradiction_proof'})
         roles = {r['role_id'] for r in plan['roles']}
         try:
-            _check_known_references(plan)
+            issues.extend(_check_known_references(plan, collect=True))
         except ValueError as exc:
             issues.append(_diagnostic(exc))
         for row in plan['authentications']:
@@ -479,6 +533,10 @@ def sections(plan, provenance, issues=()):
         try:
             indexed.update(nodes({group: value}))
         except (ValueError, TypeError, AttributeError):
+            if group in IDS and isinstance(value, list):
+                for position, row in enumerate(value):
+                    # Display locators are intentionally not valid semantic IDs.
+                    indexed[f'{group}/@row-{position}'] = row
             continue
     for section, groups in GROUPS.items():
         rows = []
@@ -486,11 +544,14 @@ def sections(plan, provenance, issues=()):
             group = target.split('/')[0]
             if group not in groups or (target.count('/') != 1 and not (target in ('threat_assumptions', 'modeling_abstractions'))):
                 continue
-            related = [i for i in issues if i['target'] == target or i['target'].startswith(target + '/')]
+            display_only = '/@row-' in target
+            related = [i for i in issues if i['target'] == target or i['target'].startswith(target + '/')
+                       or (display_only and i['target'].split('/')[0] == group)]
             state = ('invalid' if any(i['kind'] == 'extraction_invalid' for i in related) else
                      'unknown' if related or target not in provenance else 'proposed')
             rows.append({'id': target, 'value': deepcopy(value), **deepcopy(provenance.get(target, {})),
-                         'status': state, 'diagnostics': deepcopy(related)})
+                         'status': 'invalid' if display_only else state, 'diagnostics': deepcopy(related),
+                         'display_only': display_only})
         section_invalid = any(i['kind'] == 'extraction_invalid' and i['target'].split('/')[0] in groups for i in issues)
         section_state = ('invalid' if section_invalid or any(r['status'] == 'invalid' for r in rows) else
                          'unknown' if not rows or any(r['status'] == 'unknown' for r in rows) else 'proposed')
@@ -511,6 +572,19 @@ def build_review(payload, proposal, *, user_targets=(), issue_decisions=(), supp
     decisions = [{**row, 'issue_id': hashes.get(row['issue_id'], row['issue_id'])} for row in decisions]
     issues, provenance, elaboration = analyze(proposal, source, payload['protocol_id'], user_targets=user_targets,
         dismissed_issues={r['issue_id'] for r in decisions}, supplement_proposals=supplement_proposals)
+    issues.extend(_relation_decision_issues(proposal, provenance, decisions, supplement_proposals))
+    # Only a naming-only question at a field just filled by the host can be
+    # discharged. Semantic conflicts and unsupported claims stay pending.
+    derived = {r['target']: r for r in symbol_audit}
+    resolutions = []
+    for issue in issues:
+        if (issue.get('authority') == 'model_proposal' and issue.get('reported_kind') == 'needs_clarification'
+                and issue['target'] in derived):
+            resolutions.append(dict(issue_id=issue['issue_id'], target=issue['target'],
+                basis='host_derived_symbol', symbol=derived[issue['target']]['after'],
+                semantic_decision=False))
+    resolved_ids = {r['issue_id'] for r in resolutions}
+    issues = [i for i in issues if i.get('issue_id') not in resolved_ids]
     plan = deepcopy(proposal.get('semantic_plan', {})) if isinstance(proposal, dict) else {}
     invalid = any(i['kind'] == 'extraction_invalid' for i in issues)
     body = dict(schema_version=VERSION, review_kind=KIND, review_version=REVIEW_VERSION,
@@ -523,12 +597,28 @@ def build_review(payload, proposal, *, user_targets=(), issue_decisions=(), supp
         diagnostic_policy_version=DIAGNOSTIC_POLICY_VERSION, issue_decisions=decisions,
         coverage='source_locations_and_structural_checks_not_entailment_or_certification',
         inherited_user_targets=sorted(set(user_targets)), address_normalizations=address_audit,
-        derived_symbols=symbol_audit, supplement_proposals=deepcopy(list(supplement_proposals)
+        derived_symbols=symbol_audit, host_issue_resolutions=resolutions,
+        relation_review_targets=[f"security_intents/{r['goal_id']}/verified_ref" for r in plan.get('security_intents', [])
+            if isinstance(r, dict) and r.get('goal_id') and 'verified_ref' in r and r['verified_ref'] is None],
+        summary={'objects': sum(len(v) for k, v in plan.items() if k in IDS and isinstance(v, list)),
+                 'direct_errors': sum(i['authority'] == 'host_diagnostic' and i['kind'] == 'extraction_invalid' for i in issues),
+                 'unknowns': sum(i['authority'] == 'host_diagnostic' and i['kind'] == 'needs_clarification' for i in issues),
+                 'model_questions': sum(i['authority'] == 'model_proposal' for i in issues)},
+        supplement_proposals=deepcopy(list(supplement_proposals)
             if isinstance(supplement_proposals, (tuple, list)) else supplement_proposals))
     try:
         body['editable_fields'] = editable_fields(plan)
     except (ValueError, TypeError, KeyError):
         body['editable_fields'] = []
+    body['review_items'] = review_items(issues, plan, body['source_sha256'])
+    for item in body['review_items']:
+        if item.get('control') == 'verification_relation':
+            item['candidates'] = verification_candidates(plan, item['target'], provenance)
+    # Keep raw values for audit/patch hashes, but never advertise a pending
+    # proposal as an effective choice in an editing widget.
+    for field in body['editable_fields']:
+        if any(i.get('code') == 'review.unresolved_choice' and i['target'] == field['target'] for i in issues):
+            field.update(proposed_value=deepcopy(field['value']), effective_value=None)
     body['draft_sha256'] = canonical_sha256(body)
     return body
 
@@ -566,6 +656,124 @@ def apply_edits(plan, patches):
     return result, edits
 
 
+def inherit_name_resolutions(parent, child):
+    """Recheck host-issued naming dispositions against the new operation.
+
+    Only the authenticated parent supplies this metadata, never model output.
+    A changed authentication relation invalidates its old disposition.
+    """
+    try:
+        old, new = nodes(parent['semantic_plan']), nodes(child['semantic_plan'])
+    except (ValueError, TypeError, KeyError):
+        return
+    known = {canonical_sha256(r) for r in child.get('proposal', {}).get('issues', [])}
+    entries = {r['issue_id']: r for r in child.get('host_issue_resolutions', [])}
+    for row in parent.get('host_issue_resolutions', []):
+        target = row['target']
+        operation = target.rsplit('/', 1)[0]
+        if (row['issue_id'] in known and old.get(operation) == new.get(operation)
+                and new.get(target) == row['symbol']):
+            entries[row['issue_id']] = deepcopy(row)
+    # Older host records may already have the deterministic symbol audit but
+    # predate explicit question dispositions. Never trust model-supplied names
+    # as if they carried this host audit.
+    audited = {r['target']: r for r in parent.get('derived_symbols', []) if r.get('origin') == 'host_derived_symbol'
+               and r.get('semantic_decision') is False and r.get('before') is None}
+    for issue in child['issues']:
+        target = issue['target']
+        operation = target.rsplit('/', 1)[0]
+        if (issue.get('authority') == 'model_proposal' and issue.get('reported_kind') == 'needs_clarification'
+                and target in audited and old.get(operation) == new.get(operation)
+                and new.get(target) == audited[target]['after']):
+            entries[issue['issue_id']] = dict(issue_id=issue['issue_id'],target=target,basis='host_derived_symbol',
+                symbol=audited[target]['after'],semantic_decision=False)
+    child['host_issue_resolutions'] = list(entries.values())
+    child['issues'] = [i for i in child['issues'] if i.get('issue_id') not in entries]
+    child['relation_review_targets'] = sorted(set(parent.get('relation_review_targets', []))
+        | set(child.get('relation_review_targets', [])))
+    additions = _relation_decision_issues(child['proposal'], child['provenance'], child.get('issue_decisions', []),
+        child.get('supplement_proposals', []), child['relation_review_targets'])
+    for issue in additions:
+        if issue not in child['issues']: child['issues'].append(issue)
+    child['sections'] = sections(child['semantic_plan'], child['provenance'], child['issues'])
+    child['summary']['model_questions'] = sum(i['authority'] == 'model_proposal' for i in child['issues'])
+    child['review_items'] = review_items(child['issues'], child['semantic_plan'], child['source_sha256'])
+    for item in child['review_items']:
+        if item.get('control') == 'verification_relation':
+            item['candidates'] = verification_candidates(child['semantic_plan'], item['target'], child['provenance'])
+    _inherit_confirmation_view(parent, child, old, new)
+
+
+def _relation_decision_issues(proposal, provenance, decisions, supplements, required_targets=()):
+    """Recheck existing user relation choices; citations are not confirmation."""
+    plan = proposal.get('semantic_plan', {})
+    entries = {r['target']: r for r in decisions if r.get('decision') == 'confirm_choice'
+               and r.get('target', '').endswith('/verified_ref')}
+    targets = {r.get('target', '') for r in [*proposal.get('provenance', []), *supplements]
+               if isinstance(r, dict) and str(r.get('target', '')).startswith('security_intents/')
+               and str(r.get('target', '')).endswith('/verified_ref')}
+    targets.update(required_targets)
+    if not targets and not entries: return []
+    try:
+        indexed = nodes(plan)
+    except (ValueError, TypeError, KeyError):
+        return []  # existing structural diagnostics block admission; no usable object index
+    output = []
+    for target in sorted(targets | set(entries)):
+        row = entries.get(target)
+        if row is None:
+            if target in indexed and indexed[target] is None: continue  # existing typed-hole diagnostic
+            output.append(_issue(target, 'needs_clarification', '已填写关联只是提议；请明确目标主体、内容和会话，并确认验证依据。',
+                code='review.relation_confirmation_required'))
+            continue
+        candidates = verification_candidates(plan, target, provenance, row.get('relation_context'))
+        if not any(c['status'] == 'compatible' and c['verified_ref'] == row['value'] for c in candidates):
+            output.append(_issue(target, 'needs_clarification', '此前确认的关联依赖已改变或缺少依据；请修正依赖并重新审核。',
+                code='review.choice_dependency_changed'))
+    return output
+
+
+def _inherit_confirmation_view(parent, child, old, new):
+    """Display previous human review separately from current admission.
+
+    This conservative structural dependency closure is not trace refinement.
+    It never grants edit permission or independent fidelity authority.
+    """
+    identities = set(IDS.values()) | {'evidence_ref', 'verified_ref', 'ciphertext_ref', 'decrypted_ref',
+        'exponent_a_ref', 'exponent_b_ref', 'share_a_ref', 'share_b_ref', 'session_key_ref'}
+    def outputs(row):
+        return {v for k, v in row.items() if k in identities and isinstance(v, str)} if isinstance(row, dict) else set()
+    def refs(value):
+        if isinstance(value, str): return {value}
+        if isinstance(value, list): return set().union(*(refs(v) for v in value), set())
+        if isinstance(value, dict): return set().union(*(refs(v) for v in value.values()), set())
+        return set()
+    rows = {k: v for k, v in new.items() if k.count('/') == 1}
+    changed = {k for k in set(old) | set(new) if k.count('/') == 1 and old.get(k) != new.get(k)}
+    symbols = set().union(*(outputs(old.get(k)) | outputs(new.get(k)) for k in changed), set())
+    while True:
+        added = {k for k, v in rows.items() if k not in changed and refs(v) & symbols}
+        if not added: break
+        changed.update(added)
+        symbols.update(set().union(*(outputs(rows[k]) for k in added), set()))
+    if any(parent.get('semantic_plan', {}).get(g) != child['semantic_plan'].get(g)
+           for g in ('threat_assumptions', 'modeling_abstractions')):
+        changed.update(rows)  # global modelling changes require global re-review
+    previous = parent.get('confirmation_records', {})
+    if parent.get('resolution_sha256'):
+        previous = {k: dict(value_sha256=canonical_sha256(v), resolution_sha256=parent['resolution_sha256'])
+                    for k, v in old.items() if k.count('/') == 1}
+    records = {k: deepcopy(v) for k, v in previous.items() if k in rows and k not in changed
+               and canonical_sha256(rows[k]) == v.get('value_sha256')}
+    child['confirmation_records'] = records
+    child['confirmation_impact'] = {'needs_reconfirmation': sorted(changed & set(previous)),
+        'unchanged': sorted(records), 'scope': 'conservative structural dependencies; current whole-draft confirmation still required'}
+    for section in child['sections'].values():
+        for row in section['rows']:
+            if row['id'] in records: row['review_status'] = 'user_confirmed_unchanged'
+            elif row['id'] in changed & set(previous): row['review_status'] = 'needs_reconfirmation'
+
+
 def _issue_decisions(proposal, rows):
     if not isinstance(rows, (list, tuple)) or len(rows) > 64:
         raise ValueError('review.issue_decisions: bounded list required')
@@ -576,6 +784,23 @@ def _issue_decisions(proposal, rows):
     known = {canonical_sha256(row) for row in proposal['issues']}
     seen = set()
     for row in rows:
+        if isinstance(row, dict) and row.get('decision') == 'confirm_choice':
+            fields = {'issue_id', 'decision', 'reason', 'target', 'value', 'parent_draft_sha256', 'origin'}
+            relation = str(row.get('target', '')).startswith('security_intents/') and str(row.get('target', '')).endswith('/verified_ref')
+            if relation: fields.add('relation_context')
+            indexed = nodes(proposal['semantic_plan'])
+            source_issue = next((i for i in proposal['issues'] if canonical_sha256(i) == row.get('issue_id')), None)
+            if (set(row) != fields or row.get('origin') != 'user_choice'
+                    or not isinstance(row.get('parent_draft_sha256'), str) or len(row['parent_draft_sha256']) != 64
+                    or row.get('issue_id') in seen or row.get('target') not in indexed
+                    or indexed[row['target']] != row.get('value') or not isinstance(row.get('reason'), str)
+                    or not row['reason'].strip() or len(row['reason']) > 2000
+                    or (relation and row['issue_id'] != 'relation:' + row['target'])
+                    or (not relation and (not source_issue or source_issue['target'] != row['target']
+                        or not row['target'].endswith('/kind') or row['value'] not in AUTH_STRENGTHS))):
+                raise ValueError('review.issue_decisions: invalid or stale explicit user choice')
+            seen.add(row['issue_id'])
+            continue
         if (not isinstance(row, dict) or set(row) != {'issue_id', 'decision', 'reason'}
             or not isinstance(row['issue_id'], str)
             or row['issue_id'] not in known or row['issue_id'] in seen
@@ -586,10 +811,80 @@ def _issue_decisions(proposal, rows):
     return deepcopy(list(rows))
 
 
+def confirmed_generation_input(input_data, plan, elaboration):
+    """Bind an interpretation for generation, never certify source entailment.
+
+    For existing protocols the complete elaborated environment is immutable.
+    Actions are still generated by the canonical action compiler, not frozen
+    from a reference model or synthesized by protocol-design search. The whole
+    source span locates the user's interpretation, not evidence of entailment.
+    """
+    generation = {**input_data, 'document_contract': None,
+        'requirement_environment': deepcopy(elaboration['requirement_environment']),
+        'signature_goal': None, 'signature_goal_mode': False,
+        'executable_operator_mode': True}
+    if input_data['task_mode'] == 'model_existing':
+        from sylph_tr.requirements.protocol_document_contract import DOCUMENT_CONTRACT_VERSION, validate_document_contract
+        from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
+        environment = generation['requirement_environment']
+        transcripts = environment['semantic_relations']['transcripts']
+        used = {row['id'] for group in ('values', 'roles', 'keys', 'states', 'messages', 'events', 'security_goals')
+                for row in environment[group]}
+        allocated = set()
+        # A received transcript and a locally reconstructed transcript must not
+        # share a symbol. Derive only fresh local names with the *same* declared
+        # components; do not add messages, state, checks, trust or knowledge.
+        for auth in sorted(plan['authentications'], key=lambda row: row['authentication_id']):
+            ref, role = auth['message_ref'], auth['verifier_role']
+            if ref not in transcripts or (ref, role) in allocated or not any(
+                    row['receiver'] == role and ref in row['fields'] for row in plan['messages']):
+                continue
+            allocated.add((ref, role))
+            stem = (ref + 'LocalAt' + role)[:100]
+            name, suffix = stem, 2
+            while name in used:
+                name, suffix = stem + str(suffix), suffix + 1
+            used.add(name)
+            environment['values'].append({'id': name, 'type': {'kind': 'Transcript'},
+                'creator': None, 'public': False})
+            transcripts[name] = deepcopy(transcripts[ref])
+        environment = deepcopy(dict(validate_requirement_environment(environment).normalized))
+        generation['requirement_environment'] = environment
+        source = input_data['natural_language']
+        contract = {
+            'schema_version': DOCUMENT_CONTRACT_VERSION, 'protocol_id': input_data['protocol_id'],
+            'task_mode': 'model_existing',
+            'source': {'id': 'confirmed-review:' + input_data['protocol_id'],
+                       'revision': canonical_sha256(plan), 'sha256': text_sha256(source)},
+            'obligations': [{'id': 'ConfirmedRequirementEnvironment', 'category': 'message_flow',
+                'source_spans': [{'start': 0, 'end': len(source), 'quote': source}],
+                'target': {'artifact': 'requirement_environment', 'pointer': ''},
+                'expected': deepcopy(environment)}],
+            'holes': [], 'ambiguities': [], 'unsupported_requirements': [],
+            'assumptions': [{'id': 'InterpretationRequiresIndependentReview', 'origin': 'modeling',
+                'source_spans': [], 'description': (
+                    'User-confirmed structural interpretation only. The source span locates the input; '
+                    'it does not prove entailment. Textual threat assumptions and abstractions remain '
+                    'audit-only unless represented by the compiler. Fresh local reconstruction names '
+                    'share the declared transcript components and grant no initial knowledge. '
+                    'Independent fidelity review is required.')}],
+        }
+        generation.update(document_contract=validate_document_contract(contract, source_text=source),
+            executable_operator_mode=False, operator_cegis_enabled=False,
+            synthesis_constraints={}, fixed_semantic_action_plan=None)
+    return generation
+
+
 def resolve_review(draft, response):
     required = {'draft_sha256', 'confirmed', 'patches'}
     if not required <= set(response) or set(response) - required - {'issue_decisions'} or response['confirmed'] is not True:
         raise ValueError('review.confirmation: exact fields and explicit confirmation required')
+    if any(not isinstance(row, dict) or row.get('decision') != 'dismiss_as_model_error'
+           for row in response.get('issue_decisions', [])):
+        raise ValueError('review.choice: new explicit choices require the bound local patch transaction')
+    if any(isinstance(p, dict) and str(p.get('target', '')).startswith('security_intents/')
+           and str(p.get('target', '')).endswith('/verified_ref') for p in response['patches']):
+        raise ValueError('review.choice: confirm verification relation before whole-draft confirmation')
     if draft.get('diagnostic_policy_version') != DIAGNOSTIC_POLICY_VERSION:
         raise ValueError('needs_revalidation: historical diagnostic authority must be reviewed again')
     body = {key: value for key, value in draft.items() if key not in ('clarification_id', 'draft_sha256', 'extraction')}
@@ -610,13 +905,16 @@ def resolve_review(draft, response):
     decisions = _issue_decisions(proposal, [*draft.get('issue_decisions', []), *response.get('issue_decisions', [])])
     analysis_proposal = deepcopy(proposal)
     analysis_proposal['issues'] = [issue for issue in proposal['issues'] if not (
-        issue['kind'] == 'needs_clarification' and issue['target'] in user_targets)]
+        issue['kind'] == 'needs_clarification' and issue['target'] in user_targets
+        and not needs_explicit_answer(issue['target'], nodes(plan)))]
     issues, provenance, elaboration = analyze(analysis_proposal, draft['input']['natural_language'], draft['input']['protocol_id'],
-        user_targets=user_targets, dismissed_issues={r['issue_id'] for r in decisions},
+        user_targets=user_targets, dismissed_issues={r['issue_id'] for r in decisions} | {
+            r['issue_id'] for r in draft.get('host_issue_resolutions', [])
+            if nodes(plan).get(r['target']) == r['symbol']},
         supplement_proposals=draft.get('supplement_proposals', ()))
-    if draft['input']['task_mode'] == 'model_existing':
-        issues.append(_issue('task_mode', 'unsupported_semantics', '忠实建模既有协议需要文档合同与固定模型路径；此草案可以保存，但不能降级为新协议设计。'))
-        elaboration = None
+    issues.extend(_relation_decision_issues(proposal, provenance, decisions, draft.get('supplement_proposals', ()),
+        draft.get('relation_review_targets', ())))
+    if issues: elaboration = None
     for target, row in provenance.items():
         row['review_status'] = 'user_confirmed'
         if target not in draft['provenance']:
@@ -627,18 +925,17 @@ def resolve_review(draft, response):
                    if any(i['kind'] == kind for i in issues)), 'resolved_requires_fidelity_review')
     generation = None
     if status == 'resolved_requires_fidelity_review':
-        generation = {**draft['input'], 'document_contract': None,
-            'requirement_environment': deepcopy(elaboration['requirement_environment']),
-            'signature_goal': None, 'signature_goal_mode': False,
-            'executable_operator_mode': True}
+        generation = confirmed_generation_input(draft['input'], plan, elaboration)
     result = dict(schema_version=VERSION, review_kind=KIND, review_version=REVIEW_VERSION,
         status=status, accepted=False, semantic_fidelity_passed=False, review_required=True,
         diagnostic_policy_version=DIAGNOSTIC_POLICY_VERSION, issue_decisions=decisions,
+        host_issue_resolutions=deepcopy(draft.get('host_issue_resolutions', [])),
         original_source=draft['input']['natural_language'], input=deepcopy(draft['input']),
         draft_sha256=draft['draft_sha256'], answers_sha256=canonical_sha256(response),
         semantic_plan=plan, semantic_plan_sha256=canonical_sha256(plan), provenance=provenance,
         sections=sections(plan, provenance, issues), edits=edits, issues=issues, proposal=proposal,
         inherited_user_targets=user_targets,
+        relation_review_targets=deepcopy(draft.get('relation_review_targets', [])),
         supplement_proposals=deepcopy(draft.get('supplement_proposals', [])),
         proposed_edits_confirmed=deepcopy(draft.get('correction_audit', [])),
         editable_fields=editable_fields(plan),

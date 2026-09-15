@@ -12,6 +12,7 @@ see semantic_action_types/environment/schema/scheduling/elaboration/repairs.
 from __future__ import annotations
 
 from collections import Counter
+from copy import deepcopy
 import json
 from typing import Any, Mapping
 

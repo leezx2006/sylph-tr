@@ -20,8 +20,48 @@ from sylph_tr.requirements.requirement_outline import validate_outline_request
 from sylph_tr.requirements.requirement_outline import resolve_outline
 from sylph_tr.requirements.structured_requirement_review import (
     REVIEW_VERSION, DIAGNOSTIC_POLICY_VERSION, review_model_contract, decode_review_model_response, build_review,
+    inherit_name_resolutions,
 )
-from sylph_tr.requirements.requirement_review_correction import correction_fields, correction_schema, apply_correction
+from sylph_tr.requirements.requirement_review_correction import correction_fields, correction_schema, apply_correction, correction_context
+from sylph_tr.requirements.review_choice_policy import AUTH_STRENGTHS, verification_candidates
+
+
+def _bound_user_choices(parent, payload):
+    """Only this authenticated user request can create explicit choice records.
+
+    Same existing patch transaction/version, not a separate admission path.
+    Model extraction/correction never accepts these fields.
+    """
+    rows = payload.get('issue_decisions', [])
+    if not isinstance(rows, list) or len(rows) > 1:
+        raise ValueError('review.choice: confirm one independent item at a time')
+    if not rows: return []
+    row = rows[0]
+    if not isinstance(row, dict): raise ValueError('review.choice: structured decision required')
+    target = row.get('target', '')
+    relation = isinstance(target, str) and target.startswith('security_intents/') and target.endswith('/verified_ref')
+    expected = {'issue_id', 'decision', 'target', 'value', 'reason'} | ({'relation_context'} if relation else set())
+    if (set(row) != expected or row.get('decision') != 'confirm_choice'
+            or not isinstance(row.get('reason'), str) or not row['reason'].strip() or len(row['reason']) > 2000):
+        raise ValueError('review.choice: explicit bounded user decision required')
+    patches = payload['patches']
+    if len(patches) != 1 or patches[0].get('target') != target or patches[0].get('value') != row.get('value'):
+        raise ValueError('review.choice.scope: choice must match its single atomic patch')
+    if row['reason'] not in patches[0].get('supplement_quotes', []) or row['reason'] not in (payload.get('supplement') or ''):
+        raise ValueError('review.choice.evidence: explicitly record the user answer as a supplement')
+    if relation:
+        if row['issue_id'] != 'relation:' + target or not any(i['target'] == target for i in parent['issues']):
+            raise ValueError('review.choice.binding: no current relation question')
+        candidates = verification_candidates(parent['semantic_plan'], target, parent['provenance'], row['relation_context'])
+        match = [c for c in candidates if c['verified_ref'] == row['value'] and c['status'] == 'compatible']
+        if len(match) != 1: raise ValueError('review.choice.relation: incompatible or insufficiently supported relation')
+    elif not (row['value'] in AUTH_STRENGTHS and target.startswith('security_intents/') and target.endswith('/kind')
+            and any(r.get('kind') in AUTH_STRENGTHS and target == f"security_intents/{r.get('goal_id')}/kind"
+                for r in parent['semantic_plan'].get('security_intents', []))
+            and any(i.get('issue_id') == row['issue_id'] and i.get('code') == 'review.model_question'
+                and i['target'] == target for i in parent['issues'])):
+        raise ValueError('review.choice.binding: unknown question, target or authentication choice')
+    return [{**deepcopy(row), 'origin': 'user_choice', 'parent_draft_sha256': parent['draft_sha256']}]
 
 
 def _review_failure(payload, kind, message, *, parent=None, failed_patch=None):
@@ -55,7 +95,51 @@ def _rehash_review(draft):
 
 
 def prepare_requirement_clarification(runtime, payload):
+    if payload.get('intent') == 'import_structured_review':
+        from sylph_tr.runtime.api.runtime_review_import import import_structured_review
+        return import_structured_review(runtime, payload)
     identity = uuid.uuid4().hex[:24]
+    if payload.get('intent') == 'patch_structured_review':
+        # The same typed patch engine is used for user edits and model proposals.
+        # Saving a partial draft is neither confirmation nor model authorization.
+        required = {'intent', 'clarification_id', 'draft_sha256', 'patches'}
+        if not required <= set(payload) or set(payload) - required - {'supplement', 'issue_decisions'}:
+            raise ValueError('review.patch: exact request fields required')
+        supplement = payload.get('supplement')
+        if supplement is not None and (not isinstance(supplement, str) or not supplement.strip() or len(supplement) > 4000):
+            raise ValueError('review.supplement: bounded nonempty text required')
+        with runtime._lock:
+            parent = get_requirement_clarification(runtime, payload['clarification_id'])
+            body = {k: v for k, v in parent.items() if k not in ('clarification_id', 'draft_sha256', 'extraction')}
+            if (parent.get('resolution_sha256') or parent.get('correction_failed')
+                    or payload['draft_sha256'] != parent['draft_sha256']
+                    or canonical_sha256(body) != parent['draft_sha256']):
+                raise ValueError('review.patch.binding: stale, failed or confirmed parent; explicitly revise first')
+            try:
+                patches = payload['patches']
+                if not isinstance(patches, list) or not 1 <= len(patches) <= 16 or any(not isinstance(p, dict) for p in patches):
+                    raise ValueError('review.patch: bounded typed patches required')
+                targets = [p.get('target') for p in patches]
+                decisions = _bound_user_choices(parent, payload)
+                proposal, audit, pending = apply_correction(parent, {'patches': patches}, targets, supplement)
+                for row in audit:
+                    row['origin'] = 'user_edit_proposal'
+                user_targets = [*parent.get('inherited_user_targets', []), *[r['target'] for r in decisions]]
+                draft = build_review(parent['input'], proposal, user_targets=user_targets,
+                    issue_decisions=[*parent.get('issue_decisions', []), *decisions], supplement_proposals=pending)
+                inherit_name_resolutions(parent, draft)
+                draft.update(parent_clarification_id=parent['clarification_id'], parent_draft_sha256=parent['draft_sha256'],
+                    correction_audit=[*deepcopy(parent.get('correction_audit', [])), *audit])
+                if parent.get('parent_resolution_sha256'):
+                    draft['parent_resolution_sha256'] = parent['parent_resolution_sha256']
+                draft['correction_fields'] = correction_fields(draft)
+                _rehash_review(draft)
+            except (ValueError, TypeError, KeyError) as exc:
+                draft = _review_failure(parent['input'], 'extraction_invalid', str(exc)[:1500],
+                    parent=parent, failed_patch=payload['patches'])
+            draft['clarification_id'] = identity
+            runtime._contract_store.save_clarification(identity, 'draft', draft)
+        return deepcopy(draft)
     if payload.get('intent') == 'revalidate_structured_review':
         if set(payload) != {'intent', 'clarification_id'}:
             raise ValueError('review.revalidation: only an authenticated parent ID is accepted')
@@ -71,7 +155,9 @@ def prepare_requirement_clarification(runtime, payload):
             raise ValueError('needs_revalidation: no supported structured proposal; extract again explicitly')
         draft = build_review(parent['input'], parent['proposal'],
             user_targets=parent.get('inherited_user_targets', []),
+            issue_decisions=parent.get('issue_decisions', []),
             supplement_proposals=parent.get('supplement_proposals', []))
+        inherit_name_resolutions(parent, draft)
         draft.update(parent_clarification_id=parent['clarification_id'], parent_draft_sha256=parent['draft_sha256'])
         if resolved:
             draft['parent_resolution_sha256'] = resolved['resolution_sha256']
@@ -87,6 +173,7 @@ def prepare_requirement_clarification(runtime, payload):
             raise ValueError('needs_revalidation: only a confirmed structured record can be revised')
         draft = build_review(parent['input'], parent['proposal'], user_targets=parent.get('inherited_user_targets', []),
             issue_decisions=parent.get('issue_decisions', []), supplement_proposals=parent.get('supplement_proposals', []))
+        inherit_name_resolutions(parent, draft)
         draft.update(parent_clarification_id=payload['clarification_id'], parent_resolution_sha256=parent['resolution_sha256'])
         draft['correction_fields'] = correction_fields(draft)
         _rehash_review(draft)
@@ -132,7 +219,13 @@ def prepare_requirement_clarification(runtime, payload):
                  'Do not invent roles, keys, goals, compromise assumptions or protocol steps. Preserve vulnerabilities in existing protocols. '
                  'Use the existing semantic_plan schema. Roles are not session IDs: name identity data separately from role IDs. '
                  'Preserve fresh value creator, message direction/order, signed fields and verification before acceptance. '
+                 'Authentication message_ref is the DATA VALUE being signed (e.g. SignedPayload), never a network message_id (e.g. BobToAlice). '
+                 'Security-intent verified_ref names the verification result of the source-specified authentication; leave ambiguity unresolved. '
                  'For unknown leaf fields use null; for unspecified collections use empty arrays. Public source_role=null is not a missing owner. '
+                 'If a semantic choice remains a question, keep its field null: never select injective agreement while asking which strength is intended. '
+                 'Use field-level issues.target for the exact undecided choice whenever possible. '
+                 'Signature key_initialization must explicitly be repeatable or at_most_once only with source support; otherwise null. Omission is not permission to select a default. '
+                 'Leave an unambiguous internal key_pair_id null for host naming; when multiple signing operations may share keys, do not guess reuse or separation. '
                  'Do not invent a trusted key source, security objective, compromise model or abstraction to fill required fields. '
                  'Every role/value/message/state/cryptographic relation/goal row MUST contain source_quotes: exact excerpts supporting THAT row. '
                  'Do not generate provenance paths or category-level citations. The host binds each citation to its containing stable ID. '
@@ -154,8 +247,9 @@ def prepare_requirement_clarification(runtime, payload):
                     'Unconfirmed mistakes can be replaced using evidence, but do not erase protocol behavior, security goals or immutable requirements. '
                     'Metadata edits cannot dismiss questions or certify fidelity. Unknown semantics stay null; host-derived symbols need no new protocol assumptions.'},
                     {'role': 'user', 'content': json.dumps({'natural_language_requirement': payload['natural_language'],
+                        'task_mode': parent['input']['task_mode'],
                         'allowed_targets': targets, 'diagnostics': parent['issues'], 'user_supplement_for_proposal': supplement,
-                        'immutable_relations': parent['semantic_plan'], 'provenance': parent['proposal'].get('provenance', []),
+                        'dependency_context': correction_context(parent, targets), 'provenance': parent['proposal'].get('provenance', []),
                         'parent_draft_sha256': parent['draft_sha256'],
                         'editable_fields': [r for r in correction_fields(parent) if r['target'] in targets]}, ensure_ascii=False)}]
                 schema = correction_schema(parent, targets)
@@ -192,6 +286,7 @@ def prepare_requirement_clarification(runtime, payload):
                             supplement_proposals=pending if parent else ())
                         draft['model_response_sha256'] = response_sha256
                         if parent is not None:
+                            inherit_name_resolutions(parent, draft)
                             draft.update(parent_clarification_id=parent_id, parent_draft_sha256=parent['draft_sha256'], supplement=supplement,
                                 correction_audit=[*deepcopy(parent.get('correction_audit', [])), *audit])
                             if parent.get('parent_resolution_sha256'):
@@ -204,6 +299,12 @@ def prepare_requirement_clarification(runtime, payload):
                             failed_patch=failed_patch if parent is not None else proposal)
                     except Exception as exc:
                         draft = _review_failure(payload, 'internal_error', f'主机处理异常（{type(exc).__name__}）；未固定需求，需要检查服务实现。', parent=parent)
+            if draft.get('status') in ('extraction_invalid', 'provider_error', 'internal_error') and isinstance(choices, list) and len(choices) == 1:
+                message = choices[0].get('message') if isinstance(choices[0], dict) else None
+                raw = message.get('content') if isinstance(message, dict) else None
+                if isinstance(raw, str):
+                    draft['untrusted_raw_output'] = {'text': raw[:100000], 'sha256': text_sha256(raw),
+                        'truncated': len(raw) > 100000, 'authority': 'untrusted_display_only'}
             draft['correction_fields'] = correction_fields(draft)
             _rehash_review(draft)
             draft['extraction'] = {'provider': provider, 'model': model,
@@ -287,15 +388,71 @@ def bind_clarification(runtime, payload):
         # Recompute from the authenticated, confirmed structure. Never trust the
         # browser, old stored booleans or a stale elaborator's output.
         elaboration = elaborate_requirement_semantic_plan(record['semantic_plan'], source_text=record['original_source'])
-        if canonical_sha256(record['semantic_plan']) != record['semantic_plan_sha256'] or (
-            elaboration != record['elaboration'] or elaboration['requirement_environment'] != expected['requirement_environment']):
+        if canonical_sha256(record['semantic_plan']) != record['semantic_plan_sha256'] or elaboration != record['elaboration']:
             raise ValueError('needs_revalidation: confirmed structure differs from current elaboration')
+        from sylph_tr.requirements.structured_requirement_review import confirmed_generation_input
+        rebuilt = confirmed_generation_input(record['input'], record['semantic_plan'], elaboration)
+        if rebuilt != expected:
+            raise ValueError('needs_revalidation: confirmed generation contract differs from current handoff')
     result = dict(payload)
     for key, value in expected.items():
         if key in payload and canonical_sha256(payload[key]) != canonical_sha256(value):
             raise ValueError(f"clarification.binding: request {key} changed after confirmation")
         result[key] = deepcopy(value)
     return result
+
+
+def reviewed_existing_admission(runtime, payload, *, parent_workflow_id=None):
+    """Host-revalidated permission to implement a confirmed existing protocol.
+
+    Never accepts a client-provided permission flag, changes the task mode or
+    grants independent fidelity authority. Unconfirmed existing inputs still
+    use the original fail-closed source admission/fixed-model path.
+    """
+    if payload.get('task_mode') != 'model_existing':
+        return None
+    if not payload.get('clarification_id'):
+        task_id = payload.get('host_task_id')
+        if task_id is None:
+            return None
+        # A registered host contract is an alternative requirement authority,
+        # not an independent fidelity review. Resolve it again at execution.
+        environment = runtime._contract_store.resolve_input(task_id, payload,
+            parent_workflow_id=parent_workflow_id)
+        task = (runtime._contract_store.load(parent_workflow_id) if parent_workflow_id
+                else runtime._contract_store.registry['tasks'][task_id])
+        if task.get('task_mode') != 'model_existing' or not task.get('document_contract') or not environment:
+            return None
+        require_resolved_document(task['document_contract'], source_text=payload['natural_language'])
+        if (payload.get('signature_goal') is not None or payload.get('signature_goal_mode')
+                or payload.get('executable_operator_mode') or payload.get('operator_cegis_enabled')
+                or payload.get('synthesis_constraints')):
+            raise ValueError('clarification.binding: registered existing model cannot enable protocol-design search')
+        return {'schema_version': 'sylph-tr.confirmed-existing-admission/1.0',
+            'task_mode': 'model_existing', 'scope': 'host_registered_structure_action_generation',
+            'allowed_to_model': True, 'allowed_to_generate_actions': True, 'allowed_to_search': False,
+            'source_sha256': task['document_contract']['source']['sha256'],
+            'document_contract_sha256': canonical_sha256(task['document_contract']),
+            'requirement_environment_sha256': canonical_sha256(environment),
+            'review_required': True, 'semantic_fidelity_passed': False,
+            'authority': 'host_registered_contract_not_natural_language_refinement', 'diagnostic': None}
+    bound = bind_clarification(runtime, payload)
+    if (bound.get('fixed_semantic_action_plan') is not None or bound.get('signature_goal') is not None
+            or bound.get('signature_goal_mode') or bound.get('executable_operator_mode')
+            or bound.get('operator_cegis_enabled') or bound.get('synthesis_constraints')):
+        raise ValueError('clarification.binding: confirmed existing model cannot enable protocol-design search')
+    record = get_requirement_clarification(runtime, bound['clarification_id'])
+    if record.get('review_version') != REVIEW_VERSION or not bound.get('document_contract'):
+        raise ValueError('needs_revalidation: existing protocol needs a current confirmed structural contract')
+    return {'schema_version': 'sylph-tr.confirmed-existing-admission/1.0',
+        'task_mode': 'model_existing', 'scope': 'confirmed_structure_action_generation',
+        'allowed_to_model': True, 'allowed_to_generate_actions': True, 'allowed_to_search': False,
+        'source_sha256': bound['document_contract']['source']['sha256'],
+        'document_contract_sha256': canonical_sha256(bound['document_contract']),
+        'requirement_environment_sha256': canonical_sha256(bound['requirement_environment']),
+        'resolution_sha256': record['resolution_sha256'],
+        'review_required': True, 'semantic_fidelity_passed': False,
+        'authority': 'confirmed_structure_preservation_not_natural_language_refinement', 'diagnostic': None}
 
 
 def validate_workflow_clarification(runtime, job):
@@ -311,3 +468,12 @@ def validate_workflow_clarification(runtime, job):
             check_candidate_relations(bound['requirement_environment'], job.requirement_environment)
             if job.signature_goal_mode or job.signature_goal is not None:
                 raise ValueError('clarification.binding: confirmed structure cannot be reinterpreted as a signature goal')
+        if job.task_mode == 'model_existing':
+            reviewed_existing_admission(runtime, {'clarification_id': job.clarification_id,
+                'task_mode': job.task_mode, 'natural_language': job.natural_language,
+                'document_contract': job.document_contract,
+                'executable_operator_mode': job.executable_operator_mode,
+                'operator_cegis_enabled': job.operator_cegis_enabled,
+                'fixed_semantic_action_plan': job.fixed_semantic_action_plan,
+                'synthesis_constraints': job.synthesis_constraints,
+                'signature_goal': job.signature_goal, 'signature_goal_mode': job.signature_goal_mode})

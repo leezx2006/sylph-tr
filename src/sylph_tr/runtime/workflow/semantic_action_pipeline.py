@@ -784,6 +784,7 @@ def run_semantic_action_pipeline(
     base = {
         "schema_version": SEMANTIC_ACTION_PIPELINE_RESULT_VERSION,
         "run_id": run_id,
+        "task_mode": document_contract.get("task_mode") if isinstance(document_contract, Mapping) else None,
         "accepted": False,
         "semantic_fidelity_passed": False,
         "executability_proved": False,
@@ -800,6 +801,11 @@ def run_semantic_action_pipeline(
             semantic_action_plan,
             operator_composition,
         )
+        # Retain the exact host artifacts used in compilation. Independent
+        # source-obligation review must recheck these, not trust a passed flag.
+        base.update(requirement_environment=deepcopy(environment.normalized),
+                    semantic_action_plan=deepcopy(dict(semantic_action_plan)),
+                    protocol_dsl=deepcopy(projection["protocol_dsl"]))
         if "translation_profile" in environment.normalized:
             base["translation_profile"] = deepcopy(environment.normalized["translation_profile"])
             base["translation_profile_status"] = "admitted_not_certified"

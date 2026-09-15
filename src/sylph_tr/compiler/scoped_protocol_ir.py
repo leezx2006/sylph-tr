@@ -113,6 +113,28 @@ def _receive_bindings(
     available_keys: set[str],
     opaque: bool = False,
 ) -> tuple[list[tuple[str, str | None, str]], list[tuple[str, str]]]:
+    """Collect readable leaves before checking opaque sibling comparisons.
+
+    Tuple order is not execution order. The first pass never learns an unknown
+    variable from an opaque constructor; only that independently readable set
+    can discharge the second pass's hidden-variable obligations. Keys remain
+    rule-local and unchanged, so no hash/signature inversion is introduced.
+    """
+    readable, _ = _receive_bindings_pass(value, path=path, already_bound=already_bound,
+        available_keys=available_keys, opaque=opaque)
+    return _receive_bindings_pass(value, path=path,
+        already_bound=already_bound | {row[0] for row in readable},
+        available_keys=available_keys, opaque=opaque)
+
+
+def _receive_bindings_pass(
+    value: Any,
+    *,
+    path: str,
+    already_bound: set[str],
+    available_keys: set[str],
+    opaque: bool = False,
+) -> tuple[list[tuple[str, str | None, str]], list[tuple[str, str]]]:
     """Return newly readable variables and hidden pattern-match attempts."""
 
     if not isinstance(value, Mapping):
@@ -144,7 +166,7 @@ def _receive_bindings(
         readable: list[tuple[str, str | None, str]] = []
         hidden: list[tuple[str, str]] = []
         for index, child in enumerate(value.get("items", [])):
-            child_readable, child_hidden = _receive_bindings(
+            child_readable, child_hidden = _receive_bindings_pass(
                 child,
                 path=f"{path}.items[{index}]",
                 already_bound=already_bound | {row[0] for row in readable},
@@ -155,7 +177,7 @@ def _receive_bindings(
             hidden.extend(child_hidden)
         return readable, hidden
     if kind in {"hash", "dh_exponent", "dh_share", "attacker_knowledge"}:
-        return _receive_bindings(
+        return _receive_bindings_pass(
             value.get("term"),
             path=f"{path}.term",
             already_bound=already_bound,
@@ -163,7 +185,7 @@ def _receive_bindings(
             opaque=True,
         )
     if kind == "mac":
-        return _receive_bindings(
+        return _receive_bindings_pass(
             value.get("message"),
             path=f"{path}.message",
             already_bound=already_bound,
@@ -173,7 +195,7 @@ def _receive_bindings(
     if kind in {"symmetric_encrypt", "asymmetric_encrypt"}:
         key_ids = _key_ids(value.get("key"))
         can_open = bool(key_ids) and key_ids <= available_keys
-        return _receive_bindings(
+        return _receive_bindings_pass(
             value.get("message"),
             path=f"{path}.message",
             already_bound=already_bound,
@@ -184,7 +206,7 @@ def _receive_bindings(
         # Ordinary Tamarin `signing` has no message-recovery destructor.  A
         # signature received as an opaque network value therefore cannot bind
         # variables occurring only inside its signed message.
-        return _receive_bindings(
+        return _receive_bindings_pass(
             value.get("message"),
             path=f"{path}.message",
             already_bound=already_bound,
@@ -195,7 +217,7 @@ def _receive_bindings(
         # This distinct term kind selects Tamarin's `revealing-signing`
         # builtin, whose getMessage destructor deliberately exposes the
         # signed payload.
-        return _receive_bindings(
+        return _receive_bindings_pass(
             value.get("message"),
             path=f"{path}.message",
             already_bound=already_bound,

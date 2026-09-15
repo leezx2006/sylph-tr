@@ -16,6 +16,9 @@ import json
 import re
 from typing import Any, Callable, Mapping, Protocol
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import GenerationHost
+from sylph_tr.generation.repair.semantic_repair_authority import (
+    build_repair_authority, validate_repair_candidate, RepairAuthorityError,
+)
 
 class Dependencies(Protocol):
     SemanticActionError: type[Exception]
@@ -52,7 +55,9 @@ def run_local_repair(host: GenerationHost, *,
     result: dict[str, Any],
     workflow_id: str,
     _ports: Dependencies,
+    host_contract: Mapping[str, Any] | None = None,
 ) -> LocalRepairResult:
+    failure_fingerprints: set[str] = set()
     while (
         operator_repair_decision is None
         and
@@ -97,6 +102,30 @@ def run_local_repair(host: GenerationHost, *,
             break
         if failed_index < 0 or failed_index >= len(steps) or not isinstance(steps[failed_index], Mapping):
             break
+        candidate_id = f"{workflow_id}:{_ports.canonical_sha256(plan)}"
+        authority = build_repair_authority(plan, environment, diagnostic, job=job,
+            candidate_id=candidate_id, phase="local", host_contract=host_contract, result=result,
+            previous=repair_attempts[-1].get("repair_authority") if repair_attempts else None)
+        if not authority["repair_allowed"]:
+            repair_attempts.append({"accepted": False, "status": authority["decision"],
+                "diagnostic": dict(diagnostic), "repair_authority": authority})
+            result = {**result, "repair_disposition": authority["decision"], "repair_authority": authority}
+            break
+        if authority.get("failed_step_id"):
+            failed_index = next(i for i, row in enumerate(steps) if row.get("step_id") == authority["failed_step_id"])
+        fingerprint = _ports.canonical_sha256({"plan": plan, "diagnostic": diagnostic,
+            "contract": authority["binding"],
+            # A malformed transport/patch envelope has not attempted a semantic
+            # edit. Permit the bounded next call to consume its new diagnostic;
+            # a repeated no-op semantic candidate still stops immediately.
+            "patch_format_feedback": (
+                repair_attempts[-1].get("patch_diagnostic")
+                if repair_attempts and repair_attempts[-1].get("status") == "patch_rejected" else None)})
+        if fingerprint in failure_fingerprints:
+            repair_attempts.append({"accepted": False, "status": "stalled_identical_local_failure",
+                "repair_authority": authority, "failure_fingerprint": fingerprint})
+            break
+        failure_fingerprints.add(fingerprint)
         failed_step = dict(steps[failed_index])
         failed_step_id = str(failed_step.get("step_id", ""))
         selected_strategy = repair_policy.begin(phase="local", attempt=model_local_repair_count,
@@ -125,6 +154,7 @@ def run_local_repair(host: GenerationHost, *,
         )
         host._model_call_context.retrieval_payload = repair_retrieval
         patch_payload = {
+            "repair_authority": authority,
             "natural_language_requirement": job.natural_language,
             "public_requirement_environment": public_environment,
             **host._workflow_prompt_guidance(job, repair_retrieval),
@@ -193,6 +223,8 @@ def run_local_repair(host: GenerationHost, *,
         )
         model_local_repair_count += 1
         attempt = {
+            "repair_authority": authority,
+            "repair_authority_sha256": authority["scope_sha256"],
             "attempt": len(repair_attempts) + 1,
             "diagnostic": dict(diagnostic),
             "original_failure_status": original_failure_status,
@@ -213,6 +245,13 @@ def run_local_repair(host: GenerationHost, *,
                 environment,
                 validate_complete=False,
             )
+            attempt["patch_authority_check"] = validate_repair_candidate(authority, plan, repaired,
+                environment, diagnostic, job=job, candidate_id=candidate_id, host_contract=host_contract)
+        except RepairAuthorityError as exc:
+            attempt.update(patch_diagnostic=exc.to_data(), status="patch_not_authorized")
+            repair_attempts.append(attempt)
+            repair_policy.finish(plan=plan, result=result, environment=environment.normalized, outcome="patch_rejected")
+            break
         except _ports.SemanticActionError as exc:
             attempt["patch_diagnostic"] = exc.to_data()
             attempt["status"] = "patch_rejected"

@@ -36,6 +36,7 @@ def signed_challenge_requirement_plan() -> dict:
                 "evidence_ref": "alice_signature",
                 "verified_ref": "verified_auth",
                 "verification_trust_source": "registered",
+                "key_initialization": "repeatable",
             }
         ],
         "dh_exchanges": [],
@@ -195,6 +196,7 @@ def test_transcript_can_bind_prior_authentication_evidence() -> None:
             "evidence_ref": "bob_confirmation_signature",
             "verified_ref": "verified_confirmation",
             "verification_trust_source": "registered",
+            "key_initialization": "repeatable",
         }
     )
     plan["messages"].append(

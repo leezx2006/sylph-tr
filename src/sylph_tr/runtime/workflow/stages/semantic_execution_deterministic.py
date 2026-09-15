@@ -7,6 +7,7 @@ from typing import Any, Callable, Mapping, Protocol
 from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import CompletionHost
+from sylph_tr.generation.repair.semantic_repair_authority import validate_deterministic_repair, RepairAuthorityError
 
 class Dependencies(Protocol):
     SemanticActionError: type[Exception]
@@ -31,7 +32,7 @@ def repair_lifecycle(host: CompletionHost, job: CanonicalWorkflowJob, workflow_i
                      environment: RequirementEnvironment, cancel_event: threading.Event,
                      repair_attempts: list[dict[str, Any]], state: DeterministicRepairState,
                      evaluate: Callable[[Mapping[str, Any]], dict[str, Any]],
-                     _ports: Dependencies) -> tuple[dict[str, Any], dict[str, Any]]:
+                     _ports: Dependencies, host_contract: Mapping[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
     repairable_codes = {
         "lifecycle.terminal_state_output",
         "lifecycle.same_transition_linear_state",
@@ -238,6 +239,14 @@ def repair_lifecycle(host: CompletionHost, job: CanonicalWorkflowJob, workflow_i
                 repair_authority = (
                     "host_deterministic_scope_elaboration"
                 )
+            authority_check = validate_deterministic_repair(candidate_plan, repaired, environment,
+                diagnostic, job=job, host_contract=host_contract)
+        except RepairAuthorityError as exc:
+            repair_attempts.append({"accepted": False, "status": "deterministic_patch_not_authorized",
+                "diagnostic": diagnostic, "repair_diagnostic": exc.to_data()})
+            candidate_result = {**candidate_result, "repair_disposition": "needs_authorized_revision",
+                "repair_authority_diagnostic": exc.to_data()}
+            break
         except _ports.SemanticActionError as exc:
             repair_attempts.append(
                 {
@@ -265,6 +274,7 @@ def repair_lifecycle(host: CompletionHost, job: CanonicalWorkflowJob, workflow_i
             )
         state.count += 1
         attempt = {
+            "patch_authority_check": authority_check,
             "attempt": len(repair_attempts) + 1,
             "diagnostic": diagnostic,
             "failed_step_id": failed_step_id,

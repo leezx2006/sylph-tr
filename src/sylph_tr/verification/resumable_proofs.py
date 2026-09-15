@@ -36,6 +36,10 @@ LEMMA_SCHEMA_VERSION = "sylph-tr.resumable-proof-state/2.0"
 CACHE_SCHEMA_VERSION = "sylph-tr.verified-proof-cache/2.0"
 
 
+class ProofRunBusyError(ValueError):
+    """The proof execution lease is owned by a live worker."""
+
+
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -350,7 +354,7 @@ class ResumableProofQueue:
                     import fcntl
                     fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError as exc:
-                raise ValueError("proof run is busy; another worker holds the lease") from exc
+                raise ProofRunBusyError("proof run is busy; another worker holds the lease") from exc
             try:
                 yield
             finally:
@@ -462,6 +466,19 @@ class ResumableProofQueue:
             recovered["state"] = "interrupted"
             recovered["updated_at"] = _utc_now()
             self._persist(job_dir / "queue.json", recovered)
+
+    def reconcile_control(self, run_id: str, *, expected_identity: str) -> dict[str, Any]:
+        """Acknowledge orphaned controls under the execution lease; run no proofs."""
+        with self._lease(run_id):
+            manifest = self._read(run_id)
+            if manifest["identity_sha256"] != expected_identity:
+                raise ValueError("proof recovery identity mismatch")
+            if not (manifest.get("pause_requested") or manifest.get("cancel_requested")):
+                return manifest
+            self._recover_interrupted(self._job_dir(run_id), manifest)
+            manifest = self._read(run_id)
+            manifest["state"] = "cancelled" if manifest.get("cancel_requested") else "paused"
+            return self._persist(self._job_dir(run_id) / "queue.json", manifest)
 
     def pause(self, run_id: str) -> dict[str, Any]:
         path = self._job_dir(run_id) / "queue.json"

@@ -33,6 +33,7 @@ from sylph_tr.compiler.semantic_action_scheduling import _canonicalize_state_inp
 from sylph_tr.compiler.semantic_action_scheduling import _continuation_requirement_preflight
 from sylph_tr.compiler.semantic_action_scheduling import _schedule_semantic_steps
 from sylph_tr.compiler.semantic_evidence import EvidenceScope
+from sylph_tr.compiler.semantic_analysis import operation_locations
 
 
 def elaborate_semantic_action_plan(
@@ -78,6 +79,7 @@ def elaborate_semantic_action_plan(
     steps, schedule = _schedule_semantic_steps(ordered_steps, env)
     schedule["phase_expansion"] = phase_expansion
     schedule["state_input_reordering"] = state_input_reordering
+    observation_locations = operation_locations(source_steps, steps, phase_expansion) if _observations is not None else {}
     (
         continuation_requirements,
         message_field_requirements,
@@ -234,9 +236,11 @@ def elaborate_semantic_action_plan(
             observation = None
             if _observations is not None:
                 observation = {"step_id": step_id, "role": role, "operation_index": op_index,
+                               "location": observation_locations.get((step_index, op_index)),
                                "operation_sha256": canonical_sha256(op),
                                "before_scope": sorted(scope), "before_verified": sorted(verified),
-                               "before_states": dict(state_available), "checked": False}
+                               "before_states": dict(state_available), "checked": False,
+                               "before_evidence": local_evidence.observation()}
                 _observations.append(observation)
             if terminal:
                 raise SemanticActionError("lifecycle.after_terminate", op_path, "terminate must be the final operation")
@@ -1020,6 +1024,7 @@ def elaborate_semantic_action_plan(
             normalized_ops.append(json.loads(json.dumps(op, ensure_ascii=True, sort_keys=True)))
             if observation is not None:
                 observation.update({"checked": True, "after_scope": sorted(scope),
+                    "after_evidence": local_evidence.observation(),
                     "after_verified": sorted(verified), "after_states": dict(state_available),
                     "content_dependencies": {ref: sorted(value_dependencies[ref]) for ref in sorted(scope) if ref in value_dependencies},
                     "verification_dependencies": {ref: sorted(verification_dependencies[ref]) for ref in sorted(verified) if ref in verification_dependencies}})

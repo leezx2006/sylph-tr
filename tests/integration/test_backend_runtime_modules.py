@@ -114,6 +114,8 @@ DELEGATES = [
     for part in PARTS
     for name, function in inspect.getmembers(service(part), inspect.isfunction)
     if function.__module__ == service(part).__name__
+    # Only explicit port-based facade delegates, not internal control helpers.
+    and "_ports" in inspect.signature(function).parameters
 ]
 
 

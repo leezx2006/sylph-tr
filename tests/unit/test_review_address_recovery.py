@@ -97,8 +97,14 @@ def test_internal_authentication_names_are_fresh_but_trust_is_not_invented():
     assert result['evidence_ref'] == 'AliceAuthentication_Evidence3'
     assert result['verified_ref'] == 'AliceAuthentication_Verified'
     assert result['verification_trust_source'] is None
-    assert result['key_pair_id'] is None and result['key_initialization'] is None
-    assert len(draft['derived_symbols']) == 2
+    # A single signing relation has a host-named key identity; initialization
+    # and trust remain semantic decisions and must not be invented.
+    assert result['key_pair_id'] == 'AliceAuthenticationKeyPair'
+    assert result['key_initialization'] is None
+    assert {s['target'] for s in draft['derived_symbols']} == {
+        'authentications/AliceAuthentication/evidence_ref',
+        'authentications/AliceAuthentication/verified_ref',
+        'authentications/AliceAuthentication/key_pair_id'}
     assert any(i['kind'] == 'extraction_invalid' for i in draft['issues'])  # dangling consumer still rejected
     assert proposal == original
     assert build_review(review_request(), proposal) == draft

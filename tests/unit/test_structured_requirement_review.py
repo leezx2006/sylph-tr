@@ -7,7 +7,7 @@ from sylph_tr.hashing import canonical_sha256
 from sylph_tr.requirements.requirement_outline import build_outline, resolve_outline
 from unit.test_requirement_semantic_plan import signed_challenge_requirement_plan
 
-SOURCE = "Bob creates a fresh challenge and sends it to Alice. Alice signs both identities and the challenge, returning that transcript and its signature. Bob stores the challenge in linear session state and consumes it when verifying before accepting. Both identities are public. Bob trusts Alice's registered key. Require injective agreement. Use a Dolev-Yao network without key compromise and symbolic signatures."
+SOURCE = "Bob creates a fresh challenge and sends it to Alice. Alice signs both identities and the challenge, returning that transcript and its signature. Bob stores the challenge in linear session state and consumes it when verifying before accepting. Both identities are public. Bob trusts Alice's registered key. AliceAuthentication identifies the signing key pair; key registration is repeatable. Require injective agreement. Use a Dolev-Yao network without key compromise and symbolic signatures."
 REVIEW_VERSION = "sylph-tr.structured-requirement-review/1.0"
 
 
@@ -19,6 +19,8 @@ def review_request():
 
 def semantic_proposal():
     plan = signed_challenge_requirement_plan()
+    # Current review contract requires semantic initialization to be explicit.
+    plan['authentications'][0].update(key_pair_id='AliceAuthentication', key_initialization='repeatable')
     plan['messages'][1]['fields'] = ['auth_transcript', 'alice_signature']
     for row in plan['security_intents']:
         row.pop('claimant_role', None)
@@ -82,6 +84,7 @@ def test_conversion_report_is_candidate_bound_not_a_source_certificate():
 def test_mac_certificate_trust_is_not_silently_dropped_by_legacy_elaborator():
     proposal = semantic_proposal()
     proposal['semantic_plan']['authentications'][0].update(kind='mac', verification_trust_source='certificate')
+    proposal['semantic_plan']['authentications'][0].pop('key_initialization', None)
     result = confirm(build_outline(review_request(), proposal))
     assert result['status'] == 'unsupported_semantics'
     assert result['generation_input'] is None
@@ -89,8 +92,13 @@ def test_mac_certificate_trust_is_not_silently_dropped_by_legacy_elaborator():
 
 def test_existing_protocol_requires_document_contract_not_design_search():
     result = confirm(build_outline({**review_request(), 'task_mode': 'model_existing'}, semantic_proposal()))
-    assert result['status'] == 'unsupported_semantics'
-    assert result['generation_input'] is None
+    # Explicitly supported handoff now creates the source-bound contract. This
+    # is still modeling an existing protocol, never permission for design search.
+    assert result['status'] == 'resolved_requires_fidelity_review'
+    wire = result['generation_input']
+    assert wire['task_mode'] == 'model_existing' and wire['document_contract']
+    assert wire['executable_operator_mode'] is False and wire['operator_cegis_enabled'] is False
+    assert not result['accepted'] and not result['semantic_fidelity_passed']
 
 
 def test_confirmed_structure_elaborates_without_reinterpreting_text():

@@ -497,7 +497,7 @@ class SemanticActionWorkflowPayload:
     def fidelity_review_available(self) -> bool:
         result = self.result or {}
         return self.state == "awaiting_fidelity" or (
-            self.fixed_semantic_action_plan is not None and self.task_mode == "model_existing"
+            self.task_mode == "model_existing"
             and self.state == "rejected" and result.get("analysis_complete") is True
             and result.get("attack_found") is True
         )

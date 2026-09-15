@@ -183,6 +183,7 @@ class HostContractStore:
             raise ValueError("task_id is not registered by the host or differs from parent")
         if source.get("natural_language") != task.get("natural_language"):
             raise ValueError("request differs from frozen host natural_language")
+        self._validate_modeling_identity(task, source)
         environment = task["requirement_environment"]
         for key, expected in (("protocol_id", environment["protocol_id"]),
                               ("requirement_version", task.get("requirement_version")),
@@ -190,6 +191,29 @@ class HostContractStore:
             if key in source and source[key] is not None and source[key] != expected:
                 raise ValueError(f"request differs from frozen host {key}")
         return deepcopy(environment)
+
+    @staticmethod
+    def _validate_modeling_identity(task: Mapping, source: Mapping) -> None:
+        """Mode and public source contract belong to the host, not the candidate.
+
+        Older tasks stay readable; absence never grants modeling acceptance.
+        Omission in a request asks the host to supply its registered values.
+        Explicit null is a change, not permission to fall back to design mode.
+        """
+        for field in ("task_mode", "document_contract"):
+            if field in task and field in source and source[field] != task[field]:
+                raise ValueError(f"request differs from frozen host {field}")
+        if "task_mode" not in task:
+            return
+        from sylph_tr.requirements.protocol_document_contract import validate_document_contract
+        from sylph_tr.generation.planning.signature_source_admission import validate_task_mode
+        validate_task_mode(task["task_mode"])
+        document = task.get("document_contract")
+        if document is not None:
+            validated = validate_document_contract(document, source_text=task["natural_language"])
+            if (validated["task_mode"] != task["task_mode"]
+                    or validated["protocol_id"] != task["requirement_environment"]["protocol_id"]):
+                raise ValueError("frozen host document_contract does not match task identity")
 
     def inherit(self, workflow_id: str, parent_workflow_id: str) -> dict:
         parent = self.load(parent_workflow_id)
@@ -200,10 +224,35 @@ class HostContractStore:
         _write_new(self.root / "contracts" / f"{workflow_id}.json", {"contract": body, "authentication": self._tag(body)})
         return body
 
+    def _validate_authorized_revision(self, workflow_id: str, task: Mapping) -> None:
+        """Only a registered host task may authorize a separate design revision.
+
+        This binds contract lineage, not the parent's proof or review. Every new
+        candidate still needs its own complete evidence. Nothing is migrated.
+        """
+        if "authorized_revision" not in task:
+            return
+        revision = task["authorized_revision"]
+        if (not isinstance(revision, Mapping)
+                or set(revision) != {"parent_workflow_id", "parent_contract_sha256"}
+                or task.get("task_mode") != "synthesize_new"
+                or not isinstance(task.get("document_contract"), Mapping)):
+            raise ValueError("authorized_revision requires a host-registered design contract and exact parent identity")
+        parent_id = revision["parent_workflow_id"]
+        if not isinstance(parent_id, str) or parent_id == workflow_id:
+            raise ValueError("authorized_revision cannot refer to its own workflow")
+        parent = self.load(parent_id)
+        if parent is None or canonical_sha256(parent) != revision["parent_contract_sha256"]:
+            raise ValueError("authorized_revision parent contract is missing or mismatched")
+
     def freeze(self, workflow_id: str, task_id: str, source: Mapping, *, benchmark_rag_manifest: Mapping | None = None) -> dict:
         task = self.registry["tasks"].get(task_id)
         if not isinstance(task, Mapping):
             raise ValueError("task_id is not registered by the host")
+        self._validate_modeling_identity(task, source)
+        self._validate_authorized_revision(workflow_id, task)
+        if "authorized_revision" in source and source["authorized_revision"] != task.get("authorized_revision"):
+            raise ValueError("candidate cannot change host authorized_revision")
         if _RESERVED_TASK_KEYS & set(task):
             raise ValueError("host task cannot override reserved contract identity fields")
         required = {"natural_language", "requirement_environment", "threat_model", "property_ast", "review_scope", "interpretation_status"}
@@ -258,6 +307,7 @@ class HostContractStore:
         if (targets != body.get("required_lemmas")
                 or canonical_sha256(body["property_ast"]["properties"]) != body.get("property_ast_sha256")):
             raise ValueError("host contract property identity or target coverage changed")
+        self._validate_authorized_revision(workflow_id, body)
         return body
 
     def execution_receipt(self, workflow_id: str, result: Mapping) -> dict:

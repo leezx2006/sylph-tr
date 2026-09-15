@@ -20,6 +20,7 @@ def requirement_encryption_fixture(order="sign_then_encrypt"):
         "encryption_id": "Envelope", "key_pair_id": "BobDelivery",
         "producer_role": "Alice", "recipient_role": "Bob",
         "encryption_trust_source": "registered",
+        "key_initialization": "repeatable",
         "message_ref": "alice_signature" if order == "sign_then_encrypt" else "auth_transcript",
         "ciphertext_ref": "encrypted",
         "decrypted_ref": "alice_signature" if order == "sign_then_encrypt" else "decrypted",

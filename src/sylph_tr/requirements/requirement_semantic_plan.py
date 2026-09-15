@@ -103,7 +103,7 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
             "kind": {"type": "string", "enum": sorted(AUTHENTICATION_KINDS)},
             "producer_role": identifier,
             "verifier_role": identifier,
-            "message_ref": identifier,
+            "message_ref": {**identifier, "description": "Data value or transcript ID being authenticated, NOT a network message_id. For example SignedPayload, not BobToAlice. Preserve the source-specified signed fields."},
             "evidence_ref": identifier,
             "verified_ref": identifier,
             "verification_trust_source": {
@@ -129,8 +129,15 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
         "description": "Signature key identity from the requirements: equal IDs explicitly reuse a pair; different IDs select distinct pairs. Required on every signature relation when one role signs more than once; do not invent a split or alias.",
     }
     key_initialization = {"type": "string", "enum": ["repeatable", "at_most_once"],
-        "description": "Explicit asymmetric key-pair registration policy from the requirements. Omission retains repeatable legacy setup. at_most_once is an experimental trace restriction, not existence, rotation, or a security conclusion; never add it merely to eliminate an attack."}
+        "description": "Explicit asymmetric key-pair registration policy from the requirements. Missing or null is unknown in a partial review and cannot enter executable elaboration. at_most_once is an experimental trace restriction, not existence, rotation, or a security conclusion; never add it merely to eliminate an attack."}
     authentication["properties"]["key_initialization"] = key_initialization
+    signature_authentication = deepcopy(authentication)
+    signature_authentication["properties"]["kind"] = {"const": "signature"}
+    signature_authentication["required"].append("key_initialization")
+    mac_authentication = deepcopy(authentication)
+    mac_authentication["properties"]["kind"] = {"const": "mac"}
+    del mac_authentication["properties"]["key_initialization"]
+    authentication = {"anyOf": [signature_authentication, mac_authentication]}
     dh_exchange = _closed_object(
         {
             "exchange_id": identifier,
@@ -184,6 +191,7 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
         "decrypted_ref may reuse message_ref or declare a new local alias. No implicit signing-key reuse."
     )
     encryption["properties"]["key_initialization"] = key_initialization
+    encryption["required"].append("key_initialization")
     message = _closed_object(
         {
             "message_id": identifier,
@@ -485,9 +493,9 @@ def elaborate_requirement_semantic_plan(
         _exact(row, fields | ({"key_pair_id", "key_initialization"} & set(row)), path)
         auth_id = _identifier(row.get("authentication_id"), f"{path}.authentication_id")
         kind = str(row.get("kind"))
-        initialization = row.get("key_initialization", "repeatable")
-        if initialization not in ("repeatable", "at_most_once") or ("key_initialization" in row and kind != "signature"):
-            raise SemanticActionError("requirement_plan.key_initialization", path, "only asymmetric pairs support repeatable or at_most_once registration")
+        initialization = row.get("key_initialization")
+        if (kind == "signature" and initialization not in ("repeatable", "at_most_once")) or ("key_initialization" in row and kind != "signature"):
+            raise SemanticActionError("requirement_plan.key_initialization", path + ".key_initialization", "asymmetric registration must explicitly select repeatable or at_most_once; omitted/null remains unknown; MAC does not use this field")
         producer = _identifier(row.get("producer_role"), f"{path}.producer_role")
         verifier = _identifier(row.get("verifier_role"), f"{path}.verifier_role")
         message_ref = _identifier(row.get("message_ref"), f"{path}.message_ref")
@@ -546,9 +554,9 @@ def elaborate_requirement_semantic_plan(
         _exact(row, identifier_fields | {"encryption_trust_source"} | ({"key_initialization"} & set(row)), path)
         fields = {field: _identifier(row[field], f"{path}.{field}") for field in identifier_fields}
         enc_id, pair_id = fields["encryption_id"], fields["key_pair_id"]
-        initialization = row.get("key_initialization", "repeatable")
+        initialization = row.get("key_initialization")
         if initialization not in ("repeatable", "at_most_once"):
-            raise SemanticActionError("requirement_plan.key_initialization", path, "unsupported registration policy")
+            raise SemanticActionError("requirement_plan.key_initialization", path + ".key_initialization", "asymmetric registration must explicitly select repeatable or at_most_once; omitted/null remains unknown")
         if pair_id in encryption_initializations and encryption_initializations[pair_id] != initialization:
             raise SemanticActionError("requirement_plan.key_initialization_conflict", path, pair_id)
         encryption_initializations[pair_id] = initialization

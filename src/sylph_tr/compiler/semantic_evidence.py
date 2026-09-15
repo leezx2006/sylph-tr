@@ -6,6 +6,7 @@ co-carried fields of that one fact survive. This is a finite admission policy,
 not a proof of Python/Tamarin refinement or cryptographic authentication.
 """
 from copy import deepcopy
+import json
 
 
 class EvidenceScope:
@@ -127,3 +128,16 @@ class EvidenceScope:
                 for ref in sorted(self.bindings)
                 if (proof := self.verification(ref)) is not None},
         }
+
+    def observation(self):
+        """Serializable local bindings for host analysis; not model authority."""
+        proofs = {}
+        for ref in sorted(self.bindings):
+            proof = self.verification(ref)
+            if proof is not None:
+                proofs[ref] = {**{k: deepcopy(v) for k, v in proof.items() if k != 'covered'},
+                               'covered': sorted(proof['covered'], key=repr)}
+        # JSON-native snapshots keep stored context and actual provider payload
+        # identical; internal tuple tokens themselves remain untouched.
+        return json.loads(json.dumps({'bindings': {ref: self.token(ref) for ref in sorted(self.bindings)},
+                                      'verifications': proofs}, sort_keys=True))

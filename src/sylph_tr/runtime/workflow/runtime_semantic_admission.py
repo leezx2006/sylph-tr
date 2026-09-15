@@ -13,7 +13,7 @@ import uuid
 from copy import deepcopy
 from typing import Any, Mapping
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
-from sylph_tr.runtime.api.runtime_clarification import bind_clarification
+from sylph_tr.runtime.api.runtime_clarification import bind_clarification, reviewed_existing_admission
 from sylph_tr.requirements.requirement_clarification import require_resolved_document
 from sylph_tr.runtime.workflow.runtime_repair_policy import validate_policy_input
 
@@ -55,14 +55,11 @@ def start_semantic_action_workflow(
 
     forbidden = {"frozen_security_contract", "host_task_registry", "trusted_fidelity_evaluators",
                  "reviewer_public_key", "trust_store", "benchmark_rag_manifest", "strict_acceptance",
-                 "search_budget", "search_limits", "search_budget_ledger", "_host_search_budget_owner"} & payload.keys()
+                 "search_budget", "search_limits", "search_budget_ledger", "_host_search_budget_owner",
+                 "authorized_revision"} & payload.keys()
     if forbidden:
         raise ValueError("host authority cannot be supplied by candidate: " + ", ".join(sorted(forbidden)))
     payload = bind_clarification(self, payload)
-    repair_policy = validate_policy_input(payload.get("repair_policy"), benchmark=payload.get("benchmark_mode", False),
-        task_mode=payload.get("task_mode", "synthesize_new"), fixed_plan=payload.get("fixed_semantic_action_plan"))
-    # Before capability checks, budget allocation, search or model scheduling.
-    require_resolved_document(payload.get("document_contract"), source_text=payload.get("natural_language", ""))
     # Project only public requirements, never the frozen evaluator Property AST.
     parent_contract = self._contract_store.load(retry_of) if retry_of else None
     host_task_id = parent_contract["task_id"] if parent_contract else payload.get("host_task_id")
@@ -71,6 +68,19 @@ def start_semantic_action_workflow(
         host_environment = self._contract_store.resolve_input(host_task_id, payload,
             parent_workflow_id=retry_of if parent_contract else None)
         payload = {**payload, "host_task_id": host_task_id}
+        task = parent_contract or self._contract_store.registry["tasks"][host_task_id]
+        # Only these public fields enter admission/generation. Frozen goals,
+        # reviewer material and the registry remain evaluator-only.
+        for field in ("task_mode", "document_contract"):
+            if field in task:
+                payload[field] = deepcopy(task[field])
+        if payload.get("task_mode") == "model_existing":
+            payload.setdefault("executable_operator_mode", False)
+            payload.setdefault("operator_cegis_enabled", False)
+    repair_policy = validate_policy_input(payload.get("repair_policy"), benchmark=payload.get("benchmark_mode", False),
+        task_mode=payload.get("task_mode", "synthesize_new"), fixed_plan=payload.get("fixed_semantic_action_plan"))
+    # Resolve host public identity before applying mode-dependent admission.
+    require_resolved_document(payload.get("document_contract"), source_text=payload.get("natural_language", ""))
     self._require_capability("generic_check")
     natural_language = payload.get("natural_language")
     if not isinstance(natural_language, str) or not natural_language.strip():
@@ -119,6 +129,7 @@ def start_semantic_action_workflow(
         natural_language.strip(), task_mode=task_mode,
         signature_only=payload.get("signature_goal") is not None or payload.get("signature_goal_mode") is True,
     )
+    source_admission = reviewed_existing_admission(self, payload, parent_workflow_id=retry_of) or source_admission
     checkpoint_data: dict[str, Any] | None = None
     checkpoint_elaboration: dict[str, Any] | None = None
     if requirement_checkpoint is not None:
@@ -399,7 +410,8 @@ def start_semantic_action_workflow(
             raise ValueError("candidate requirement context differs from frozen host requirements")
         contract = (self._contract_store.inherit(job.workflow_id, retry_of) if parent_contract else
             self._contract_store.freeze(job.workflow_id, payload["host_task_id"],
-                {"natural_language": job.natural_language, "requirement_environment": job.requirement_environment},
+                {"natural_language": job.natural_language, "requirement_environment": job.requirement_environment,
+                 "task_mode": job.task_mode, "document_contract": job.document_contract},
                 benchmark_rag_manifest=self.benchmark_rag_manifest))
         if contract.get("benchmark_mode", False) != benchmark_mode:
             raise ValueError("benchmark mode differs from host contract")

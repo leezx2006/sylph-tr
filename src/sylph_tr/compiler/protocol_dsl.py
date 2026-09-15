@@ -273,8 +273,12 @@ def protocol_dsl_contract() -> dict[str, Any]:
         "required": list(sorted(_PROTOCOL_DSL_FIELDS)),
     }
     old_property = schema["properties"]["security_properties"]["items"]
-    old_property["properties"]["kind"]["enum"] = sorted(PROPERTY_KINDS - {"authentication_evidence"})
-    schema["properties"]["security_properties"]["items"] = {"oneOf": [old_property,
+    secrecy_property = deepcopy(old_property)
+    secrecy_property["properties"]["kind"] = {"const": "secrecy"}
+    secrecy_property["properties"]["events"]["maxItems"] = 1
+    secrecy_property["description"] = "One trigger per secrecy property. Declare separate properties explicitly for independent claims; multiple triggers are not implicitly combined."
+    old_property["properties"]["kind"]["enum"] = sorted(PROPERTY_KINDS - {"authentication_evidence", "secrecy"})
+    schema["properties"]["security_properties"]["items"] = {"oneOf": [old_property, secrecy_property,
         object_schema({"id": identifier, "kind": {"const": "authentication_evidence"}, "evidence": {"type": "object"}}, ["id", "kind", "evidence"])]}
     return schema
 
@@ -449,6 +453,55 @@ def _walk_terms(value: Any, path: str = "term") -> Iterable[tuple[str, Mapping[s
         for index, child in enumerate(items):
             if isinstance(child, Mapping):
                 yield from _walk_terms(child, f"{path}.items[{index}]")
+
+
+def _secrecy_secret(prop, action_signatures, *, path, issues):
+    """Validate formula terms against their single event binder; no repairs."""
+    events = prop.get("events")
+    if not isinstance(events, list) or len(events) != 1:
+        issues.append(_issue("dsl.property.secrecy_event_count", path + ".events",
+            "secrecy requires exactly one trigger; declare separate properties explicitly for independent claims"))
+        return None
+    event = events[0]
+    args = event.get("arguments") if isinstance(event, Mapping) else None
+    if not isinstance(args, list):
+        return None  # The common event validator reports the malformed event.
+    scope = {}
+    expected = action_signatures.get(str(event.get("action")), ())
+    for index, term in enumerate(args):
+        for term_path, node in _walk_terms(term):
+            if node.get("kind") == "variable":
+                name, typ = node.get("name"), node.get("type")
+                if typ is None and node is term and index < len(expected):
+                    typ = expected[index]
+                if not isinstance(name, str) or not isinstance(typ, str) or not typ:
+                    issues.append(_issue("dsl.property.secrecy_type", path + ".events", "trigger variables need valid names and explicit types"))
+                    continue
+                if name in scope and scope[name] != typ:
+                    issues.append(_issue("dsl.property.secrecy_type", path + ".events", "trigger variable has conflicting types"))
+                scope[name] = typ
+    local = []
+    for index, term in enumerate(args):
+        actual = _type_of(term, variables=scope, long_term_keys={}, shared_keys={}, issues=local, path=path + f".events[0].arguments[{index}]")
+        if index < len(expected) and actual != expected[index]:
+            local.append(_issue("dsl.property.secrecy_type", path + ".events", "trigger type differs from emitted event", expected=expected[index], observed=actual))
+    issues.extend({**row, "code": "dsl.property.secrecy_type"} for row in local)
+    # Preserve the historical last-argument convention only when an argument
+    # actually exists; never synthesize the bare identifier 'secret'.
+    secret = prop.get("secret") if "secret" in prop else args[-1] if args else None
+    if not isinstance(secret, Mapping):
+        issues.append(_issue("dsl.property.secrecy_secret_missing", path + ".secret", "explicit typed secret or a valid last trigger argument is required"))
+        return None
+    allowed = {"variable", "agent", "public_constant", "tuple", "hash", "signature", "symmetric_encrypt", "asymmetric_encrypt", "mac"}
+    for term_path, node in _walk_terms(secret, path + ".secret"):
+        if node.get("kind") not in allowed:
+            issues.append(_issue("dsl.property.secrecy_term", term_path, "secret uses an unsupported formula term; destructors and implicit key references cannot enter secrecy formulas"))
+        if node.get("kind") == "variable" and node.get("name") not in scope:
+            issues.append(_issue("dsl.property.secrecy_unbound", term_path, "secret variable is not bound by the trigger", observed=node.get("name")))
+    local = []
+    _type_of(secret, variables=scope, long_term_keys={}, shared_keys={}, issues=local, path=path + ".secret")
+    issues.extend({**row, "code": "dsl.property.secrecy_type"} for row in local)
+    return secret
 
 
 def _term_variables(value: Any) -> set[str]:
@@ -1328,6 +1381,14 @@ def validate_protocol_dsl(raw: Any) -> dict[str, Any]:
             }
             for name in _term_variables(receive):
                 scope.setdefault(name, terms.get(name, receive_claims.get(name, "message")))
+            # A receive is one pattern, not a left-to-right program. Plaintext
+            # tuple siblings can supply the preimage used in a hash comparison.
+            # This early check grants no decryption keys; scoped IR separately
+            # validates actual rule-local key capabilities and every use.
+            from sylph_tr.compiler.scoped_protocol_ir import _receive_bindings
+            readable, _ = _receive_bindings(receive, path=f"transitions[{index}].receive",
+                already_bound=pre_receive_origins, available_keys=set())
+            pre_receive_origins.update(row[0] for row in readable)
             for term_path, term in _walk_terms(receive, f"transitions[{index}].receive"):
                 if term.get("kind") == "hash":
                     hidden = sorted(
@@ -1549,6 +1610,8 @@ def validate_protocol_dsl(raw: Any) -> dict[str, Any]:
         if prop.get("kind") not in PROPERTY_KINDS:
             issues.append(_issue("dsl.property.kind", f"security_properties[{index}].kind", "unsupported property kind", observed=prop.get("kind")))
         events = prop.get("events")
+        if prop.get("kind") == "secrecy":
+            _secrecy_secret(prop, action_signatures, path=f"security_properties[{index}]", issues=issues)
         if prop.get("kind") in {"noninjective_agreement", "injective_agreement"} and (not isinstance(events, list) or len(events) != 2):
             issues.append(_issue("dsl.property.agreement_arity", f"security_properties[{index}]",
                 "binary agreement requires exactly two events; migrate multi-event requirements explicitly"))
@@ -2085,6 +2148,11 @@ def _compile_protocol_properties(dsl: Mapping[str, Any], action_signatures: Mapp
             continue
         if prop.get("kind") in {"noninjective_agreement", "injective_agreement"} and (not isinstance(prop.get("events"), list) or len(prop["events"]) != 2):
             raise ValueError("binary agreement requires exactly two events; no implicit event truncation")
+        if prop.get("kind") == "secrecy":
+            secrecy_issues = []
+            secret_term = _secrecy_secret(prop, action_signatures, path=f"security_properties.{prop.get('id')}", issues=secrecy_issues)
+            if secrecy_issues or secret_term is None:
+                raise ValueError("invalid secrecy formula: " + str(secrecy_issues))
         events = [row for row in prop.get("events", []) if isinstance(row, Mapping)]
         compiled_events: list[tuple[dict[str, Any], list[Mapping[str, Any]], str]] = []
         timepoint_by_producer: dict[tuple[str, str | int], str] = {}
@@ -2138,10 +2206,7 @@ def _compile_protocol_properties(dsl: Mapping[str, Any], action_signatures: Mapp
             formula = {"kind": "quantifier", "quantifier": "exists", "variables": _formula_variables(all_terms, [row[2] for row in compiled_events]), "body": body}
         elif kind == "secrecy":
             trigger, trigger_terms, trigger_time = compiled_events[0]
-            secret_term = prop.get("secret")
-            if not isinstance(secret_term, Mapping) and trigger_terms:
-                secret_term = trigger_terms[-1]
-            secret_text = render_typed_term(secret_term, role_constants=role_constants) if isinstance(secret_term, Mapping) else "secret"
+            secret_text = render_typed_term(secret_term, role_constants=role_constants)
             know = _formula_event("K", [secret_text], "j")
             right: dict[str, Any] = {"kind": "not", "operand": {"kind": "quantifier", "quantifier": "exists", "variables": [{"name": "j", "sort": "time"}], "body": know}}
             exceptions = [row for row in prop.get("compromise_exceptions", []) if isinstance(row, str)]

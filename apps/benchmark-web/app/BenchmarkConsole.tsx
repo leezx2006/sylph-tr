@@ -1381,7 +1381,8 @@ export function BenchmarkConsole() {
             </div>
             </details></>}
               audit={<><article className="panel status-card">
-                  <div className="panel-heading"><div><span>03 · STRICT ENDPOINT</span><h2>唯一成功判定</h2></div><StrictResultPill value={semanticActionWorkflow} /></div>
+                  <div className="panel-heading"><div><span>03 · MODELING / SECURITY</span><h2>建模验收与安全认证</h2></div><StrictResultPill value={semanticActionWorkflow} /></div>
+                  <Notice>{semanticActionVerdict.modeling_label}。安全认证仍单独要求以下三项全部通过。</Notice>
                   <div className="endpoint-gates" aria-label="Semantic Action 三项安全端点">
                     {([
                       ["语义保真", semanticActionVerdict.semantic_fidelity_passed, "Ed25519 候选绑定证据"],
@@ -1408,9 +1409,9 @@ export function BenchmarkConsole() {
 
             {semanticActionWorkflow?.fidelity_review_available || semanticActionWorkflow?.state === "awaiting_fidelity" ? <article className="panel">
               <div className="panel-heading"><div><span>INDEPENDENT FIDELITY EVIDENCE</span><h2>提交独立评估者签名</h2></div></div>
-              <Notice>签名必须同时绑定 Requirement、Action Plan、Typed IR、最终模型和评估报告。提交后后端重新运行完整编译、Rule Seal 与 Tamarin 证明。</Notice>
+              <Notice>签名必须绑定受信任务、需求、Action Plan、Typed IR、最终模型与本次证明报告。后端核验签名并重新核对已保存证据；审核通过不意味着协议安全。</Notice>
               <label>Ed25519 证据 JSON<textarea className="code-input" rows={10} value={semanticActionFidelityEvidence} onChange={(event) => setSemanticActionFidelityEvidence(event.target.value)} placeholder='{"schema_version":"sylph-tr.semantic-action-fidelity-evidence/1.0", ...}' /></label>
-              <button className="primary" type="button" onClick={() => void submitSemanticActionFidelityEvidence()} disabled={!semanticActionFidelityEvidence.trim()}>验证签名并重跑全部证明</button>
+              <button className="primary" type="button" onClick={() => void submitSemanticActionFidelityEvidence()} disabled={!semanticActionFidelityEvidence.trim()}>验证独立审核与绑定证据</button>
             </article> : null}
             {semanticActionWorkflow ? <div className="raw-grid generation-artifacts">
               <JsonViewer value={semanticActionWorkflow.requirement_semantic_plan ?? null} label="LLM Requirement Semantic Plan" />

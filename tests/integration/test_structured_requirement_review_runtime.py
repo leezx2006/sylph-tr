@@ -125,7 +125,11 @@ def test_local_extraction_correction_preserves_untouched_relations(tmp_path):
         assert fixed['parent_clarification_id'] == draft['clarification_id']
         wire = json.loads(seen[0]['messages'][-1]['content'])
         assert wire['allowed_targets'] == [target]
-        assert wire['immutable_relations']['messages'] == proposal['semantic_plan']['messages']
+        # The correction interface now sends bounded related objects, not the
+        # entire plan mislabeled as immutable. Unchanged messages above remain
+        # the behavioral preservation assertion.
+        assert wire['dependency_context']['related_objects']['messages/ChallengeMessage'] == proposal['semantic_plan']['messages'][0]
+        assert wire['dependency_context']['parent_draft_sha256'] == draft['draft_sha256']
         assert runtime.get_requirement_clarification(draft['clarification_id']) == draft
         (tmp_path / 'correction-request-fixture-only.json').write_text(json.dumps({
             'real_llm_calls': 0, 'request_boundary': '_call_generation_chat',

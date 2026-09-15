@@ -10,6 +10,11 @@ export type UnifiedVerdict = {
   security_goal_proved: boolean;
   reason: string;
   scope: string;
+  modeling_accepted?: boolean;
+  modeling_status?: string;
+  modeling_reason?: string;
+  analysis_complete?: boolean;
+  attack_found?: boolean;
 };
 
 export type StrictVerdictCarrier = {
@@ -48,6 +53,26 @@ export function workflowResultDisplay(payload: unknown) {
     && (raw.status !== "accepted" || (raw.proof_status === "verified" && endpoints.every((name) => raw[name] === true)));
   const verdict = valid ? raw as UnifiedVerdict : null;
   const status = verdict?.status ?? (payload == null ? "pending" : "needs_revalidation");
+  const modelingLabels: Record<string, string> = {
+    accepted_with_attack: "忠实建模验收通过，发现目标攻击（非安全认证）",
+    accepted_no_target_attack: "忠实建模验收通过，未发现目标攻击",
+    awaiting_fidelity: "分析已有结论，等待独立保真审核",
+    analysis_incomplete: "分析未完成，不能授予建模验收",
+    executability_failed: "所需执行见证未成立",
+    unsupported: "表示或证据不受支持，尚未验收",
+    needs_revalidation: "建模证据缺失或失效，待重验",
+  };
+  const modelingShape = verdict && typeof verdict.modeling_status === "string"
+    && Object.hasOwn(modelingLabels, verdict.modeling_status)
+    && typeof verdict.modeling_accepted === "boolean"
+    && typeof verdict.analysis_complete === "boolean" && typeof verdict.attack_found === "boolean";
+  const modelingAccepted = Boolean(modelingShape && verdict.modeling_accepted === true
+    && verdict.analysis_complete === true && verdict.semantic_fidelity_passed === true
+    && verdict.executability_proved === true
+    && ((verdict.modeling_status === "accepted_with_attack" && verdict.attack_found === true && verdict.security_goal_proved === false && verdict.proof_status === "falsified")
+      || (verdict.modeling_status === "accepted_no_target_attack" && verdict.attack_found === false && verdict.security_goal_proved === true && verdict.proof_status === "verified")));
+  const modelingStatus = modelingShape && (verdict.modeling_accepted === false || modelingAccepted)
+    ? verdict.modeling_status! : "needs_revalidation";
   return {
     status,
     label: labels[status],
@@ -58,6 +83,11 @@ export function workflowResultDisplay(payload: unknown) {
     semantic_fidelity_passed: verdict?.semantic_fidelity_passed,
     executability_proved: verdict?.executability_proved,
     security_goal_proved: verdict?.security_goal_proved,
+    modeling_accepted: modelingAccepted,
+    modeling_status: modelingStatus,
+    modeling_label: modelingLabels[modelingStatus],
+    analysis_complete: modelingShape ? verdict.analysis_complete === true : false,
+    attack_found: modelingShape ? verdict.attack_found === true : false,
   };
 }
 

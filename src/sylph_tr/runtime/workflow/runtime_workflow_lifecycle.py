@@ -12,6 +12,7 @@ import uuid
 from copy import deepcopy
 from typing import Any, Mapping
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
+from sylph_tr.runtime.workflow.runtime_proof_control import serialized_proof_control
 
 
 @dataclass(frozen=True)
@@ -217,6 +218,8 @@ def retry_generation_workflow(
     if original is None:
         raise KeyError(workflow_id)
     if original.workflow_kind == "semantic_action":
+        if self._workflow_verdict(original.payload).get("modeling_accepted") is True:
+            raise ValueError("modeling.already_analyzed: retain the reviewed model and attack; a design revision requires a new authorized contract")
         if original.state in {"queued", "running", "cancelling"}:
             raise RuntimeError("active workflow cannot be retried")
         retry_payload: dict[str, Any] = {
@@ -391,6 +394,7 @@ def retry_generation_workflow(
     return self.start_generation_workflow(payload, retry_of=workflow_id)
 
 
+@serialized_proof_control
 def cancel_generation_workflow(
     self,
     workflow_id: str,
@@ -402,10 +406,10 @@ def cancel_generation_workflow(
         raise KeyError(workflow_id)
     if job.workflow_kind == "online":
         return self.cancel_direct_generation_workflow(workflow_id)
-    if job.state in {"succeeded", "awaiting_fidelity", "rejected", "failed", "cancelled", "interrupted", "timeout"}:
+    if job.state in {"succeeded", "completed", "awaiting_fidelity", "rejected", "failed", "cancelled", "interrupted", "timeout"}:
         return job, True
     outcome = self._task_executor.cancel(f"workflow:{workflow_id}")
-    if outcome is None and job.workflow_kind == "semantic_action" and job.state == "paused":
+    if outcome in {None, "finished"} and job.workflow_kind == "semantic_action" and job.state == "paused":
         result = dict(job.result or {})
         manifest = result.get("proof_queue", result.get("proof_progress", {}))
         self._queue_for_job(job).cancel(manifest["run_id"])

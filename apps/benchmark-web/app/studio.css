@@ -218,3 +218,60 @@
 .protocol-review .structured-review-fields select,
 .protocol-review .structured-review-fields textarea { width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 9px 12px; font-size: .875rem; }
 .protocol-review pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
+
+/* Review editing: category -> object -> field. Details stay mounted to preserve edits. */
+.protocol-review .review-editor-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin: 28px 0 14px; }
+.protocol-review .review-editor-heading h4 { margin: 0; font-size: 1.05rem; }
+.protocol-review .review-editor-heading p { margin: 6px 0 0; color: var(--muted); font-size: .84rem; }
+.protocol-review .review-count, .protocol-review .review-issue-count { flex-shrink: 0; border-radius: 20px; padding: 5px 10px; font-size: .75rem; background: #eef2f0; color: #486258; }
+.protocol-review .review-issue-count { background: #fff0e4; color: #92552d; }
+.protocol-review .review-category { margin: 10px 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.protocol-review .review-category > summary { display: flex; align-items: center; gap: 14px; padding: 16px 18px; cursor: pointer; list-style: none; }
+.protocol-review .review-category > summary::-webkit-details-marker { display: none; }
+.protocol-review .review-category > summary::after { content: '+'; margin-left: auto; color: var(--muted); font-size: 1.2rem; }
+.protocol-review .review-category[open] > summary::after { content: '−'; }
+.protocol-review .review-category > summary:focus-visible { outline: 2px solid #537969; outline-offset: -3px; }
+.protocol-review .review-category-number { color: #8b9690; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.protocol-review .review-category-title { font-weight: 600; font-size: .9rem; }
+.protocol-review .review-category-title small { display: block; margin-top: 3px; color: var(--muted); font-weight: 400; font-size: .75rem; }
+.protocol-review .review-category-body { padding: 0 16px 16px; background: #fafbf9; border-top: 1px solid var(--line); }
+.protocol-review .review-object { margin-top: 14px; padding: 18px; border: 1px solid #e3e8e3; border-radius: 10px; background: #fff; min-width: 0; }
+.protocol-review .review-object > header { margin-bottom: 16px; }
+.protocol-review .review-object h5 { margin: 0 0 4px; font-size: .98rem; overflow-wrap: anywhere; }
+.protocol-review .review-object header code { font-size: .72rem; color: var(--muted); overflow-wrap: anywhere; }
+.protocol-review .review-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; }
+.protocol-review .review-field { min-width: 0; }
+.protocol-review .review-field > label { display: flex; flex-direction: column; gap: 7px; align-items: stretch; margin: 0; font-size: .84rem; font-weight: 500; }
+.protocol-review .review-field > label > small { display: none; }
+.protocol-review .review-field input, .protocol-review .review-field select, .protocol-review .review-field textarea { border: 1px solid #cbd5ce; border-radius: 7px; background: #fff; color: #283c35; }
+.protocol-review .review-field textarea { resize: vertical; }
+.protocol-review .review-field button { align-self: flex-start; font-size: .76rem; padding: 6px 10px; }
+.protocol-review .review-field-issue { margin: 9px 0 0; padding: 10px 12px; border-left: 2px solid #ca865c; background: #fff7ef; border-radius: 4px; color: #805132; font-size: .8rem; line-height: 1.65; overflow-wrap: anywhere; }
+.protocol-review .review-field-issue small { display: block; font-size: .7rem; margin-bottom: 3px; }
+.protocol-review .review-empty { color: var(--muted); font-size: .82rem; margin: 14px 0; }
+.protocol-review .review-object-evidence { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: .8rem; }
+.protocol-review .review-object-evidence summary { color: var(--muted); cursor: pointer; }
+.protocol-review .review-object-evidence blockquote { margin: 10px 0; padding: 10px 14px; background: #f5f7f4; border-left: 2px solid #b0c3b8; }
+.protocol-review .review-save-panel, .protocol-review .review-confirm-panel { margin: 20px 0; padding: 18px 20px; border: 1px solid #cbd9d0; border-radius: 12px; background: #f3f7f3; }
+.protocol-review .review-save-panel > summary { font-weight: 600; cursor: pointer; }
+.protocol-review .review-save-panel label, .protocol-review .review-model-questions label { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 14px 0; font-size: .85rem; }
+.protocol-review .review-save-panel textarea, .protocol-review .review-model-questions textarea { width: 100%; min-height: 76px; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5ce; border-radius: 7px; }
+.protocol-review .review-confirm-panel h4 { margin: 0 0 14px; }
+.protocol-review .review-edit-state { margin: 16px 0; padding: 14px 18px; border: 1px solid #d8e2d9; border-radius: 10px; background: #f5f8f4; font-size: .85rem; }
+.protocol-review .review-edit-state p { margin: 6px 0; color: var(--muted); }
+.protocol-review .review-edit-state-editing, .protocol-review .review-edit-state-pending_save { background: #fff8ed; border-color: #ead9b7; }
+.protocol-review .review-confirm-panel button { margin-top: 14px; }
+.protocol-review .review-assisted-panel { margin: 20px 0; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.protocol-review .review-assisted-panel > summary, .protocol-review .review-correction-category > summary { cursor: pointer; font-size: .85rem; }
+.protocol-review .review-correction-category { margin: 12px 0; }
+.protocol-review .review-correction-category label { display: block; margin: 12px 0; font-size: .8rem; overflow-wrap: anywhere; }
+.protocol-review .review-correction-category label small { display: block; margin: 4px 0 0 24px; color: var(--muted); }
+.protocol-review .review-pending-diff { margin: 18px 0; padding: 14px; border: 1px dashed #cbd5ce; border-radius: 10px; font-size: .82rem; }
+@media (max-width: 700px) {
+  .protocol-review .review-field-grid { grid-template-columns: minmax(0, 1fr); }
+  .protocol-review .review-editor-heading { flex-wrap: wrap; }
+  .protocol-review .review-category > summary { padding: 14px 10px; gap: 8px; }
+  .protocol-review .review-category-body { padding: 0 8px 8px; }
+  .protocol-review .review-object { padding: 12px; }
+  .protocol-review .review-issue-count { font-size: .68rem; padding: 4px 7px; }
+}

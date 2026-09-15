@@ -38,6 +38,7 @@ class TaskControl:
     cancel_event: threading.Event = field(default_factory=threading.Event)
     started: threading.Event = field(default_factory=threading.Event)
     future: Future[None] | None = None
+    capacity_released: bool = False
 
 
 class BoundedTaskExecutor:
@@ -76,24 +77,28 @@ class BoundedTaskExecutor:
 
         def run() -> None:
             control.started.set()
-            try:
-                work(control.cancel_event)
-            finally:
-                self._slots.release()
+            work(control.cancel_event)
 
         try:
             control.future = self._executor.submit(run)
         except BaseException:
-            with self._lock:
-                self._controls.pop(key, None)
-            self._slots.release()
+            self._finish(control)
             raise
-        control.future.add_done_callback(lambda _future: self._forget(key))
+        # Future callbacks also run for shutdown-cancelled queued work, and
+        # may execute synchronously. Never register/cancel under self._lock.
+        control.future.add_done_callback(lambda _future: self._finish(control))
+        if control.cancel_event.is_set():
+            control.future.cancel()
         return control
 
-    def _forget(self, key: str) -> None:
+    def _finish(self, control: TaskControl) -> None:
+        """Return this submission's capacity exactly once, regardless of exit."""
         with self._lock:
-            self._controls.pop(key, None)
+            if not control.capacity_released:
+                control.capacity_released = True
+                self._slots.release()
+            if self._controls.get(control.key) is control:
+                self._controls.pop(control.key)
 
     def cancel(self, key: str) -> str | None:
         with self._lock:
@@ -103,9 +108,8 @@ class BoundedTaskExecutor:
         control.cancel_event.set()
         future = control.future
         if future is not None and future.cancel():
-            self._slots.release()
             return "cancelled"
-        return "cancelling" if future is not None and not future.done() else "finished"
+        return "cancelling" if future is None or not future.done() else "finished"
 
     def raise_if_cancelled(self, key: str) -> None:
         with self._lock:
@@ -117,6 +121,12 @@ class BoundedTaskExecutor:
         with self._lock:
             control = self._controls.get(key)
         return bool(control and control.cancel_event.is_set())
+
+    def is_active(self, key: str) -> bool:
+        """Include registration before Future assignment; it is not an orphan."""
+        with self._lock:
+            control = self._controls.get(key)
+            return control is not None and (control.future is None or not control.future.done())
 
     def stats(self) -> dict[str, int | bool]:
         with self._lock:

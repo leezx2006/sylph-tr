@@ -205,6 +205,7 @@ def generate_actions(host: GenerationHost, job: CanonicalWorkflowJob, workflow_i
     # or proof formulas through this canonical prompt.
     public_environment.pop("security_goals", None)
     prompt_payload = {
+        "task_mode": job.task_mode,
         "natural_language_requirement": job.natural_language,
         "public_requirement_environment": public_environment,
         **host._workflow_prompt_guidance(job, action_retrieval),
@@ -220,6 +221,12 @@ def generate_actions(host: GenerationHost, job: CanonicalWorkflowJob, workflow_i
             "knowledge sets, Tamarin rules, lemmas, code, or proof claims."
         ),
     }
+    if job.task_mode == 'model_existing':
+        prompt_payload['modeling_boundary'] = (
+            'Implement the user-confirmed existing protocol, not a new protocol design. '
+            'Preserve the supplied roles, messages and field order, cryptographic bindings, '
+            'trust and state lifecycle. Do not change requirements to obtain a proof. '
+            'This is a candidate interpretation awaiting independent fidelity review.')
     if direct_signature_goal:
         prompt_payload["frozen_signature_goal"] = deepcopy(job.signature_goal)
     if operator_plan is not None:
