@@ -10,6 +10,37 @@ from typing import Mapping
 
 from sylph_tr.hashing import canonical_sha256
 
+RELATION_RULE_VERSION = "sylph-tr.strand-inspired-relations/1.0"
+
+
+def dependency_neighborhood(node_ids, edges, focus):
+    """Finite directed reachability, not runtime causality or edit authority.
+
+    Trace inputs backwards and effects forwards separately. In particular do
+    not traverse backwards to a shared public value then forwards into every
+    unrelated consumer. Cycles are allowed and terminate through visited sets.
+    """
+    ids = set(node_ids)
+    seeds = set(focus) & ids
+    forward, backward = {n: set() for n in ids}, {n: set() for n in ids}
+    for edge in edges:
+        source, target = edge.get("source"), edge.get("target")
+        if source in ids and target in ids:
+            forward[source].add(target)
+            backward[target].add(source)
+
+    def closure(adjacency):
+        visited, pending = set(seeds), list(sorted(seeds))
+        while pending:
+            for node in sorted(adjacency[pending.pop()] - visited):
+                visited.add(node)
+                pending.append(node)
+        return sorted(visited - seeds)
+
+    return {"focus": sorted(seeds), "backward_inputs": closure(backward),
+            "forward_impact": closure(forward),
+            "claim": "conservative_related_range_not_root_cause", "proof_authority": "none"}
+
 
 OPERATION_INPUT_FIELDS = {
     "fresh_value": (), "receive_message": (), "send_message": (), "create_state": (),
@@ -153,11 +184,14 @@ def build_semantic_analysis(env, source_plan, observations, error, *, candidate_
                 return "unsatisfied" if failed and code.startswith(prefixes) else "unknown"
             occurrence_id = "operation:" + canonical_sha256({"step_index": si, "step_id": step.get("step_id"), "operation_index": oi, "operation": operation})
             records.append({"occurrence_id": occurrence_id, "location": deepcopy(location),
+                "identity_kind": "static_operation_occurrence", "execution_instance_id": None,
                 "operation_sha256": canonical_sha256(operation), "role": step.get("role"),
                 "kind": kind, "result": result, "constraint_id": code,
                 "reason": code, "authority": "host_elaborator_observation" if row else "unverified_candidate_structure",
                 "inputs": values(inputs, before), "outputs": values(outputs, after),
                 "message_id": operation.get("message_id") if isinstance(operation.get("message_id"), str) else None,
+                "event_obligation": {"event_id": event_id, "required_evidence": list(event["guard_verified"]),
+                    "status": "declared_precondition_not_security_proof"} if event else None,
                 "state_id": state_id if isinstance(state_id, str) else None,
                 "facts": {
                     "data": {"result": fact_result(("scope.",)), "available_values": values(row.get("before_scope", []), before),
@@ -190,6 +224,8 @@ def build_semantic_analysis(env, source_plan, observations, error, *, candidate_
             if value["local_token"] is not None:
                 for producer in producers[canonical_sha256(value["local_token"])]:
                     edge(producer, record["occurrence_id"], "local_value", "local_binding_observation", value["ref"])
+                    if value["ref"] in record["facts"]["verification"]["required_evidence"]:
+                        edge(producer, record["occurrence_id"], "verification_evidence", "local_binding_observation", value["ref"])
         # Unknown future operations can refer to one producer in the SAME rule.
         # This advisory edge does not assert availability or equate other scopes.
         for value in record["inputs"]:
@@ -198,6 +234,8 @@ def build_semantic_analysis(env, source_plan, observations, error, *, candidate_
                     and any(v["ref"] == value["ref"] for v in p["outputs"])]
                 if len(candidates) == 1:
                     edge(candidates[0]["occurrence_id"], record["occurrence_id"], "candidate_local_value", "candidate_dependency_not_availability", value["ref"])
+                    if value["ref"] in record["facts"]["verification"]["required_evidence"]:
+                        edge(candidates[0]["occurrence_id"], record["occurrence_id"], "candidate_verification_evidence", "candidate_dependency_not_verification", value["ref"])
         for producer in records:
             if (record["kind"] == "receive_message" and producer["kind"] == "send_message"
                     and record["message_id"] in env.messages and record["message_id"] == producer["message_id"]):
@@ -205,7 +243,26 @@ def build_semantic_analysis(env, source_plan, observations, error, *, candidate_
             if (record["kind"] in {"consume_state", "read_persistent_state"} and producer["kind"] == "create_state"
                     and record["state_id"] in env.states and record["state_id"] == producer["state_id"]):
                 edge(producer["occurrence_id"], record["occurrence_id"], "state_resource", "declared_state_resource_not_runtime_session_proof", record["state_id"])
+    # A rule-local observed schedule is not a strand/session identifier. Never
+    # join two rules merely because they have the same role or textual values.
+    local = defaultdict(list)
+    for record in records:
+        loc = record["location"]
+        if loc["scheduled_step_id"] is not None:
+            local[(loc["scheduled_step_index"], loc["scheduled_step_id"])].append(record)
+    for group in local.values():
+        group.sort(key=lambda r: r["location"]["scheduled_operation_index"])
+        for left, right in zip(group, group[1:]):
+            edge(left["occurrence_id"], right["occurrence_id"], "local_order", "observed_rule_local_schedule_not_runtime_order")
+    repair = dependency_neighborhood([r["occurrence_id"] for r in records], edges,
+        [r["occurrence_id"] for r in records if r["result"] == "unsatisfied"])
+    repair.update(binding=deepcopy(binding), rollback=None,
+        edit_authority="none_use_existing_host_patch_policy",
+        scope="provided_static_edges_only_not_complete_behavior_dependencies")
     body = {"schema_version": "sylph-tr.semantic-analysis/1.0", "binding": binding,
+        "analysis_rule_version": RELATION_RULE_VERSION, "stage": "candidate_static",
+        "execution_trace": {"status": "not_provided", "bundle_checked": False},
+        "repair_context": repair,
         "status": "not_run" if source_plan is None else "rejected" if error else "checked",
         "prefix_status": "unknown_not_yet_generated" if source_plan is None else "observed_prefix_only" if error else "complete_locally_checked_candidate",
         "diagnostic": deepcopy(error), "records": records,

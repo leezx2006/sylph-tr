@@ -410,6 +410,8 @@ _SEMANTIC_EXECUTION_STAGE_FILES = tuple(
 _BACKEND_RUNTIME_SOURCE_FILES = migration_source_files() + _SEMANTIC_EXECUTION_STAGE_FILES + (
     PACKAGE_ROOT / 'requirements' / 'structured_requirement_review.py',
     PACKAGE_ROOT / 'requirements' / 'requirement_review_correction.py',
+    PACKAGE_ROOT / 'requirements' / 'requirement_relation_analysis.py',
+    PACKAGE_ROOT / 'compiler' / 'semantic_analysis.py',
     PACKAGE_ROOT / 'compiler' / 'semantic_evidence.py',
 ) + tuple(
     source_path(f"sylph_tr.benchmark.runtime_{part}")

@@ -139,10 +139,19 @@ def _bounded(body, max_chars):
     analysis = body.get("semantic_analysis")
     if analysis:
         collections += [("semantic_analysis." + key, analysis[key]) for key in ("records", "edges")]
+        if analysis.get("repair_context"):
+            collections += [("semantic_analysis.repair_context." + key, analysis["repair_context"][key])
+                            for key in ("focus", "backward_inputs", "forward_impact")]
     counts = {name: len(rows) for name, rows in collections}
     while size() > max_chars:
         nonempty = [(name, rows) for name, rows in collections if rows]
         if not nonempty:
+            if analysis and "repair_context" in analysis:
+                del analysis["repair_context"]
+                body["omissions"]["count"] += 1
+                body["omissions"]["ranges"]["semantic_analysis.repair_context"] = {"start_inclusive": 0, "end_exclusive": 1}
+                analysis["complete"] = False
+                continue
             raise ValueError("dependency context identity exceeds size budget")
         # Drop the largest last row, preserving high-priority rows sorted first.
         name, rows = max(nonempty, key=lambda pair: len(json.dumps(pair[1][-1], sort_keys=True)))

@@ -1,5 +1,31 @@
 "use client";
-import {outlineLabels, type ClarificationRecord, type ReviewField, type ReviewRelation} from '../lib/requirementClarification';
+import {outlineLabels, type ClarificationRecord, type ReviewField, type ReviewRelation, type ReviewIssue} from '../lib/requirementClarification';
+
+function currentRelations(draft: ClarificationRecord, issue: ReviewIssue) {
+  const context = issue.relation_context;
+  return context && draft.source_sha256 && draft.semantic_plan_sha256 &&
+    context.binding.source_sha256 === draft.source_sha256 &&
+    context.binding.semantic_plan_sha256 === draft.semantic_plan_sha256 ? context : undefined;
+}
+
+function affects(draft: ClarificationRecord, issue: ReviewIssue, address: string) {
+  return issue.target === address || issue.target.startsWith(`${address}/`) ||
+    currentRelations(draft, issue)?.forward_impact.includes(address);
+}
+
+function RelatedDiagnostic({draft, issue}: {draft: ClarificationRecord; issue: ReviewIssue}) {
+  const context = currentRelations(draft, issue);
+  if (!context || !issue.diagnostic_id) return null;
+  return <details data-diagnostic-id={issue.diagnostic_id} className="review-object-evidence">
+    <summary>关联诊断 · {issue.code} · 同一问题可出现在多个栏目</summary>
+    <p>{issue.question}</p><p>原始位置：<code>{issue.path ?? issue.target}</code></p>
+    <p>向后追溯输入：{context.backward_inputs.join('、') || '当前分析未提供'}</p>
+    <p>向前追踪影响：{context.forward_impact.join('、') || '当前分析未提供'}</p>
+    {context.source_spans?.map((span, i) => <blockquote key={i}>{span.quote}</blockquote>)}
+    <p>处理方式：{issue.recovery ?? '核对原始位置，使用主机提供的编辑或澄清操作'}。请在原始位置处理，不因此扩大编辑权限。</p>
+    <small>仅为保守相关范围；其他依赖可能未知，不是攻击根因、安全证明或原文保真认证。</small>
+  </details>;
+}
 
 const labels: Record<string, string> = {source: '数据来源', source_role: '持有或生成方', kind: '类别',
   components: '必须绑定的字段', fields: '消息或状态字段', sender: '发送方', receiver: '接收方',
@@ -80,8 +106,12 @@ export function StructuredRequirementFields({draft, edits, buffers = {}, disable
 }) {
   const sections = Object.entries(outlineLabels).map(([id, label]) => {
     const groups = reviewObjectGroups(draft, id);
-    const issues = (draft.issues ?? []).filter(issue => groups.some(group =>
-      issue.target === group.id || issue.target.startsWith(`${group.id}/`)) || issue.target === id);
+    const seen = new Set<string>();
+    const issues = (draft.issues ?? []).filter((issue, index) => {
+      const key = issue.diagnostic_id ?? `legacy-${index}`;
+      if (seen.has(key) || !(groups.some(group => affects(draft, issue, group.id)) || issue.target === id)) return false;
+      seen.add(key); return true;
+    });
     const items = draft.review_items?.filter(item => groups.some(group =>
       item.target === group.id || item.target.startsWith(`${group.id}/`)) || item.target === id);
     return {id, label, groups, issues, items};
@@ -100,6 +130,8 @@ export function StructuredRequirementFields({draft, edits, buffers = {}, disable
       {!groups.length && <p className="review-empty">这一类尚无提取内容；不代表无需补充。</p>}
       {groups.map((group, index) => <article className="review-object" key={`${group.id}:${index}`}>
         <header><h5>{group.id.split('/').at(-1)}</h5><code>{group.id}</code></header>
+        {issues.filter(issue => affects(draft, issue, group.id)).map((issue, i) =>
+          <RelatedDiagnostic key={issue.diagnostic_id ?? i} draft={draft} issue={issue} />)}
         <div className="review-field-grid">{group.fields.map(field => <div className="review-field" key={`${draft.clarification_id}:${field.target}`}>
           {items?.some(item => item.target === field.target && item.control) ? <p role="status">
             {items.find(item => item.target === field.target)?.question} · 请使用上方的明确选择操作。

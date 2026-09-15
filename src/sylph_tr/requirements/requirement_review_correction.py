@@ -111,22 +111,15 @@ def correction_schema(parent, targets):
         'items': {'anyOf': branches}}}), 'x-sylph-tr-structured-output': 'required'}
 
 
-def correction_context(parent, targets):
+def correction_context(parent, targets, *, max_chars=24000):
     """Bounded conservative structural neighbours, never execution/attack proof.
 
     References are looked up by exact symbols, not similar names. This is
     guidance only: the full source remains available and all checks rerun.
     """
-    indexed = nodes(parent['semantic_plan'])
-    rows = {k: v for k, v in indexed.items() if k.count('/') == 1}
-    def strings(value):
-        if isinstance(value, str): return {value}
-        if isinstance(value, list): return set().union(*(strings(v) for v in value), set())
-        if isinstance(value, dict): return set().union(*(strings(v) for v in value.values()), set())
-        return set()
-    selected = {k for k in rows if any(k == t or t.startswith(k + '/') or k.startswith(t + '/') for t in targets)}
-    symbols = set().union(*(strings(rows[k]) for k in selected), set())
-    related = sorted(k for k, v in rows.items() if k in selected or strings(v) & symbols)
+    from sylph_tr.requirements.requirement_relation_analysis import related_requirement_context
+    graph, reach, rows = related_requirement_context(parent, targets)
+    related = sorted(rows)
     kept, omitted, used = {}, [], 0
     for key in related:
         size = len(json.dumps(rows[key], ensure_ascii=False))
@@ -134,11 +127,40 @@ def correction_context(parent, targets):
             omitted.append(key)
         else:
             kept[key], used = deepcopy(rows[key]), used + size
-    return dict(parent_draft_sha256=parent['draft_sha256'], related_objects=kept,
-        omitted_objects=omitted, complete=False, scope='one-hop conservative symbol relationships, not execution causality',
+    body = dict(parent_draft_sha256=parent['draft_sha256'], related_objects=kept,
+        omitted_objects=omitted, complete=False, scope='typed backward inputs and forward impact; not execution causality',
+        relation_analysis={**reach, 'binding': graph['binding'],
+            'analysis_sha256': graph['analysis_sha256'], 'stage': graph['stage'],
+            'edges': [e for e in graph['edges'] if e['source'] in kept and e['target'] in kept],
+            'omitted_objects': omitted, 'complete': False},
         immutable_targets=deepcopy(parent.get('inherited_user_targets', [])),
         confirmed_ancestry=bool(parent.get('parent_resolution_sha256')),
         remaining_dependencies='unknown until complete validation')
+    body['full_context_sha256'] = canonical_sha256(body)
+    body['context_sha256'] = '0' * 64  # reserve the digest envelope before truncating
+    body['omissions'] = {'count': len(omitted), 'ranges': {}}
+    view = body['relation_analysis']
+    # Complete rows only. Keep immutable authority metadata even at small limits.
+    collections = [('edges', view['edges']), ('focus', view['focus']),
+        ('backward_inputs', view['backward_inputs']), ('forward_impact', view['forward_impact']),
+        ('omitted_objects', omitted)]
+    counts = {name: len(rows) for name, rows in collections}
+    counts['related_objects'] = len(kept)
+    if max_chars < 2000:
+        raise ValueError('review.correction.context_budget: minimum is 2000 characters')
+    while len(json.dumps(body, ensure_ascii=False, sort_keys=True)) > max_chars:
+        choices = [(len(json.dumps(rows[-1], ensure_ascii=False)), name, rows) for name, rows in collections if rows]
+        if kept:
+            choices.append((len(json.dumps(kept[next(reversed(kept))], ensure_ascii=False)), 'related_objects', kept))
+        if not choices:
+            raise ValueError('review.correction.context_budget: immutable identity exceeds limit; clarify or stop')
+        _, name, rows = max(choices, key=lambda item: (item[0], item[1]))
+        if isinstance(rows, dict): rows.popitem()
+        else: rows.pop()
+        body['omissions']['count'] += 1
+        body['omissions']['ranges'][name] = {'start_inclusive': len(rows), 'end_exclusive': counts[name]}
+    body['context_sha256'] = canonical_sha256({k: v for k, v in body.items() if k != 'context_sha256'})
+    return body
 
 
 def _validate_quotes(quotes, source):

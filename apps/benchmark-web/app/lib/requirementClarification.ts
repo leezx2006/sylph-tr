@@ -5,6 +5,10 @@ export type ClarificationQuestion = {
 };
 export type ReviewIssue = {target: string; kind: string; question: string; blocking: boolean;
   authority?: string; reported_kind?: string; issue_id?: string;
+  diagnostic_id?: string;
+  relation_context?: {binding: {source_sha256: string; semantic_plan_sha256: string};
+    focus: string[]; backward_inputs: string[]; forward_impact: string[]; complete: boolean;
+    source_spans?: Array<{quote: string}>};
   code?: string; path?: string; recovery?: string; failure_category?: string};
 export type RelationContext = {producer_role: string; verifier_role: string; kind: string; message_ref: string; state_id: string};
 export type VerificationCandidate = Omit<RelationContext, 'state_id'> & {verified_ref: string; authentication_id: string;

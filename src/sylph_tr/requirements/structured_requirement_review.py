@@ -32,6 +32,15 @@ GROUPS = {'participants': ['roles'], 'cryptography': ['transcripts', 'authentica
           'initial_trust': ['base_values'], 'interaction': ['messages'],
           'state_and_threat': ['states', 'threat_assumptions', 'modeling_abstractions'], 'goals': ['security_intents']}
 
+VALUE_OUTPUT_FIELDS = {'transcripts': ['transcript_id'], 'authentications': ['evidence_ref', 'verified_ref'],
+    'hash_bindings': ['output_ref'], 'pairs': ['output_ref'], 'pair_projections': ['output_ref'],
+    'dh_exchanges': ['exponent_a_ref', 'exponent_b_ref', 'share_a_ref', 'share_b_ref', 'session_key_ref'],
+    'encryptions': ['ciphertext_ref', 'decrypted_ref']}
+VALUE_REFERENCE_FIELDS = {'components', 'fields', 'agreement_fields', 'received_agreement_fields',
+    'input_ref', 'message_ref', 'verified_ref', 'secret_ref', 'pair_ref', 'left_ref', 'right_ref'}
+ROLE_REFERENCE_FIELDS = {'sender', 'receiver', 'owner', 'access_roles', 'producer_role',
+    'verifier_role', 'recipient_role', 'role_a', 'role_b', 'source_role'}
+
 
 def _partial(schema):
     """Keep shape/enums; admit explicit null holes and incomplete collections."""
@@ -270,16 +279,12 @@ def _check_known_references(plan, *, collect=False):
     errors = []
     roles = {row['role_id'] for row in plan['roles']}
     values = {row['value_id'] for row in plan['base_values']}
-    outputs = {'transcripts': ['transcript_id'], 'authentications': ['evidence_ref', 'verified_ref'],
-               'hash_bindings': ['output_ref'], 'pairs': ['output_ref'], 'pair_projections': ['output_ref'],
-               'dh_exchanges': ['exponent_a_ref', 'exponent_b_ref', 'share_a_ref', 'share_b_ref', 'session_key_ref'],
-               'encryptions': ['ciphertext_ref', 'decrypted_ref']}
+    outputs = VALUE_OUTPUT_FIELDS
     for group, fields in outputs.items():
         for row in plan.get(group, []):
             values.update(row.get(field) for field in fields if row.get(field) is not None)
-    value_fields = {'components', 'fields', 'agreement_fields', 'received_agreement_fields', 'input_ref',
-                    'message_ref', 'verified_ref', 'secret_ref', 'pair_ref', 'left_ref', 'right_ref'}
-    role_fields = {'sender', 'receiver', 'owner', 'access_roles', 'producer_role', 'verifier_role', 'recipient_role', 'role_a', 'role_b', 'source_role'}
+    value_fields = VALUE_REFERENCE_FIELDS
+    role_fields = ROLE_REFERENCE_FIELDS
     for group in IDS:
         for row in plan.get(group, []):
             for field, value in row.items():
@@ -545,9 +550,12 @@ def sections(plan, provenance, issues=()):
             if group not in groups or (target.count('/') != 1 and not (target in ('threat_assumptions', 'modeling_abstractions'))):
                 continue
             display_only = '/@row-' in target
-            related = [i for i in issues if i['target'] == target or i['target'].startswith(target + '/')
-                       or (display_only and i['target'].split('/')[0] == group)]
-            state = ('invalid' if any(i['kind'] == 'extraction_invalid' for i in related) else
+            direct = [i for i in issues if i['target'] == target or i['target'].startswith(target + '/')
+                      or (display_only and i['target'].split('/')[0] == group)]
+            related = [i for i in issues if i in direct or target in i.get('relation_context', {}).get('forward_impact', [])]
+            # An affected consumer needs review; reachability alone does not
+            # establish that its own declaration is structurally invalid.
+            state = ('invalid' if any(i['kind'] == 'extraction_invalid' for i in direct) else
                      'unknown' if related or target not in provenance else 'proposed')
             rows.append({'id': target, 'value': deepcopy(value), **deepcopy(provenance.get(target, {})),
                          'status': 'invalid' if display_only else state, 'diagnostics': deepcopy(related),
@@ -586,6 +594,9 @@ def build_review(payload, proposal, *, user_targets=(), issue_decisions=(), supp
     resolved_ids = {r['issue_id'] for r in resolutions}
     issues = [i for i in issues if i.get('issue_id') not in resolved_ids]
     plan = deepcopy(proposal.get('semantic_plan', {})) if isinstance(proposal, dict) else {}
+    from sylph_tr.requirements.requirement_relation_analysis import review_relation_analysis
+    relation_analysis = review_relation_analysis(plan, provenance, issues, source_sha256=text_sha256(source),
+        task_mode=payload['task_mode'], protocol_id=payload['protocol_id'])
     invalid = any(i['kind'] == 'extraction_invalid' for i in issues)
     body = dict(schema_version=VERSION, review_kind=KIND, review_version=REVIEW_VERSION,
         status='extraction_invalid' if invalid else 'needs_outline_confirmation',
@@ -593,6 +604,7 @@ def build_review(payload, proposal, *, user_targets=(), issue_decisions=(), supp
         source_sha256=text_sha256(source), semantic_plan=plan, proposal=deepcopy(proposal),
         semantic_plan_sha256=canonical_sha256(plan), provenance=provenance, issues=issues,
         sections=sections(plan, provenance, issues),
+        relation_analysis=relation_analysis,
         accepted=False, semantic_fidelity_passed=False, ready_to_resolve=not invalid,
         diagnostic_policy_version=DIAGNOSTIC_POLICY_VERSION, issue_decisions=decisions,
         coverage='source_locations_and_structural_checks_not_entailment_or_certification',
@@ -693,8 +705,14 @@ def inherit_name_resolutions(parent, child):
         | set(child.get('relation_review_targets', [])))
     additions = _relation_decision_issues(child['proposal'], child['provenance'], child.get('issue_decisions', []),
         child.get('supplement_proposals', []), child['relation_review_targets'])
+    def without_relation_view(issue):
+        return {k: v for k, v in issue.items() if k not in ('diagnostic_id', 'relation_context')}
     for issue in additions:
-        if issue not in child['issues']: child['issues'].append(issue)
+        if issue not in [without_relation_view(i) for i in child['issues']]: child['issues'].append(issue)
+    from sylph_tr.requirements.requirement_relation_analysis import review_relation_analysis
+    child['relation_analysis'] = review_relation_analysis(child['semantic_plan'], child['provenance'], child['issues'],
+        source_sha256=child['source_sha256'], task_mode=child['input']['task_mode'],
+        protocol_id=child['input']['protocol_id'], parent_draft_sha256=parent['draft_sha256'])
     child['sections'] = sections(child['semantic_plan'], child['provenance'], child['issues'])
     child['summary']['model_questions'] = sum(i['authority'] == 'model_proposal' for i in child['issues'])
     child['review_items'] = review_items(child['issues'], child['semantic_plan'], child['source_sha256'])
@@ -926,6 +944,11 @@ def resolve_review(draft, response):
     generation = None
     if status == 'resolved_requires_fidelity_review':
         generation = confirmed_generation_input(draft['input'], plan, elaboration)
+    from sylph_tr.requirements.requirement_relation_analysis import review_relation_analysis
+    relation_analysis = review_relation_analysis(plan, provenance, issues, source_sha256=draft['source_sha256'],
+        task_mode=draft['input']['task_mode'], protocol_id=draft['input']['protocol_id'],
+        parent_draft_sha256=draft['draft_sha256'],
+        stage='requirement_confirmed' if generation else 'requirement_partial')
     result = dict(schema_version=VERSION, review_kind=KIND, review_version=REVIEW_VERSION,
         status=status, accepted=False, semantic_fidelity_passed=False, review_required=True,
         diagnostic_policy_version=DIAGNOSTIC_POLICY_VERSION, issue_decisions=decisions,
@@ -934,6 +957,7 @@ def resolve_review(draft, response):
         draft_sha256=draft['draft_sha256'], answers_sha256=canonical_sha256(response),
         semantic_plan=plan, semantic_plan_sha256=canonical_sha256(plan), provenance=provenance,
         sections=sections(plan, provenance, issues), edits=edits, issues=issues, proposal=proposal,
+        relation_analysis=relation_analysis,
         inherited_user_targets=user_targets,
         relation_review_targets=deepcopy(draft.get('relation_review_targets', [])),
         supplement_proposals=deepcopy(draft.get('supplement_proposals', [])),
