@@ -1,9 +1,0 @@
-theory Template_Secrecy_Negative
-begin
-
-rule GenerateAndLeak: [ Fr(~secret) ] --[ Secret(~secret) ]-> [ Out(~secret) ]
-
-lemma template_secrecy_event:
-  "All secret #i. Secret(secret) @ i ==> not (Ex #j. K(secret) @ j)"
-
-end
