@@ -1,0 +1,23 @@
+{
+  "construction_source": "mutant/model.spthy",
+  "mutant_model_sha256": "5e4f023ccb5189ef2b540921d8b422d1d20bdfebedd896a78b1417b66bec9e51",
+  "operations": [
+    {
+      "after": "  let payload = <'one-pass-auth', A, B, window>",
+      "before": "  let payload = <'one-pass-auth', A, window>",
+      "expected_occurrences": 2,
+      "operation": "replace_exact"
+    }
+  ],
+  "patch_id": "repair-recipient-context-omitted",
+  "reference_correct_model_used_as_input": false,
+  "repair_model_sha256": "2b61103ebd9d04d56e7210bbcb78dd41a3807bbcb44ab276bda35d8fac38bbcd",
+  "repairs_mutation_id": "recipient-context-omitted",
+  "schema_version": "sylph-tr.deterministic-repair-patch/1.0",
+  "typed_path": [
+    "messages",
+    "AuthenticationMessage",
+    "signed_payload",
+    "recipient"
+  ]
+}

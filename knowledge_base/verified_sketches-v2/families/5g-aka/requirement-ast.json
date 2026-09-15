@@ -1,0 +1,39 @@
+{
+  "family_id": "5g-aka",
+  "requirements": [
+    {
+      "kind": "message_flow",
+      "requirement_id": "5g-exec",
+      "sources": [
+        "ccs18-5g"
+      ],
+      "statement": "HN vector generation, UE verification, sequence update, and SN acceptance are executable."
+    },
+    {
+      "kind": "context_binding",
+      "requirement_id": "5g-snid",
+      "sources": [
+        "ccs18-5g-fix"
+      ],
+      "statement": "AUTN and the anchor key bind the serving-network identity."
+    },
+    {
+      "kind": "freshness",
+      "requirement_id": "5g-fresh",
+      "sources": [
+        "3gpp-ts-33.501",
+        "ccs18-5g"
+      ],
+      "statement": "A UE sequence state cannot accept the same authentication vector twice."
+    },
+    {
+      "kind": "secrecy",
+      "requirement_id": "5g-key",
+      "sources": [
+        "ccs18-5g"
+      ],
+      "statement": "The accepted symbolic anchor key remains secret in the uncompromised core."
+    }
+  ],
+  "schema_version": "sylph-tr.requirement-ast/3.0"
+}

@@ -1,0 +1,28 @@
+schema_version: "2.0"
+case_id: one_time_challenge
+executability:
+  hidden_lemmas: hidden_reachability.spthy.inc
+  obligations:
+    - id: response_reachable
+      lemma: SylphTR_Reach_Response
+      expected: verified
+      category: executability
+      mandatory: true
+    - id: commit_reachable
+      lemma: SylphTR_Reach_Commit
+      expected: verified
+      category: executability
+      mandatory: true
+properties:
+  hidden_lemmas: hidden_properties.spthy.inc
+  obligations:
+    - id: commit_has_response
+      lemma: SylphTR_CommitHasResponse
+      expected: verified
+      category: authentication
+      mandatory: true
+    - id: unique_commit
+      lemma: SylphTR_UniqueCommit
+      expected: verified
+      category: replay_resistance
+      mandatory: true

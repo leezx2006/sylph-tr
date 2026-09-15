@@ -1,0 +1,13 @@
+theory Template_Noninjective_Agreement_Positive
+begin
+
+rule Start:
+  [ Fr(~data) ] --[ Running('Bob','Alice',~data) ]-> [ State(~data) ]
+
+rule Finish:
+  [ State(data) ] --[ Commit('Alice','Bob',data) ]-> [ ]
+
+lemma template_noninjective_agreement:
+  "All actor peer data #i. Commit(actor,peer,data) @ i ==> (Ex #j. Running(peer,actor,data) @ j & j < i)"
+
+end

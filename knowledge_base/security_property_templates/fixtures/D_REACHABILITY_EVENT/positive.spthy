@@ -1,0 +1,9 @@
+theory Template_Reachability_Positive
+begin
+
+rule Emit: [ Fr(~x) ] --[ Target(~x) ]-> [ ]
+
+lemma template_reachability_event: exists-trace
+  "Ex x #i. Target(x) @ i"
+
+end

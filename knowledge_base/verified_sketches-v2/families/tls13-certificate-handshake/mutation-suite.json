@@ -1,0 +1,19 @@
+{
+  "family_id": "tls13-certificate-handshake",
+  "minimum_distinct_fault_classes": 2,
+  "mutations": [
+    {
+      "fault_class": "certificate_trust_binding_missing",
+      "mutant_path": "mutant",
+      "mutation_id": "untrusted-server-certificate-key",
+      "repair_path": "repair"
+    },
+    {
+      "fault_class": "session_key_exposure",
+      "mutant_path": "mutants/handshake-key-exposure",
+      "mutation_id": "handshake-key-exposure",
+      "repair_path": "repairs/handshake-key-exposure"
+    }
+  ],
+  "schema_version": "sylph-tr.mutation-suite/1.0"
+}

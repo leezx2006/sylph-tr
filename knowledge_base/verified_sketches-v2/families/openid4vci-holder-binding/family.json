@@ -1,0 +1,58 @@
+{
+  "category": "application-credential-state",
+  "certified": true,
+  "family_id": "openid4vci-holder-binding",
+  "known_limitations": [
+    "artifact is author-published but not yet peer reviewed",
+    "Hon_Client_RecvCred contains underivable rResp under strict Tamarin checks",
+    "upstream requires Maude 3.5.1"
+  ],
+  "llm_eligible": true,
+  "local_artifact": {
+    "correct_path": "OID4VCI_A1_IAE_holder_binding.spthy -DFIXED",
+    "license": "MIT",
+    "revision": "8971275293bc75d3a5c7e441c7f73e4e5835a5b3",
+    "source_id": "openid4vci-holder-binding",
+    "vulnerable_path": "OID4VCI_A1_IAE_holder_binding.spthy -DVULNERABLE"
+  },
+  "maturity": "certified_pair_supported_toolchain",
+  "nearest_family": "oauth-dpop-resource-access",
+  "planned_mutation": {
+    "classification": "artifact_derived_variant",
+    "fault": "allow issuance proof key to differ from the presented holder key without presenter authorization",
+    "property_ast_frozen": true,
+    "reality_claim": "reported_or_artifact_attack",
+    "single_semantic_fault_required": true,
+    "threat_model_frozen": true
+  },
+  "status": "certified_pair",
+  "structure_vector": {
+    "compromise_model": "active web attacker controlling its own wallet session without long-term-key compromise",
+    "cryptography_and_equational_theory": [
+      "signatures",
+      "JWT/key proofs",
+      "hash commitments",
+      "opaque access tokens"
+    ],
+    "message_flow_graph": "presentation-gated authorization followed by token and credential issuance",
+    "role_and_trust_topology": "wallet, authorization server, credential issuer, prerequisite issuer, and verifier",
+    "security_property_vector": [
+      "holder continuity",
+      "no impersonation",
+      "session binding",
+      "executability"
+    ],
+    "state_lifecycle": "authorization-session, presentation-holder, issuance-key, and credential state"
+  },
+  "substantive_differences": [
+    "credential issuance and subject/holder split",
+    "presentation-gated multi-session state",
+    "different target property from token sender constraint"
+  ],
+  "title": "OpenID4VCI cross-session holder binding",
+  "unsupported_claims": [
+    "semantic equivalence between the future local abstraction and the full protocol",
+    "computational security of the future symbolic model",
+    "production certification before all v2 acceptance gates pass"
+  ]
+}

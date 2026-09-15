@@ -1,0 +1,320 @@
+{
+  "schema_version": "2.0",
+  "classification_order": [
+    "validation_and_retrieval_tier",
+    "task_capability",
+    "artifact_and_structural_kind",
+    "exact_security_property",
+    "threat_and_reveal_model",
+    "cryptographic_theory",
+    "protocol_archetype_and_topology",
+    "fact_and_lemma_dependencies",
+    "variant_group",
+    "complexity_and_context_cost",
+    "provenance_and_license"
+  ],
+  "validation_levels": {
+    "V0_not_run": "No Tamarin runtime evidence.",
+    "V0_static_invalid": "Static lint found a definite structural problem; still not a Tamarin result.",
+    "V1_parse_ok": "Reserved for a successful Tamarin parser run.",
+    "V2_wellformed": "Reserved for successful Tamarin well-formedness checks.",
+    "V3_executable": "Reserved for a verified reachability/executability witness.",
+    "V4_analyzed": "All requested lemmas analyzed by Tamarin.",
+    "V5_reproduced": "Pinned-version result reproduced in this project."
+  },
+  "retrieval_policy": {
+    "default_allow": [
+      "T1_analyzed_reference",
+      "T2_trusted_unreproduced"
+    ],
+    "explicit_opt_in": [
+      "T3_teaching_or_unverified",
+      "T4_negative_or_invalid"
+    ],
+    "default_deny": [
+      "T3_teaching_or_unverified",
+      "T4_negative_or_invalid"
+    ],
+    "pipeline": [
+      "hard filters at model level",
+      "model-level FTS/BM25 recall",
+      "chunk-level retrieval",
+      "rerank and source/variant diversity"
+    ]
+  },
+  "property_families": {
+    "A": {
+      "name": "symbolic_security_goals",
+      "description": "Secrecy, authentication, agreement, integrity, and liveness.",
+      "labels": [
+        "secrecy",
+        "authentication",
+        "integrity",
+        "niagree",
+        "nisynch",
+        "injective agreement",
+        "weakagree",
+        "weak authentication",
+        "alive",
+        "aliveness",
+        "recent aliveness",
+        "liveness",
+        "acknowledgment",
+        "commit"
+      ]
+    },
+    "B": {
+      "name": "freshness_binding_key_lifecycle",
+      "description": "Freshness, binding, sessions, key setup, reveal, and compromise handling.",
+      "labels": [
+        "freshness",
+        "uniqueness",
+        "injectivity",
+        "session key setup",
+        "session key establishment",
+        "key leakage",
+        "key update",
+        "key reveal",
+        "compromised attester",
+        "exclusive"
+      ]
+    },
+    "C": {
+      "name": "forward_secrecy_compromise_resilience",
+      "description": "Forward secrecy and security under compromise over time.",
+      "labels": [
+        "perfect forward secrecy",
+        "weak perfect forward secrecy",
+        "forward secrecy",
+        "resistance to corruption",
+        "kci",
+        "akc",
+        "eck",
+        "ck"
+      ]
+    },
+    "D": {
+      "name": "reachability_executability_sanity",
+      "description": "Executable traces, reachability, restrictions, and model sanity.",
+      "labels": [
+        "reachable",
+        "reachability",
+        "executable",
+        "exists trace",
+        "honesttrace",
+        "honest trace",
+        "restriction",
+        "sanity check",
+        "single instance"
+      ]
+    },
+    "E": {
+      "name": "privacy_anonymity_accountability",
+      "description": "Privacy, anonymity, unlinkability, deniability, and repudiation.",
+      "labels": [
+        "privacy",
+        "anonymity",
+        "unlinkability",
+        "untraceability",
+        "deniability",
+        "revocability",
+        "non repudiation",
+        "accountability",
+        "observational equivalence"
+      ]
+    },
+    "F": {
+      "name": "computational_security_notions",
+      "description": "Game-based notions and primitive-level properties.",
+      "labels": [
+        "ind cpa",
+        "ind cca",
+        "indistinguishability",
+        "int ctxt",
+        "one way",
+        "collision resistance",
+        "unforgeability",
+        "suf cma",
+        "zero knowledge",
+        "non malleability",
+        "pseudorandomness"
+      ]
+    },
+    "G": {
+      "name": "proof_game_meta_properties",
+      "description": "Correctness, soundness, completeness, equivalence, and proof machinery.",
+      "labels": [
+        "correctness",
+        "equivalence",
+        "soundness",
+        "completeness",
+        "losslessness",
+        "sufficiency",
+        "consistency",
+        "robustness",
+        "well foundedness"
+      ]
+    },
+    "H": {
+      "name": "algebra_rewriting_logic",
+      "description": "Equations, rewriting, algebraic structure, and unification.",
+      "labels": [
+        "commutative",
+        "associative",
+        "distributive",
+        "algebraic",
+        "unification",
+        "confluence",
+        "termination",
+        "idempotent",
+        "closure"
+      ]
+    },
+    "I": {
+      "name": "engineering_reliability",
+      "description": "Efficiency, availability, reliability, and other engineering qualities.",
+      "labels": [
+        "efficiency",
+        "availability",
+        "fault tolerance",
+        "no deadlocks",
+        "no exceptions",
+        "compliance",
+        "usability",
+        "functional"
+      ]
+    },
+    "J": {
+      "name": "tool_workflow_markers",
+      "description": "Helper lemmas, source lemmas, tactics, and proof-search plumbing.",
+      "labels": [
+        "source lemma",
+        "helper",
+        "typing",
+        "type assertion",
+        "oracle",
+        "tactic",
+        "heuristic",
+        "loop success",
+        "public part public"
+      ]
+    },
+    "K": {
+      "name": "specification_query_patterns",
+      "description": "Tool-level query shapes and event correspondence patterns.",
+      "labels": [
+        "event correspondence",
+        "correspondence",
+        "bidirectional check",
+        "secure event notification",
+        "all traces",
+        "exists trace"
+      ]
+    }
+  },
+  "attacker_terms": {
+    "dolev_yao": [
+      "dolev-yao",
+      "dolev yao",
+      "network adversary",
+      "in(",
+      "out("
+    ],
+    "ck": [
+      "ck adversary",
+      "canetti-krawczyk",
+      " ck "
+    ],
+    "eck": [
+      "eck",
+      "extended canetti"
+    ],
+    "kci": [
+      "kci",
+      "key compromise impersonation"
+    ],
+    "key_reveal": [
+      "reveal",
+      "compromise",
+      "corrupt",
+      "ltk reveal",
+      "ephk reveal"
+    ],
+    "passive": [
+      "passive adversary",
+      "passive attacker"
+    ],
+    "active": [
+      "active adversary",
+      "active attacker",
+      "man-in-the-middle",
+      "mitm"
+    ]
+  },
+  "crypto_terms": {
+    "hashing": [
+      "hashing",
+      " h("
+    ],
+    "symmetric_encryption": [
+      "symmetric-encryption",
+      "senc(",
+      "sdec("
+    ],
+    "asymmetric_encryption": [
+      "asymmetric-encryption",
+      "aenc(",
+      "adec("
+    ],
+    "signatures": [
+      "signing",
+      "sign(",
+      "verify(",
+      "checksign("
+    ],
+    "diffie_hellman": [
+      "diffie-hellman",
+      "diffie hellman",
+      "^"
+    ],
+    "xor": [
+      "builtins: xor",
+      " xor(",
+      "exclusive or"
+    ],
+    "bilinear_pairing": [
+      "bilinear-pairing",
+      "bilinear pairing",
+      "pmult("
+    ],
+    "natural_numbers": [
+      "natural-numbers",
+      "natural numbers"
+    ],
+    "multiset": [
+      "multiset"
+    ]
+  },
+  "protocol_archetypes": [
+    "secure_messaging",
+    "post_quantum_key_exchange",
+    "vehicular_credential_management",
+    "business_process_collaboration",
+    "wireless_pairing",
+    "vpn_secure_channel",
+    "payment_transaction",
+    "telecom_authentication",
+    "web_authentication",
+    "voting_privacy",
+    "group_key_protocol",
+    "three_party_key_distribution",
+    "public_key_authentication",
+    "authenticated_key_exchange",
+    "challenge_response",
+    "stateful_access_control",
+    "hardware_security",
+    "symmetric_key_protocol",
+    "public_key_protocol",
+    "generic_symbolic_protocol"
+  ]
+}

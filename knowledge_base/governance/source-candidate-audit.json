@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "audited_at": "2026-08-16",
+  "policy": "Only sources with an explicit reusable license enter the production corpus. Public visibility is not permission.",
+  "accepted": [],
+  "rejected": [
+    {
+      "repository": "https://github.com/tls13tamarin/TLS13Tamarin",
+      "revision": "67262370672b2cbcc461179e9d3e87eddcfcb999",
+      "protocol_family": "tls13",
+      "reason": "GitHub license metadata is null and no repository license file was established; not downloaded into production"
+    },
+    {
+      "repository": "https://github.com/sesame-symbolic-model/sesame-model",
+      "revision": "sesame-model-v1",
+      "protocol_family": "signal_double_ratchet",
+      "reason": "USENIX artifact is relevant but the repository exposes no explicit license; not downloaded into production"
+    },
+    {
+      "repository": "https://github.com/Kachun-QLJG/J1939-ADBE-tamarin-script",
+      "revision": "main@2026-06-03",
+      "protocol_family": "group_key_protocol",
+      "reason": "GitHub license metadata is null; not downloaded into production"
+    },
+    {
+      "repository": "https://github.com/OSUSecLab/SGX-Enclave-Formal-Verification",
+      "revision": "master@2021-08-06",
+      "protocol_family": "hardware_security",
+      "reason": "GitHub license metadata is null; not downloaded into production"
+    }
+  ],
+  "coverage_decision": "Reclassify already licensed official Tamarin models by protocol archetype before acquiring more files. Existing licensed sources already include TLS, Noise, RFID, 5G AKA, OpenID4VCI, Signal-style and ratchet case studies."
+}

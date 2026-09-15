@@ -1,0 +1,190 @@
+{
+  "schema_version": "sylph-tr.signature-goal-pilot/1.0",
+  "scope": "v3 explicit negative-constraint admission regression of five existing tasks; not a new LLM efficacy dataset",
+  "cases": [
+    {
+      "case_id": "possession",
+      "natural_language": "Reader authenticates Badge using a trusted registered signing key. Each Reader completion must match a distinct Badge run. The network is adversarial and signing keys remain uncompromised. Fresh randomness is allowed; at most four messages. The signer has its signing key. Commit follows verification; anonymity is not required and the verifier can obtain every agreed field.",
+      "signature_goal": {
+        "schema_version": "sylph-tr.signature-goal/3.0",
+        "protocol_id": "BadgePossession",
+        "signer": "Badge",
+        "verifier": "Reader",
+        "inputs": [],
+        "agreement_fields": [],
+        "trusted_key_source": "registered",
+        "injective": true,
+        "freshness_allowed": true,
+        "before_challenge": [],
+        "confirmation_required": false,
+        "max_messages": 4,
+        "threat_model": {
+          "network": "active",
+          "signing_keys": "uncompromised"
+        },
+        "signing_key_available": true,
+        "commit_order": "after_verification",
+        "anonymity_required": false,
+        "unavailable_verifier_fields": []
+      }
+    },
+    {
+      "case_id": "prior-request",
+      "natural_language": "Gate authenticates Visitor and agrees on Visitor's requestedScope. Gate must receive the scope before issuing its authentication challenge. Completions require distinct Visitor runs. Registered keys are trusted and uncompromised; network control is adversarial. Fresh randomness is allowed; at most four messages. The signer has its signing key. Commit follows verification; anonymity is not required and the verifier can obtain every agreed field.",
+      "signature_goal": {
+        "schema_version": "sylph-tr.signature-goal/3.0",
+        "protocol_id": "PriorAccess",
+        "signer": "Visitor",
+        "verifier": "Gate",
+        "inputs": [
+          {
+            "value_id": "requestedScope",
+            "kind": "request",
+            "source": "initial",
+            "source_role": "Visitor"
+          }
+        ],
+        "agreement_fields": [
+          "requestedScope"
+        ],
+        "trusted_key_source": "registered",
+        "injective": true,
+        "freshness_allowed": true,
+        "before_challenge": [
+          "requestedScope"
+        ],
+        "confirmation_required": false,
+        "max_messages": 4,
+        "threat_model": {
+          "network": "active",
+          "signing_keys": "uncompromised"
+        },
+        "signing_key_available": true,
+        "commit_order": "after_verification",
+        "anonymity_required": false,
+        "unavailable_verifier_fields": []
+      }
+    },
+    {
+      "case_id": "session-context",
+      "natural_language": "Service authenticates Device with injective agreement on Service's sessionLabel and deploymentContext. Use trusted uncompromised registered signing keys and an active adversarial network. Fresh randomness is permitted; at most four messages. No business input ordering is imposed. The signer has its signing key. Commit follows verification; anonymity is not required and the verifier can obtain every agreed field.",
+      "signature_goal": {
+        "schema_version": "sylph-tr.signature-goal/3.0",
+        "protocol_id": "ContextAuthentication",
+        "signer": "Device",
+        "verifier": "Service",
+        "inputs": [
+          {
+            "value_id": "sessionLabel",
+            "kind": "session_id",
+            "source": "initial",
+            "source_role": "Service"
+          },
+          {
+            "value_id": "deploymentContext",
+            "kind": "payload",
+            "source": "initial",
+            "source_role": "Service"
+          }
+        ],
+        "agreement_fields": [
+          "sessionLabel",
+          "deploymentContext"
+        ],
+        "trusted_key_source": "registered",
+        "injective": true,
+        "freshness_allowed": true,
+        "before_challenge": [],
+        "confirmation_required": false,
+        "max_messages": 4,
+        "threat_model": {
+          "network": "active",
+          "signing_keys": "uncompromised"
+        },
+        "signing_key_available": true,
+        "commit_order": "after_verification",
+        "anonymity_required": false,
+        "unavailable_verifier_fields": []
+      }
+    },
+    {
+      "case_id": "login-notification",
+      "natural_language": "Portal authenticates Client and agrees injectively on the Client's loginRequest. Portal sends a notification after successful verification; this is not mutual authentication or authenticated key confirmation. Registered signing keys are uncompromised; the network is adversarial. Fresh randomness is allowed; at most four messages. The signer has its signing key. Commit follows verification; anonymity is not required and the verifier can obtain every agreed field.",
+      "signature_goal": {
+        "schema_version": "sylph-tr.signature-goal/3.0",
+        "protocol_id": "LoginNotification",
+        "signer": "Client",
+        "verifier": "Portal",
+        "inputs": [
+          {
+            "value_id": "loginRequest",
+            "kind": "request",
+            "source": "initial",
+            "source_role": "Client"
+          }
+        ],
+        "agreement_fields": [
+          "loginRequest"
+        ],
+        "trusted_key_source": "registered",
+        "injective": true,
+        "freshness_allowed": true,
+        "before_challenge": [],
+        "confirmation_required": true,
+        "max_messages": 4,
+        "threat_model": {
+          "network": "active",
+          "signing_keys": "uncompromised"
+        },
+        "signing_key_available": true,
+        "commit_order": "after_verification",
+        "anonymity_required": false,
+        "unavailable_verifier_fields": []
+      }
+    },
+    {
+      "case_id": "bilateral-inputs",
+      "natural_language": "Authority authenticates Applicant and agrees injectively on Applicant's permissionRequest and Authority's policyContext. Authority must receive permissionRequest before issuing its challenge. Trusted registered keys stay uncompromised under an active network adversary. Fresh randomness is allowed; at most four messages. The signer has its signing key. Commit follows verification; anonymity is not required and the verifier can obtain every agreed field.",
+      "signature_goal": {
+        "schema_version": "sylph-tr.signature-goal/3.0",
+        "protocol_id": "PermissionAuthentication",
+        "signer": "Applicant",
+        "verifier": "Authority",
+        "inputs": [
+          {
+            "value_id": "permissionRequest",
+            "kind": "request",
+            "source": "initial",
+            "source_role": "Applicant"
+          },
+          {
+            "value_id": "policyContext",
+            "kind": "payload",
+            "source": "initial",
+            "source_role": "Authority"
+          }
+        ],
+        "agreement_fields": [
+          "permissionRequest",
+          "policyContext"
+        ],
+        "trusted_key_source": "registered",
+        "injective": true,
+        "freshness_allowed": true,
+        "before_challenge": [
+          "permissionRequest"
+        ],
+        "confirmation_required": false,
+        "max_messages": 4,
+        "threat_model": {
+          "network": "active",
+          "signing_keys": "uncompromised"
+        },
+        "signing_key_available": true,
+        "commit_order": "after_verification",
+        "anonymity_required": false,
+        "unavailable_verifier_fields": []
+      }
+    }
+  ]
+}

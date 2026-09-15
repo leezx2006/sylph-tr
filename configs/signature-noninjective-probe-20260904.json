@@ -1,0 +1,23 @@
+{
+  "schema_version": "sylph-tr.signature-goal-pilot/1.0",
+  "scope": "Controlled noninjective agreement functionality; not a blind benchmark. No protocol freshness; long-term key generation remains symbolic fresh-key setup.",
+  "cases": [{
+    "case_id": "noninjective-no-challenge",
+    "natural_language": "Authority authenticates Applicant with a registered uncompromised signing key. Every Authority completion must have a preceding Applicant run, but distinct completions need not match distinct runs. The network is active-adversary controlled. Do not generate protocol challenges or session nonces. No notification is required; at most two messages.",
+    "signature_goal": {
+      "schema_version": "sylph-tr.signature-goal/1.0",
+      "protocol_id": "NoninjectiveSignature",
+      "signer": "Applicant",
+      "verifier": "Authority",
+      "inputs": [],
+      "agreement_fields": [],
+      "trusted_key_source": "registered",
+      "injective": false,
+      "freshness_allowed": false,
+      "before_challenge": [],
+      "confirmation_required": false,
+      "max_messages": 2,
+      "threat_model": {"network": "active", "signing_keys": "uncompromised"}
+    }
+  }]
+}

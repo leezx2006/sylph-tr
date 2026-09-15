@@ -1,0 +1,19 @@
+{
+  "family_id": "wpa3-sae",
+  "minimum_distinct_fault_classes": 2,
+  "mutations": [
+    {
+      "fault_class": "key_confirmation_bypass",
+      "mutant_path": "mutant",
+      "mutation_id": "initiator-confirm-bypass",
+      "repair_path": "repair"
+    },
+    {
+      "fault_class": "session_key_disclosure",
+      "mutant_path": "mutants/sae-session-key-leak",
+      "mutation_id": "sae-session-key-leak",
+      "repair_path": "repairs/sae-session-key-leak"
+    }
+  ],
+  "schema_version": "sylph-tr.mutation-suite/1.0"
+}

@@ -1,0 +1,55 @@
+{
+  "claim_mapping": [
+    {
+      "events": [
+        "Running",
+        "Commit"
+      ],
+      "ir_rules": [
+        "Sign_Authentication_Message",
+        "Verify_Authentication_Message"
+      ],
+      "property_id": "onepass-recipient-agreement",
+      "requirement_id": "onepass-origin",
+      "tamarin_lemma": "recipient_agreement"
+    },
+    {
+      "ir_fields": [
+        "B"
+      ],
+      "property_id": "onepass-recipient-agreement",
+      "requirement_id": "onepass-recipient",
+      "tamarin_lemma": "recipient_agreement"
+    },
+    {
+      "ir_facts": [
+        "VerificationWindow"
+      ],
+      "property_id": "onepass-injective-freshness",
+      "requirement_id": "onepass-freshness",
+      "tamarin_lemma": "injective_freshness"
+    }
+  ],
+  "family_id": "signed-one-pass-authentication",
+  "formal_analysis_sources": [],
+  "independent_expert_review": false,
+  "modeling_abstractions": [
+    "verification window abstracts timestamp or equivalent freshness mechanism",
+    "certificate path validation omitted",
+    "perfect symbolic signatures"
+  ],
+  "normative_sources": [
+    {
+      "evidence_status": "primary_source_identified_exact_text_requires_licensed_expert_review",
+      "exact_section": "unilateral authentication mechanisms",
+      "source_id": "iso9798-3-2019",
+      "title": "ISO/IEC 9798-3:2019 Entity authentication using digital signatures",
+      "url": "https://www.iso.org/standard/67115.html"
+    }
+  ],
+  "unsupported_claims": [
+    "complete ISO/IEC 9798-3 conformance",
+    "clock implementation correctness",
+    "computational or implementation security"
+  ]
+}

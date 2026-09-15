@@ -1,0 +1,19 @@
+{
+  "family_id": "bluetooth-secure-connections-passkey",
+  "minimum_distinct_fault_classes": 2,
+  "mutations": [
+    {
+      "fault_class": "passkey_commitment_verification_bypass",
+      "mutant_path": "mutant",
+      "mutation_id": "passkey-commitment-bypass",
+      "repair_path": "repair"
+    },
+    {
+      "fault_class": "link_key_disclosure",
+      "mutant_path": "mutants/bluetooth-link-key-leak",
+      "mutation_id": "bluetooth-link-key-leak",
+      "repair_path": "repairs/bluetooth-link-key-leak"
+    }
+  ],
+  "schema_version": "sylph-tr.mutation-suite/1.0"
+}

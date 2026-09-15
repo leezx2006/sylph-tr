@@ -1,0 +1,96 @@
+{
+  "accepted_under_v2_policy": true,
+  "commands": [
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/needham-schroeder-lowe/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=session_key_setup_possible"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/needham-schroeder-lowe/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=nonce_secrecy"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/needham-schroeder-lowe/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=injective_agree"
+    ]
+  ],
+  "evidence_reused_by_exact_model_hash": true,
+  "executability_verified": true,
+  "original_attack_eliminated": true,
+  "proofs": [
+    {
+      "lemma": "session_key_setup_possible",
+      "property_id": "executability",
+      "status": "verified",
+      "steps": 5,
+      "target": false,
+      "trace_quantifier": "exists-trace"
+    },
+    {
+      "lemma": "nonce_secrecy",
+      "property_id": "nonce_secrecy",
+      "status": "verified",
+      "steps": 54,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "injective_agree",
+      "property_id": "injective_agreement",
+      "status": "verified",
+      "steps": 92,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    }
+  ],
+  "raw_output_path": "artifacts/verified-sketches-v2-certification/needham-schroeder-lowe/correct/proof-output.txt",
+  "raw_output_sha256": "e78d5700734bc1ad06be619d71aeb6514171ae5f56efc823c36975a36151af76",
+  "raw_outputs": [
+    {
+      "lemma": "session_key_setup_possible",
+      "path": "artifacts/verified-sketches-v2-certification/needham-schroeder-lowe/correct/proof-session_key_setup_possible.txt",
+      "return_code": 0,
+      "sha256": "9ec7ec5daf54202ab1d4e4c4260b528b2fc6119f9e1ffa5d3550b163d1894999"
+    },
+    {
+      "lemma": "nonce_secrecy",
+      "path": "artifacts/verified-sketches-v2-certification/needham-schroeder-lowe/correct/proof-nonce_secrecy.txt",
+      "return_code": 0,
+      "sha256": "7a2bdfe02c2d065d411add8e07fbd3bc1461d881860ed24c98f518fec7311e75"
+    },
+    {
+      "lemma": "injective_agree",
+      "path": "artifacts/verified-sketches-v2-certification/needham-schroeder-lowe/correct/proof-injective_agree.txt",
+      "return_code": 0,
+      "sha256": "147ef851e2bbc9bfc55b272610a57a947669d38444a9c1b3c95da0c46da563fa"
+    }
+  ],
+  "return_code": 0,
+  "reused_from_variant": "correct",
+  "schema_version": "sylph-tr.regression-report/3.0",
+  "semantic_preservation_passed": true,
+  "target_security_property_verified": true,
+  "toolchain": {
+    "maude_binary": "/opt/maude-3.2.1/maude.linux64",
+    "maude_binary_sha256": "9eded3b48756c9a38c130fdf9616d193a4e28e1f118e066f32908353adef7698",
+    "maude_version": "3.2.1",
+    "supported_by_policy": true,
+    "tamarin_binary": "/usr/local/bin/tamarin-prover",
+    "tamarin_binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023"
+  },
+  "unchanged_properties_regression_passed": true,
+  "wellformedness_passed": true
+}

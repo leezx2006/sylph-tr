@@ -1,0 +1,249 @@
+{
+  "canonical_typed_source_sha256": "1eac94ffccd8f8a8e2b92791586a6e46d8bef21620b525622424422e67a5b343",
+  "derivability": {
+    "checked_rule_count": 4,
+    "claim_boundary": "This conservative check proves only that action/conclusion variables are supplied by the same canonical rule premise (or are public/natural). It records direct Fr introductions but does not independently reconstruct transitive freshness provenance across facts. Tamarin remains authoritative.",
+    "passed": true,
+    "schema_version": "sylph-tr.imported-local-derivability/1.0",
+    "violations": []
+  },
+  "family_id": "mls-group-rekey",
+  "ir_sha256": "7ccfa9366522d8930057727a2b5d9bfbfe243ad61df9ea561d7c447c3d2c248c",
+  "schema_version": "sylph-tr.imported-tamarin-ir/3.0",
+  "segments": {
+    "preamble": "theory MLS_Remove_And_Rekey_Scoped\n\nbegin\n\n// Function signature and definition of the equational theory E\n\nfunctions: adec/2, aenc/2, fst/1, pair/2, pk/1, sign/2, snd/1, true/0,\n           verify/3\nequations:\n    adec(aenc(x.1, pk(x.2)), x.2) = x.1,\n    fst(<x.1, x.2>) = x.1,\n    snd(<x.1, x.2>) = x.2,\n    verify(sign(x.1, x.2), x.1, pk(x.2)) = true\n\nbuiltins: signing\n\nbuiltins: asymmetric-encryption\n\nrestriction Equality:\n  \"∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)\"\n  // safety formula\n\nrestriction DistinctMembers:\n  \"∀ x #i. (Neq( x, x ) @ #i) ⇒ (⊥)\"\n  // safety formula\n\n",
+    "rules": [
+      {
+        "action_facts": [
+          "Neq"
+        ],
+        "conclusion_facts": [
+          "AdminKey",
+          "AdminPublic",
+          "GroupEpoch",
+          "MemberKey",
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Create_Group_Epoch_Zero",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr"
+        ],
+        "rule_id": "001:Create_Group_Epoch_Zero:1",
+        "source": "rule (modulo E) Create_Group_Epoch_Zero:\n   [ Fr( ~skAdmin ), Fr( ~skA ), Fr( ~skB ), Fr( ~epoch0key ) ]\n  --[ Neq( $A, $B ) ]->\n   [\n   !AdminKey( $Admin, ~skAdmin ), !AdminPublic( $Admin, pk(~skAdmin) ),\n   !MemberKey( $A, ~skA ), !MemberKey( $B, ~skB ),\n   GroupEpoch( $G, 'epoch0', ~epoch0key, $A, ~skA, $B, ~skB, $Admin,\n               ~skAdmin\n   ),\n   Out( <pk(~skAdmin), pk(~skA), pk(~skB)> )\n   ]\n\n",
+        "source_sha256": "14396f25c9fc7e9f4fa40b7a07a9b22d4af3c7dc424986bffd8df72ff3a41073",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$A"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$Admin"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$B"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$G"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~epoch0key"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~skA"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~skAdmin"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~skB"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "AdminRekey",
+          "Secret"
+        ],
+        "conclusion_facts": [
+          "GroupEpoch",
+          "Out",
+          "RemovedMember"
+        ],
+        "local_derivability_passed": true,
+        "name": "Commit_Remove_And_Rekey",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr",
+          "GroupEpoch"
+        ],
+        "rule_id": "002:Commit_Remove_And_Rekey:1",
+        "source": "rule (modulo E) Commit_Remove_And_Rekey:\n   [\n   GroupEpoch( G, 'epoch0', epoch0key, A, skA, B, skB, Admin, skAdmin ),\n   Fr( ~epoch1key )\n   ]\n  --[\n  AdminRekey( Admin, G, 'epoch1', A, B, ~epoch1key ), Secret( ~epoch1key )\n  ]->\n   [\n   GroupEpoch( G, 'epoch1', ~epoch1key, A, skA, 'removed', 'none', Admin,\n               skAdmin\n   ),\n   RemovedMember( G, 'epoch1', B, skB ),\n   Out( <G, 'epoch1', A, B, \n         aenc(<'path-secret', ~epoch1key, 'mls-context', G, 'epoch1', A, B>,\n              pk(skA)), \n         sign(<'mls-commit', <'mls-context', G, 'epoch1', A, B>, \n               aenc(<'path-secret', ~epoch1key, 'mls-context', G, 'epoch1', A, B>,\n                    pk(skA))\n              >,\n              skAdmin)\n        >\n   )\n   ]\n\n",
+        "source_sha256": "a87c052acbd4901fe05b2e4205c72352d24b66fe1c995eb16fbee35cb3ce708d",
+        "variable_origins": [
+          {
+            "origin": "rule_premise",
+            "variable": "A"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "Admin"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "B"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "G"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "epoch0key"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "skA"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "skAdmin"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "skB"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~epoch1key"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "CommitMember",
+          "Eq",
+          "MemberApplied"
+        ],
+        "conclusion_facts": [
+          "MemberEpoch"
+        ],
+        "local_derivability_passed": true,
+        "name": "Remaining_Member_Apply_Commit",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "AdminPublic",
+          "In",
+          "MemberKey"
+        ],
+        "rule_id": "003:Remaining_Member_Apply_Commit:1",
+        "source": "rule (modulo E) Remaining_Member_Apply_Commit:\n   [\n   In( <G, 'epoch1', A, B, \n        aenc(<'path-secret', epoch1key, 'mls-context', G, 'epoch1', A, B>,\n             pk(skA)), \n        commit>\n   ),\n   !MemberKey( A, skA ), !AdminPublic( Admin, pkAdmin )\n   ]\n  --[\n  Eq( verify(commit,\n             <'mls-commit', <'mls-context', G, 'epoch1', A, B>, \n              aenc(<'path-secret', epoch1key, 'mls-context', G, 'epoch1', A, B>,\n                   pk(skA))\n             >,\n             pkAdmin),\n      true\n  ),\n  MemberApplied( A, G, 'epoch1', epoch1key ),\n  CommitMember( A, Admin, G, 'epoch1', epoch1key )\n  ]->\n   [ MemberEpoch( A, G, 'epoch1', epoch1key ) ]\n\n",
+        "source_sha256": "9814f7edb17dbff0692c6e28fbf8edfe5cd3b5dc8ff4e8b0a7b2cde68cc4b847",
+        "variable_origins": [
+          {
+            "origin": "rule_premise",
+            "variable": "A"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "Admin"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "B"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "G"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "commit"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "epoch1key"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkAdmin"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "skA"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "RemovedMemberCompromised"
+        ],
+        "conclusion_facts": [
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Compromise_Removed_Member_After_Rekey",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "RemovedMember"
+        ],
+        "rule_id": "004:Compromise_Removed_Member_After_Rekey:1",
+        "source": "rule (modulo E) Compromise_Removed_Member_After_Rekey:\n   [ RemovedMember( G, 'epoch1', B, skB ) ]\n  --[ RemovedMemberCompromised( B, G, 'epoch1' ) ]->\n   [ Out( skB ) ]\n\n",
+        "source_sha256": "db49e456995f4add6b37fdd34998813467a3f7728157ff388f3fa0cb613e5007",
+        "variable_origins": [
+          {
+            "origin": "rule_premise",
+            "variable": "B"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "G"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "skB"
+          }
+        ],
+        "violations": []
+      }
+    ],
+    "tail": "lemma executability:\n  exists-trace\n  \"∃ A Admin G key #i. CommitMember( A, Admin, G, 'epoch1', key ) @ #i\"\n/*\nguarded formula characterizing all satisfying traces:\n\"∃ A Admin G key #i. (CommitMember( A, Admin, G, 'epoch1', key ) @ #i)\"\n*/\nby sorry\n\nlemma authenticated_commit:\n  all-traces\n  \"∀ A Admin G key #i.\n    (CommitMember( A, Admin, G, 'epoch1', key ) @ #i) ⇒\n    (∃ B #j. (AdminRekey( Admin, G, 'epoch1', A, B, key ) @ #j) ∧ (#j < #i))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ A Admin G key #i.\n  (CommitMember( A, Admin, G, 'epoch1', key ) @ #i)\n ∧\n  ∀ B #j. (AdminRekey( Admin, G, 'epoch1', A, B, key ) @ #j) ⇒ ¬(#j < #i)\"\n*/\nby sorry\n\nlemma removed_member_exclusion:\n  all-traces \"∀ key #i. (Secret( key ) @ #i) ⇒ (¬(∃ #j. K( key ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ key #i. (Secret( key ) @ #i) ∧ ∃ #j. (K( key ) @ #j)\"\n*/\nby sorry\n\nend\n\n"
+  },
+  "semantic_contract": {
+    "claim_boundary": "A two-member remove-and-rekey abstraction of MLS epoch transition, not a full TreeKEM or RFC implementation model.",
+    "cryptographic_abstraction": [
+      "symbolic signatures",
+      "public-key encrypted path secret",
+      "linear epoch state"
+    ],
+    "family_id": "mls-group-rekey",
+    "mutation_id": null,
+    "roles": [
+      "group-admin",
+      "remaining-member",
+      "removed-member"
+    ],
+    "schema_version": "sylph-tr.protocol-semantic-contract/1.0",
+    "state_lifecycle": [
+      "epoch0",
+      "remove-commit",
+      "epoch1",
+      "post-removal-compromise"
+    ],
+    "variant": "correct"
+  },
+  "source_model_sha256": "a7ab1305f675548d20d8e15d8b2fb11a25d359714246f1dcc532a1cac93e3418",
+  "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023",
+  "variant": "correct"
+}

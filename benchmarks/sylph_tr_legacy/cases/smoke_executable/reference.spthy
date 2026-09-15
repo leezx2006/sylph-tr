@@ -1,0 +1,9 @@
+theory Smoke_Executable
+begin
+
+rule Generate:
+  [ Fr(~secret), Fr(~public) ]
+  --[ Generated(~secret), Published(~public) ]->
+  [ Out(~public) ]
+
+end

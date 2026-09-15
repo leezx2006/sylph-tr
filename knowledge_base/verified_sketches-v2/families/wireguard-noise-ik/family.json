@@ -1,0 +1,57 @@
+{
+  "category": "authenticated-key-exchange",
+  "certified": true,
+  "family_id": "wireguard-noise-ik",
+  "known_limitations": [],
+  "llm_eligible": true,
+  "local_artifact": {
+    "correct_path": "wireguard/model/wireguard.spthy",
+    "license": "MPL-2.0",
+    "revision": "016ba5b54e615a06f698700498374388112ab3ff",
+    "source_id": "wireguard",
+    "vulnerable_path": ""
+  },
+  "maturity": "certified_pair_supported_toolchain",
+  "nearest_family": "sigma-i",
+  "planned_mutation": {
+    "classification": "literature_motivated_mutation",
+    "fault": "omit the responder static-key binding from the chaining hash",
+    "property_ast_frozen": true,
+    "reality_claim": "injected_for_evaluation_not_a_claim_of_real_protocol_vulnerability",
+    "single_semantic_fault_required": true,
+    "threat_model_frozen": true
+  },
+  "status": "certified_pair",
+  "structure_vector": {
+    "compromise_model": "Dolev-Yao attacker with static/ephemeral/session-key reveal classes",
+    "cryptography_and_equational_theory": [
+      "Noise IK",
+      "DH chains",
+      "hash/KDF",
+      "AEAD",
+      "counters"
+    ],
+    "message_flow_graph": "two handshake messages plus key-confirming transport message",
+    "role_and_trust_topology": "initiator and responder with preconfigured static public keys",
+    "security_property_vector": [
+      "strong key agreement",
+      "key secrecy",
+      "forward secrecy",
+      "identity hiding",
+      "session uniqueness"
+    ],
+    "state_lifecycle": "handshake state, session identifiers, key rotation, replay counters"
+  },
+  "substantive_differences": [
+    "preconfigured IK trust topology",
+    "transport confirmation",
+    "counter and rekey state",
+    "identity-hiding property"
+  ],
+  "title": "WireGuard Noise_IK-style handshake and transport",
+  "unsupported_claims": [
+    "semantic equivalence between the future local abstraction and the full protocol",
+    "computational security of the future symbolic model",
+    "production certification before all v2 acceptance gates pass"
+  ]
+}

@@ -1,0 +1,31 @@
+theory StateVariableMatching
+begin
+
+rule SeedSame:
+  [] --> [ LeftSame('one'), RightSame('one') ]
+
+rule SeedDifferent:
+  [] --> [ LeftDifferent('one'), RightDifferent('two') ]
+
+rule MatchSame:
+  [ LeftSame(x), RightSame(x) ] --[ SameMatched(x) ]-> []
+
+rule MatchDifferent:
+  [ LeftDifferent(x), RightDifferent(x) ] --[ DifferentMatched(x) ]-> []
+
+rule IndependentVariables:
+  [ LeftDifferent(x), RightDifferent(y) ] --[ IndependentMatched(x,y) ]-> []
+
+lemma SameVariableExecutable:
+  exists-trace
+  "Ex x #i. SameMatched(x) @ i"
+
+lemma DifferentSharedVariableExecutable:
+  exists-trace
+  "Ex x #i. DifferentMatched(x) @ i"
+
+lemma IndependentVariablesExecutable:
+  exists-trace
+  "Ex x y #i. IndependentMatched(x,y) @ i"
+
+end

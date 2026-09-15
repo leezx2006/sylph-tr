@@ -1,0 +1,23 @@
+{
+  "construction_source": "mutant/model.spthy",
+  "mutant_model_sha256": "199178c94e255b453d8a15631a46a5f65a4e2c329cd166edcfaba0d74b91fc67",
+  "operations": [
+    {
+      "after": "    Out(<G, 'epoch1', A, B, updateA, commit>) ]",
+      "before": "    Out(<G, 'epoch1', A, B, updateA, commit>),\n    Out(aenc(<'path-secret', ~epoch1key, context>, pk(skB))) ] // MUTATION: removed member receives epoch1 secret",
+      "expected_occurrences": 1,
+      "operation": "replace_exact"
+    }
+  ],
+  "patch_id": "repair-removed-member-receives-update",
+  "reference_correct_model_used_as_input": false,
+  "repair_model_sha256": "a7ab1305f675548d20d8e15d8b2fb11a25d359714246f1dcc532a1cac93e3418",
+  "repairs_mutation_id": "removed-member-receives-update",
+  "schema_version": "sylph-tr.deterministic-repair-patch/1.0",
+  "typed_path": [
+    "rules",
+    "Commit_Remove_And_Rekey",
+    "update_path",
+    "removed_member"
+  ]
+}

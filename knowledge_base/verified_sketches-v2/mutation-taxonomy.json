@@ -1,0 +1,28 @@
+{
+  "allowed_faults": [
+    "identity_binding_missing",
+    "transcript_field_missing",
+    "role_tag_missing",
+    "freshness_reuse",
+    "replay_state_reuse",
+    "key_confirmation_missing",
+    "compromise_time_condition_wrong",
+    "negotiation_binding_missing",
+    "dh_or_kem_share_binding_missing",
+    "holder_or_session_confusion",
+    "audience_or_scope_binding_missing",
+    "state_owner_or_session_mismatch",
+    "state_lifecycle_wrong",
+    "revocation_ineffective",
+    "event_emitted_too_early",
+    "secret_or_key_bypass_leak"
+  ],
+  "classes": {
+    "artifact_derived_variant": "A pinned author artifact supplies the vulnerable/fixed or controlled-variant model.",
+    "literature_motivated_mutation": "The project injects one fault motivated by a cited security requirement; it is not a real-world vulnerability claim.",
+    "reported_attack": "Peer-reviewed or original literature explicitly reports an attack on the protocol.",
+    "synthetic_control": "A sanity-check-only artificial fault; excluded from the 24-family primary benchmark."
+  },
+  "schema_version": "sylph-tr.mutation-taxonomy/2.0",
+  "valid_pair_formula": "same_property_ast && same_threat_model && one_typed_ast_fault && parse_success && wellformedness_passed && executability_verified && target_security_property_falsified && attack_trace_obtained"
+}

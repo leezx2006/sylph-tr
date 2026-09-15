@@ -1,0 +1,9 @@
+theory Template_Secrecy_Positive
+begin
+
+rule Generate: [ Fr(~secret) ] --[ Secret(~secret) ]-> [ Private(~secret) ]
+
+lemma template_secrecy_event:
+  "All secret #i. Secret(secret) @ i ==> not (Ex #j. K(secret) @ j)"
+
+end

@@ -1,0 +1,442 @@
+{
+  "canonical_typed_source_sha256": "d4c5677a8c36aca5c71a642687c25eb6f6c3a6c20ba96acf85b2b04e5e0baf42",
+  "derivability": {
+    "checked_rule_count": 10,
+    "claim_boundary": "This conservative check proves only that action/conclusion variables are supplied by the same canonical rule premise (or are public/natural). It records direct Fr introductions but does not independently reconstruct transitive freshness provenance across facts. Tamarin remains authoritative.",
+    "passed": true,
+    "schema_version": "sylph-tr.imported-local-derivability/1.0",
+    "violations": []
+  },
+  "family_id": "iso9798-2-4-aead-challenge",
+  "ir_sha256": "5c61ba3f16abc4936aef81bc454ec3f9cb5ee14d418669bc95d3e6ed2ec782d6",
+  "schema_version": "sylph-tr.imported-tamarin-ir/3.0",
+  "segments": {
+    "preamble": "theory ISO9798_2_4_979824_reuse_always_0\n\nbegin\n\n// Function signature and definition of the equational theory E\n\nfunctions: aead_dec/2, aead_enc/2, fst/1, pair/2, sid1_mut_cr/0,\n           sid2_mut_cr/0, snd/1\nequations:\n    aead_dec(k, aead_enc(k, m)) = m,\n    fst(<x.1, x.2>) = x.1,\n    snd(<x.1, x.2>) = x.2\n\nfunction: aead_enc (Any, Any) : Any \n\nfunction: aead_dec (Any, Any) : Any \n\nfunction: sid1_mut_cr () : Any \n\nfunction: sid2_mut_cr () : Any \n\n",
+    "rules": [
+      {
+        "action_facts": [
+          "MisgenerateOnlyOnce"
+        ],
+        "conclusion_facts": [
+          "Nonce0"
+        ],
+        "local_derivability_passed": true,
+        "name": "MisgenerateNonces",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr"
+        ],
+        "rule_id": "001:MisgenerateNonces:1",
+        "source": "rule (modulo E) MisgenerateNonces:\n   [ Fr( ~RB0 ) ] --[ MisgenerateOnlyOnce( ) ]-> [ !Nonce0( ~RB0 ) ]\n\n",
+        "source_sha256": "4024294041c3b9101c7dc76997f6e3f59341f48adbacea5970b8af73f4ba5fd0",
+        "variable_origins": [
+          {
+            "origin": "fresh_premise",
+            "variable": "~RB0"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [],
+        "conclusion_facts": [
+          "Nonce1"
+        ],
+        "local_derivability_passed": true,
+        "name": "GenNonce1",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr"
+        ],
+        "rule_id": "002:GenNonce1:1",
+        "source": "rule (modulo E) GenNonce1:\n   [ Fr( ~RA1 ) ] --> [ Nonce1( ~RA1 ) ]\n\n",
+        "source_sha256": "31878f436af1d271e1751530f9a3c9988b0c2a053981f163e7318efa5a3dfac4",
+        "variable_origins": [
+          {
+            "origin": "fresh_premise",
+            "variable": "~RA1"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [],
+        "conclusion_facts": [
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "AttackerInitRoles",
+        "name_occurrence": 1,
+        "premise_facts": [],
+        "rule_id": "003:AttackerInitRoles:1",
+        "source": "rule (modulo E) AttackerInitRoles:\n   [ ] --> [ Out( <$IdA, $IdB> ) ]\n\n",
+        "source_sha256": "ca15be875ebde646dad799b26643a2182eaab756ba90047fadb9c62418036433",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$IdA"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$IdB"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [],
+        "conclusion_facts": [
+          "Ltk",
+          "RoleA",
+          "RoleB"
+        ],
+        "local_derivability_passed": true,
+        "name": "CreateAssociation",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr",
+          "In"
+        ],
+        "rule_id": "004:CreateAssociation:1",
+        "source": "rule (modulo E) CreateAssociation:\n   [ In( <$IdA, $IdB> ), Fr( ~kAB ) ]\n  -->\n   [\n   !RoleA( $IdA, $IdB, ~kAB ), !RoleB( $IdA, $IdB, ~kAB ),\n   !Ltk( $IdA, ~kAB ), !Ltk( $IdB, ~kAB )\n   ]\n\n",
+        "source_sha256": "be8941cadcb1b5945562e6da038853ca73699075f480f288ce67517b863d4831",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$IdA"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$IdB"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~kAB"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "RevLtk"
+        ],
+        "conclusion_facts": [
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "RevLtk",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Ltk"
+        ],
+        "rule_id": "005:RevLtk:1",
+        "source": "rule (modulo E) RevLtk:\n   [ !Ltk( A, k ) ] --[ RevLtk( A ) ]-> [ Out( k ) ]\n\n",
+        "source_sha256": "7a073c9cec1d1f8dbfcd41662eb234f21c87bf4afd1a917f49b1fe664b14f6b9",
+        "variable_origins": [
+          {
+            "origin": "rule_premise",
+            "variable": "A"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "k"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [],
+        "conclusion_facts": [
+          "StartA",
+          "StartB"
+        ],
+        "local_derivability_passed": true,
+        "name": "CreateSession",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "RoleA",
+          "RoleB"
+        ],
+        "rule_id": "006:CreateSession:1",
+        "source": "rule (modulo E) CreateSession:\n   [ !RoleA( $IdA, $IdB, ~kAB ), !RoleB( $IdA, $IdB, ~kAB ) ]\n  -->\n   [ StartA( $IdA, $IdB, ~kAB ), StartB( $IdA, $IdB, ~kAB ) ]\n\n",
+        "source_sha256": "f7414d44be4869473352b39c4cbbd22d5c4995db309ad85721d4a2f13c5732f0",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$IdA"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$IdB"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~kAB"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "BSendElt",
+          "BStarted"
+        ],
+        "conclusion_facts": [
+          "Out",
+          "Step1B"
+        ],
+        "local_derivability_passed": true,
+        "name": "RoleB_1",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr",
+          "Nonce0",
+          "StartB"
+        ],
+        "rule_id": "007:RoleB_1:1",
+        "source": "rule (modulo E) RoleB_1:\n   [ StartB( $IdA, $IdB, ~kAB ), !Nonce0( ~RB ), Fr( ~Text1 ) ]\n  --[\n  BSendElt( $IdA, $IdB, ~kAB, ~Text1, ~RB ), BStarted( $IdA, $IdB, ~RB )\n  ]->\n   [ Out( <~RB, ~Text1> ), Step1B( $IdA, $IdB, ~kAB, ~RB ) ]\n\n",
+        "source_sha256": "dbfe8021cf4431d117a334e5cc87cb3832499446aab557986e7d9b925d461f3d",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$IdA"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$IdB"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~RB"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~Text1"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~kAB"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "ASendTokenAB",
+          "AStarted"
+        ],
+        "conclusion_facts": [
+          "Out",
+          "Step1A"
+        ],
+        "local_derivability_passed": true,
+        "name": "RoleA_1",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr",
+          "In",
+          "Nonce1",
+          "StartA"
+        ],
+        "rule_id": "008:RoleA_1:1",
+        "source": "rule (modulo E) RoleA_1:\n   [\n   StartA( $IdA, $IdB, ~kAB ), Nonce1( ~RA ), In( <RB, Text1> ),\n   Fr( ~Text2 ), Fr( ~Text3 )\n   ]\n  --[\n  ASendTokenAB( $IdA, $IdB, ~kAB, ~RA, RB, $IdB, ~Text2, ~Text3 ),\n  AStarted( $IdA, $IdB, ~RA, RB )\n  ]->\n   [\n   Out( <~Text3, aead_enc(~kAB, <sid1_mut_cr, ~RA, RB, $IdB, ~Text2>)> ),\n   Step1A( $IdA, $IdB, ~kAB, ~RA, RB, ~Text2, ~Text3 )\n   ]\n\n",
+        "source_sha256": "b0ceb358c90fd8937e076635827850f8dd4fa12f95f57bd7bebfbeed4cd03407",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$IdA"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$IdB"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "RB"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "Text1"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~RA"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~Text2"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~Text3"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~kAB"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "BEnded",
+          "BRecvTokenAB",
+          "BSendTokenBA"
+        ],
+        "conclusion_facts": [
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "RoleB_2",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr",
+          "In",
+          "Step1B"
+        ],
+        "rule_id": "009:RoleB_2:1",
+        "source": "rule (modulo E) RoleB_2:\n   [\n   Step1B( $IdA, $IdB, ~kAB, ~RB ),\n   In( <Text3, aead_enc(~kAB, <sid1_mut_cr, RA, ~RB, $IdB, Text2>)> ),\n   Fr( ~Text4 ), Fr( ~Text5 )\n   ]\n  --[\n  BRecvTokenAB( $IdA, $IdB, ~kAB, RA, ~RB, $IdB, Text2, Text3 ),\n  BSendTokenBA( $IdA, $IdB, ~kAB, RA, $IdB, ~Text4, ~Text5 ),\n  BEnded( $IdA, $IdB, RA, ~RB )\n  ]->\n   [ Out( <~Text5, aead_enc(~kAB, <sid2_mut_cr, RA, $IdB, ~Text4>)> ) ]\n\n",
+        "source_sha256": "1ca229bc1b11fbb1bb0dc9efc8dfb9b0386dd9a4a7985923c0c17a8b47dd9afe",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$IdA"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$IdB"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "RA"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "Text2"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "Text3"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~RB"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~Text4"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~Text5"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~kAB"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "AEnded",
+          "ARecvTokenBA"
+        ],
+        "conclusion_facts": [],
+        "local_derivability_passed": true,
+        "name": "RoleA_2",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "In",
+          "Step1A"
+        ],
+        "rule_id": "010:RoleA_2:1",
+        "source": "rule (modulo E) RoleA_2:\n   [\n   Step1A( $IdA, $IdB, ~kAB, ~RA, RB, ~Text2, ~Text3 ),\n   In( <Text5, aead_enc(~kAB, <sid2_mut_cr, ~RA, $IdB, Text4>)> )\n   ]\n  --[\n  ARecvTokenBA( $IdA, $IdB, ~kAB, ~RA, $IdB, Text4, Text5 ),\n  AEnded( $IdA, $IdB, ~RA, RB )\n  ]->\n   [ ]\n\nrestriction RestrMisgeneratesOnlyOnce:\n  \"∀ #i #j.\n    ((MisgenerateOnlyOnce( ) @ #i) ∧ (MisgenerateOnlyOnce( ) @ #j)) ⇒\n    (#i = #j)\"\n  // safety formula\n\n",
+        "source_sha256": "79ddaff82a784f82b0a90e0d9e0579b9120638414d90bf9610445dc5eaeaac22",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$IdA"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$IdB"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "RB"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "Text4"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "Text5"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~RA"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~Text2"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~Text3"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~kAB"
+          }
+        ],
+        "violations": []
+      }
+    ],
+    "tail": "lemma mut_ts_functional:\n  exists-trace\n  \"∃ ida1 idb1 kab1 ra1 text41 text51 ida2 idb2 kab2 ra2 text42 text52 #i\n     #j.\n    (((((BSendTokenBA( ida1, idb1, kab1, ra1, idb1, text41, text51 ) @ #i) ∧\n        (ARecvTokenBA( ida2, idb2, kab2, ra2, idb2, text42, text52 ) @ #j)) ∧\n       (¬(∃ #r. RevLtk( ida1 ) @ #r))) ∧\n      (¬(∃ #r. RevLtk( idb1 ) @ #r))) ∧\n     (¬(∃ #r. RevLtk( ida2 ) @ #r))) ∧\n    (¬(∃ #r. RevLtk( idb2 ) @ #r))\"\n/*\nguarded formula characterizing all satisfying traces:\n\"∃ ida1 idb1 kab1 ra1 text41 text51 ida2 idb2 kab2 ra2 text42 text52 #i\n   #j.\n  (BSendTokenBA( ida1, idb1, kab1, ra1, idb1, text41, text51 ) @ #i) ∧\n  (ARecvTokenBA( ida2, idb2, kab2, ra2, idb2, text42, text52 ) @ #j)\n ∧\n  (∀ #r. (RevLtk( ida1 ) @ #r) ⇒ ⊥) ∧\n  (∀ #r. (RevLtk( idb1 ) @ #r) ⇒ ⊥) ∧\n  (∀ #r. (RevLtk( ida2 ) @ #r) ⇒ ⊥) ∧\n  (∀ #r. (RevLtk( idb2 ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma agree_a:\n  all-traces\n  \"∀ ida idb ra rb #i.\n    (AEnded( ida, idb, ra, rb ) @ #i) ⇒\n    (((∃ #j.\n        ((BEnded( ida, idb, ra, rb ) @ #j) ∧ (#j < #i)) ∧\n        (¬(∃ ida2 idb2 #i2.\n            (AEnded( ida2, idb2, ra, rb ) @ #i2) ∧ (¬(#i = #i2))))) ∨\n      (∃ #r. RevLtk( ida ) @ #r)) ∨\n     (∃ #r. RevLtk( idb ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ida idb ra rb #i.\n  (AEnded( ida, idb, ra, rb ) @ #i)\n ∧\n  (∀ #j.\n    (BEnded( ida, idb, ra, rb ) @ #j)\n   ⇒\n    ((¬(#j < #i)) ∨\n     (∃ ida2 idb2 #i2. (AEnded( ida2, idb2, ra, rb ) @ #i2) ∧ ¬(#i = #i2)))) ∧\n  (∀ #r. (RevLtk( ida ) @ #r) ⇒ ⊥) ∧\n  (∀ #r. (RevLtk( idb ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma agree_b:\n  all-traces\n  \"∀ ida idb ra rb #i.\n    (BEnded( ida, idb, ra, rb ) @ #i) ⇒\n    (((∃ #j.\n        ((AStarted( ida, idb, ra, rb ) @ #j) ∧ (#j < #i)) ∧\n        (¬(∃ ida2 idb2 #i2.\n            (BEnded( ida2, idb2, ra, rb ) @ #i2) ∧ (¬(#i = #i2))))) ∨\n      (∃ #r. RevLtk( ida ) @ #r)) ∨\n     (∃ #r. RevLtk( idb ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ida idb ra rb #i.\n  (BEnded( ida, idb, ra, rb ) @ #i)\n ∧\n  (∀ #j.\n    (AStarted( ida, idb, ra, rb ) @ #j)\n   ⇒\n    ((¬(#j < #i)) ∨\n     (∃ ida2 idb2 #i2. (BEnded( ida2, idb2, ra, rb ) @ #i2) ∧ ¬(#i = #i2)))) ∧\n  (∀ #r. (RevLtk( ida ) @ #r) ⇒ ⊥) ∧\n  (∀ #r. (RevLtk( idb ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma noninj_agree_a:\n  all-traces\n  \"∀ ida idb ra rb #i.\n    (AEnded( ida, idb, ra, rb ) @ #i) ⇒\n    (((∃ #j. (BEnded( ida, idb, ra, rb ) @ #j) ∧ (#j < #i)) ∨\n      (∃ #r. RevLtk( ida ) @ #r)) ∨\n     (∃ #r. RevLtk( idb ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ida idb ra rb #i.\n  (AEnded( ida, idb, ra, rb ) @ #i)\n ∧\n  (∀ #j. (BEnded( ida, idb, ra, rb ) @ #j) ⇒ ¬(#j < #i)) ∧\n  (∀ #r. (RevLtk( ida ) @ #r) ⇒ ⊥) ∧\n  (∀ #r. (RevLtk( idb ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma noninj_agree_b:\n  all-traces\n  \"∀ ida idb ra rb #i.\n    (BEnded( ida, idb, ra, rb ) @ #i) ⇒\n    (((∃ #j. (AStarted( ida, idb, ra, rb ) @ #j) ∧ (#j < #i)) ∨\n      (∃ #r. RevLtk( ida ) @ #r)) ∨\n     (∃ #r. RevLtk( idb ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ida idb ra rb #i.\n  (BEnded( ida, idb, ra, rb ) @ #i)\n ∧\n  (∀ #j. (AStarted( ida, idb, ra, rb ) @ #j) ⇒ ¬(#j < #i)) ∧\n  (∀ #r. (RevLtk( ida ) @ #r) ⇒ ⊥) ∧\n  (∀ #r. (RevLtk( idb ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nend\n\n"
+  },
+  "semantic_contract": {
+    "family_id": "iso9798-2-4-aead-challenge",
+    "fresh_origins": [
+      {
+        "linearity": "linear",
+        "name": "RA",
+        "rule": "GenNonce1"
+      },
+      {
+        "generation_cardinality": "one_global_value",
+        "linearity": "persistent_reusable",
+        "name": "RB",
+        "rule": "MisgenerateNonces"
+      }
+    ],
+    "messages": [
+      {
+        "receiver": "A",
+        "sender": "B",
+        "step": 1,
+        "term": "<RB,Text1>"
+      },
+      {
+        "receiver": "B",
+        "sender": "A",
+        "step": 2,
+        "term": "<Text3,aead_enc(kAB,<sid1,RA,RB,IdB,Text2>)>"
+      },
+      {
+        "receiver": "A",
+        "sender": "B",
+        "step": 3,
+        "term": "<Text5,aead_enc(kAB,<sid2,RA,IdB,Text4>)>"
+      }
+    ],
+    "origin": "licensed pinned upstream artifact",
+    "schema_version": "sylph-tr.protocol-ir/2.0",
+    "source_model_sha256": "82ca6dee147afca4b3abf4b6409caf3119b6f2adc26f5b4bacc5a0b5fb1c8779",
+    "variant": "mutant"
+  },
+  "source_model_sha256": "82ca6dee147afca4b3abf4b6409caf3119b6f2adc26f5b4bacc5a0b5fb1c8779",
+  "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023",
+  "variant": "mutant"
+}

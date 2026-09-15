@@ -1,0 +1,53 @@
+{
+  "category": "application-credential-state",
+  "certified": false,
+  "family_id": "v2x-self-revocation",
+  "known_limitations": [],
+  "llm_eligible": false,
+  "local_artifact": {
+    "correct_path": "proofs/distributed-time/theory.spthy",
+    "license": "MIT",
+    "revision": "ebcbd5d5c5b676e207bb7744b6bd688bfe51a805",
+    "source_id": "v2x-self-revocation",
+    "vulnerable_path": ""
+  },
+  "maturity": "candidate_literature_mapped",
+  "nearest_family": "mls-group-rekey",
+  "planned_mutation": {
+    "classification": "literature_motivated_mutation",
+    "fault": "permit a credential-valid state to survive the authoritative revocation transition",
+    "property_ast_frozen": true,
+    "reality_claim": "injected_for_evaluation_not_a_claim_of_real_protocol_vulnerability",
+    "single_semantic_fault_required": true,
+    "threat_model_frozen": true
+  },
+  "status": "candidate",
+  "structure_vector": {
+    "compromise_model": "attacker may delay/drop network messages and compromise vehicle software outside trusted component",
+    "cryptography_and_equational_theory": [
+      "signatures",
+      "credential chains",
+      "trusted execution abstraction",
+      "logical/distributed time"
+    ],
+    "message_flow_graph": "revocation request distribution and trusted-component credential disabling",
+    "role_and_trust_topology": "vehicle TEE, issuer/revocation authority, roadside/network infrastructure, and peers",
+    "security_property_vector": [
+      "revocation correctness",
+      "bounded revocation",
+      "credential unavailability after revocation"
+    ],
+    "state_lifecycle": "credential validity, revocation request, and bounded-time state"
+  },
+  "substantive_differences": [
+    "credential disabling rather than shared group-secret rotation",
+    "TEE trust boundary",
+    "bounded-time revocation property"
+  ],
+  "title": "V2X credential self-revocation",
+  "unsupported_claims": [
+    "semantic equivalence between the future local abstraction and the full protocol",
+    "computational security of the future symbolic model",
+    "production certification before all v2 acceptance gates pass"
+  ]
+}

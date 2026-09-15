@@ -1,0 +1,23 @@
+{
+  "construction_source": "mutant/model.spthy",
+  "mutant_model_sha256": "031c75fcc36d74e22bbda68d4434f99a10163299bd93dd11cf2593082a5e364c",
+  "operations": [
+    {
+      "after": "  --[ Eq(commitment, expected), CommitI(A, B, transcript, nonceB, linkkey),",
+      "before": "  --[ Eq(commitment, commitment), CommitI(A, B, transcript, nonceB, linkkey),",
+      "expected_occurrences": 1,
+      "operation": "replace_exact"
+    }
+  ],
+  "patch_id": "repair-passkey-commitment-bypass",
+  "reference_correct_model_used_as_input": false,
+  "repair_model_sha256": "ba80003554b7555b31c839a6fbec49b6fb3dc55bb0cb8e0c68d87a27deb2c3de",
+  "repairs_mutation_id": "passkey-commitment-bypass",
+  "schema_version": "sylph-tr.deterministic-repair-patch/1.0",
+  "typed_path": [
+    "rules",
+    "Initiator_Verify_And_Check",
+    "guards",
+    "Eq"
+  ]
+}

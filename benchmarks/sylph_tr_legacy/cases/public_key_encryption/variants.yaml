@@ -1,0 +1,10 @@
+schema_version: "1.0"
+variants:
+  - id: private_key_leak
+    model: buggy_private_key_leak.spthy
+    description: Registration publishes the receiver private key.
+    source_sha256: 9ad8cd60858834012862061607c3aa76f4ca97792691ee1fbd8756afcf4ecf58
+    property_overrides:
+      message_secrecy: falsified
+    semantic_overrides:
+      private_key_not_public: false

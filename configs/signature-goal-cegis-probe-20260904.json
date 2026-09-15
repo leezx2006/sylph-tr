@@ -1,0 +1,23 @@
+{
+  "schema_version": "sylph-tr.signature-goal-pilot/1.0",
+  "scope": "Separate functionality probe: persistent continuation is deliberately explored first and must be rejected by Tamarin before linear re-synthesis.",
+  "cases": [{
+    "case_id": "state-reuse-counterexample",
+    "natural_language": "Reader authenticates Badge using a trusted registered signing key. Each completion must match a distinct Badge run. The active network adversary does not compromise signing keys. Freshness is allowed and the budget is four messages.",
+    "signature_goal": {
+      "schema_version": "sylph-tr.signature-goal/1.0",
+      "protocol_id": "StateReuseCounterexample",
+      "signer": "Badge",
+      "verifier": "Reader",
+      "inputs": [],
+      "agreement_fields": [],
+      "trusted_key_source": "registered",
+      "injective": true,
+      "freshness_allowed": true,
+      "before_challenge": [],
+      "confirmation_required": false,
+      "max_messages": 4,
+      "threat_model": {"network": "active", "signing_keys": "uncompromised"}
+    }
+  }]
+}

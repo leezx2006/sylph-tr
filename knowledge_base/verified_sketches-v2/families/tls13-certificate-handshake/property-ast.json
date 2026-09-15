@@ -1,0 +1,32 @@
+{
+  "compiler_mode": "link_to_explicit_reviewed_lemmas_no_formula_synthesis",
+  "family_id": "tls13-certificate-handshake",
+  "properties": [
+    {
+      "expected_correct": "verified",
+      "expected_mutant": "verified",
+      "expected_repair": "verified",
+      "kind": "exists_trace",
+      "property_id": "tls13-exec",
+      "tamarin_lemma": "executability"
+    },
+    {
+      "expected_correct": "verified",
+      "expected_mutant": "falsified",
+      "expected_repair": "verified",
+      "kind": "authentication",
+      "property_id": "tls13-server-auth",
+      "tamarin_lemma": "server_authentication",
+      "target": true
+    },
+    {
+      "expected_correct": "verified",
+      "expected_mutant": "falsified",
+      "expected_repair": "verified",
+      "kind": "secrecy",
+      "property_id": "tls13-key-secrecy",
+      "tamarin_lemma": "handshake_key_secrecy"
+    }
+  ],
+  "schema_version": "sylph-tr.property-ast/3.0"
+}

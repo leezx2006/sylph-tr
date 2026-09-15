@@ -1,0 +1,53 @@
+{
+  "category": "application-credential-state",
+  "certified": false,
+  "family_id": "cryptographic-domain-validation",
+  "known_limitations": [],
+  "llm_eligible": false,
+  "local_artifact": {
+    "correct_path": "model.spthy",
+    "license": "GPL-3.0",
+    "revision": "9a847d3a38be64fb9794b318bcd14245ef11f9a9",
+    "source_id": "cryptographic-domain-validation",
+    "vulnerable_path": ""
+  },
+  "maturity": "candidate_literature_mapped",
+  "nearest_family": "oauth-dpop-resource-access",
+  "planned_mutation": {
+    "classification": "literature_motivated_mutation",
+    "fault": "omit the requested domain/policy identifier from the CA-accepted authorization evidence",
+    "property_ast_frozen": true,
+    "reality_claim": "injected_for_evaluation_not_a_claim_of_real_protocol_vulnerability",
+    "single_semantic_fault_required": true,
+    "threat_model_frozen": true
+  },
+  "status": "candidate",
+  "structure_vector": {
+    "compromise_model": "network attacker controlling routing/DNS paths but not authorized domain keys",
+    "cryptography_and_equational_theory": [
+      "DNSSEC/authenticated DNS",
+      "signatures",
+      "Web-PKI authorization",
+      "policy binding"
+    ],
+    "message_flow_graph": "domain policy publication followed by authenticated validation and certificate issuance",
+    "role_and_trust_topology": "domain owner, DNS, certificate authority, and network vantage points",
+    "security_property_vector": [
+      "domain-control authorization",
+      "issuance authentication",
+      "policy integrity"
+    ],
+    "state_lifecycle": "domain policy and certificate-issuance authorization lifecycle"
+  },
+  "substantive_differences": [
+    "DNS/Web-PKI trust topology",
+    "certificate issuance state",
+    "network-vantage compromise model"
+  ],
+  "title": "Cryptographically secured domain control validation",
+  "unsupported_claims": [
+    "semantic equivalence between the future local abstraction and the full protocol",
+    "computational security of the future symbolic model",
+    "production certification before all v2 acceptance gates pass"
+  ]
+}

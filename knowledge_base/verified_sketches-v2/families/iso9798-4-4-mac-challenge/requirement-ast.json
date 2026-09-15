@@ -1,0 +1,48 @@
+{
+  "cryptographic_assumptions": [
+    "symbolic message authentication code",
+    "fresh RA and RB",
+    "shared MAC key"
+  ],
+  "family_id": "iso9798-4-4-mac-challenge",
+  "messages": [
+    {
+      "flow": "B->A: <RB,Text1>",
+      "step": 1
+    },
+    {
+      "flow": "A->B: <RA,Text3,mac(<sid1,RA,RB,IdB>,kAB)>",
+      "step": 2
+    },
+    {
+      "flow": "B->A: <Text5,mac(<sid2,RB,RA>,kAB)>",
+      "step": 3
+    }
+  ],
+  "roles": [
+    {
+      "id": "A",
+      "trust": "honest_unless_ltk_revealed"
+    },
+    {
+      "id": "B",
+      "trust": "honest_unless_ltk_revealed"
+    }
+  ],
+  "schema_version": "sylph-tr.requirement-ast/2.0",
+  "security_goals": [
+    "executability",
+    "injective agreement for A and B",
+    "noninjective agreement for A and B"
+  ],
+  "source_mapping": [
+    {
+      "exact_section": "mechanism 4",
+      "source_id": "iso-9798-4-1999"
+    },
+    {
+      "exact_path": "study/models/nonces_and_keys/9798-4-4",
+      "source_id": "csf2025-randomness"
+    }
+  ]
+}

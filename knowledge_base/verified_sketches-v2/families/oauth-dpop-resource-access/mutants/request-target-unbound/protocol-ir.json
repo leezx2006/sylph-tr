@@ -1,0 +1,251 @@
+{
+  "canonical_typed_source_sha256": "d1270592fb4171c5c02ade95358c5bf962bdd94680003d9f9baf4c763f13f24a",
+  "derivability": {
+    "checked_rule_count": 5,
+    "claim_boundary": "This conservative check proves only that action/conclusion variables are supplied by the same canonical rule premise (or are public/natural). It records direct Fr introductions but does not independently reconstruct transitive freshness provenance across facts. Tamarin remains authoritative.",
+    "passed": true,
+    "schema_version": "sylph-tr.imported-local-derivability/1.0",
+    "violations": []
+  },
+  "family_id": "oauth-dpop-resource-access",
+  "ir_sha256": "fd210ecc33f42e7539cb1b2124a31f8871283933023e2cfed6b566bc8d0ac908",
+  "schema_version": "sylph-tr.imported-tamarin-ir/3.0",
+  "segments": {
+    "preamble": "theory OAuth_DPoP_Nonce_Binding\n\nbegin\n\n// Function signature and definition of the equational theory E\n\nfunctions: fst/1, pair/2, pk/1, sign/2, snd/1, true/0, verify/3\nequations:\n    fst(<x.1, x.2>) = x.1,\n    snd(<x.1, x.2>) = x.2,\n    verify(sign(x.1, x.2), x.1, pk(x.2)) = true\n\nbuiltins: signing\n\nrestriction Equality:\n  \"∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)\"\n  // safety formula\n\n",
+    "rules": [
+      {
+        "action_facts": [
+          "ClientRegistered"
+        ],
+        "conclusion_facts": [
+          "ClientKey",
+          "Out",
+          "RegisteredKey"
+        ],
+        "local_derivability_passed": true,
+        "name": "Register_Client",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr"
+        ],
+        "rule_id": "001:Register_Client:1",
+        "source": "rule (modulo E) Register_Client:\n   [ Fr( ~sk ) ]\n  --[ ClientRegistered( $C, pk(~sk) ) ]->\n   [ !ClientKey( $C, ~sk ), !RegisteredKey( $C, pk(~sk) ), Out( pk(~sk) ) ]\n\n",
+        "source_sha256": "9d439f873d3a7b8b068ba3389c0315212cae77fef693893d840f61a0df0e8c26",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$C"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~sk"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "TokenIssued"
+        ],
+        "conclusion_facts": [
+          "BoundToken",
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Issue_Bound_Token",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr",
+          "RegisteredKey"
+        ],
+        "rule_id": "002:Issue_Bound_Token:1",
+        "source": "rule (modulo E) Issue_Bound_Token:\n   [ !RegisteredKey( C, pkC ), Fr( ~tok ) ]\n  --[ TokenIssued( C, ~tok, pkC ) ]->\n   [ !BoundToken( ~tok, C, pkC ), Out( ~tok ) ]\n\n",
+        "source_sha256": "499601276029c6be8e8e43aab9933cac20c56184c749f95683a258ca20b1cdf0",
+        "variable_origins": [
+          {
+            "origin": "rule_premise",
+            "variable": "C"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkC"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~tok"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "ChallengeIssued"
+        ],
+        "conclusion_facts": [
+          "Challenge",
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Resource_Server_Challenge",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "BoundToken",
+          "Fr",
+          "In"
+        ],
+        "rule_id": "003:Resource_Server_Challenge:1",
+        "source": "rule (modulo E) Resource_Server_Challenge:\n   [ In( tok ), !BoundToken( tok, C, pkC ), Fr( ~nonce ) ]\n  --[ ChallengeIssued( tok, ~nonce ) ]->\n   [ Challenge( tok, ~nonce ), Out( <tok, ~nonce> ) ]\n\n",
+        "source_sha256": "1d32a8ad7fdaeab4ce7479041779feda280dc0693dced62cb98b22869e69102c",
+        "variable_origins": [
+          {
+            "origin": "rule_premise",
+            "variable": "C"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkC"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "tok"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~nonce"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "Running"
+        ],
+        "conclusion_facts": [
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "Client_Create_Proof",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "BoundToken",
+          "ClientKey",
+          "Fr",
+          "In"
+        ],
+        "rule_id": "004:Client_Create_Proof:1",
+        "source": "rule (modulo E) Client_Create_Proof:\n   [\n   !ClientKey( C, sk ), !BoundToken( tok, C, pk(sk) ),\n   In( <tok, nonce, method, uri> ), Fr( ~jti )\n   ]\n  --[ Running( C, tok, nonce, method, uri, ~jti ) ]->\n   [\n   Out( <tok, nonce, method, uri, ~jti, \n         sign(<'dpop-proof', tok, nonce, ~jti>, sk)>\n   )\n   ]\n\n",
+        "source_sha256": "d0473fd50a05c9146a82138ce439fb122a6975fe7bb4212c638c35f714016e99",
+        "variable_origins": [
+          {
+            "origin": "rule_premise",
+            "variable": "C"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "method"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "nonce"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "sk"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "tok"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "uri"
+          },
+          {
+            "origin": "fresh_premise",
+            "variable": "~jti"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "Commit",
+          "Eq"
+        ],
+        "conclusion_facts": [],
+        "local_derivability_passed": true,
+        "name": "Resource_Server_Accept",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "BoundToken",
+          "Challenge",
+          "In"
+        ],
+        "rule_id": "005:Resource_Server_Accept:1",
+        "source": "rule (modulo E) Resource_Server_Accept:\n   [\n   In( <tok, nonce, method, uri, jti, proof> ), !BoundToken( tok, C, pkC ),\n   Challenge( tok, nonce )\n   ]\n  --[\n  Eq( verify(proof, <'dpop-proof', tok, nonce, jti>, pkC), true ),\n  Commit( C, tok, nonce, method, uri, jti )\n  ]->\n   [ ]\n\n",
+        "source_sha256": "5f7d904fb22dceffebc442a6c1e5a7fe113c233323dcb157912196832577d726",
+        "variable_origins": [
+          {
+            "origin": "rule_premise",
+            "variable": "C"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "jti"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "method"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "nonce"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "pkC"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "proof"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "tok"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "uri"
+          }
+        ],
+        "violations": []
+      }
+    ],
+    "tail": "lemma executability:\n  exists-trace\n  \"∃ C tok nonce method uri jti #i.\n    Commit( C, tok, nonce, method, uri, jti ) @ #i\"\n/*\nguarded formula characterizing all satisfying traces:\n\"∃ C tok nonce method uri jti #i.\n  (Commit( C, tok, nonce, method, uri, jti ) @ #i)\"\n*/\nby sorry\n\nlemma request_binding:\n  all-traces\n  \"∀ C tok nonce method uri jti #i.\n    (Commit( C, tok, nonce, method, uri, jti ) @ #i) ⇒\n    (∃ #j. (Running( C, tok, nonce, method, uri, jti ) @ #j) ∧ (#j < #i))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ C tok nonce method uri jti #i.\n  (Commit( C, tok, nonce, method, uri, jti ) @ #i)\n ∧\n  ∀ #j. (Running( C, tok, nonce, method, uri, jti ) @ #j) ⇒ ¬(#j < #i)\"\n*/\nby sorry\n\nlemma injective_proof_acceptance:\n  all-traces\n  \"∀ C tok nonce method uri jti #i.\n    (Commit( C, tok, nonce, method, uri, jti ) @ #i) ⇒\n    (∃ #j.\n      ((Running( C, tok, nonce, method, uri, jti ) @ #j) ∧ (#j < #i)) ∧\n      (∀ #i2. (Commit( C, tok, nonce, method, uri, jti ) @ #i2) ⇒ (#i2 = #i)))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ C tok nonce method uri jti #i.\n  (Commit( C, tok, nonce, method, uri, jti ) @ #i)\n ∧\n  ∀ #j.\n   (Running( C, tok, nonce, method, uri, jti ) @ #j)\n  ⇒\n   ((¬(#j < #i)) ∨\n    (∃ #i2.\n      (Commit( C, tok, nonce, method, uri, jti ) @ #i2) ∧ ¬(#i2 = #i)))\"\n*/\nby sorry\n\nend\n\n"
+  },
+  "semantic_contract": {
+    "claim_boundary": "Models RFC 9449 proof validation with an authorization-server nonce, request method/URI binding, and replay rejection. It omits OAuth grants, JOSE parsing, clocks, URI normalization, and implementation behavior.",
+    "cryptographic_abstraction": [
+      "symbolic digital signatures",
+      "public-key token binding"
+    ],
+    "family_id": "oauth-dpop-resource-access",
+    "mutation_id": "request-target-unbound",
+    "roles": [
+      "client",
+      "authorization-server",
+      "resource-server"
+    ],
+    "schema_version": "sylph-tr.protocol-semantic-contract/1.0",
+    "state_lifecycle": [
+      "client-key-registration",
+      "token-binding",
+      "single-use-server-nonce",
+      "request-acceptance"
+    ],
+    "variant": "mutant"
+  },
+  "source_model_sha256": "1d07ddf81806dfeb870afeb84fdefdae82f4ac85985183edceb0d9b5a4abd6a0",
+  "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023",
+  "variant": "mutant-request-target-unbound"
+}

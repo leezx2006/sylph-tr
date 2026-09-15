@@ -1,0 +1,114 @@
+{
+  "certified": false,
+  "claim_boundary": "Structural admission proves canonical IR round-trip, conservative local derivability, strict Tamarin wellformedness of every bound rule, and the selected honest execution lemma. It does not establish the long-running security target and is not a verified-sketch certificate.",
+  "commands": [
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/bluetooth-secure-connections-passkey/correct/model.spthy",
+      "--parse-only",
+      "--output-module=spthytyped"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "full-rule-context.spthy",
+      "--quit-on-warning",
+      "--derivcheck-timeout=120"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/bluetooth-secure-connections-passkey/mutant/model.spthy",
+      "--parse-only",
+      "--output-module=spthytyped"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "full-rule-context.spthy",
+      "--quit-on-warning",
+      "--derivcheck-timeout=120"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/bluetooth-secure-connections-passkey/correct/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=honestRun_NC"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/bluetooth-secure-connections-passkey/mutant/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=honestRun_NC"
+    ]
+  ],
+  "execution_proofs": {
+    "correct": {
+      "accepted": true,
+      "proofs": [
+        {
+          "lemma": "honestRun_NC",
+          "property_id": "honest_numeric_comparison_execution",
+          "status": "verified",
+          "steps": 37,
+          "target": false,
+          "trace_quantifier": "exists-trace"
+        }
+      ],
+      "raw_output_path": "artifacts/verified-sketches-v2-certification/bluetooth-secure-connections-passkey/correct/admission-executability.txt",
+      "raw_output_sha256": "9b59b66adc2ccc1429ca76bbe72891fcd00f8ec726bda4ffe6158106027f72c7"
+    },
+    "mutant": {
+      "accepted": true,
+      "proofs": [
+        {
+          "lemma": "honestRun_NC",
+          "property_id": "honest_numeric_comparison_execution",
+          "status": "verified",
+          "steps": 37,
+          "target": false,
+          "trace_quantifier": "exists-trace"
+        }
+      ],
+      "raw_output_path": "artifacts/verified-sketches-v2-certification/bluetooth-secure-connections-passkey/mutant/admission-executability.txt",
+      "raw_output_sha256": "1eae3111e20c75fee190d3e93b8a4eb35d6be3f30fb3f0e11ca6875d63e4ab8b"
+    }
+  },
+  "family_id": "bluetooth-secure-connections-passkey",
+  "generated_at": "2026-08-29T03:21:08.916256+00:00",
+  "llm_eligible": false,
+  "pending_target_properties": [
+    "data_steal_from_A"
+  ],
+  "repair_model_byte_equal_to_correct": true,
+  "schema_version": "sylph-tr.structural-admission-report/2.0",
+  "status": "structurally_admitted_target_proof_pending",
+  "toolchain": {
+    "maude_binary": "/opt/maude-3.2.1/maude.linux64",
+    "maude_binary_sha256": "9eded3b48756c9a38c130fdf9616d193a4e28e1f118e066f32908353adef7698",
+    "maude_version": "3.2.1",
+    "supported_by_policy": true,
+    "tamarin_binary": "/usr/local/bin/tamarin-prover",
+    "tamarin_binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023"
+  },
+  "variants": {
+    "correct": {
+      "accepted": true,
+      "ir_sha256": "239bd11b77640935684d408b97aa5ee47e328bd97e3c995f27e0124cd37bb82c",
+      "model_sha256": "da6f74a7655cacc8690040b2a4f07250e031907a7888f1fbdd54ae68edd90c15",
+      "refinement_report_sha256": "078e5f65c65f2ca9dd0b6c0c5e2c0a4bc56988e3a2a91dc17b59f4a8135eea44",
+      "rule_count": 36,
+      "rule_seals_report_sha256": "2f320009bc7b6cf3fb35952f345b20a8ae038e8ef4b1cd188ecd7c106f41e17e"
+    },
+    "mutant": {
+      "accepted": true,
+      "ir_sha256": "4297f7cd6053eedaada8f0ba85cbce9cca49169107c8fc9fe85dfc6e5a1dd951",
+      "model_sha256": "955680d65fc40b6601b832bad92e214e96d859a09d0c3f8a844ef6107813f36a",
+      "refinement_report_sha256": "96aa5a97e58537e1b3ecd6778403bd308e7f674d045ac6efae59f441562eb058",
+      "rule_count": 36,
+      "rule_seals_report_sha256": "0cd593cdb0fbbcc9b64ca34d1c038281f4538e2c6409a8cd80c5af094407e49b"
+    }
+  }
+}

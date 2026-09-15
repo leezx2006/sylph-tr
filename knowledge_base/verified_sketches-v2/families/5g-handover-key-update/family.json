@@ -1,0 +1,50 @@
+{
+  "category": "wireless-device",
+  "certified": false,
+  "family_id": "5g-handover-key-update",
+  "known_limitations": [
+    "exact frozen 3GPP release/version and clause text still require expert review"
+  ],
+  "llm_eligible": false,
+  "local_artifact": null,
+  "maturity": "candidate_literature_mapped",
+  "nearest_family": "5g-aka",
+  "planned_mutation": {
+    "classification": "literature_motivated_mutation",
+    "fault": "reuse a source-cell key epoch for the target cell",
+    "property_ast_frozen": true,
+    "reality_claim": "injected_for_evaluation_not_a_claim_of_real_protocol_vulnerability",
+    "single_semantic_fault_required": true,
+    "threat_model_frozen": true
+  },
+  "status": "candidate",
+  "structure_vector": {
+    "compromise_model": "active network attacker plus source/target base-station compromise timing",
+    "cryptography_and_equational_theory": [
+      "KDF",
+      "key chaining",
+      "handover counters",
+      "authenticated control plane"
+    ],
+    "message_flow_graph": "handover request/acknowledgment plus chained target-key derivation",
+    "role_and_trust_topology": "UE, source base station, and target base station under core-network authorization",
+    "security_property_vector": [
+      "key freshness",
+      "forward/backward key separation",
+      "authorized target binding",
+      "state continuity"
+    ],
+    "state_lifecycle": "source/target cell key epochs and handover-counter lifecycle"
+  },
+  "substantive_differences": [
+    "three-party mobility topology",
+    "stateful key evolution after initial authentication",
+    "compromise-time property"
+  ],
+  "title": "5G handover key update",
+  "unsupported_claims": [
+    "semantic equivalence between the future local abstraction and the full protocol",
+    "computational security of the future symbolic model",
+    "production certification before all v2 acceptance gates pass"
+  ]
+}

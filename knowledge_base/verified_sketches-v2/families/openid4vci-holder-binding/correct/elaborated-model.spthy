@@ -1,0 +1,372 @@
+theory OID4VCI_A1_Fixed_Strict
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: aToken/3[private,constructor], adec/2, aenc/2, fst/1, h/1,
+           pair/2, pk/1, sign/2, snd/1, true/0, verify/3
+equations:
+    adec(aenc(x.1, pk(x.2)), x.2) = x.1,
+    fst(<x.1, x.2>) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+tactic: a1_witness_tactic
+presort: C
+prio: {id}
+  regex"CI_Issued\("
+  regex"CI_Accepted_Presentation\("
+  regex"Victim_Presented\("
+  regex"AdversaryKey\("
+  regex"!CI_Authorized"
+  regex"!CI_IAE_Pending\("
+deprio: {id}
+  regex"!KU\(~ltkCI"
+  regex"!KU\(~skH"
+  regex"!KU\(~"
+tactic: a1_continuity_tactic
+presort: C
+prio: {id}
+  regex"CI_Issued\("
+  regex"CI_Accepted_Presentation\("
+  regex"Victim_Presented\("
+  regex"Victim_Committed\("
+  regex"Reveal_HolderKey\("
+  regex"!CI_Authorized"
+  regex"!CI_IAE_Pending\("
+deprio: {id}
+  regex"!KU\(~ltkCI"
+  regex"!KU\(~skH"
+  regex"!KU\(~"
+tactic: a1_impersonation_tactic
+presort: C
+prio: {id}
+  regex"CI_Issued\("
+  regex"AdversaryKey\("
+  regex"CI_Accepted_Presentation\("
+  regex"Victim_Presented\("
+  regex"Victim_Committed\("
+  regex"!CI_Authorized"
+  regex"!CI_IAE_Pending\("
+deprio: {id}
+  regex"!KU\(~ltkCI"
+  regex"!KU\(~skH"
+  regex"!KU\(~"
+
+builtins: signing
+
+builtins: hashing
+
+builtins: asymmetric-encryption
+
+function: aToken (Any, Any, Any) : Any  [private]
+
+macros: iarAud( CI ) =  <'iar', CI>,
+        presReqPayload( CI, nonce ) =  <'openid4vp-request', CI, iarAud(CI), 
+                                        nonce>,
+        presReqSigned( CI, nonce, ltkCI ) =  <presReqPayload(CI, nonce), 
+                                              sign(presReqPayload(CI, nonce), ltkCI)>,
+        prereqPayload( PI, sub, pkH ) =  <'prereq-vc', PI, sub, pkH>,
+        prereqVC( PI, sub, pkH, ltkPI ) =  sign(prereqPayload(PI, sub, pkH),
+                                                ltkPI),
+        kbPayload( CI, nonce ) =  <'kb-jwt', iarAud(CI), nonce>,
+        kbProof( CI, nonce, skH ) =  sign(kbPayload(CI, nonce), skH),
+        kbPayloadTx( CI, nonce, cmt ) =  <'kb-jwt-tx', iarAud(CI), nonce, cmt>,
+        kbProofTx( CI, nonce, cmt, skH ) =  sign(kbPayloadTx(CI, nonce, cmt),
+                                                 skH),
+        keyProofPayload( CI, pkH ) =  <'oid4vci-proof', CI, pkH>,
+        keyProofJWT( CI, pkH, skH ) =  sign(keyProofPayload(CI, pkH), skH),
+        keyProofPayloadN( CI, pkH, nonce ) =  <'oid4vci-proof-n', CI, pkH, nonce
+                                              >,
+        keyProofJWTN( CI, pkH, nonce, skH ) =  sign(keyProofPayloadN(CI, pkH,
+                                                                     nonce),
+                                                    skH),
+        credPayload( CI, sub, pkH ) =  <'credential', CI, sub, pkH>,
+        credentialSig( CI, sub, pkH, ltkCI ) =  sign(credPayload(CI, sub, pkH),
+                                                     ltkCI)
+
+predicate: HonestCI( CI )<=>¬(∃ #r. Reveal_CI( CI ) @ #r)
+
+predicate: NoHolderKeyLeak( Wid, pkH )<=>¬(∃ #r. Reveal_HolderKey( Wid, pkH ) @ #r)
+
+restriction Eq:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+restriction OnlyOnceV:
+  "∀ x #i #j. ((OnlyOnceV( x ) @ #i) ∧ (OnlyOnceV( x ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+rule (modulo E) Register_CI[color=#fef3c7, role='Setup']:
+   [ Fr( ~ltkCI ) ]
+  --[
+  Register_CI( $CI ), CIKey( $CI, ~ltkCI ), OnlyOnceV( <'reg-ci', $CI> )
+  ]->
+   [ !Ltk_CI( $CI, ~ltkCI ), !Pk_CI( $CI, pk(~ltkCI) ), Out( pk(~ltkCI) ) ]
+
+rule (modulo E) Register_PI[color=#fef3c7, role='Setup']:
+   [ Fr( ~ltkPI ) ]
+  --[ Register_PI( $PI ), OnlyOnceV( <'reg-pi', $PI> ) ]->
+   [ !Ltk_PI( $PI, ~ltkPI ), !Pk_PI( $PI, pk(~ltkPI) ), Out( pk(~ltkPI) ) ]
+
+rule (modulo E) Issue_Prerequisite_VC[color=#fef3c7, role='Setup']:
+   [ Fr( ~skH ), !Ltk_PI( $PI, ~ltkPI ) ]
+  --[
+  VictimKeyFresh( $Wid, ~skH, pk(~skH) ),
+  PrereqIssued( $PI, $Wid, $sub, pk(~skH) )
+  ]->
+   [
+   !Victim_PrereqVC( $Wid, $PI, $sub, ~skH, pk(~skH),
+                     prereqVC($PI, $sub, pk(~skH), ~ltkPI)
+   ),
+   !StoredVictimHolderKey( $Wid, ~skH, pk(~skH) )
+   ]
+
+rule (modulo E) Adversary_Wallet_Key[color=#fecaca, role='Adv']:
+   [ Fr( ~skAdv ) ] --[ AdversaryKey( pk(~skAdv) ) ]-> [ Out( ~skAdv ) ]
+
+rule (modulo E) Reveal_CI_Ltk[color=#fecaca, role='Adv']:
+   [ !Ltk_CI( $CI, ~ltkCI ) ] --[ Reveal_CI( $CI ) ]-> [ Out( ~ltkCI ) ]
+
+rule (modulo E) Reveal_VictimHolderKey[color=#fecaca, role='Adv']:
+   [ !StoredVictimHolderKey( $Wid, ~skH, pkH ) ]
+  --[ Reveal_HolderKey( $Wid, pkH ) ]->
+   [ Out( ~skH ) ]
+
+rule (modulo E) CI_IAE_Require_Presentation[color=#fef9c3, role='CI']:
+   [
+   In( <'iae-init', $CI> ), !Ltk_CI( $CI, ~ltkCI ), Fr( ~authSess ),
+   Fr( ~nonce )
+   ]
+  --[ CI_IAE_Start( $CI, ~authSess, ~nonce ) ]->
+   [
+   !CI_IAE_Pending( $CI, ~authSess, ~nonce ),
+   Out( <'iae-require-interaction', ~authSess, 
+         presReqSigned($CI, ~nonce, ~ltkCI)>
+   )
+   ]
+
+restriction Restr_CI_IAE_Verify_Presentation_1:
+  "∀ x #NOW. (Restr_CI_IAE_Verify_Presentation_1( x ) @ #NOW) ⇒ (x = true)"
+  // safety formula
+
+restriction Restr_CI_IAE_Verify_Presentation_2:
+  "∀ x #NOW. (Restr_CI_IAE_Verify_Presentation_2( x ) @ #NOW) ⇒ (x = true)"
+  // safety formula
+
+rule (modulo E) CI_IAE_Verify_Presentation[color=#fef9c3, role='CI']:
+   [
+   In( <'iae-followup', $CI, authSess, 'vp', $PI, sub, pkH_pres, vc, kbp> ),
+   !CI_IAE_Pending( $CI, authSess, nonce ), !Pk_PI( $PI, pkPI ),
+   Fr( ~atSecret )
+   ]
+  --[
+  CI_Accepted_Presentation( $CI, authSess, pkH_pres, sub, nonce ),
+  OnlyOnceV( <'presented', authSess> ),
+  Restr_CI_IAE_Verify_Presentation_1( verify(vc,
+                                             prereqPayload($PI, sub, pkH_pres), pkPI)
+  ),
+  Restr_CI_IAE_Verify_Presentation_2( verify(kbp, kbPayload($CI, nonce),
+                                             pkH_pres)
+  )
+  ]->
+   [
+   !CI_Authorized( $CI, authSess, aToken(~atSecret, authSess, $CI),
+                   pkH_pres, sub, nonce
+   ),
+   Out( aToken(~atSecret, authSess, $CI) )
+   ]
+
+restriction Restr_Victim_Present_VP_1:
+  "∀ x #NOW. (Restr_Victim_Present_VP_1( x ) @ #NOW) ⇒ (x = true)"
+  // safety formula
+
+rule (modulo E) Victim_Present_VP[color=#d1fae5, role='Holder']:
+   [
+   !Victim_PrereqVC( $Wid, $PI, sub, ~skH, pkH, vc ), !Pk_CI( CI, pkCI ),
+   In( <presReqPayload(CI, nonce), sig> )
+   ]
+  --[
+  Victim_Presented( $Wid, CI, pkH, sub, nonce ),
+  Restr_Victim_Present_VP_1( verify(sig, presReqPayload(CI, nonce), pkCI) )
+  ]->
+   [ Out( <'vp', $PI, sub, pkH, vc, kbProof(CI, nonce, ~skH)> ) ]
+
+rule (modulo E) Hon_Client_Init[color=#bfdbfe, role='Wallet']:
+   [ !StoredVictimHolderKey( $Wid, ~skH, pkH ), Fr( ~sid ) ]
+  --[ Hon_Init( $Wid, $CI, ~sid ) ]->
+   [ Hon_St1( $Wid, $CI, ~sid, ~skH, pkH ), Out( <'iae-init', $CI> ) ]
+
+restriction Restr_Hon_Client_Followup_1:
+  "∀ x #NOW. (Restr_Hon_Client_Followup_1( x ) @ #NOW) ⇒ (x = true)"
+  // safety formula
+
+rule (modulo E) Hon_Client_Followup[color=#bfdbfe, role='Wallet']:
+   [
+   Hon_St1( $Wid, $CI, ~sid, ~skH, pkH ), !Pk_CI( $CI, pkCI ),
+   In( <'iae-require-interaction', authSess, presReqPayload($CI, nonce), sig
+       >
+   ),
+   In( vp )
+   ]
+  --[
+  Hon_Followup( $Wid, $CI, ~sid, authSess, nonce ),
+  Restr_Hon_Client_Followup_1( verify(sig, presReqPayload($CI, nonce),
+                                      pkCI)
+  )
+  ]->
+   [
+   Hon_St2( $Wid, $CI, ~sid, ~skH, pkH, authSess, nonce ),
+   Out( <'iae-followup', $CI, authSess, vp> )
+   ]
+
+rule (modulo E) Hon_Client_CredReq[color=#bfdbfe, role='Wallet']:
+   [
+   Hon_St2( $Wid, $CI, ~sid, ~skH, pkH, authSess, nonce ), In( AT ),
+   Fr( ~skE )
+   ]
+  --[ Hon_CredReq( $Wid, $CI, ~sid, pkH ) ]->
+   [
+   Hon_St3( $Wid, $CI, ~sid, ~skE, pk(~skE), pkH ),
+   Out( <'cred-req', AT, pkH, keyProofJWT($CI, pkH, ~skH), pk(~skE)> )
+   ]
+
+rule (modulo E) Hon_Client_RecvCred[color=#bfdbfe, role='Wallet']:
+   [
+   Hon_St3( $Wid, $CI, ~sid, ~skE, pk(~skE), pkH_cred ),
+   In( aenc(<'cred-resp', cred>, pk(~skE)) )
+   ]
+  --[
+  WalletObtained( $Wid, $CI, pkH_cred, cred ), Finish( $Wid, $CI, ~sid )
+  ]->
+   [ ]
+
+restriction Restr_CI_Credential_Endpoint_1:
+  "∀ x #NOW. (Restr_CI_Credential_Endpoint_1( x ) @ #NOW) ⇒ (x = true)"
+  // safety formula
+
+rule (modulo E) CI_Credential_Endpoint[color=#fef9c3, role='CI']:
+   [
+   In( <'cred-req', AT, pkH_cred, keyProof, pkE> ),
+   !CI_Authorized( $CI, authSess, AT, pkH_pres, sub, nonce ),
+   !Ltk_CI( $CI, ~ltkCI )
+   ]
+  --[
+  Eq( pkH_cred, pkH_pres ), OnlyOnceV( <'at-redeemed', AT> ),
+  CI_Issued( $CI, authSess, pkH_pres, sub, pkH_cred,
+             credentialSig($CI, sub, pkH_cred, ~ltkCI)
+  ),
+  Restr_CI_Credential_Endpoint_1( verify(keyProof,
+                                         keyProofPayload($CI, pkH_cred), pkH_cred)
+  )
+  ]->
+   [
+   Out( aenc(<'cred-resp', credentialSig($CI, sub, pkH_cred, ~ltkCI)>, pkE)
+   )
+   ]
+
+lemma ltkCI_secrecy [reuse, use_induction]:
+  all-traces
+  "∀ CI k #r #i.
+    ((CIKey( CI, k ) @ #r) ∧ (!KU( k ) @ #i)) ⇒
+    (∃ #l. (Reveal_CI( CI ) @ #l) ∧ (#l < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ CI k #r #i.
+  (CIKey( CI, k ) @ #r) ∧ (!KU( k ) @ #i)
+ ∧
+  ∀ #l. (Reveal_CI( CI ) @ #l) ⇒ ¬(#l < #i)"
+*/
+by sorry
+
+lemma skH_secrecy [reuse, use_induction]:
+  all-traces
+  "∀ Wid skH pkH #r #i.
+    ((VictimKeyFresh( Wid, skH, pkH ) @ #r) ∧ (!KU( skH ) @ #i)) ⇒
+    (∃ #l. (Reveal_HolderKey( Wid, pkH ) @ #l) ∧ (#l < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ Wid skH pkH #r #i.
+  (VictimKeyFresh( Wid, skH, pkH ) @ #r) ∧ (!KU( skH ) @ #i)
+ ∧
+  ∀ #l. (Reveal_HolderKey( Wid, pkH ) @ #l) ⇒ ¬(#l < #i)"
+*/
+by sorry
+
+lemma holderkey_unique [reuse, use_induction]:
+  all-traces
+  "∀ Wid1 Wid2 skH1 skH2 pkH #i #j.
+    ((VictimKeyFresh( Wid1, skH1, pkH ) @ #i) ∧
+     (VictimKeyFresh( Wid2, skH2, pkH ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ Wid1 Wid2 skH1 skH2 pkH #i #j.
+  (VictimKeyFresh( Wid1, skH1, pkH ) @ #i) ∧
+  (VictimKeyFresh( Wid2, skH2, pkH ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+by sorry
+
+lemma exec_honest_iae_flow:
+  exists-trace
+  "∃ Wid CI sid pkH_cred cred authSess pkH_pres sub #f #i.
+    (((Finish( Wid, CI, sid ) @ #f) ∧
+      (WalletObtained( Wid, CI, pkH_cred, cred ) @ #f)) ∧
+     (CI_Issued( CI, authSess, pkH_pres, sub, pkH_cred, cred ) @ #i)) ∧
+    (¬(∃ #r. Reveal_CI( CI ) @ #r))"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ Wid CI sid pkH_cred cred authSess pkH_pres sub #f #i.
+  (Finish( Wid, CI, sid ) @ #f) ∧
+  (WalletObtained( Wid, CI, pkH_cred, cred ) @ #f) ∧
+  (CI_Issued( CI, authSess, pkH_pres, sub, pkH_cred, cred ) @ #i)
+ ∧
+  ∀ #r. (Reveal_CI( CI ) @ #r) ⇒ ⊥"
+*/
+by sorry
+
+lemma a1_no_impersonation [heuristic={a1_impersonation_tactic}]:
+  all-traces
+  "¬(∃ CI authSess Wid pkH_pres sub pkH_cred cred skH #iss #v #adv.
+      ((((CI_Issued( CI, authSess, pkH_pres, sub, pkH_cred, cred ) @ #iss) ∧
+         (VictimKeyFresh( Wid, skH, pkH_pres ) @ #v)) ∧
+        (AdversaryKey( pkH_cred ) @ #adv)) ∧
+       (¬(∃ #r. Reveal_CI( CI ) @ #r))) ∧
+      (¬(∃ #r. Reveal_HolderKey( Wid, pkH_pres ) @ #r)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ CI authSess Wid pkH_pres sub pkH_cred cred skH #iss #v #adv.
+  (CI_Issued( CI, authSess, pkH_pres, sub, pkH_cred, cred ) @ #iss) ∧
+  (VictimKeyFresh( Wid, skH, pkH_pres ) @ #v) ∧
+  (AdversaryKey( pkH_cred ) @ #adv)
+ ∧
+  (∀ #r. (Reveal_CI( CI ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (Reveal_HolderKey( Wid, pkH_pres ) @ #r) ⇒ ⊥)"
+*/
+by sorry
+
+lemma a1_holder_continuity [heuristic={a1_continuity_tactic}]:
+  all-traces
+  "∀ CI authSess Wid pkH_pres sub pkH_cred cred skH #iss #v.
+    ((((CI_Issued( CI, authSess, pkH_pres, sub, pkH_cred, cred ) @ #iss) ∧
+       (VictimKeyFresh( Wid, skH, pkH_pres ) @ #v)) ∧
+      (¬(∃ #r. Reveal_CI( CI ) @ #r))) ∧
+     (¬(∃ #r. Reveal_HolderKey( Wid, pkH_pres ) @ #r))) ⇒
+    (pkH_cred = pkH_pres)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ CI authSess Wid pkH_pres sub pkH_cred cred skH #iss #v.
+  (CI_Issued( CI, authSess, pkH_pres, sub, pkH_cred, cred ) @ #iss) ∧
+  (VictimKeyFresh( Wid, skH, pkH_pres ) @ #v)
+ ∧
+  (∀ #r. (Reveal_CI( CI ) @ #r) ⇒ ⊥) ∧
+  (∀ #r. (Reveal_HolderKey( Wid, pkH_pres ) @ #r) ⇒ ⊥) ∧
+  (¬(pkH_cred = pkH_pres))"
+*/
+by sorry
+
+end
+

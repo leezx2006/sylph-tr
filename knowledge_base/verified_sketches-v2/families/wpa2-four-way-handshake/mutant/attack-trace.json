@@ -1,0 +1,35 @@
+{
+  "counterexample_formula": "∃ ap client snonce anonce #i.\n  (APEnded( ap, client, snonce, anonce ) @ #i)\n ∧\n  (∀ #j.\n    (ClientEnded( ap, client, snonce, anonce ) @ #j)\n   ⇒\n    ((¬(#j < #i)) ∨\n     (∃ ap2 client2 #i2.\n       (APEnded( ap2, client2, snonce, anonce ) @ #i2) ∧ ¬(#i = #i2)))) ∧\n  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)",
+  "evidence_kind": "counterexample",
+  "excerpt_truncated": false,
+  "interpretation_boundary": "structured evidence extracted from Tamarin text; not a reconstructed timestamped execution graph",
+  "lemma": "inj_agree_ap",
+  "proof_excerpt": "solve( APSentMsg3( $AP, $Client, psk, snonce, ~ANonce, ptk ) ▶₀ #i )\n  case APRecvMsg2\n  solve( !KU( mac(<'4', 'End'>,\n    case ClientRecvMsg3\n    solve( (#i < #i2)  ∥ (#i2 < #i) )\n      case case_1\n      solve( APSentMsg3( $AP.1, $Client.1, psk, ~SNonce, ~ANonce, ptk\n        case APRecvMsg2\n        solve( !KU( mac(<'4', 'End'>,\n          case ClientRecvMsg3\n          solve( !KU( ~ANonce ) @ #vk.16 )\n            case APCreateSession\n            solve( !KU( ~SNonce ) @ #vk.9 )\n              case ClientCreateSession\n              solve( !KU( mac(<'2', ~SNonce>,\n                case ClientCreateSession\n                solve( !KU( mac(<'3', ~ANonce>,\n                  case APRecvMsg2\n                  SOLVED // trace found",
+  "raw_output_sha256": "963ef6734f51ee8214065620cb10182d712cfaf70259e9728a01a32fe2fc8719",
+  "rule_case_sequence": [
+    "APRecvMsg2",
+    "ClientRecvMsg3",
+    "case_1",
+    "APRecvMsg2",
+    "ClientRecvMsg3",
+    "APCreateSession",
+    "ClientCreateSession",
+    "ClientCreateSession",
+    "APRecvMsg2"
+  ],
+  "rule_sequence": [
+    "APRecvMsg2",
+    "ClientRecvMsg3",
+    "case_1",
+    "APCreateSession",
+    "ClientCreateSession"
+  ],
+  "schema_version": "sylph-tr.tamarin-attack-evidence/1.0",
+  "solved_markers": [
+    "SOLVED // trace found"
+  ],
+  "steps": 11,
+  "supported_toolchain": true,
+  "verdict": "falsified",
+  "witness_formula": null
+}

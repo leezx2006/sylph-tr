@@ -1,0 +1,54 @@
+{
+  "category": "authenticated-key-exchange",
+  "certified": true,
+  "family_id": "ikev2",
+  "known_limitations": [],
+  "llm_eligible": true,
+  "local_artifact": {
+    "correct_path": "ikev2-full-model.spthy",
+    "license": "ISC",
+    "revision": "8e50f50da64e6b472a316d03af172c9c12107f7b",
+    "source_id": "ikev2-models",
+    "vulnerable_path": ""
+  },
+  "maturity": "certified_pair_supported_toolchain",
+  "nearest_family": "pq-ikev2-intermediate",
+  "planned_mutation": {
+    "classification": "literature_motivated_mutation",
+    "fault": "exclude negotiated SA/KE payloads from the authenticated transcript",
+    "property_ast_frozen": true,
+    "reality_claim": "injected_for_evaluation_not_a_claim_of_real_protocol_vulnerability",
+    "single_semantic_fault_required": true,
+    "threat_model_frozen": true
+  },
+  "status": "certified_pair",
+  "structure_vector": {
+    "compromise_model": "active network attacker; credential compromise; optional DoS abstractions",
+    "cryptography_and_equational_theory": [
+      "Diffie-Hellman",
+      "nonces",
+      "PRF/KDF",
+      "signatures or PSK",
+      "authenticated encryption"
+    ],
+    "message_flow_graph": "IKE_SA_INIT followed by encrypted IKE_AUTH",
+    "role_and_trust_topology": "initiator/responder negotiating an IKE SA with authentication credentials",
+    "security_property_vector": [
+      "aliveness",
+      "agreement",
+      "key secrecy",
+      "negotiation binding"
+    ],
+    "state_lifecycle": "IKE SA negotiation, message IDs, and child-SA state"
+  },
+  "substantive_differences": [
+    "classical DH threat model",
+    "no intermediate post-quantum key exchange"
+  ],
+  "title": "IKEv2 authenticated key establishment",
+  "unsupported_claims": [
+    "semantic equivalence between the future local abstraction and the full protocol",
+    "computational security of the future symbolic model",
+    "production certification before all v2 acceptance gates pass"
+  ]
+}

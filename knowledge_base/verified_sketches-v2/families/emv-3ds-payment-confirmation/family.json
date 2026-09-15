@@ -1,0 +1,49 @@
+{
+  "category": "application-credential-state",
+  "certified": false,
+  "family_id": "emv-3ds-payment-confirmation",
+  "known_limitations": [
+    "exact downloadable specification revision and redistribution terms must be frozen before modeling"
+  ],
+  "llm_eligible": false,
+  "local_artifact": null,
+  "maturity": "candidate_literature_mapped",
+  "nearest_family": "openid4vci-holder-binding",
+  "planned_mutation": {
+    "classification": "literature_motivated_mutation",
+    "fault": "omit the amount/payee transaction context from confirmation evidence",
+    "property_ast_frozen": true,
+    "reality_claim": "injected_for_evaluation_not_a_claim_of_real_protocol_vulnerability",
+    "single_semantic_fault_required": true,
+    "threat_model_frozen": true
+  },
+  "status": "candidate",
+  "structure_vector": {
+    "compromise_model": "web/network attacker plus malicious merchant boundary",
+    "cryptography_and_equational_theory": [
+      "signed messages",
+      "TLS channel assumptions",
+      "transaction identifiers",
+      "challenge authentication"
+    ],
+    "message_flow_graph": "authentication request/response with challenge flow and transaction context",
+    "role_and_trust_topology": "cardholder, merchant/3DS server, directory server, and issuer access-control server",
+    "security_property_vector": [
+      "cardholder authentication",
+      "transaction binding",
+      "authorization-result integrity"
+    ],
+    "state_lifecycle": "payment transaction, challenge, and authorization-result lifecycle"
+  },
+  "substantive_differences": [
+    "payment-specific four-party topology",
+    "challenge and authorization-result state",
+    "amount/payee binding"
+  ],
+  "title": "EMV 3-D Secure payment authentication/confirmation",
+  "unsupported_claims": [
+    "semantic equivalence between the future local abstraction and the full protocol",
+    "computational security of the future symbolic model",
+    "production certification before all v2 acceptance gates pass"
+  ]
+}

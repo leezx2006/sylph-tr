@@ -1,0 +1,121 @@
+{
+  "accepted_under_v2_policy": true,
+  "attack_trace_obtained": true,
+  "blocking_reasons": [],
+  "commands": [
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wireguard-noise-ik/mutants/initiator-session-key-exposure/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=first_message_exec"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wireguard-noise-ik/mutants/initiator-session-key-exposure/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=auth_resp"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wireguard-noise-ik/mutants/initiator-session-key-exposure/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=auth_init"
+    ],
+    [
+      "C:\\Users\\Leezx\\Documents\\ChatGPT\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+      "knowledge_base/verified_sketches-v2/families/wireguard-noise-ik/mutants/initiator-session-key-exposure/model.spthy",
+      "--quit-on-warning",
+      "--auto-sources",
+      "--derivcheck-timeout=120",
+      "--prove=forward_secrecy"
+    ]
+  ],
+  "executability_verified": true,
+  "mutation_id": "initiator-session-key-exposure",
+  "parse_success": true,
+  "proofs": [
+    {
+      "lemma": "first_message_exec",
+      "property_id": "wireguard-executability",
+      "status": "verified",
+      "steps": 8,
+      "target": false,
+      "trace_quantifier": "exists-trace"
+    },
+    {
+      "lemma": "auth_resp",
+      "property_id": "wireguard-responder-authentication",
+      "status": "falsified",
+      "steps": 10,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "auth_init",
+      "property_id": "wireguard-initiator-authentication",
+      "status": "verified",
+      "steps": 108,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    },
+    {
+      "lemma": "forward_secrecy",
+      "property_id": "wireguard-forward-secrecy",
+      "status": "falsified",
+      "steps": 8,
+      "target": true,
+      "trace_quantifier": "all-traces"
+    }
+  ],
+  "raw_output_path": "artifacts/verified-sketches-v2-certification/wireguard-noise-ik/mutant-initiator-session-key-exposure/proof-output.txt",
+  "raw_output_sha256": "bc2e873186972ed989029d39621329ff2bd75c1994b3a8933ae1f80f50d8092e",
+  "raw_outputs": [
+    {
+      "lemma": "first_message_exec",
+      "path": "artifacts/verified-sketches-v2-certification/wireguard-noise-ik/mutant-initiator-session-key-exposure/proof-first_message_exec.txt",
+      "return_code": 0,
+      "sha256": "eb4946dd6f5ad112c948999d009857c655a6ce6cab846bdc010bd7b80caf7034"
+    },
+    {
+      "lemma": "auth_resp",
+      "path": "artifacts/verified-sketches-v2-certification/wireguard-noise-ik/mutant-initiator-session-key-exposure/proof-auth_resp.txt",
+      "return_code": 0,
+      "sha256": "70963e3993de6c95f9fe15ec3eb72bf98b2907062f403f532f8be8fd16a58770"
+    },
+    {
+      "lemma": "auth_init",
+      "path": "artifacts/verified-sketches-v2-certification/wireguard-noise-ik/mutant-initiator-session-key-exposure/proof-auth_init.txt",
+      "return_code": 0,
+      "sha256": "e467099e1b769fe48339c90c789e5679c7bbfeaf65280d7bc49b117fde5a214e"
+    },
+    {
+      "lemma": "forward_secrecy",
+      "path": "artifacts/verified-sketches-v2-certification/wireguard-noise-ik/mutant-initiator-session-key-exposure/proof-forward_secrecy.txt",
+      "return_code": 0,
+      "sha256": "8ce6ac35272e501729a1df0de6c1ef13eb93e040603fb4d36a0956730b9dabec"
+    }
+  ],
+  "return_code": 0,
+  "schema_version": "sylph-tr.attack-report/4.0",
+  "target_security_properties_falsified": [
+    "auth_resp",
+    "forward_secrecy"
+  ],
+  "toolchain": {
+    "maude_binary": "/opt/maude-3.2.1/maude.linux64",
+    "maude_binary_sha256": "9eded3b48756c9a38c130fdf9616d193a4e28e1f118e066f32908353adef7698",
+    "maude_version": "3.2.1",
+    "supported_by_policy": true,
+    "tamarin_binary": "/usr/local/bin/tamarin-prover",
+    "tamarin_binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023"
+  },
+  "variant": "mutant",
+  "wellformedness_passed": true
+}

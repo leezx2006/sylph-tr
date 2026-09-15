@@ -1,0 +1,48 @@
+{
+  "category": "authenticated-key-exchange",
+  "certified": false,
+  "family_id": "sigma-i",
+  "known_limitations": [],
+  "llm_eligible": false,
+  "local_artifact": null,
+  "maturity": "candidate_literature_mapped",
+  "nearest_family": "ikev2",
+  "planned_mutation": {
+    "classification": "literature_motivated_mutation",
+    "fault": "omit one party identity from the MAC-bound transcript",
+    "property_ast_frozen": true,
+    "reality_claim": "injected_for_evaluation_not_a_claim_of_real_protocol_vulnerability",
+    "single_semantic_fault_required": true,
+    "threat_model_frozen": true
+  },
+  "status": "candidate",
+  "structure_vector": {
+    "compromise_model": "active network attacker with long-term and ephemeral compromise distinctions",
+    "cryptography_and_equational_theory": [
+      "Diffie-Hellman",
+      "digital signatures",
+      "MAC",
+      "key derivation",
+      "identity protection"
+    ],
+    "message_flow_graph": "ephemeral DH exchange followed by encrypted/sign-and-MAC identity authentication",
+    "role_and_trust_topology": "initiator and responder with certified signature identities",
+    "security_property_vector": [
+      "key secrecy",
+      "mutual authentication",
+      "identity protection",
+      "key confirmation"
+    ],
+    "state_lifecycle": "multi-stage handshake keys then session keys"
+  },
+  "substantive_differences": [
+    "abstract SIGMA family without IKE SA negotiation and payload state",
+    "identity-protection-specific message ordering"
+  ],
+  "title": "SIGMA-I sign-and-MAC authenticated Diffie–Hellman",
+  "unsupported_claims": [
+    "semantic equivalence between the future local abstraction and the full protocol",
+    "computational security of the future symbolic model",
+    "production certification before all v2 acceptance gates pass"
+  ]
+}

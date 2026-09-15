@@ -1,0 +1,13 @@
+theory Template_Weak_Agreement_Positive
+begin
+
+rule Start:
+  [ Fr(~sid) ] --[ Running('Bob','Alice') ]-> [ State(~sid) ]
+
+rule Finish:
+  [ State(sid) ] --[ Commit('Alice','Bob') ]-> [ ]
+
+lemma template_weak_agreement:
+  "All actor peer #i. Commit(actor,peer) @ i ==> (Ex #j. Running(peer,actor) @ j & j < i)"
+
+end

@@ -1,0 +1,38 @@
+{
+  "family_id": "bluetooth-secure-connections-passkey",
+  "requirements": [
+    {
+      "kind": "message_flow",
+      "requirement_id": "bt-exec",
+      "sources": [
+        "bluetooth-core-6.2"
+      ],
+      "statement": "Public-key exchange, commitment/reveal, and DHKey confirmation are executable."
+    },
+    {
+      "kind": "authentication",
+      "requirement_id": "bt-passkey",
+      "sources": [
+        "bluetooth-core-6.2"
+      ],
+      "statement": "Initiator acceptance authenticates a matching responder commitment bound to passkey and transcript."
+    },
+    {
+      "kind": "key_confirmation",
+      "requirement_id": "bt-confirm",
+      "sources": [
+        "bluetooth-core-6.2"
+      ],
+      "statement": "Responder acceptance follows matching initiator DHKey confirmation."
+    },
+    {
+      "kind": "secrecy",
+      "requirement_id": "bt-key",
+      "sources": [
+        "bluetooth-core-6.2"
+      ],
+      "statement": "The symbolic link key remains secret without passkey or device compromise."
+    }
+  ],
+  "schema_version": "sylph-tr.requirement-ast/3.0"
+}

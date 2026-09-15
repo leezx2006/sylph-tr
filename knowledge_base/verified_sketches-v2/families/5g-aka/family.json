@@ -1,0 +1,51 @@
+{
+  "category": "wireless-device",
+  "certified": true,
+  "family_id": "5g-aka",
+  "known_limitations": [
+    "exact frozen 3GPP release/version and clause text still require expert review"
+  ],
+  "llm_eligible": true,
+  "local_artifact": null,
+  "maturity": "certified_pair_supported_toolchain",
+  "nearest_family": "5g-handover-key-update",
+  "planned_mutation": {
+    "classification": "literature_motivated_mutation",
+    "fault": "omit serving-network name from a key derivation/authentication binding",
+    "property_ast_frozen": true,
+    "reality_claim": "injected_for_evaluation_not_a_claim_of_real_protocol_vulnerability",
+    "single_semantic_fault_required": true,
+    "threat_model_frozen": true
+  },
+  "status": "certified_pair",
+  "structure_vector": {
+    "compromise_model": "active radio/core attacker with selected serving/home/subscriber compromise",
+    "cryptography_and_equational_theory": [
+      "symmetric long-term key",
+      "sequence numbers",
+      "MAC",
+      "KDF",
+      "serving-network binding"
+    ],
+    "message_flow_graph": "authentication request/response mediated by home-network authentication vectors",
+    "role_and_trust_topology": "UE, serving network, and home network with subscriber long-term key",
+    "security_property_vector": [
+      "subscriber authentication",
+      "serving-network authorization",
+      "key agreement",
+      "identity privacy scope"
+    ],
+    "state_lifecycle": "subscriber sequence state and serving/home network session state"
+  },
+  "substantive_differences": [
+    "home-network-mediated initial authentication",
+    "subscriber sequence-number state",
+    "different compromise topology"
+  ],
+  "title": "5G Authentication and Key Agreement",
+  "unsupported_claims": [
+    "semantic equivalence between the future local abstraction and the full protocol",
+    "computational security of the future symbolic model",
+    "production certification before all v2 acceptance gates pass"
+  ]
+}

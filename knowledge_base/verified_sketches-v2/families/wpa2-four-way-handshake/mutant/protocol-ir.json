@@ -1,0 +1,396 @@
+{
+  "canonical_typed_source_sha256": "c840db49fd3d8bd260d5464beee52bd4ded0b33c0c504a5b8efd4c49ba80a2bc",
+  "derivability": {
+    "checked_rule_count": 9,
+    "claim_boundary": "This conservative check proves only that action/conclusion variables are supplied by the same canonical rule premise (or are public/natural). It records direct Fr introductions but does not independently reconstruct transitive freshness provenance across facts. Tamarin remains authoritative.",
+    "passed": true,
+    "schema_version": "sylph-tr.imported-local-derivability/1.0",
+    "violations": []
+  },
+  "family_id": "wpa2-four-way-handshake",
+  "ir_sha256": "72105c8dd90f43927c203d4c09288a8fd754806dec610ec611953e0389a31ab2",
+  "schema_version": "sylph-tr.imported-tamarin-ir/3.0",
+  "segments": {
+    "preamble": "theory 4WayHandshake_wpa2_reuse_always_0\n\nbegin\n\n// Function signature and definition of the equational theory E\n\nfunctions: fst/1, h/1, mac/2, pair/2, snd/1,\n           staticpsk/0[private,constructor], true/0, verif/3\nequations:\n    fst(<x.1, x.2>) = x.1,\n    snd(<x.1, x.2>) = x.2,\n    verif(mac(m, k), m, k) = true\n\nbuiltins: hashing\n\nfunction: mac (Any, Any) : Any \n\nfunction: verif (Any, Any, Any) : Any \n\nfunction: true () : Any \n\n",
+    "rules": [
+      {
+        "action_facts": [
+          "MisgenerateOnlyOnce"
+        ],
+        "conclusion_facts": [
+          "Random0"
+        ],
+        "local_derivability_passed": true,
+        "name": "MisgenerateRandoms",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr"
+        ],
+        "rule_id": "001:MisgenerateRandoms:1",
+        "source": "rule (modulo E) MisgenerateRandoms:\n   [ Fr( ~ANonce0 ) ]\n  --[ MisgenerateOnlyOnce( ) ]->\n   [ !Random0( ~ANonce0 ) ]\n\n",
+        "source_sha256": "73acbccf040b4a2007c5e98dee4825f6bb045d60f757958b7621a92650c78be6",
+        "variable_origins": [
+          {
+            "origin": "fresh_premise",
+            "variable": "~ANonce0"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [],
+        "conclusion_facts": [
+          "Random1"
+        ],
+        "local_derivability_passed": true,
+        "name": "GenRandom1",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Fr"
+        ],
+        "rule_id": "002:GenRandom1:1",
+        "source": "rule (modulo E) GenRandom1:\n   [ Fr( ~SNonce1 ) ] --> [ Random1( ~SNonce1 ) ]\n\nfunction: staticpsk () : Any  [private]\n\n",
+        "source_sha256": "ca92c0786a8dfa4472248e22dd70ed3fa7dc9fb1eb7942a87d10d6d58ab9e516",
+        "variable_origins": [
+          {
+            "origin": "fresh_premise",
+            "variable": "~SNonce1"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [],
+        "conclusion_facts": [
+          "APReady",
+          "ClientReady",
+          "Ltk"
+        ],
+        "local_derivability_passed": true,
+        "name": "CreateSession",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "In"
+        ],
+        "rule_id": "003:CreateSession:1",
+        "source": "rule (modulo E) CreateSession:\n   [ In( <$AP, $Client> ) ]\n  -->\n   [\n   APReady( $AP, $Client, staticpsk ),\n   ClientReady( $AP, $Client, staticpsk ), !Ltk( $AP, staticpsk ),\n   !Ltk( $Client, staticpsk )\n   ]\n\n",
+        "source_sha256": "5d00fe5f74740e08dc6ee946595ab2438886ceab5b89bd0d43f711e7e4ea29db",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$AP"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$Client"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "RevLtk"
+        ],
+        "conclusion_facts": [
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "RevLtk",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "Ltk"
+        ],
+        "rule_id": "004:RevLtk:1",
+        "source": "rule (modulo E) RevLtk:\n   [ !Ltk( A, k ) ] --[ RevLtk( ) ]-> [ Out( k ) ]\n\n",
+        "source_sha256": "52761176452fe263cad777044946b747d6e305d3b08372e49dbbf673be92abcc",
+        "variable_origins": [
+          {
+            "origin": "rule_premise",
+            "variable": "A"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "k"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "APStart"
+        ],
+        "conclusion_facts": [
+          "APSentRandom",
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "APCreateSession",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "APReady",
+          "Random0"
+        ],
+        "rule_id": "005:APCreateSession:1",
+        "source": "rule (modulo E) APCreateSession:\n   [ APReady( $AP, $Client, psk ), !Random0( ~ANonce ) ]\n  --[ APStart( ) ]->\n   [ APSentRandom( $AP, $Client, psk, ~ANonce ), Out( <'1', ~ANonce> ) ]\n\n",
+        "source_sha256": "e38e9bc371a0736d01758cc5d7766e073b1f214ef47a3160fad14d95e601b999",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$AP"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$Client"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "psk"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~ANonce"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "ClientStart",
+          "ClientStarted",
+          "ClientStartedKeys"
+        ],
+        "conclusion_facts": [
+          "ClientSentRandom",
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "ClientCreateSession",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "ClientReady",
+          "In",
+          "Random1"
+        ],
+        "rule_id": "006:ClientCreateSession:1",
+        "source": "rule (modulo E) ClientCreateSession:\n   [ ClientReady( $AP, $Client, psk ), In( ANonce ), Random1( ~SNonce ) ]\n  --[\n  ClientStart( ), ClientStarted( $AP, $Client, ~SNonce, ANonce ),\n  ClientStartedKeys( $AP, $Client,\n                     h(<$AP, $Client, ANonce, ~SNonce, 'Pairwisekeyexpansion', h(psk)>)\n  )\n  ]->\n   [\n   ClientSentRandom( $AP, $Client, ~SNonce, ANonce,\n                     h(<$AP, $Client, ANonce, ~SNonce, 'Pairwisekeyexpansion', h(psk)>)\n   ),\n   Out( <<'2', ~SNonce>, \n         mac(<'2', ~SNonce>,\n             h(<$AP, $Client, ANonce, ~SNonce, 'Pairwisekeyexpansion', h(psk)>))\n        >\n   )\n   ]\n\n",
+        "source_sha256": "d7a8503782a4e83414bd8d80cca7321ee13ff8a5f69cc50f8213c392b58e13df",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$AP"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$Client"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "ANonce"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "psk"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~SNonce"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "APStarted",
+          "APStartedKeys",
+          "Eq",
+          "LblAPSentMsg3",
+          "LblRecvMsg2"
+        ],
+        "conclusion_facts": [
+          "APSentMsg3",
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "APRecvMsg2",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "APSentRandom",
+          "In"
+        ],
+        "rule_id": "007:APRecvMsg2:1",
+        "source": "rule (modulo E) APRecvMsg2:\n   [ In( <<'2', SNonce>, m> ), APSentRandom( $AP, $Client, psk, ~ANonce ) ]\n  --[\n  Eq( verif(m, <'2', SNonce>,\n            h(<$AP, $Client, ~ANonce, SNonce, 'Pairwisekeyexpansion', h(psk)>)),\n      true\n  ),\n  LblRecvMsg2( ),\n  LblAPSentMsg3( $AP, $Client, SNonce, ~ANonce,\n                 h(<$AP, $Client, ~ANonce, SNonce, 'Pairwisekeyexpansion', h(psk)>)\n  ),\n  APStarted( $AP, $Client, SNonce, ~ANonce ),\n  APStartedKeys( $AP, $Client,\n                 h(<$AP, $Client, ~ANonce, SNonce, 'Pairwisekeyexpansion', h(psk)>)\n  )\n  ]->\n   [\n   APSentMsg3( $AP, $Client, psk, SNonce, ~ANonce,\n               h(<$AP, $Client, ~ANonce, SNonce, 'Pairwisekeyexpansion', h(psk)>)\n   ),\n   Out( <<'3', ~ANonce>, \n         mac(<'3', ~ANonce>,\n             h(<$AP, $Client, ~ANonce, SNonce, 'Pairwisekeyexpansion', h(psk)>))\n        >\n   )\n   ]\n\n",
+        "source_sha256": "8c073e9df278e5fceb737a349684b5a8c0ad089cc015a4c91c9d1fa1f87d1b66",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$AP"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$Client"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "SNonce"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "m"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "psk"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~ANonce"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "ClientEnded",
+          "ClientEndedKeys",
+          "Eq",
+          "LblClientSentMsg4",
+          "LblRecvMsg3"
+        ],
+        "conclusion_facts": [
+          "ClientSentMsg4",
+          "Out"
+        ],
+        "local_derivability_passed": true,
+        "name": "ClientRecvMsg3",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "ClientSentRandom",
+          "In"
+        ],
+        "rule_id": "008:ClientRecvMsg3:1",
+        "source": "rule (modulo E) ClientRecvMsg3:\n   [\n   ClientSentRandom( $AP, $Client, ~SNonce, ANonce, ptk ),\n   In( <<'3', ANonce>, m> )\n   ]\n  --[\n  Eq( verif(m, <'3', ANonce>, ptk), true ),\n  LblClientSentMsg4( $AP, $Client, ~SNonce, ANonce, ptk ), LblRecvMsg3( ),\n  ClientEnded( $AP, $Client, ~SNonce, ANonce ),\n  ClientEndedKeys( $AP, $Client, ptk )\n  ]->\n   [\n   ClientSentMsg4( $AP, $Client, ~SNonce, ANonce, ptk ),\n   Out( <<'4', 'End'>, mac(<'4', 'End'>, ptk)> )\n   ]\n\n",
+        "source_sha256": "0fa8f70776f45741acbcda3d854b82f07eaf6160474cd1caa9c1a7c07f580caf",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$AP"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$Client"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "ANonce"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "m"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "ptk"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~SNonce"
+          }
+        ],
+        "violations": []
+      },
+      {
+        "action_facts": [
+          "APEnded",
+          "APEndedKeys",
+          "Eq",
+          "LblAPRecvMsg4",
+          "LblRecvMsg4"
+        ],
+        "conclusion_facts": [
+          "APRecvMsg4"
+        ],
+        "local_derivability_passed": true,
+        "name": "APRecvMsg4",
+        "name_occurrence": 1,
+        "premise_facts": [
+          "APSentMsg3",
+          "In"
+        ],
+        "rule_id": "009:APRecvMsg4:1",
+        "source": "rule (modulo E) APRecvMsg4:\n   [\n   APSentMsg3( $AP, $Client, psk, SNonce, ~ANonce, ptk ),\n   In( <<'4', 'End'>, m> )\n   ]\n  --[\n  Eq( verif(m, <'4', 'End'>, ptk), true ),\n  LblAPRecvMsg4( $AP, $Client, SNonce, ~ANonce, ptk ), LblRecvMsg4( ),\n  APEnded( $AP, $Client, SNonce, ~ANonce ),\n  APEndedKeys( $AP, $Client, ptk )\n  ]->\n   [ APRecvMsg4( $AP, $Client, psk, SNonce, ~ANonce, ptk ) ]\n\nrestriction RestrMisgeneratesOnlyOnce:\n  \"∀ #i #j.\n    ((MisgenerateOnlyOnce( ) @ #i) ∧ (MisgenerateOnlyOnce( ) @ #j)) ⇒\n    (#i = #j)\"\n  // safety formula\n\nrestriction RestrEq:\n  \"∀ a b #i. (Eq( a, b ) @ #i) ⇒ (a = b)\"\n  // safety formula\n\n",
+        "source_sha256": "763a262b61e0744827f940979bae3f41a06284910014129af53a3562f25de5d4",
+        "variable_origins": [
+          {
+            "origin": "public_name",
+            "variable": "$AP"
+          },
+          {
+            "origin": "public_name",
+            "variable": "$Client"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "SNonce"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "m"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "psk"
+          },
+          {
+            "origin": "rule_premise",
+            "variable": "ptk"
+          },
+          {
+            "origin": "fresh_value_carried_by_premise",
+            "variable": "~ANonce"
+          }
+        ],
+        "violations": []
+      }
+    ],
+    "tail": "lemma functional_4way:\n  exists-trace\n  \"∃ a c snonce anonce ptk #i #j.\n    (LblClientSentMsg4( a, c, snonce, anonce, ptk ) @ #i) ∧\n    (LblAPRecvMsg4( a, c, snonce, anonce, ptk ) @ #j)\"\n/*\nguarded formula characterizing all satisfying traces:\n\"∃ a c snonce anonce ptk #i #j.\n  (LblClientSentMsg4( a, c, snonce, anonce, ptk ) @ #i) ∧\n  (LblAPRecvMsg4( a, c, snonce, anonce, ptk ) @ #j)\"\n*/\nby sorry\n\nlemma inj_agree_ap:\n  all-traces\n  \"∀ ap client snonce anonce #i.\n    (APEnded( ap, client, snonce, anonce ) @ #i) ⇒\n    ((∃ #j.\n       ((ClientEnded( ap, client, snonce, anonce ) @ #j) ∧ (#j < #i)) ∧\n       (¬(∃ ap2 client2 #i2.\n           (APEnded( ap2, client2, snonce, anonce ) @ #i2) ∧ (¬(#i = #i2))))) ∨\n     (∃ #r. RevLtk( ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ap client snonce anonce #i.\n  (APEnded( ap, client, snonce, anonce ) @ #i)\n ∧\n  (∀ #j.\n    (ClientEnded( ap, client, snonce, anonce ) @ #j)\n   ⇒\n    ((¬(#j < #i)) ∨\n     (∃ ap2 client2 #i2.\n       (APEnded( ap2, client2, snonce, anonce ) @ #i2) ∧ ¬(#i = #i2)))) ∧\n  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma inj_agree_client:\n  all-traces\n  \"∀ ap client snonce anonce #i.\n    (ClientEnded( ap, client, snonce, anonce ) @ #i) ⇒\n    ((∃ #j.\n       ((APStarted( ap, client, snonce, anonce ) @ #j) ∧ (#j < #i)) ∧\n       (¬(∃ ap2 client2 #i2.\n           (ClientEnded( ap2, client2, snonce, anonce ) @ #i2) ∧ (¬(#i = #i2))))) ∨\n     (∃ #r. RevLtk( ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ap client snonce anonce #i.\n  (ClientEnded( ap, client, snonce, anonce ) @ #i)\n ∧\n  (∀ #j.\n    (APStarted( ap, client, snonce, anonce ) @ #j)\n   ⇒\n    ((¬(#j < #i)) ∨\n     (∃ ap2 client2 #i2.\n       (ClientEnded( ap2, client2, snonce, anonce ) @ #i2) ∧ ¬(#i = #i2)))) ∧\n  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma noninj_agree_ap:\n  all-traces\n  \"∀ ap client snonce anonce #i.\n    (APEnded( ap, client, snonce, anonce ) @ #i) ⇒\n    ((∃ #j. (ClientEnded( ap, client, snonce, anonce ) @ #j) ∧ (#j < #i)) ∨\n     (∃ #r. RevLtk( ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ap client snonce anonce #i.\n  (APEnded( ap, client, snonce, anonce ) @ #i)\n ∧\n  (∀ #j. (ClientEnded( ap, client, snonce, anonce ) @ #j) ⇒ ¬(#j < #i)) ∧\n  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma noninj_agree_client:\n  all-traces\n  \"∀ ap client snonce anonce #i.\n    (ClientEnded( ap, client, snonce, anonce ) @ #i) ⇒\n    ((∃ #j. (APStarted( ap, client, snonce, anonce ) @ #j) ∧ (#j < #i)) ∨\n     (∃ #r. RevLtk( ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ap client snonce anonce #i.\n  (ClientEnded( ap, client, snonce, anonce ) @ #i)\n ∧\n  (∀ #j. (APStarted( ap, client, snonce, anonce ) @ #j) ⇒ ¬(#j < #i)) ∧\n  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma keys_inj_agree_ap:\n  all-traces\n  \"∀ ap client ptk #i.\n    (APEndedKeys( ap, client, ptk ) @ #i) ⇒\n    ((∃ #j.\n       ((ClientEndedKeys( ap, client, ptk ) @ #j) ∧ (#j < #i)) ∧\n       (¬(∃ ap2 client2 #i2.\n           (APEndedKeys( ap2, client2, ptk ) @ #i2) ∧ (¬(#i = #i2))))) ∨\n     (∃ #r. RevLtk( ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ap client ptk #i.\n  (APEndedKeys( ap, client, ptk ) @ #i)\n ∧\n  (∀ #j.\n    (ClientEndedKeys( ap, client, ptk ) @ #j)\n   ⇒\n    ((¬(#j < #i)) ∨\n     (∃ ap2 client2 #i2.\n       (APEndedKeys( ap2, client2, ptk ) @ #i2) ∧ ¬(#i = #i2)))) ∧\n  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma keys_inj_agree_client:\n  all-traces\n  \"∀ ap client ptk #i.\n    (ClientEndedKeys( ap, client, ptk ) @ #i) ⇒\n    ((∃ #j.\n       ((APStartedKeys( ap, client, ptk ) @ #j) ∧ (#j < #i)) ∧\n       (¬(∃ ap2 client2 #i2.\n           (ClientEndedKeys( ap2, client2, ptk ) @ #i2) ∧ (¬(#i = #i2))))) ∨\n     (∃ #r. RevLtk( ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ap client ptk #i.\n  (ClientEndedKeys( ap, client, ptk ) @ #i)\n ∧\n  (∀ #j.\n    (APStartedKeys( ap, client, ptk ) @ #j)\n   ⇒\n    ((¬(#j < #i)) ∨\n     (∃ ap2 client2 #i2.\n       (ClientEndedKeys( ap2, client2, ptk ) @ #i2) ∧ ¬(#i = #i2)))) ∧\n  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma keys_noninj_agree_ap:\n  all-traces\n  \"∀ ap client ptk #i.\n    (APEndedKeys( ap, client, ptk ) @ #i) ⇒\n    ((∃ #j. (ClientEndedKeys( ap, client, ptk ) @ #j) ∧ (#j < #i)) ∨\n     (∃ #r. RevLtk( ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ap client ptk #i.\n  (APEndedKeys( ap, client, ptk ) @ #i)\n ∧\n  (∀ #j. (ClientEndedKeys( ap, client, ptk ) @ #j) ⇒ ¬(#j < #i)) ∧\n  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma keys_noninj_agree_client:\n  all-traces\n  \"∀ ap client ptk #i.\n    (ClientEndedKeys( ap, client, ptk ) @ #i) ⇒\n    ((∃ #j. (APStartedKeys( ap, client, ptk ) @ #j) ∧ (#j < #i)) ∨\n     (∃ #r. RevLtk( ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ap client ptk #i.\n  (ClientEndedKeys( ap, client, ptk ) @ #i)\n ∧\n  (∀ #j. (APStartedKeys( ap, client, ptk ) @ #j) ⇒ ¬(#j < #i)) ∧\n  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma weak_secrecy_ap:\n  all-traces\n  \"∀ ap client ptk #i.\n    (APEndedKeys( ap, client, ptk ) @ #i) ⇒\n    ((¬(∃ #j. K( ptk ) @ #j)) ∨ (∃ #r. RevLtk( ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ap client ptk #i.\n  (APEndedKeys( ap, client, ptk ) @ #i)\n ∧\n  (∃ #j. (K( ptk ) @ #j)) ∧ (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma weak_secrecy_Client:\n  all-traces\n  \"∀ ap client ptk #i.\n    (ClientEndedKeys( ap, client, ptk ) @ #i) ⇒\n    ((¬(∃ #j. K( ptk ) @ #j)) ∨ (∃ #r. RevLtk( ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ap client ptk #i.\n  (ClientEndedKeys( ap, client, ptk ) @ #i)\n ∧\n  (∃ #j. (K( ptk ) @ #j)) ∧ (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma key_freshness_client:\n  all-traces\n  \"∀ ap client ptk #i.\n    (ClientEndedKeys( ap, client, ptk ) @ #i) ⇒\n    ((¬(∃ ap2 client2 #j.\n         (ClientEndedKeys( ap2, client2, ptk ) @ #j) ∧ (¬(#i = #j)))) ∨\n     (∃ #r. RevLtk( ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ap client ptk #i.\n  (ClientEndedKeys( ap, client, ptk ) @ #i)\n ∧\n  (∃ ap2 client2 #j.\n    (ClientEndedKeys( ap2, client2, ptk ) @ #j) ∧ ¬(#i = #j)) ∧\n  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma key_freshness_ap:\n  all-traces\n  \"∀ ap client ptk #i.\n    (APEndedKeys( ap, client, ptk ) @ #i) ⇒\n    ((¬(∃ ap2 client2 #j.\n         (APEndedKeys( ap2, client2, ptk ) @ #j) ∧ (¬(#i = #j)))) ∨\n     (∃ #r. RevLtk( ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ ap client ptk #i.\n  (APEndedKeys( ap, client, ptk ) @ #i)\n ∧\n  (∃ ap2 client2 #j.\n    (APEndedKeys( ap2, client2, ptk ) @ #j) ∧ ¬(#i = #j)) ∧\n  (∀ #r. (RevLtk( ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\nend\n\n"
+  },
+  "semantic_contract": {
+    "family_id": "wpa2-four-way-handshake",
+    "messages": [
+      {
+        "flow": "AP->Client: <1,ANonce>",
+        "step": 1
+      },
+      {
+        "flow": "Client->AP: <<2,SNonce>,MAC_ptk(<2,SNonce>)>",
+        "step": 2
+      },
+      {
+        "flow": "AP->Client: <<3,ANonce>,MAC_ptk(<3,ANonce>)>",
+        "step": 3
+      },
+      {
+        "flow": "Client->AP: <<4,End>,MAC_ptk(<4,End>)>",
+        "step": 4
+      }
+    ],
+    "origin": "licensed pinned upstream artifact",
+    "random_origins": [
+      {
+        "generation_cardinality": "one_global_value",
+        "linearity": "persistent_reusable",
+        "name": "ANonce"
+      },
+      {
+        "linearity": "linear",
+        "name": "SNonce"
+      }
+    ],
+    "schema_version": "sylph-tr.protocol-ir/2.0",
+    "source_model_sha256": "c57d62f478c2291d14292573602ad65cbde79b8371562c0414de37c8c6348cf3",
+    "variant": "mutant"
+  },
+  "source_model_sha256": "c57d62f478c2291d14292573602ad65cbde79b8371562c0414de37c8c6348cf3",
+  "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023",
+  "variant": "mutant"
+}

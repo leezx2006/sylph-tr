@@ -1,0 +1,24 @@
+{
+  "construction_source": "mutant/model.spthy",
+  "mutant_model_sha256": "1b9c911750e5d43b3acc70089cdcd5548adad35abfdafd442d52a1414b82c958",
+  "operations": [
+    {
+      "after": "  [ RState(B, A, transcript, key), Out(<B, A, gy, confirm>) ]",
+      "before": "  [ RState(B, A, transcript, key), Out(<B, A, gy, confirm>), Out(key) ]",
+      "expected_occurrences": 1,
+      "operation": "replace_exact"
+    }
+  ],
+  "patch_id": "repair-sae-session-key-leak",
+  "reference_correct_model_used_as_input": false,
+  "repair_model_sha256": "5d25925f50373db1c822b40121e1fccd5728ee8052bb7bcfa8584f2243fcd643",
+  "repairs_mutation_id": "sae-session-key-leak",
+  "schema_version": "sylph-tr.deterministic-repair-patch/1.0",
+  "typed_path": [
+    "rules",
+    "Responder_Commit_And_Confirm",
+    "conclusions",
+    "Out",
+    "key"
+  ]
+}

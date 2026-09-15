@@ -1,0 +1,106 @@
+{
+  "schema_version": "1.0",
+  "built_at": "2026-08-27T17:18:47.120987+00:00",
+  "method": "CrypFormBench-aligned structural RAG",
+  "paper": {
+    "title": "CrypFormBench: Benchmarking Formal Analysis Capability of Large Language Models for Cryptographic Schemes",
+    "arxiv": "2606.25561v1",
+    "source_reference": "arxiv:2606.25561v1",
+    "applied_principles": [
+      "project-level collection and normalized deduplication",
+      "verifier/analyzability evidence retained as metadata",
+      "five capability axes",
+      "A-K property-family taxonomy",
+      "attacker-model classification",
+      "three-shot diverse retrieval by default"
+    ]
+  },
+  "retrieval": {
+    "engine": "SQLite FTS5 BM25 plus metadata reranking and diversity",
+    "default_shots": 3,
+    "chunking": "SPTHY top-level declarations; completion/correction pairs remain atomic",
+    "dense_embeddings": "optional future layer; not required for the local index",
+    "evaluation_isolation": {
+      "crypformbench_included": false,
+      "excluded_holdouts": [
+        "benchmark/upstream",
+        "benchmarks/sylph_tr_legacy",
+        "knowledge_base/sources/crypformbench"
+      ]
+    }
+  },
+  "limits": {
+    "max_source_file_bytes": 1048576,
+    "max_chunk_chars": 12000
+  },
+  "counts": {
+    "source_files": 2658,
+    "chunks": 31425,
+    "source_families": {
+      "bluetooth_pairing": 6,
+      "cryptographic_domain_validation": 2,
+      "diodon_refinement": 2,
+      "ikev2": 6,
+      "nonce_misuse_models": 622,
+      "openid4vci_holder_binding": 5,
+      "puf_protocols": 5,
+      "sylph_tr_phase2_models": 10,
+      "tamarin_book": 59,
+      "tamarin_prover": 1351,
+      "tamrl_case_studies": 34,
+      "v2x_self_revocation_github": 4,
+      "wireguard_verified": 552
+    },
+    "kinds": {
+      "complete_model": 1819,
+      "equational_theory": 367,
+      "header": 1674,
+      "heuristic": 55,
+      "include": 5,
+      "lemma": 13260,
+      "macro": 22,
+      "options": 29,
+      "predicate": 38,
+      "preprocessor": 2,
+      "process": 123,
+      "restriction": 1303,
+      "rule": 11513,
+      "signature": 716,
+      "tactic": 483,
+      "test": 16
+    },
+    "property_families": {
+      "A": 4570,
+      "B": 1459,
+      "C": 1326,
+      "D": 5201,
+      "E": 679,
+      "F": 100,
+      "G": 1450,
+      "H": 31,
+      "I": 1241,
+      "J": 3056,
+      "K": 8162
+    },
+    "quality": {
+      "community_reference": 4098,
+      "negative_syntax_example": 36,
+      "paired_attack_fix_reference": 100,
+      "project_authored_research_pattern": 68,
+      "proof_search_variant_reference": 585,
+      "regression_example": 66,
+      "research_artifact_reference": 4914,
+      "teaching_reference": 447,
+      "verified_reference": 21111
+    },
+    "skipped": {
+      "duplicate_file": 544,
+      "over_size_limit": 99
+    }
+  },
+  "artifacts": {
+    "jsonl": "chunks.jsonl",
+    "sqlite": "tamarin_rag.sqlite3",
+    "taxonomy": "taxonomy.json"
+  }
+}

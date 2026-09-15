@@ -1,0 +1,25 @@
+{
+  "counterexample_formula": "∃ A B transcript nonce key #i.\n  (CommitI( A, B, transcript, nonce, key ) @ #i)\n ∧\n  ∀ #j. (RunningR( B, A, transcript, nonce, key ) @ #j) ⇒ ¬(#j < #i)",
+  "evidence_kind": "counterexample",
+  "excerpt_truncated": false,
+  "interpretation_boundary": "structured evidence extracted from Tamarin text; not a reconstructed timestamped execution graph",
+  "lemma": "passkey_commitment_agreement",
+  "proof_excerpt": "solve( IRevealState( A, B, passkey, xi, gx, gy, commitment ) ▶₀ #i )\n  case Initiator_Request_Reveal\n  solve( splitEqs(0) )\n    case split_case_5\n    SOLVED // trace found",
+  "raw_output_sha256": "f9c720d0e1bc7ffe7946a39ae70c34158f6a87fcd298ca6fbe654754c24788ac",
+  "rule_case_sequence": [
+    "Initiator_Request_Reveal",
+    "split_case_5"
+  ],
+  "rule_sequence": [
+    "Initiator_Request_Reveal",
+    "split_case_5"
+  ],
+  "schema_version": "sylph-tr.tamarin-attack-evidence/1.0",
+  "solved_markers": [
+    "SOLVED // trace found"
+  ],
+  "steps": 4,
+  "supported_toolchain": true,
+  "verdict": "falsified",
+  "witness_formula": null
+}
