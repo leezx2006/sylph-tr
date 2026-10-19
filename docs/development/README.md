@@ -2,6 +2,10 @@
 
 新增生产代码按 [模块职责](../architecture/repository-layout-zh.md) 放置，避免继续向旧 `benchmark/` 和 `generation/` 平铺实现。
 
+[联合约束与局部证据更新](joint-local-evidence.md) 说明操作—环境更新、状态投影、诊断及未证明边界。
+
+[编译器双向迹改造 V4](canonical-bisimulation-v4.md) 说明已接入的签名 MSR 核心双向证明、实际候选检查和仍未闭合的源 DSL/官方 Tamarin 义务。
+
 测试目录按主要职责划分；一个文件可能同时含多个层次，不能只凭目录判断是否会调用外部工具。测试数据仍在 `tests/fixtures/`，独立假验证器仍在 `tests/fake_tamarin.py`。
 
 ```powershell

@@ -6,6 +6,8 @@ Sylph-TR benchmark 的 Web 前端，用于浏览协议语料、漏洞变体和�
 完整操作说明见
 [Benchmark Console 使用手册](../../docs/benchmark-web-manual.md)。
 
+当前结果页、需求保存与刷新恢复的操作见[结果解释与需求修改](RESULTS-AND-REVIEW.md)。
+
 ## 功能
 
 - 展示 7 个参考案例、6 个最小漏洞变体和四层验证链；
@@ -32,9 +34,21 @@ Bearer token；token 不会打包或下发到浏览器。虚拟机和 Benchmark 
 运行时，在线控制台可以通过该代理提交真实 Tamarin 任务；后端不可用时，
 仍可复制 `sylph-tr benchmark run` 命令手动运行并导入结果。
 
-代理默认只接受 Sites 平台转发的已登录用户标识；公开或匿名访问不能借代理
-获得后端权限。纯本机开发且前后端都只监听回环地址时，可以在前端进程中显式
-设置 `SYLPH_TR_PROXY_ALLOW_ANONYMOUS=1`。网络可见或托管环境不得启用该开关。
+代理要求本机会话，或显式设置 `SYLPH_TR_PROXY_AUTH_MODE=platform` 后由受信托管
+入口提供的已登录用户标识；公开或匿名访问不能借代理获得后端权限。
+本机启动器配置独立的 `SYLPH_TR_LOCAL_SESSION_TOKEN` 并建立 HttpOnly 会话。
+历史 `SYLPH_TR_PROXY_ALLOW_ANONYMOUS` 不再授予权限。
+
+所有代理写请求（包括登录）必须使用 `application/json`，且 `Origin` 必须与当前
+页面的协议、主机和端口完全一致。不同本机端口也不例外；缺少 Origin 的脚本应
+使用后端有鉴权的 API，不应借浏览器会话代理。若提供 Fetch Metadata，
+`Sec-Fetch-Site` 必须为 `same-origin`，写请求不接受导航或 `no-cors` 模式。
+
+代理将客户端取消信号传给上游 fetch 和响应读取，并限制一次 HTTP 交换的总等待。
+默认上限 180 秒，`capability-smokes` 保持 600 秒；可用
+`SYLPH_TR_PROXY_TIMEOUT_MS` 显式设置 1 到 600000 毫秒的整数，非法配置拒绝请求。
+客户端取消返回 499，代理截止时间返回 504。两者都只停止 HTTP 等待；异步工作流
+如已持久化，仍需通过对应 `/cancel` 接口取消，代理不会自动重试或发送取消请求。
 
 ## Benchmark API
 
@@ -130,8 +144,9 @@ SYLPH_TR_CONSOLE_TOKEN=... \
 pnpm run dev
 ```
 
-上面的本机开发命令若没有 Sites 登录上下文，还需显式设置
-`SYLPH_TR_PROXY_ALLOW_ANONYMOUS=1`；该值只用于回环地址开发。
+上面的本机开发命令若没有托管登录上下文，还需设置独立的
+`SYLPH_TR_LOCAL_SESSION_TOKEN`，并通过控制台建立本机会话。也可以使用仓库的
+回环地址启动器；自动登录只在它显式启用并通过同源检查时可用。
 
 除 `/api/health` 和使用独立 checker/agent token 的受信回调外，后端接口都要求
 Bearer token。`X-Sylph-TR-Client` 仅是客户端类型标识，不是认证凭据。
@@ -158,5 +173,9 @@ pnpm run test:rendered
 项目以 `package.json` 的 `packageManager` 字段固定 pnpm；构建和测试脚本不再
 隐式调用 npm。完整工程分层见
 [工程基线说明](../../docs/engineering-baseline.md)。
+
+修改后运行 `pnpm run typecheck`、`pnpm run lint` 和 `pnpm test`。
+正式 `test:local-session` 入口包含代理的同源写入、取消和截止时间回归；这些测试
+使用合成会话与受控 fetch，不会向真实后端创建任务。lint 将警告也作为失败处理。
 
 开发服务器使用 `pnpm run dev`。

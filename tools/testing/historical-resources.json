@@ -1,0 +1,421 @@
+{
+  "schema_version": "sylph-tr.historical-test-resources/1.0",
+  "group": "historical-resources",
+  "policy": "Fail before pytest for missing inputs, empty public files, mismatched explicitly pinned public hashes, insufficient directory file counts or unsupported descriptors. Unpinned public files receive size metadata checks only; private/evaluation files and ordinary directories receive existence/count metadata checks only, with content validation deferred to isolated replay. No skip, download, oracle join, model call or proof launch. Availability does not authenticate origin or imply current strict evidence.",
+  "entries": [
+    {
+      "id": "paper-b-v7",
+      "version": "full-experiment-v7-security-endpoint / designed_not_executed_security_endpoint_v2",
+      "basis": "The v7 designed manifest is an external frozen release, absent from reachable local Git. The current builder and five Phase5/gold-prefix tests remain Core.",
+      "modules": [
+        "tests.regression.test_historical_paper_b_manifest"
+      ],
+      "resources": [
+        {
+          "path": "benchmarks/paper-b/full-experiment-v7-security-endpoint.json",
+          "kind": "file",
+          "visibility": "public"
+        }
+      ]
+    },
+    {
+      "id": "fixed-effectiveness-upstream",
+      "version": "fixed-evaluation/1.0 + CrypFormBench b5540654533dbb7a491ece75e50c8da67defc604",
+      "basis": "51-pair archival sample membership additionally needs the pinned upstream dataset. Restored historical outcome/hash checks and current budget transport tests remain Core.",
+      "modules": [
+        "tests.regression.test_historical_effectiveness_inputs"
+      ],
+      "resources": [
+        {
+          "path": "benchmarks/effectiveness/fixed-evaluation.json",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "benchmark/upstream/datasets/generation/spthy_datasets_data_eng_100.json",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "1c929782a76cbad62a81009b1af84f0b92552a0171840317d2516cb73686bb3e",
+          "hash_policy": "utf8_lf"
+        }
+      ]
+    },
+    {
+      "id": "security-benchmark-release",
+      "version": "security-benchmark-v1 + v8-security-benchmark-calibration",
+      "basis": "Original seed-release/public-private manifest and historical real-calibration evidence are unavailable. Public private-key rejection, localization arithmetic and no-regression safeguards remain Core.",
+      "modules": [
+        "tests.regression.test_historical_security_benchmark",
+        "tests.regression.test_historical_repair_assurance"
+      ],
+      "resources": [
+        {
+          "path": "benchmarks/paper-b/security-benchmark-v1/manifest.json",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "benchmarks/paper-b/security-benchmark-v1/generation/public/tasks.jsonl",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "benchmarks/paper-b/security-benchmark-v1/repair/public/tasks.jsonl",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "benchmarks/paper-b/security-benchmark-v1/stress/public/tasks.jsonl",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "benchmarks/paper-b/security-benchmark-v1/repair/private",
+          "kind": "directory",
+          "visibility": "private",
+          "min_files": 1
+        },
+        {
+          "path": "artifacts/paper-b-full/v8-security-benchmark-calibration/REPORT.json",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "artifacts/paper-b-full/v8-security-benchmark-calibration/repair",
+          "kind": "directory",
+          "visibility": "evaluation_only",
+          "min_files": 6
+        }
+      ]
+    },
+    {
+      "id": "novel-blind-frozen-release",
+      "version": "semantic-action executable-operator freeze (existing configs manifest)",
+      "basis": "Historical split sizes, tier rubric and exact freeze hashes require the original release. Current loader/oracle-key rejection, output-freeze and budget immutability use explicit synthetic public unit inputs in Core.",
+      "modules": [
+        "tests.regression.test_historical_novel_blind"
+      ],
+      "resources": [
+        {
+          "path": "benchmarks/paper-b/novel-protocol-composition-public.json",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "benchmarks/paper-b/semantic-action-difficulty-rubric.json",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "benchmarks/paper-b/semantic-action-small5-public.json",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "2f0d83960a9a1c50c74c1d5ca1d533d90814e7b9d3080d5a78288ae8cb3e02fd"
+        },
+        {
+          "path": "benchmarks/paper-b/semantic-action-small5-oracle.json",
+          "kind": "file",
+          "visibility": "private",
+          "sha256": "c64447f353fd9bacd871df4e26e5c483d7a296c948e2b2f76fb3d157dc6c93ab"
+        },
+        {
+          "path": "benchmarks/paper-b/semantic-action-stratified-small5-public.json",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "b0885c7514744ff5fd5251839b81668442237dcb62f937de4970350647a1de66"
+        },
+        {
+          "path": "benchmarks/paper-b/semantic-action-stratified-small5-private.json",
+          "kind": "file",
+          "visibility": "private",
+          "sha256": "2632043d33d42f45e510eb22ed18478f5c4c829d0cfc8619f39edbded3e0f487"
+        }
+      ]
+    },
+    {
+      "id": "semantic-v3-public-plan",
+      "version": "semantic-v3-blind-ablation-plan/1.0",
+      "basis": "Execution/scoring are retired before any oracle/provider I/O; only historical public planning remains replayable. Default Core keeps help, synthetic public planner immutability, and retirement refusal tests.",
+      "modules": [
+        "tests.regression.test_historical_semantic_v3_public_plan"
+      ],
+      "resources": [
+        {
+          "path": "knowledge_base/semantic_sketches-v3/blind-splits.json",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "knowledge_base/verified_sketches-v2/families",
+          "kind": "directory",
+          "visibility": "public",
+          "min_files": 1
+        }
+      ]
+    },
+    {
+      "id": "semantic-v3-design-archive",
+      "version": "semantic-sketch-catalog/3.1 (retired runtime; migration required)",
+      "basis": "The archived 15-family/46-hole/23-diagnostic library depends on signed v2 source artifacts and a valid migration certificate. Restoring it never enables the retired generation or scoring entry.",
+      "modules": [
+        "tests.unit.test_semantic_protocol_sketch_v3"
+      ],
+      "resources": [
+        {
+          "path": "knowledge_base/semantic_sketches-v3/catalog.json",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "knowledge_base/semantic_sketches-v3/rag-governance.json",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "knowledge_base/semantic_sketches-v3/migration-certificate.json",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "knowledge_base/verified_sketches-v2/trusted-release-keys.json",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "knowledge_base/verified_sketches-v2/families",
+          "kind": "directory",
+          "visibility": "evaluation_only",
+          "min_files": 1
+        }
+      ]
+    },
+    {
+      "id": "crypformbench-released-snapshot",
+      "version": "b5540654533dbb7a491ece75e50c8da67defc604 / 511 pinned files",
+      "basis": "The upstream 266MiB distribution is an external archive, not a derived local RAG index. Metadata was restored, but the original complete snapshot is absent; no download occurs in preflight.",
+      "modules": [
+        "tests.regression.test_crypformbench_reproduction"
+      ],
+      "resources": [
+        {
+          "path": "benchmark/PROVENANCE.json",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "benchmark/SNAPSHOT.sha256",
+          "kind": "file",
+          "visibility": "public"
+        },
+        {
+          "path": "benchmark/upstream",
+          "kind": "crypform_snapshot",
+          "visibility": "public",
+          "min_files": 511
+        }
+      ]
+    },
+    {
+      "id": "v2-pinned-sources",
+      "version": "verified_sketches-v2 source-manifest sha256:ae051b682c0a474bb03d4dc5b554458fc808df7d2ca2d928c2ef11a028715f9b",
+      "basis": "Full historical release governance audit requires all 21 original public source bytes. Fifteen were recovered exactly from committed complete_model carriers; six remain unavailable locally. Current registry, certificate signature, builder and missing-source fail-closed tests remain Core. Recovery is not recertification or trusted catalog configuration.",
+      "modules": [
+        "tests.regression.test_historical_verified_v2_sources"
+      ],
+      "resources": [
+        {
+          "path": "knowledge_base/verified_sketches-v2/source-manifest.json",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "ae051b682c0a474bb03d4dc5b554458fc808df7d2ca2d928c2ef11a028715f9b"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/tamarin-prover-official/examples/classic/NSLPK3.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "8c441a1a32b5abb1937593b6139c167a708bf9ac9b5d90f66513bdbb989ac043",
+          "source_id": "tamarin-prover-official",
+          "source_revision": "ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/tamarin-prover-official/examples/classic/NSPK3.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "49660570fc8f5864577bbe2ad280363e451c659a8be85014ec52aa397c7091e7",
+          "source_id": "tamarin-prover-official",
+          "source_revision": "ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-2-4/979824_basic.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "2e24274a4f13eaf344dc935862b98d45803fba76a0ba37bc8923524e3ea14e03",
+          "source_id": "anssi-tamarin-parser-models",
+          "source_revision": "6cf4f44a80673b4bae46c9e2c3b53c0c7ad5d8f5"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-2-4/979824_reuse_always_0.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "82ca6dee147afca4b3abf4b6409caf3119b6f2adc26f5b4bacc5a0b5fb1c8779",
+          "source_id": "anssi-tamarin-parser-models",
+          "source_revision": "6cf4f44a80673b4bae46c9e2c3b53c0c7ad5d8f5"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-3-4/979834_basic.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "e9923d2af5886f7b84d1f7eb567d4d9cc2dc376e81fc665bba64b504a6b2097a",
+          "source_id": "anssi-tamarin-parser-models",
+          "source_revision": "6cf4f44a80673b4bae46c9e2c3b53c0c7ad5d8f5"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-3-4/979834_reuse_always_0.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "7c9c2fe8fe5fdd552d05655713c0c565684c808c13fd61ba9fbf1794932f9aa6",
+          "source_id": "anssi-tamarin-parser-models",
+          "source_revision": "6cf4f44a80673b4bae46c9e2c3b53c0c7ad5d8f5"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-4-4/979844_basic.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "a824301f313f6fb0a1f5c6caa44390b586031556c7f5a26016edeca66ba0d928",
+          "source_id": "anssi-tamarin-parser-models",
+          "source_revision": "6cf4f44a80673b4bae46c9e2c3b53c0c7ad5d8f5"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-4-4/979844_reuse_always_0.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "1c51eb84f639a2939006c3b4ec2bce68865ce9929c0e916749d96eb160fba19b",
+          "source_id": "anssi-tamarin-parser-models",
+          "source_revision": "6cf4f44a80673b4bae46c9e2c3b53c0c7ad5d8f5"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/diodon-artifact/dh/model/protocol-model.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "5699dbcfbd30ae14097485ad74eba1b9e158d48ddd3df36a8d4f0f17eb33fec0",
+          "source_id": "diodon-artifact",
+          "source_revision": "26aa61eaedc227d4e04da6641b9f5c068125bc0e"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/tamarin-ikev2/ikev2-full-model.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "f07fbe70bf1f95f5eac36851010065a90b1d7bf6dd3026ee1628fb0ff9167c08",
+          "source_id": "ikev2-models",
+          "source_revision": "8e50f50da64e6b472a316d03af172c9c12107f7b"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/tamarin-ikev2/pq-ikev2-full-model.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "1e13ac0c0a00b601a795b55cd229c389264bb8f3b13f1f0e26f3ba1075e37048",
+          "source_id": "ikev2-models",
+          "source_revision": "8e50f50da64e6b472a316d03af172c9c12107f7b"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/soundverification-wireguard/wireguard/model/wireguard.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "26fdc1799c40470a9106a41868b5caad3dc2ae5e2b56378a6bbc8b74ad6f6cab",
+          "source_id": "wireguard",
+          "source_revision": "016ba5b54e615a06f698700498374388112ab3ff"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/diodon-artifact/ssm-agent/model/protocol-model.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "d017ee244ad24396e04f034f9e40ff3e72294cb95d38c0842cbf08b0cecdab74",
+          "source_id": "diodon-artifact",
+          "source_revision": "26aa61eaedc227d4e04da6641b9f5c068125bc0e"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/wpa2/wpa2_basic.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "958206143bb6369bba984450a4ce43d7f708958f9ecefa2b47d6f161940dfa3a",
+          "source_id": "anssi-tamarin-parser-models",
+          "source_revision": "6cf4f44a80673b4bae46c9e2c3b53c0c7ad5d8f5"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/wpa3/wpa3_basic.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "dce1db98590a727f26d3cde40fd76aefdd9c936023a9cd097dafdfa3d9eb9a53",
+          "source_id": "anssi-tamarin-parser-models",
+          "source_revision": "6cf4f44a80673b4bae46c9e2c3b53c0c7ad5d8f5"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/bluetooth-pairing-formal-verification/patched/patched.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "3382276b84757833961b324c076a29ab0e994016e397a08f26f0834a6216ccd8",
+          "source_id": "bluetooth-pairing",
+          "source_revision": "af6cb0be306aad98a201705942f81cd80b6075f6"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/bluetooth-pairing-formal-verification/vulnerable/a1.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "bdb3a8b421b90c78a9aecf617fa00b8114d5d0de3950b05c7035b3036411d313",
+          "source_id": "bluetooth-pairing",
+          "source_revision": "af6cb0be306aad98a201705942f81cd80b6075f6"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/puf-model/PUF_strong_mutual.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "749de95e09a391b63a65c1f398b9c40ed346959de1fd2dac7acdb80929cf9b14",
+          "source_id": "puf-model",
+          "source_revision": "d91eda01515eade83e2a68cf38297ec594bc8c92"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/openid4vci-holder-binding/OID4VCI_A1_IAE_holder_binding.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "75d17d9e10821a8597431e34b060a26bd6604fa46d8c9e466496e5005e41af31",
+          "source_id": "openid4vci-holder-binding",
+          "source_revision": "8971275293bc75d3a5c7e441c7f73e4e5835a5b3"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/cryptographic-dv-tamarin-model/model.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "965f686e7c03bdc227728578cf85f9f20d17721b77c6f2a9bd7f8a05bb6478f4",
+          "source_id": "cryptographic-domain-validation",
+          "source_revision": "9a847d3a38be64fb9794b318bcd14245ef11f9a9"
+        },
+        {
+          "path": "knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/distributed-time/theory.spthy",
+          "kind": "file",
+          "visibility": "public",
+          "sha256": "ccdfe2a27e1acc9913bdd04b5e0bdfacd51cde92fa41fb2f786e2c5599f8681a",
+          "source_id": "v2x-self-revocation",
+          "source_revision": "ebcbd5d5c5b676e207bb7744b6bd688bfe51a805"
+        }
+      ]
+    },
+    {
+      "id": "autosm-published-summary",
+      "version": "AutoSM upstream c0fd24320cbadea32e97012436395921a67f0516",
+      "basis": "Only published P/R 17-task/97-lemma release consistency requires the missing upstream summarized_results.txt. Current synthetic exact/mismatched verdict comparison, schema, static preservation and stagnation tests remain Core. Original release summary is not a fresh controlled model/proof experiment.",
+      "modules": [
+        "tests.regression.test_historical_autosm_published_summary"
+      ],
+      "resources": [
+        {
+          "path": "benchmark/reproduction/evaluation/autosm_prompt_pilot/upstream/benchmark/summarized_results.txt",
+          "kind": "file",
+          "visibility": "public",
+          "source_repository": "https://github.com/zerrymore/AutoSM",
+          "source_revision": "c0fd24320cbadea32e97012436395921a67f0516",
+          "integrity_boundary": "Original local SHA256 unavailable; authoritative revision must accompany original upstream bytes; test checks published verdict counts, not origin authentication."
+        }
+      ]
+    }
+  ]
+}

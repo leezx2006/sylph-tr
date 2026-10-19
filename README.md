@@ -1,119 +1,191 @@
-# sylphtr
+<p align="center">
+  <img src="docs/assets/readme-hero.svg" alt="sylphtr — 从密码协议需求到可审查的形式化证据" width="1280" />
+</p>
 
-## 本地工作目录
+<p align="center">
+  <strong>面向密码协议的需求解译、确定性编译、形式验证与需求保持修复</strong>
+</p>
 
-当前工作副本位于 **`D:\sylphtr`**，从原仓库的实际工作区选择性复制，包含未提交的代码修改，不是旧 Git HEAD 的完整检出。
+<p align="center">
+  <a href="#quickstart">快速开始</a> ·
+  <a href="#workflow">工作流程</a> ·
+  <a href="#architecture">工程结构</a> ·
+  <a href="#documentation">文档索引</a> ·
+  <a href="#scope">能力与证据</a>
+</p>
 
-- 日常开发看 `src/`，前端看 `apps/benchmark-web/`，测试看 `tests/`，知识数据看 `knowledge_base/`。
-- 保留现有目录相对关系、兼容导入、知识来源和库内证据；没有重新签发证书或继承旧任务验收资格。
-- 历史实验、论文、下载副本、隐藏答案和旧任务存储仍在 `C:\Users\Leezx\Documents\ChatGPT\论文B\sylph-tr-paper-b`，原仓库未删除。依赖这些材料的历史复现实验应在原仓库进行。
-- DeepSeek 配置已存入被 Git 忽略、限当前用户访问的 `.local/console-auth/provider.env`，不进入前端。SSH 私钥、旧任务注册和审核信任配置没有复制，新工作区不继承旧任务的验收资格。
-- 当前 3000/8788 服务已切换至 D 盘。启动入口为 `tools/environment/start_local_console.ps1`，它不会抢占已有端口；重启复用本工作区口令，进程与日志位置记录在 `.local/console-state.json`。
-- 前端访问 `http://127.0.0.1:3000/`，后端只监听本机 `8788`。本地启动器启用自动会话，无需手动登录；后端 Bearer 鉴权仍启用。自动会话仅限本机同源页面，不适用于共享或远程部署，也不防御同一电脑上的恶意程序。手动口令保留在 `.local/console-auth/browser-session-token.txt`，不要放入 URL 或提交 Git。远程部署须关闭 `SYLPH_TR_LOCAL_AUTO_LOGIN` 并使用独立认证。
-- 本目录不是可直接整包上传的公开发布物。复制清单与校验记录放在 `.local/migration-20260912/`，不纳入 Git。
+<p align="center">
+  <sub>研究原型 · Python · Tamarin / Maude · Lean 4 · React / TypeScript</sub>
+</p>
 
-**以 LLM 语义解译为起点，面向 Tamarin 的密码协议建模、形式验证与反馈修复研究原型。**
+---
 
-sylphtr is a research prototype for LLM-assisted security protocol modeling in Tamarin, combining semantic interpretation, structured action planning, deterministic compilation, and verifier-guided repair.
+Sylph-TR（展示名 **sylphtr**）将文字协议需求整理为可审核的动作计划与 Tamarin 候选模型，结合知识检索、编译检查、形式化分析和受限修复，帮助研究者逐步核对：**需求表达了什么、模型实际做了什么、现有证据支持什么结论。**
 
-sylphtr 将自然语言协议描述逐步转换为可分析的 Tamarin 模型。系统不是让大模型一次性输出整份代码，而是分离“理解协议”“规划操作”“编译检查”和“验证修复”，让不同阶段的错误能够被定位和审查。
+模型负责提出草案，宿主负责校验与编排，形式化工具提供对应范围内的检查和分析证据。每次修改都需要重新核对候选与证据的绑定关系。
 
-## 核心流程
+| 需求驱动 | 受约束的建模 | 可追溯的结论 |
+| :--- | :--- | :--- |
+| 提取角色、消息、密钥、状态与安全目标，通过澄清固定需求。 | 联合检查类型、来源、知识可推导性和状态生命周期，再编译模型。 | 分别核验可执行性、安全性质与需求保真，记录诊断、修复和重新验证。 |
 
-1. **LLM 语义解译**
+> **项目状态** · 当前为研究原型，自动合成与搜索主要覆盖受支持的签名认证及相关有限组合。源代码与公开材料可供审查；按项目所有者选择，**暂不授予开源许可**。详见[能力边界](#scope)与[发布和许可状态](NOTICE.md)。
 
-   从原文提取参与方、密码原语、消息内容、交互顺序、状态、安全目标和妥协条件。未说明或存在歧义的内容应保留为不确定项，不能擅自补成协议假设。
+<a id="quickstart"></a>
 
-2. **需求检查与澄清确认**
+## 快速开始
 
-   主机检查结构和约束，用户澄清关键问题，形成后续建模需要遵守的需求。需求确认本身不等于安全证明或保真认证。
+建议先完成一次公开的离线验证，再按需配置模型与证明工具。参考 Python 环境为 **3.12**。
 
-3. **知识检索与 LLM 动作规划**
+**1. 获取代码与 Git LFS 数据**
 
-   系统提供经过公开字段过滤的协议知识、算子契约和依赖上下文。LLM 据此生成 Semantic Action Plan，明确接收、构造消息、签名、验签、状态操作及事件发射等行为。
-
-4. **确定性编译与语义检查**
-
-   主机将动作计划转换为带类型、作用域和来源信息的 IR，再生成 Tamarin 代码。非法密钥使用、不可推导的值、状态生命周期错误等不能绕过检查。
-
-5. **Tamarin 分析与反馈修复**
-
-   执行逐规则检查、完整良构检查及目标性质分析。失败后，根据诊断和保守相关范围提出受限修复，并重新进入检查与证明链；超时和工具错误不算成功。
-
-6. **独立保真审核与严格验收**
-
-   分别核验可执行性、安全性质、需求保真，以及模型和证据是否绑定到同一候选。机器证明通过不能替代自然语言保真审核。
-
-## 两层 LLM 的分工
-
-**语义解译回答“原文要求的协议是什么”；动作规划回答“怎样用系统支持的操作准确表达这个协议”。**
-
-后者不能重新解释或弱化前者已经确认的需求。对于已经提供合格结构化需求的输入，可以跳过重复解译。
-
-已经给定的固定模型使用独立的输入模式，不应被当成 LLM 自主生成结果。未注册、未审核或证据不完整的任务，不会因为工具返回 `verified` 就自动获得严格接受资格。
-
-## 当前边界
-
-sylphtr 仍处于研究原型阶段，自动合成与搜索主要覆盖受支持的有限协议结构，尚不具备任意密码协议的通用建模保证。当前可执行合成与搜索主要集中于受支持的签名认证及相关有限组合；草图库中的条目数量不等于已支持的端到端协议族数量。
-
-项目没有发布专用训练权重，也不将主机合成、单元测试或固定响应测试称为 LLM 能力提升。Tamarin 证明仅针对给定模型和威胁假设，不自动意味着标准合规、计算安全或实现安全。
-
-`timeout`、`unknown`、`tool_error`、缺失结果和缺失目标不能算作安全证明成功。对于原本不安全的协议，忠实建模并找到攻击可以是分析任务的正确结果，但不能算作“安全协议生成成功”。
-
-本仓库中的 Lean 探索和局部编译检查，也不代表已经完成整个自然语言 → Python → Tamarin 链路的通用 refinement 证明。
-
-## 工程结构
-
-- `src/sylph_tr/runtime/`：HTTP 入口、任务编排、模型提供器和持久化；
-- `src/sylph_tr/requirements/`：语义解译、标准需求、澄清和需求环境；
-- `src/sylph_tr/generation/`：动作规划、受限搜索和修复决策；
-- `src/sylph_tr/compiler/`：类型、作用域、调度、IR、性质公式与 Tamarin 编译；
-- `src/sylph_tr/rag/`：知识治理、分词与检索；
-- `src/sylph_tr/verification/`：Tamarin 适配、结果解析、证明队列与编译检查；
-- `src/sylph_tr/acceptance/`：受信合同、保真审核、证据绑定与严格验收；
-- `src/sylph_tr/evaluation/`：评测任务、阶段评分、指标和实验入口；
-- `src/sylph_tr/compat/`：仍须兼容的旧模式；是否可执行仍由原有准入政策决定；
-- `src/sylph_tr/benchmark/`：旧 Python 导入路径兼容层，不再承载生产实现；
-- `apps/benchmark-web/`：Web 控制台、前端状态展示与本地鉴权代理；
-- `tests/unit/`、`tests/integration/`、`tests/regression/`：单元、跨组件和历史回归测试；
-- `examples/`：公开开发示例及负例；
-- `formal/`：范围明确的形式化定义与证明探索。
-
-语义动作执行主链已按需求、动作、验证、确定性修复、跨层修复、局部修复和收尾拆分。原有任务存储、锁、证明队列和信任资源仍由既有服务管理，不为新模块重复创建另一套运行时。
-
-目录职责与兼容规则见 [仓库布局](docs/architecture/repository-layout-zh.md)，使用入口见 [文档导航](docs/README.md)。目录迁移不代表完成全系统依赖解耦；历史数据、冻结源码、证书和 Lean 材料继续保留原址。
-
-## 开始使用
-
-从仓库根目录安装 Python 包：
-
-项目展示名称统一为 `sylphtr`。现有安装包和命令 `sylph-tr`、Python 包 `sylph_tr` 保持兼容，不改动已绑定的协议标识和历史证据路径。
-
-```bash
-python -m pip install -c constraints/core.txt -e .
+```sh
+git clone https://github.com/leezx2006/sylph-tr.git
+cd sylph-tr
+git lfs install --local
+git lfs pull
+python -m venv .venv
 ```
 
-使用已有 Tamarin 检查模型：
+激活虚拟环境：Windows 使用 `.\.venv\Scripts\Activate.ps1`，Linux / macOS 使用 `source .venv/bin/activate`。
 
-```bash
+**2. 安装依赖并运行公开 smoke**
+
+```sh
+python -m pip install -c constraints/core.txt -c constraints/test.txt -e ".[test]"
+python tools/reproducibility/reproduce.py smoke --output .local/reproduce/smoke-01
+```
+
+该入口执行实际需求展开、canonical 编译和独立检查，包含一个正常公开用例与一个故障注入负例。它不调用模型、下载权重或运行 Tamarin；通过不代表安全证明或最终验收。每次复现使用新的输出目录。
+
+**3. 按需检查已有 Tamarin 模型**
+
+```sh
 sylph-tr check path/to/model.spthy
 ```
 
-实际证明还需要配置受支持的 Tamarin / Maude 环境。当前项目使用 Tamarin Prover 1.12.0 与 Maude 3.2.1；安装 Python 包本身不会安装证明工具或配置模型提供器。
+此命令需另行配置 Tamarin / Maude；当前项目使用 **Tamarin Prover 1.12.0** 与 **Maude 3.2.1**。安装 Python 包本身不会安装证明工具或配置模型提供器。仅安装核心包可使用 `python -m pip install -c constraints/core.txt -e .`。
 
-- [安装、依赖与测试分组](docs/engineering-baseline.md)
-- [公开签名认证正例与攻击负例](examples/bounded-signature-v1/README.md)
-- [当前入口与历史功能边界](docs/runtime-entrypoints-and-history-zh.md)
-- [Web 控制台说明](docs/benchmark-web-manual.md)
-- [VM 验证后端说明](docs/vm-backend-deployment.md)
+→ [完整复现指南](REPRODUCING.md) · [安装与测试分组](docs/engineering-baseline.md) · [Web 控制台说明](docs/benchmark-web-manual.md)
+
+<a id="workflow"></a>
+
+## 从需求到证据
+
+<p align="center">
+  <img src="docs/assets/readme-workflow.svg" alt="需求解译与澄清 → 知识检索与动作规划 → 编译与独立检查 → 分析与修复 → 独立审核。候选发生修改后重新检查。" width="1280" />
+</p>
+
+| 阶段 | 核心工作 | 需要守住的边界 |
+| :--- | :--- | :--- |
+| **01 · 语义解译** | 从原文提取参与方、密码原语、消息、顺序、状态、安全目标和妥协条件。 | 未说明或有歧义的内容保留为不确定项，不擅自补充协议假设。 |
+| **02 · 需求确认** | 检查结构和约束，通过用户澄清形成后续建模遵守的需求。 | 需求确认本身不等于安全证明或保真认证。 |
+| **03 · 动作规划** | 检索公开协议知识、算子契约与依赖上下文，生成 Semantic Action Plan。 | 动作规划不能重新解释或弱化已确认的需求。 |
+| **04 · 编译检查** | 将动作转为带类型、作用域和来源信息的 IR，确定性生成 Tamarin 代码。 | 独立核对实际源/目标义务；适用片段进入共享 Lean 内核，检查失败阻断证明入口。 |
+| **05 · 分析修复** | 执行逐规则检查、完整良构检查及目标性质分析，根据诊断提出受限修复。 | 检查实际语义差异，使旧证据失效，再完整进入检查与证明链。 |
+| **06 · 严格验收** | 分别核验可执行性、安全性质、需求保真与同一候选的证据绑定。 | 机器证明通过不能替代自然语言保真审核。 |
+
+**两层 LLM 各司其职。** 语义解译回答“原文要求的协议是什么”，动作规划回答“怎样用受支持的操作准确表达这个协议”。已有合格结构化需求时，可以跳过重复解译。
+
+候选搜索只在独立检查通过的稳定错误证书支持下进行语义剪枝。修复受到宿主合同约束；恢复冻结 continuation 和 transcript 的模板会检查实际差异，不能通过弱化目标取得成功。
+
+**工具结果分层解释。** 固定模型使用独立输入模式，不计作 LLM 自主生成；未注册、未审核或证据不完整的任务，不会因为工具返回 `verified` 就自动获得严格接受资格。对于原本不安全的协议，忠实建模并找到攻击可以是分析任务的正确结果，但不能计作安全协议生成成功。
+
+<a id="architecture"></a>
+
+## 工程结构
+
+```text
+sylph-tr/
+├── apps/benchmark-web/       Web 控制台与本地鉴权代理
+├── src/sylph_tr/
+│   ├── requirements/        需求解译、澄清与来源合同
+│   ├── generation/          动作规划、受限搜索与修复
+│   ├── compiler/            类型、作用域、IR 与 Tamarin 编译
+│   ├── rag/                 知识治理、检索与上下文选择
+│   ├── verification/        Lean / Tamarin 适配与证明队列
+│   ├── acceptance/          保真审核、证据绑定与严格验收
+│   ├── runtime/             HTTP、任务编排、提供器与持久化
+│   ├── domain/              共享语义、MSR 类型与依赖合同
+│   ├── execution/           预算、取消与受控进程资源
+│   ├── obligations/         义务图、检查者授权与证据闭包
+│   ├── evaluation/          评测任务、指标与实验入口
+│   ├── training/            V7 工件校验与本地候选工作器
+│   ├── compat/              旧模式兼容与历史准入政策
+│   └── benchmark/           旧 Python 导入路径兼容层
+├── formal/                  范围明确的 Lean 定义与证明
+├── knowledge_base/          协议知识与检索材料
+├── examples/                公开开发示例与负例
+├── tests/                   单元、集成与历史回归
+└── docs/                    使用、架构、研究与复现文档
+```
+
+Web 控制台用于需求审核、任务进度、检索上下文、模型产物、验证结果与修复记录的展示。后端统一管理任务存储、锁、证明队列与信任资源；语义动作执行主链按需求、动作、验证、确定性修复、跨层修复、局部修复和收尾拆分。
+
+义务图服务仍由 API 实例化，但图闭包不能替代 canonical 严格验收。`benchmark/` 保留导入兼容，不再承载生产实现。目录迁移不表示全系统依赖已经解耦；历史数据、冻结源码、证书与 Lean 材料保留原址。
+
+→ [目录职责与兼容规则](docs/architecture/repository-layout-zh.md) · [架构整改说明](docs/architecture/architecture-remediation-20261018.md)
+
+<a id="documentation"></a>
+
+## 找到你需要的文档
+
+| 你的目标 | 建议入口 |
+| :--- | :--- |
+| **运行与复现** | [复现指南](REPRODUCING.md) · [工程基线](docs/engineering-baseline.md) · [离线工程验收](docs/offline-engineering-acceptance.md) |
+| **使用与部署** | [Web 控制台](docs/benchmark-web-manual.md) · [VM 验证后端](docs/vm-backend-deployment.md) · [当前入口与历史功能](docs/runtime-entrypoints-and-history-zh.md) |
+| **理解当前合同** | [入口、版本与支持范围](docs/architecture/current-contracts-zh.md) · [当前签名 pilot 输入](docs/development/signature-pilot-current-contract.md) |
+| **检查研究结论** | [研究声明与证据](docs/research/claims.md) · [证据与能力状态](docs/research/current-evidence-20261018-zh.md) · [前瞻实验方案](docs/research/experiment-protocol.md) |
+| **了解形式内核** | [v1 · 内核、证书与修复](docs/development/canonical-kernel-v1.md) · [v2 · 局部 refinement](docs/development/canonical-refinement-v2.md) · [v3 · 执行轨迹](docs/development/canonical-trace-v3.md) · [V4 · 双向核心轨迹](docs/development/canonical-bisimulation-v4.md) |
+| **查看公开案例** | [签名认证正例与攻击负例](examples/bounded-signature-v1/README.md) · [公开正负用例准备](docs/development/public-trace-pilot-v3.md) |
+| **配置可选能力** | [可复现 RAG 构建](docs/development/reproducible-rag-builds-zh.md) · [V7 QLoRA 并入](docs/development/lora-v7-integration.md) · [本地 V7 工作流](docs/development/local-lora-workflow.md) |
+| **准备演示与实验** | [竞赛作品准备](docs/competition/README.md) · [实验执行入口](docs/competition/experiment-execution.md) · [总预算与证明合同](docs/development/experiment-proof-budget.md) |
+
+全部文档见[文档导航](docs/README.md)。竞赛准备包含当前 v3 的六类公开开发案例、实际纠错对照、可选 Lean 实例、待授权实验清单及明确标注的文件回放，不代表真实模型或 Tamarin 实验已经完成。实验执行入口支持 dry-run、顺序预算、取消、恢复和宿主记录核验；真实证明要求实际资源探针和独立执行授权，模型实验暂缓。
+
+<a id="scope"></a>
+
+## 能力与证据边界
+
+| 层次 | 当前定位 |
+| :--- | :--- |
+| **协议建模** | 自动合成与搜索集中于受支持的签名认证及相关有限组合，尚无任意密码协议的通用建模保证。草图库条目数量不等于已支持的端到端协议族数量。 |
+| **形式化结果** | V4 已接入限定签名 MSR 核心的双向有限轨迹对应。完整原始动作 DSL、实际性质公式与官方 Tamarin 的语义连接仍未闭合，原有认证阻断继续保留。 |
+| **工具分析** | Tamarin 证明针对给定模型与威胁假设，不自动意味着标准合规、计算安全或实现安全。`timeout`、`unknown`、`tool_error`、缺失结果和缺失目标均不算安全证明成功。 |
+| **可选 V7** | 已登记独立发布的历史生成/修复 Adapter，提供哈希校验、结果核对、HTTP 候选准备与本地推理 CLI。当前可选工作流的实际候选仍需完整验证和审核。 |
+| **工程验证** | 测试、构建、接口替身和离线检查分别说明相应工程行为，不能直接推导 LLM 成功率、协议泛化或安全性。 |
+
+<details>
+<summary><strong>展开：当前入口、版本与兼容约定</strong></summary>
 
 当前新生成任务使用 `semantic_action` canonical workflow。`semantic_v3` 已退役，只保留历史读取与审计，不允许新建、重试或恢复，也不会自动继承旧证据资格。
 
-## 研究与发布边界
+当前源语义合同为 `sylph-tr.source-semantics/3.0`，要求显式数据来源和值提供、源原子分组、密钥及状态实例策略、消息接收绑定与目标上下文。旧输入可读取，不自动取得当前任务确认或执行资格；迁移需要重新审核，不能推断补齐协议假设。详见[当前入口与合同](docs/architecture/current-contracts-zh.md)。
 
-- 本项目没有发布已训练的 sylphtr 模型权重；主机合成能力与 LLM 自主生成能力必须分开评价。
-- 代码重构、单元测试通过和固定响应接口测试，不构成 LLM 生成成功率提升的证据。
-- 工程原型仍有历史测试失败与未完成的集成边界，不宣称全库测试全绿。
-- 此次发布以代码与公开说明为范围，不新增上传隐藏评测答案、私有审核材料、运行缓存、模型权重或本地密钥；并非完整实验 artifact 发布。
-- 文档中的历史实验和路线记录仅代表对应版本，不能直接作为当前版本的能力承诺。
-- 第三方知识与模型的使用仍需核对来源、许可证和数据切分；公开检索材料不能自动成为可信审核证据。
+项目展示名为 `sylphtr`，现有安装包与命令 `sylph-tr`、Python 包 `sylph_tr` 保持兼容；已绑定的协议标识与历史证据路径保留。
+
+架构整改中的事件观察引理连接公开样例的闭合核心执行，完整源 DSL 与官方 Tamarin 的 refinement 仍未完成。可选 CPU 驻留 worker 的存在不代表已经启用或运行真实权重。
+
+</details>
+
+<details>
+<summary><strong>展开：历史实验、模型与发布范围</strong></summary>
+
+- 历史 V7 Adapter、当前宿主合成能力与当前模型实际生成效果分别评价。CPU 部署与历史 CUDA 实验分别记录，历史六例与编译器回退不作为当前主链的实证成绩；Git 仓库不分发完整 7B 基座权重。
+- 代码重构、单元测试通过与固定响应接口测试，不构成 LLM 生成成功率提升的证据。支持的工程分组、资源依赖组与历史实验分开验证，以实际源码运行报告为准。
+- 最近一次完整工程终验的冻结源码、原始统计及未就绪项见[证据与能力状态](docs/research/current-evidence-20261018-zh.md)。后续检出或文档修订不能继承为一次新的测试结果。
+- 发布范围为代码与公开说明；不新增上传隐藏评测答案、私有审核材料、运行缓存、模型权重或本地密钥，并非完整实验 artifact 发布。
+- 第三方知识和模型保留各自条款，使用时需核对来源、许可证与数据切分；公开检索材料不能自动成为可信审核证据。
+- 既有实验只支持其原始版本；当前未宣称完成通用自然语言 → Python → Tamarin 的 refinement，或取得新的顶会级实验结果。
+
+</details>
+
+---
+
+<p align="center">
+  <strong>sylphtr</strong><br />
+  <sub>需求有来源，模型有约束，结论有证据。</sub><br /><br />
+  <a href="CONTRIBUTING.md">参与开发</a> ·
+  <a href="CITATION.cff">引用信息</a> ·
+  <a href="THIRD_PARTY.md">第三方材料</a> ·
+  <a href="NOTICE.md">发布与许可</a>
+</p>

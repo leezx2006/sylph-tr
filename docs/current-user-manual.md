@@ -1,26 +1,33 @@
 # Sylph-TR 现阶段使用手册
 
+2026-10-17 补充：[V7 QLoRA 实验](development/lora-v7-integration.md)已登记到当前仓库。
+`GET /api/lora/v7` 查询历史结果，`POST /api/lora/v7/prepare` 准备经当前支持检查的候选输入。
+本地权重位于显式导入的 `.local/lora/v7/`；生产模型提供方仍未自动切换。下文历史组件规模
+和运行结果须结合各自记录版本理解。
+
 后端统一编排、接口分层、GraphRAG/义务超图边界和失败关闭规则见
 [`unified-generation-pipeline.md`](unified-generation-pipeline.md)。
 
 > 适用版本：`0.3.0.dev0` 现阶段工作区  
-> 手册日期：2026-08-20
+> 手册日期：2026-10-17（RAG 规模、部署与入口边界更新）
 > 项目目录：下文以 `$ProjectRoot` 表示本地仓库根目录
+
+当前 canonical 生成使用宿主授权的公开子集。下文的全库 Hybrid/GraphRAG 和部分两阶段接口是兼容/诊断能力，不能直接作为 canonical 当前实际入模的说明。窗口编码、公开参考范围、部署切换和实验限制见 [RAG 改进合同](development/rag-upgrade-20261017.md)。
 
 ## 1. 这套系统现在能做什么
 
-Sylph-TR 当前是一套“自然语言协议描述 → 结构化需求 → 图增强检索 → 受约束 Tamarin 生成 → 机器验证 → 义务闭包”的工程原型。规范生成入口是 `/api/generation-workflows`，主链路是：
+Sylph-TR 当前是一套协议建模与验证工程原型。规范生成入口是 `/api/generation-workflows`；canonical 的检索入口是原子提示与宿主授权公开参考，主链路是：
 
 ```mermaid
 flowchart LR
-    A["协议、威胁模型、安全目标"] --> B["RequirementAnalysis + 校验"]
-    B --> C["Hybrid RAG + GraphRAG"]
-    C --> D["Protocol IR + TamarinPlan"]
-    D --> E["确定性源码生成与约束门"]
-    E --> F["Tamarin 目标验证 + 全回归"]
-    F --> G["VOST 受约束修复"]
+    A["协议、威胁模型、安全目标"] --> B["Requirement Environment＋源语义校验"]
+    B --> C["原子提示＋宿主公开参考"]
+    C --> D["Semantic Action Plan"]
+    D --> E["确定性 IR/源码生成与类型检查"]
+    E --> F["保真审查、内核与 Tamarin 验证"]
+    F --> G["授权范围内修复"]
     G --> C
-    F --> H["可信证据 + 义务闭包"]
+    F --> H["绑定回执与严格验收"]
     H --> I{"C_sys 已认证？"}
     I -- 是 --> J["accepted"]
     I -- 否/预算耗尽 --> K["rejected / failed"]
@@ -36,14 +43,14 @@ flowchart LR
 | Web 控制台 | 可运行 | `apps/benchmark-web/` |
 | 两阶段生成 | 已接入后端和页面 | `src/sylph_tr/generation/` |
 | 混合检索 | BM25、稠密向量、硬过滤、重排序 | `src/sylph_tr/rag/` |
-| 结构化知识库 | 1,675 个模型、25,331 个结构块 | `knowledge_base/active/` |
-| 神经向量库 | 27,016 个文档、384 维 | `knowledge_base/vector_store/` |
+| 结构化知识库 | 2,658 个模型、31,425 个结构块 | `knowledge_base/active/` |
+| 神经向量库 | 34,093 个来源文档、384 维；新窗口库按自身 manifest 报告向量数 | `knowledge_base/vector_store/` 及显式本地部署目录 |
 | 安全性质模板 | 10 个已验证模板 | `knowledge_base/security_property_templates/` |
 | 当前研究 benchmark | CrypFormBench | `benchmark/` |
 | 原四层 benchmark | 已归档，仍供 Web 隐藏 Oracle 使用 | `benchmarks/sylph_tr_legacy/` |
 | 真实验证环境 | VirtualBox VM `linux`，Tamarin 1.12.0 | VM 内运行 |
 
-向量库的 27,016 个文档由 25,331 个结构块、1,675 个模型级文档和 10 个安全性质模板组成。其中 19,081 个属于默认可信检索层，7,935 个属于受限层。受限内容不会在普通生成中无条件进入上下文。生产检索先建立受治理的模型候选集，再做结构/语义重排和模型内证据选择；旧 chunk-only 通道仅作为融合信号和消融基线。
+冻结向量库的 34,093 个来源文档由 31,425 个结构块、2,658 个模型级文档和 10 个性质模板组成，其中 25,195 个属于默认可信检索层，8,898 个属于受限层。新窗口库保留这些来源文档并另存短窗口与共享向量，向量数不能等同于来源文档数。生成流程的公开目录与全库来源授权分别报告；它们均不授予严格证明资格。
 
 ## 3. 第一次准备
 
@@ -350,9 +357,16 @@ bash tools/environment/start_tamarin_gui.sh
   --root knowledge_base\vector_store
 ```
 
-只有在源数据发生变化时才需要重建。当前向量库构建约需十余分钟，普通启动不需要重复执行。
+日常启动不重建索引。源数据、编码合同或文本投影变化后，需要在独立目录重建并创建完整发布组。
+窗口库的构建时间受窗口数量、批次和内存影响，不能沿用旧单向量构建的耗时估计。
+当前部署的实际规模应读取 `tools/rag/report_rag_release.py --release <release.json>`，
+部署、验证及回退步骤见 [本轮 RAG 修复](development/rag-remediation-20261017.md)。
 
 ### 8.2 数据更新后的推荐构建顺序
+
+以下是原始数据派生工具顺序，只能在新的构建工作区执行；它们会写固定路径，不能用来覆盖
+已部署或冻结的历史发布。当前窗口编码应使用上文修复文档中的独立目录构建和发布命令，
+不要把下面的 `build_full_vector_store.py` 产物与窗口合同混用。
 
 ```powershell
 .\.venv-vector\Scripts\python.exe tools\rag\build_paper_aligned_tamarin_kb.py
@@ -423,7 +437,7 @@ python3 tools/crypformbench/run_tamarin_replay.py \
   --output benchmark\reproduction\evaluation\current_rag_ab
 ```
 
-当前固定结果基于 51 条官方 Tamarin generation 任务：无 RAG 的“通过解析并进入验证率”为 13.7%，混合 RAG 为 49.0%，提升 35.3 个百分点；95% bootstrap 区间为 +17.6 至 +52.9 个百分点，McNemar `p=0.0005`。但“无 warning 完成分析率”两组均为 3.9%，因此当前证据支持“检索显著改善可解析/可进入验证能力”，不支持“已经显著提升完整语义正确率”。
+历史固定结果基于 51 条官方 Tamarin generation 任务：“通过解析并进入验证率”为 13.7% 与 49.0%，差值 35.3 个百分点；历史报告的 95% bootstrap 区间为 +17.6 至 +52.9 个百分点，McNemar `p=0.0005`。两组实际都收到服务默认的 Hybrid 上下文，后一组额外增加三个块，因此这些数字描述的是历史上下文增量实验，不能解释为严格的“无 RAG / 有 RAG”效果。两组“无 warning 完成分析率”均为 3.9%。原始数据及结果保持其历史含义，不作为当前 canonical 流程或未知协议上的生成质量证据；当前检索配置与复现步骤见[语言解译与 RAG 合同](language-rag-contracts-zh.md)。
 
 ## 10. 结果与证据在哪里
 
