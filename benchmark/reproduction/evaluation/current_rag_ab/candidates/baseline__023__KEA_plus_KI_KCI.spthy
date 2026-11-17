@@ -1,0 +1,167 @@
+theory KEAplus
+begin
+
+builtins: hashing, diffie-hellman, asymmetric-crypto
+
+// ========== Facts ==========
+// Long-term key facts
+!Ltk($A, ~ltkA)
+!Pk($A, pk(~ltkA))
+
+// Protocol state facts
+Init1($I, ~ekI, $R)
+Init2($I, ~ekI, $R, ~ekR)
+Resp1($I, ~ekI, $R, ~ekR)
+
+// Session key facts
+SessionKey($I, $R, ~ltkI, ~ltkR, ~ekI, ~ekR, 'initiator')
+SessionKey($R, $I, ~ltkR, ~ltkI, ~ekR, ~ekI, 'responder')
+
+// Reveal facts
+Reveal_SK($I, $R, ~ltkI, ~ltkR, ~ekI, ~ekR)
+Reveal_Eph($I, ~ekI)
+Reveal_Ltk($A, ~ltkA)
+
+// Security action facts
+KISec($I, $R, ~ltkI, ~ltkR, ~ekI, ~ekR)
+KCISec($I, $R, ~ltkI, ~ltkR, ~ekI, ~ekR)
+
+// ========== Rules ==========
+
+// Generate long-term keys
+rule Generate_ltk:
+    [ Fr(~ltkA) ]
+    -->
+    [ !Ltk($A, ~ltkA)
+    , !Pk($A, pk(~ltkA))
+    , Out(pk(~ltkA))
+    ]
+
+// Initiator phase 1: generate ephemeral key and send first message
+rule Init_1:
+    let
+        epkI = 'g'^~ekI
+    in
+    [ Fr(~ekI)
+    , !Ltk($I, ~ltkI)
+    , !Pk($I, pk(~ltkI))
+    , Fr(~nonce)
+    ]
+    -->
+    [ Init1($I, ~ekI, $R)
+    , Out(epkI)
+    , Out($I)
+    ]
+
+// Responder phase: receive initiator's message, generate own ephemeral key, compute session key
+rule Init_2:
+    let
+        epkR = 'g'^~ekR
+        // KEA+ key derivation: hash of DH shared secrets
+        key = h(<pk(~ltkR)^~ekI, epkI^~ltkR, epkI^~ekR>)
+    in
+    [ Init1($I, ~ekI, $R)
+    , Fr(~ekR)
+    , !Ltk($R, ~ltkR)
+    , !Pk($R, pk(~ltkR))
+    ]
+    -->
+    [ Init2($I, ~ekI, $R, ~ekR)
+    , SessionKey($R, $I, ~ltkR, ~ltkI, ~ekR, ~ekI, 'responder')
+    , Out(epkR)
+    , Out(key)
+    ]
+
+// Initiator response: receive responder's message and compute session key
+rule Resp_1:
+    let
+        key = h(<pk(~ltkI)^~ekR, epkR^~ltkI, epkR^~ekI>)
+    in
+    [ Init2($I, ~ekI, $R, ~ekR)
+    , !Ltk($I, ~ltkI)
+    , !Pk($I, pk(~ltkI))
+    , In(epkR)
+    ]
+    -->
+    [ Resp1($I, ~ekI, $R, ~ekR)
+    , SessionKey($I, $R, ~ltkI, ~ltkR, ~ekI, ~ekR, 'initiator')
+    ]
+
+// Reveal session key
+rule Reveal_SK_rule:
+    [ SessionKey($A, $B, ~ltkA, ~ltkB, ~ekA, ~ekB, $role) ]
+    -->
+    [ Reveal_SK($A, $B, ~ltkA, ~ltkB, ~ekA, ~ekB)
+    , Out(h(<pk(~ltkA)^~ekB, 'g'^~ekB^~ltkA, 'g'^~ekB^~ekA>))
+    ]
+
+// Reveal ephemeral key
+rule Reveal_Eph_rule:
+    [ Init1($I, ~ekI, $R) ]
+    -->
+    [ Reveal_Eph($I, ~ekI)
+    , Out(~ekI)
+    ]
+
+// Reveal long-term key
+rule Reveal_Ltk_rule:
+    [ !Ltk($A, ~ltkA) ]
+    -->
+    [ Reveal_Ltk($A, ~ltkA)
+    , Out(~ltkA)
+    ]
+
+// ========== Security Lemmas ==========
+
+// Key Independence: session key is secret even if long-term keys are revealed
+lemma key_independence:
+    "All I R ltkI ltkR ekI ekR #i #j.
+        // Session key established
+        SessionKey(I, R, ltkI, ltkR, ekI, ekR, 'initiator') @ #i
+        // Attacker knows the session key
+        & K(h(<pk(ltkI)^ekR, 'g'^ekR^ltkI, 'g'^ekR^ekI>)) @ #j
+        // No reveal of this specific session key
+        & not (Ex #r. Reveal_SK(I, R, ltkI, ltkR, ekI, ekR) @ #r & #r < #j)
+        // Long-term keys may be revealed (KI property)
+        & not (Ex #r. Reveal_Ltk(I, ltkI) @ #r & #r < #j)
+        & not (Ex #r. Reveal_Ltk(R, ltkR) @ #r & #r < #j)
+        // Ephemeral keys not revealed
+        & not (Ex #r. Reveal_Eph(I, ekI) @ #r & #r < #j)
+        & not (Ex #r. Reveal_Eph(R, ekR) @ #r & #r < #j)
+        // Distinct agents
+        & I < R
+    ==> False"
+
+// Key Compromise Impersonation: attacker knowing I's long-term key cannot impersonate R to I
+lemma kci_security:
+    "All I R ltkI ltkR ekI ekR #i #j.
+        // Session key established
+        SessionKey(I, R, ltkI, ltkR, ekI, ekR, 'initiator') @ #i
+        // Attacker knows the session key
+        & K(h(<pk(ltkI)^ekR, 'g'^ekR^ltkI, 'g'^ekR^ekI>)) @ #j
+        // No reveal of this specific session key
+        & not (Ex #r. Reveal_SK(I, R, ltkI, ltkR, ekI, ekR) @ #r & #r < #j)
+        // I's long-term key revealed (KCI scenario)
+        & (Ex #r. Reveal_Ltk(I, ltkI) @ #r & #r < #j)
+        // R's long-term key NOT revealed
+        & not (Ex #r. Reveal_Ltk(R, ltkR) @ #r & #r < #j)
+        // Ephemeral keys not revealed
+        & not (Ex #r. Reveal_Eph(I, ekI) @ #r & #r < #j)
+        & not (Ex #r. Reveal_Eph(R, ekR) @ #r & #r < #j)
+        // Distinct agents
+        & I < R
+    ==> False"
+
+// ========== Executability Lemma ==========
+lemma executable:
+    exists-trace
+    "Ex I R ltkI ltkR ekI ekR #i #j #k.
+        // Setup long-term keys
+        !Ltk(I, ltkI) @ #i
+        & !Ltk(R, ltkR) @ #j
+        // Complete the protocol
+        & SessionKey(I, R, ltkI, ltkR, ekI, ekR, 'initiator') @ #k
+        & SessionKey(R, I, ltkR, ltkI, ekR, ekI, 'responder') @ #k
+        & I < R"
+
+end

@@ -67,7 +67,7 @@ def test_real_pipeline_results_are_recorded_without_manufacturing_acceptance(tmp
     assert [path.read_bytes() for path in (requirement, plan)] == original
     assert json.loads((output / "inputs/requirement.json").read_text(encoding="utf-8")) == json.loads(original[0])
     assert report["source_stable"] is True
-    assert "src/sylph_tr/benchmark/semantic_action_pipeline.py" in report["source_sha256_before"]
+    assert "src/sylph_tr/runtime/workflow/semantic_action_pipeline.py" in report["source_sha256_before"]
     assert report["toolchain_stable"] is True
     records = json.loads((output / "tool-evidence/index.json").read_text(encoding="utf-8"))
     assert any(any(arg.startswith("--prove=PeerAgreement") for arg in row["command"]) for row in records)

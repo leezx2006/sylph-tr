@@ -1,0 +1,422 @@
+{
+  "schema_version": "sylph-tr.rfc-v25-totp-scope-probe/1.0",
+  "task_mode": "model_existing",
+  "task_id": "totp_validation_core_shared_secret",
+  "source_sha256": "fe86330a1ae9eff387756321604baae9eb17a1a177dabf5cc8692dbfe2e4b26b",
+  "layer1_output_sha256": "9c86ee047605838e3448f316c2945db1b7c2d2f9dbbf07aa0abbdb3021980a14",
+  "partial_source_review_sha256": "bdb59866d9dad55de2d67f90c94c156eb924fc23054044aecb851990dfcf2f8c",
+  "partial_source_unapproved_count": 156,
+  "legacy_readiness_sha256": "21f9b3a03a4b3b73c44070c3907269dd357df2798f489dd349767eaa34a88eec",
+  "obligation_crosswalk": [
+    {
+      "obligation_id": "secret_alternatives",
+      "legacy_statement_id": "r2_secret_alternatives",
+      "legacy_obligation_sha256": "e4bd9d2aafdf26b206219757e5030afe6711a96dbe7e674052ca4017da1dec3e",
+      "v5_statement_ids": [
+        "stmt_001"
+      ],
+      "v5_statement_sha256": {
+        "stmt_001": "4d9d0b05473abfad57b31c6e093bb05b2000f8ea167a30e08b5a9e4eb6094326"
+      },
+      "v5_source_statuses": {
+        "stmt_001": "unresolved"
+      },
+      "v5_fact_ids": [
+        "fact_function_share_secret",
+        "fact_key_shared_secret"
+      ],
+      "crosswalk_authority": "analyst_proposed_not_semantic_equivalence_proof"
+    },
+    {
+      "obligation_id": "same_x",
+      "legacy_statement_id": "same_x_requirement",
+      "legacy_obligation_sha256": "24cbc42aa81524146afa8e92c596b87fcfd22d943d7aafa6e23b1932050404fe",
+      "v5_statement_ids": [
+        "stmt_009"
+      ],
+      "v5_statement_sha256": {
+        "stmt_009": "46c6301c8aa39992de8a04a3fcbd44c711eb95f8d71401e873154f4cd2e92b11"
+      },
+      "v5_source_statuses": {
+        "stmt_009": "mapped"
+      },
+      "v5_fact_ids": [
+        "fact_function_same_time_step"
+      ],
+      "crosswalk_authority": "analyst_proposed_not_semantic_equivalence_proof"
+    },
+    {
+      "obligation_id": "per_prover_unique_secret",
+      "legacy_statement_id": "r5_per_prover_uniqueness",
+      "legacy_obligation_sha256": "2a851786ed855ce40ebda64983fbb51eb33c9f54bc515d2417a334b2073ae048",
+      "v5_statement_ids": [
+        "stmt_002"
+      ],
+      "v5_statement_sha256": {
+        "stmt_002": "044bf4083e9f0a6a3ba90fe2e5deb150155bd528978841ee737cf0ba0ebe9524"
+      },
+      "v5_source_statuses": {
+        "stmt_002": "mapped"
+      },
+      "v5_fact_ids": [
+        "fact_function_unique_secret",
+        "fact_key_unique_secret"
+      ],
+      "crosswalk_authority": "analyst_proposed_not_semantic_equivalence_proof"
+    },
+    {
+      "obligation_id": "time_formula",
+      "legacy_statement_id": "integer_time_step_count",
+      "legacy_obligation_sha256": "304db11e8a982ac9b8841d4a9b6c8787fb33c2f563df56c7d81a8cefc3442d1e",
+      "v5_statement_ids": [
+        "stmt_010"
+      ],
+      "v5_statement_sha256": {
+        "stmt_010": "b19c0b044f96018f6bd41c27b4b3cdc868ed09bea9ae30dd6db3d578a8a8b274"
+      },
+      "v5_source_statuses": {
+        "stmt_010": "mapped"
+      },
+      "v5_fact_ids": [
+        "fact_operation_compute_T"
+      ],
+      "crosswalk_authority": "analyst_proposed_not_semantic_equivalence_proof"
+    },
+    {
+      "obligation_id": "successful_otp_single_use",
+      "legacy_statement_id": "otp_second_acceptance_forbidden",
+      "legacy_obligation_sha256": "72441b0f83d3dd0856542bf64f9f78887d34bc4d5875c14f2395c15c14f0bd21",
+      "v5_statement_ids": [
+        "stmt_008"
+      ],
+      "v5_statement_sha256": {
+        "stmt_008": "d81e58783bcc7595db931f17d60c348db4cac2e4d15019c67d855091cdcb1cf3"
+      },
+      "v5_source_statuses": {
+        "stmt_008": "mapped"
+      },
+      "v5_fact_ids": [
+        "fact_function_reject_reuse",
+        "fact_local_check_otp_reuse",
+        "fact_security_otp_reuse"
+      ],
+      "crosswalk_authority": "analyst_proposed_not_semantic_equivalence_proof"
+    },
+    {
+      "obligation_id": "otp_formula",
+      "legacy_statement_id": "totp_equation",
+      "legacy_obligation_sha256": "78f7bdd404b01f88db8e7a8f5596197f86f005ece0e406e89b2db90f93b7d562",
+      "v5_statement_ids": [
+        "stmt_003"
+      ],
+      "v5_statement_sha256": {
+        "stmt_003": "110dde926e0c7f6b230174b83e69ebead4f25409464c7992ca784398d887ee6c"
+      },
+      "v5_source_statuses": {
+        "stmt_003": "mapped"
+      },
+      "v5_fact_ids": [
+        "fact_operation_totp"
+      ],
+      "crosswalk_authority": "analyst_proposed_not_semantic_equivalence_proof"
+    },
+    {
+      "obligation_id": "otp_submission",
+      "legacy_statement_id": "otp_retransmission_allowed",
+      "legacy_obligation_sha256": "77640cdeaf99668ebd9493e65cb0765579a3106244bc0e0fc13be686beb5bc92",
+      "v5_statement_ids": [
+        "stmt_007"
+      ],
+      "v5_statement_sha256": {
+        "stmt_007": "0be87fd22f83b69252fd346e88337915de1479dd1e26def91ec10702c81d5230"
+      },
+      "v5_source_statuses": {
+        "stmt_007": "mapped"
+      },
+      "v5_fact_ids": [
+        "fact_message_otp"
+      ],
+      "crosswalk_authority": "analyst_proposed_not_semantic_equivalence_proof"
+    },
+    {
+      "obligation_id": "provisioned_parameters",
+      "legacy_statement_id": "provisioned_parameters",
+      "legacy_obligation_sha256": "73e6471086a55148cead2fd2681c53e1ecc5287c7ce44e6a9150eeafacc9ed2a",
+      "v5_statement_ids": [
+        "stmt_005"
+      ],
+      "v5_statement_sha256": {
+        "stmt_005": "138fb291901d3a46f8a2afe54df39f01228beb7599d07274bbd6c400ee40867f"
+      },
+      "v5_source_statuses": {
+        "stmt_005": "mapped"
+      },
+      "v5_fact_ids": [
+        "fact_knowledge_time_params",
+        "fact_knowledge_time_params_verifier"
+      ],
+      "crosswalk_authority": "analyst_proposed_not_semantic_equivalence_proof"
+    },
+    {
+      "obligation_id": "current_unix_time",
+      "legacy_statement_id": "r1_current_unix_time_requirement",
+      "legacy_obligation_sha256": "ecdf05df5a41f96e404ab7b2771d4a803c05f9fe2f0a6e26533b3bba29287e26",
+      "v5_statement_ids": [
+        "stmt_011"
+      ],
+      "v5_statement_sha256": {
+        "stmt_011": "2bf95a03849904b6fb40b5cdbd92c302bcf48398a24c5bcb694e311bb5d714aa"
+      },
+      "v5_source_statuses": {
+        "stmt_011": "mapped"
+      },
+      "v5_fact_ids": [
+        "fact_function_derive_unix_time"
+      ],
+      "crosswalk_authority": "analyst_proposed_not_semantic_equivalence_proof"
+    },
+    {
+      "obligation_id": "hotp_building_block",
+      "legacy_statement_id": "r3_hotp_building_block",
+      "legacy_obligation_sha256": "6da619d8f8e8d2102258da84ccdca46e0de8f6db69e0d94da165bdbb4ddabbe6",
+      "v5_statement_ids": [
+        "stmt_014"
+      ],
+      "v5_statement_sha256": {
+        "stmt_014": "8effaf601a340b32e5d334286fc14c47bb6e873ed97e717e66cbb3a2667035ae"
+      },
+      "v5_source_statuses": {
+        "stmt_014": "mapped"
+      },
+      "v5_fact_ids": [
+        "fact_function_use_hotp"
+      ],
+      "crosswalk_authority": "analyst_proposed_not_semantic_equivalence_proof"
+    },
+    {
+      "obligation_id": "validation_delay_window",
+      "legacy_statement_id": "validation_delay_window_recommendation",
+      "legacy_obligation_sha256": "03acb03295fd39327b40a6da002db37718a4d104f966b95628fcf10a4e09d7d6",
+      "v5_statement_ids": [
+        "stmt_021",
+        "stmt_022"
+      ],
+      "v5_statement_sha256": {
+        "stmt_021": "80ab58c45e8017a077cf680c2bd11a82cea1820caf9e08704072beea24ba97d2",
+        "stmt_022": "2f000d5605de40ac58b51574912b67ede5fd2d5df832ae8bfebb3e560823ba89"
+      },
+      "v5_source_statuses": {
+        "stmt_021": "unmapped",
+        "stmt_022": "mapped"
+      },
+      "v5_fact_ids": [
+        "fact_local_check_delay_window"
+      ],
+      "crosswalk_authority": "analyst_proposed_not_semantic_equivalence_proof"
+    },
+    {
+      "obligation_id": "wide_time_step_support",
+      "legacy_statement_id": "time_range_after_2038",
+      "legacy_obligation_sha256": "2f0e8696e49ac7f5137b96595cd111c78b98683b4565d85735ca46e151978bb3",
+      "v5_statement_ids": [
+        "stmt_004"
+      ],
+      "v5_statement_sha256": {
+        "stmt_004": "f4cf257fda7d2c60873330dd27a2d2158dbd3cea9ebdd6eebea348370030d85b"
+      },
+      "v5_source_statuses": {
+        "stmt_004": "mapped"
+      },
+      "v5_fact_ids": [
+        "fact_function_support_large_T"
+      ],
+      "crosswalk_authority": "analyst_proposed_not_semantic_equivalence_proof"
+    }
+  ],
+  "new_source_target_not_separate_in_legacy": "statement/stmt_015",
+  "task_sufficiency": {
+    "schema_version": "sylph-tr.task-sufficiency/1.0",
+    "task_id": "totp_validation_core_shared_secret",
+    "layer1_output_sha256": "9c86ee047605838e3448f316c2945db1b7c2d2f9dbbf07aa0abbdb3021980a14",
+    "required_targets": [
+      "fact_key_shared_secret/knowers",
+      "fact_key_shared_secret/owners",
+      "fact_key_shared_secret/uses",
+      "logic/logic_r2_secret_acquisition",
+      "statement/stmt_001",
+      "statement/stmt_002",
+      "statement/stmt_003",
+      "statement/stmt_004",
+      "statement/stmt_005",
+      "statement/stmt_007",
+      "statement/stmt_008",
+      "statement/stmt_009",
+      "statement/stmt_010",
+      "statement/stmt_011",
+      "statement/stmt_014",
+      "statement/stmt_015",
+      "statement/stmt_021",
+      "statement/stmt_022"
+    ],
+    "status": "incomplete",
+    "blocking_targets": [
+      "fact_key_shared_secret/knowers",
+      "fact_key_shared_secret/owners",
+      "fact_key_shared_secret/uses",
+      "logic/logic_r2_secret_acquisition",
+      "statement/stmt_001",
+      "statement/stmt_015",
+      "statement/stmt_021"
+    ],
+    "other_unresolved_targets": [
+      "data_secret_transformation_knowledge/scope",
+      "fact_function_default_time_step/exceptions",
+      "fact_function_default_time_step/when",
+      "fact_function_derive_unix_time/exceptions",
+      "fact_function_reject_reuse/exceptions",
+      "fact_function_same_time_step/exceptions",
+      "fact_function_same_time_step/when",
+      "fact_function_share_secret/exceptions",
+      "fact_function_share_secret/when",
+      "fact_function_support_large_T/exceptions",
+      "fact_function_support_large_T/peer",
+      "fact_function_unique_secret/exceptions",
+      "fact_function_unique_secret/peer",
+      "fact_function_unique_secret/when",
+      "fact_function_use_hotp/exceptions",
+      "fact_function_use_hotp/peer",
+      "fact_function_use_hotp/when",
+      "fact_key_shared_secret/knowers_complete",
+      "fact_key_shared_secret/paired_with",
+      "fact_key_unique_secret/acquisition",
+      "fact_key_unique_secret/knowers",
+      "fact_key_unique_secret/knowers_complete",
+      "fact_key_unique_secret/owners",
+      "fact_key_unique_secret/paired_with",
+      "fact_key_unique_secret/trust_basis",
+      "fact_key_unique_secret/uses",
+      "fact_local_check_delay_window/on_failure",
+      "fact_local_check_delay_window/on_success",
+      "fact_local_check_otp_reuse/on_failure",
+      "fact_message_otp/checks",
+      "fact_message_otp/on_failure",
+      "fact_message_otp/on_success",
+      "fact_operation_compute_T/binds",
+      "fact_operation_compute_T/key",
+      "fact_operation_totp/binds",
+      "fact_security_delay_window/exceptions",
+      "fact_security_delay_window/peer",
+      "fact_security_otp_reuse/exceptions",
+      "fact_security_otp_reuse/threats",
+      "fact_threat_delay_window/compromise_targets",
+      "relation/rel_T_uses_T0",
+      "relation/rel_T_uses_X_T0",
+      "relation/rel_T_uses_unix_time",
+      "relation/rel_otp_uses_hotp",
+      "relation/rel_prover_unique_secret",
+      "relation/rel_prover_verifier_share_secret",
+      "relation/rel_verifier_prover_share_secret",
+      "statement/stmt_006",
+      "statement/stmt_012",
+      "statement/stmt_013",
+      "statement/stmt_016",
+      "statement/stmt_017",
+      "statement/stmt_018",
+      "statement/stmt_019",
+      "statement/stmt_020",
+      "statement/stmt_024",
+      "statement/stmt_026"
+    ],
+    "runtime_admission_granted": false,
+    "semantic_fidelity_verified": false,
+    "scope": "mechanical_presence_only_task_scope_completeness_requires_independent_review",
+    "assessment_sha256": "6182b8862b450f68d1e7b3be4e8e7bf60357963de669fde9221985e7fb107301"
+  },
+  "modeling_questions": [
+    {
+      "id": "r2_deployment_choice",
+      "source_statement_ids": [
+        "stmt_001"
+      ],
+      "fact_ids": [
+        "fact_key_shared_secret",
+        "fact_function_share_secret"
+      ],
+      "question": "Which R2 alternative is in scope, or what reviewed abstraction retains both?",
+      "status": "unresolved_choice"
+    },
+    {
+      "id": "per_prover_effective_key",
+      "source_statement_ids": [
+        "stmt_001",
+        "stmt_002",
+        "stmt_003"
+      ],
+      "fact_ids": [
+        "fact_key_shared_secret",
+        "fact_key_unique_secret",
+        "fact_operation_totp"
+      ],
+      "question": "How is effective K assigned per prover without inventing per-session rotation?",
+      "status": "unreviewed_cross_sentence_interpretation"
+    },
+    {
+      "id": "verifier_time_computation",
+      "source_statement_ids": [
+        "stmt_003",
+        "stmt_004",
+        "stmt_010",
+        "stmt_011",
+        "stmt_022"
+      ],
+      "fact_ids": [
+        "fact_operation_compute_T",
+        "fact_local_check_delay_window"
+      ],
+      "question": "How does the verifier obtain current time and compute candidate T, including wide integers?",
+      "status": "model_interface_unresolved"
+    },
+    {
+      "id": "successful_otp_reuse_state",
+      "source_statement_ids": [
+        "stmt_007",
+        "stmt_008",
+        "stmt_015"
+      ],
+      "fact_ids": [
+        "fact_message_otp",
+        "fact_local_check_otp_reuse",
+        "fact_security_otp_reuse"
+      ],
+      "question": "What state distinguishes an OTP accepted once from other attempts, with its prover and window scope?",
+      "status": "state_abstraction_unresolved"
+    },
+    {
+      "id": "transmission_delay_policy",
+      "source_statement_ids": [
+        "stmt_021",
+        "stmt_022",
+        "stmt_024",
+        "stmt_025"
+      ],
+      "fact_ids": [
+        "fact_local_check_delay_window",
+        "fact_function_default_time_step"
+      ],
+      "question": "Which reviewed delay policy and step size apply to this model? SHOULD and RECOMMEND are not unconditional constants.",
+      "status": "profile_parameter_unresolved"
+    }
+  ],
+  "independent_scope_review": false,
+  "correct_layer1_label_issued": false,
+  "runtime_admission_granted": false,
+  "model_calls": 0,
+  "second_layer_calls": 0,
+  "prover_calls": 0,
+  "limitations": [
+    "The legacy-to-v5 crosswalk is analyst-proposed and needs independent semantic review.",
+    "Mechanical target presence does not prove source fidelity or executable model sufficiency.",
+    "No task-scope review or deployment choice has been signed or stored as user confirmation."
+  ],
+  "report_sha256": "89f83859df1183e9331fd44e0b18d50afb6de182265b6a736cd9d8089ab2fdf2"
+}

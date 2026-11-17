@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as r from '../app/lib/requirementClarification.ts';
+import * as r from '../app/lib/structuredRequirementClarification.ts';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {fileURLToPath} from 'node:url';
@@ -59,7 +59,7 @@ test('restoration pointers are separated by mode and restored mode is verified',
  assert.throws(()=>r.assertRequirementReviewBinding(parent(),source,'Example','synthesize_new'));
 });
 test('real page requires a mode choice before extraction and provides both modes',()=>{
- const m=loadSource(fileURLToPath(new URL('../app/components/ProtocolRequirementReview.tsx',import.meta.url)));
+ const m=loadSource(fileURLToPath(new URL('../app/components/SemanticPlanRequirementReview.tsx',import.meta.url)));
  const html=renderToStaticMarkup(createElement(m.ProtocolRequirementReview,{api:{baseUrl:'api'},source,
   protocolId:'Example',provider:'deepseek',model:'fixture',reasoning:'low',disabled:false,onApply:()=>{},onInvalidate:()=>{}}));
  assert.match(html,/<select[^>]*aria-label="任务模式"/);

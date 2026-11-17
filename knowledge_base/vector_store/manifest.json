@@ -1,17 +1,41 @@
 {
-  "schema_version": "1.0",
-  "built_at": "2026-08-27T17:30:17.465423+00:00",
+  "schema_version": "1.1",
+  "built_at": "2026-09-29T17:21:52.672964+00:00",
   "engine": "faiss.IndexFlatIP exact cosine search",
   "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
   "embedding_runtime_model": "sylph-tr/paraphrase-multilingual-MiniLM-L12-v2-mean-v1",
   "embedding_model_source": "qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q",
-  "embedding_model_license": "MIT",
+  "embedding_model_license": "Apache-2.0",
   "fastembed_version": "0.8.0",
   "pooling": "MEAN",
   "model_file_sha256": "634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99",
+  "encoder_fingerprint": {
+    "schema_version": "sylph-tr.vector-encoder-contract/1.0",
+    "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "runtime_model": "sylph-tr/paraphrase-multilingual-MiniLM-L12-v2-mean-v1",
+    "model_source": "qdrant/paraphrase-multilingual-MiniLM-L12-v2-onnx-Q",
+    "model_file_sha256": "634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99",
+    "tokenizer_assets_sha256": {
+      "tokenizer.json": "fa685fc160bbdbab64058d4fc91b60e62d207e8dc60b9af5c002c5ab946ded00",
+      "tokenizer_config.json": "0666eebf692422757e1dddf3c9fb1ded73ba3dc726c5828671fc89e45bf3609f",
+      "special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835",
+      "config.json": "c8ec081fdad2df991bf5abbf18418fec7a5cdaa421f60ffb060a30040b8c376f"
+    },
+    "fastembed_version": "0.8.0",
+    "pooling": "MEAN",
+    "encoder_normalization": false,
+    "index_normalization_l2": true,
+    "dimensions": 384,
+    "max_input_tokens": 128,
+    "document_prefix": "",
+    "query_prefix": "",
+    "text_projection_version": "sylph-tr.complete-corpus-embedding-text/1.0"
+  },
+  "build_onnx_cpu_mem_arena": false,
   "dimensions": 384,
   "normalized_l2": true,
   "document_count": 34093,
+  "vector_id_doc_id_sha256": "4c6ddfa997014283e49c387921965ccddd394f816058f678abfbcdfd6a92920c",
   "document_types": {
     "chunk": 31425,
     "model": 2658,
@@ -24,17 +48,18 @@
   "source_sha256": {
     "chunks_jsonl": "5fa03a96cbe0efc7de73d312506a7371d8cd852606af6657bd787d75896302b3",
     "models_jsonl": "089d5023e62f38a8465db1a601c5cda7a33aeb0b004bf37a2eaca96f85be838e",
-    "templates_jsonl": "fecc50e3ad87c17cc1683df64cca419a7c68879d5a0936af312dcfb64c5bd4ee"
+    "templates_jsonl": "676169ba99a1fa7fddc7b2661a210ce309db0cbefc5fdb075dfc78b9d2c16d6a"
   },
-  "build_seconds": 41.394,
-  "documents_per_second": 823.627,
+  "build_seconds": 29.609,
+  "documents_per_second": 1151.425,
   "incremental_build": {
-    "reused_vectors": 33041,
-    "embedded_vectors": 1052,
+    "reused_vectors": 34093,
+    "embedded_vectors": 0,
+    "resumed_vectors": 0,
     "reuse_requires_identical_doc_id_and_embedding_text_sha256": true
   },
   "artifacts_sha256": {
-    "vectors.faiss": "c8919363307c0bc380d60497fa4bd051dabd3e4ec90c214a8b3c5d7559d6845e",
-    "metadata.sqlite3": "c2e2800a2e5bd609dd6e203304d5643ff396c8c6c761f16c706205ce642f12a0"
+    "vectors.faiss": "3bd9417c179ae6a0c7cae7dd975b540c5fba96890744cbb3c055ae1daa5c5890",
+    "metadata.sqlite3": "fa1abde26cb74f0ad74281c45539d9a17ae041b3922710cbbcfad03eab9ae46d"
   }
 }

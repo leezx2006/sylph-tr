@@ -186,6 +186,7 @@ def _frozen_properties(self, job, *, _ports: Dependencies):
 def _run_bound_semantic_pipeline(self, job, *, _ports: Dependencies, **kwargs):
     """Execution adapter used by direct, search and fixed-model candidates."""
     validate_workflow_clarification(self, job)
+    kwargs["layer1_output"] = deepcopy(getattr(job, "layer1_output", None))
     contract = self._contract_store.load(job.workflow_id)
     if contract is not None:
         self._contract_store.resolve_input(contract["task_id"], {
@@ -205,10 +206,17 @@ def _run_bound_semantic_pipeline(self, job, *, _ports: Dependencies, **kwargs):
         from sylph_tr.requirements.structured_requirement_review import check_candidate_relations
         bound = bind_clarification(self, {'clarification_id': job.clarification_id})
         if bound.get('requirement_environment'):
-            check_candidate_relations(bound['requirement_environment'], kwargs['requirement_environment'])
+            from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
+            # Admission may materialize host defaults in a frozen environment.
+            # Compare the same validated representation on both sides.
+            check_candidate_relations(
+                validate_requirement_environment(bound['requirement_environment']).normalized,
+                validate_requirement_environment(kwargs['requirement_environment']).normalized)
     kwargs["frozen_properties"] = self._frozen_properties(job)
     kwargs["config"] = replace(kwargs["config"],
-        proof_store_dir=self.artifacts_root / "canonical-proof-store-v1")
+        proof_store_dir=self.artifacts_root / "canonical-proof-store-v1",
+        proof_attempt_budget=job.tamarin_call_budget,
+        proof_budget_group=job.workflow_id if job.tamarin_call_budget is not None else None)
     kwargs["on_proof_progress"] = lambda manifest: self._update_workflow_job(job.workflow_id,
         result={**dict(job.result or {}), "proof_progress": deepcopy(dict(manifest)),
                 "proof_resume_run_id": kwargs["run_id"]})

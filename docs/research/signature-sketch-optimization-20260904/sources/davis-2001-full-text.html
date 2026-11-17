@@ -1,0 +1,1320 @@
+<HTML><HEAD><TITLE>USENIX 2001 Annual Technical Conference Paper</TITLE>
+</HEAD>
+
+<a href="https://www.usenix.org"><img src="/graphics/new_usenix.jpg" width="288" height="232" alt="Check out the new USENIX Web site." align="right"></a>
+
+<!-- IE understands topmargin, leftmargin, rightmargin, NS understands marginheight -->
+<BODY BGCOLOR="#ffffff" TEXT="#000000"  link="#990000" alink="#666666" vlink="#666666" TOPMARGIN="0" LEFTMARGIN="0" RIGHTMARGIN="0" MARGINHEIGHT="0">
+<!-- Banner -->
+<TABLE BGCOLOR="#ffffff" BORDER="0" WIDTH="100%" CELLSPACING="0" CELLPADDING="0">
+<TR><TD ALIGN="LEFT" VALIGN="TOP"><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0" WIDTH="600"><TR><TD>
+<table border="0" cellpadding="0" cellspacing="0" width="600">
+<!-- space at top -->
+<tr><td colspan="13"><img src="/legacy/graphics/dot_clear.gif" width="1" height="5" alt=""><br></td></tr>
+ <tr><!-- row 1 -->
+   <td colspan="13"><img src="/legacy/graphics/smalltop.gif" width="600" height="6" border="0" alt=""></td>
+  </tr>
+
+  <tr><!-- row 2 -->
+   <td rowspan="2"><img src="/legacy/graphics/smallleft.gif" width="102" height="23" border="0" alt=""></td>
+   <td bgcolor="#666666"><a href="/legacy/"><img src="/legacy/graphics/smallhome.gif" width="38" height="16" border="0" alt="Home"></a></td>
+   <td bgcolor="#666666"><img src="/legacy/graphics/divider16.gif" width="17" height="16" border="0" alt=""></td>
+   <td bgcolor="#666666"><a href="/legacy/about"><img src="/legacy/graphics/smallabout.gif" width="90" height="16" border="0" alt="About USENIX"></a></td>
+   <td bgcolor="#666666"><img src="/legacy/graphics/divider16.gif" width="17" height="16" border="0" alt=""></td>
+   <td bgcolor="#666666"><A href="/legacy/events"><img src="/legacy/graphics/smallevents.gif" width="42" height="16" border="0" alt="Events"></A></td>
+   <td bgcolor="#666666"><img src="/legacy/graphics/divider16.gif" width="17" height="16" border="0" alt=""></td>
+   <td bgcolor="#666666"><A href="/legacy/membership"><img src="/legacy/graphics/smallmembership.gif" width="78" height="16" border="0" alt="Membership"></A></td>
+   <td bgcolor="#666666"><img src="/legacy/graphics/divider16.gif" width="17" height="16" border="0" alt=""></td>
+   <td bgcolor="#666666"><img src="/legacy/graphics/on/smallpublications.gif" width="77" height="16" border="0" alt="Publications"></td>
+   <td bgcolor="#666666"><img src="/legacy/graphics/divider16.gif" width="17" height="16" border="0" alt=""></td>
+   <td bgcolor="#666666"><a href="/legacy/students"><img src="/legacy/graphics/smallstudents.gif" width="54" height="16" border="0" alt="Students"></a></td>
+   <td bgcolor="#666666"><img src="/legacy/graphics/smallright16.gif" width="34" height="16" border="0" alt=""></td>
+  </tr>
+
+  <tr><!-- row 3 -->
+   <td colspan=12 bgcolor="#666666"><img src="/legacy/graphics/dot_clear.gif" width="2" height="7" border="0" alt=""></td>
+  </tr>
+
+</table>
+</TD></TR></TABLE></TD></TR></TABLE>
+<!-- End of Banner -->
+
+
+<table width=100% border=0 cellspacing=0 cellpadding=8><tr><td>
+
+
+<FONT SIZE="+1" COLOR="#990000" FACE="verdana, arial, helvetica, sans-serif"><B>USENIX 2001 Paper</B></FONT>&nbsp&nbsp&nbsp
+<FONT SIZE="-1" FACE="verdana, arial, helvetica, sans-serif">[<a href="/legacy/publications/library/proceedings/usenix01/tech/">USENIX '01  Tech Program Index</a>]</FONT>
+<P>
+<table>
+<tr><td><b>Pp. 65&#150;78 of the <i>Proceedings</i></b></td><td align=bottom><a href="/legacy/publications/ordering/"><img src="/legacy/graphics/buy_now.gif" border=0></a></td></tr>
+</table>
+
+<!-- START OF PAGE CONTENTS -->
+<P>
+<H3 align=center> </H3><title> Defective Sign & Encrypt in
+S/MIME,PKCS#7, MOSS, PEM, PGP, and XML</title> <H1 align=center><font
+size="+2"><b>Defective Sign &amp; Encrypt in S/MIME, <br>PKCS#7, MOSS,
+PEM, PGP, and XML </H1></b></font><p><H3 align=center>Don Davis<a
+href="#tthFtNtAAB" name=tthFrefAAB><sup>1</sup></a>  </H3><p>
+<center><i>Trust, but verify.  - Russian proverb</i></center><p><H2>
+Abstract</H2>Simple Sign &amp; Encrypt, by itself, is not very
+secure.Cryptographers know this well, but application programmersand
+standards authors still tend to put too much trust insimple
+Sign-and-Encrypt.In fact, every secure e-mail protocol, old and new, has
+codifiedna&#239;ve Sign &amp; Encrypt as acceptable security
+practice.S/MIME, PKCS#7, PGP, OpenPGP, PEM, and MOSS all suffer fromthis
+flaw.  Similarly, the secure document protocols PKCS#7,XML-Signature, and
+XML-Encryption suffer from the same flaw.Na&#239;ve Sign &amp; Encrypt
+appears only in file-security and mail-securityapplications, but this
+narrow scope is becoming more importantto the rapidly-growing class of
+commercial users.With file- and mail-encryption seeing widespread use,and
+with flawed encryption in play, we can expect widespread
+exposures.<p>In this paper, we analyze the na&#239;ve Sign &amp; Encrypt
+flaw,we review the defective sign/encrypt standards,and we describe a
+comprehensive set of simple repairs.The various repairs all have a common
+feature:when signing and encryption are combined,the inner crypto layer
+must somehow depend on the outer layer,so as to reveal any tampering with
+the outer layer.<p><p>        <H2><A
+NAME="tth_sEc1">1</A>&nbsp;&nbsp;Introduction</H2>Since the invention of
+public-key cryptography,cryptographers have known that na&#239;ve
+combinationsof encryption and signature operationstend to yield insecure
+results&nbsp;[<a href="#abadi" name=CITEabadi>1</a>,<a href="#anderson"
+name=CITEanderson>2</a>].To guarantee good security properties,
+carefullydesigned security protocols are necessary.However, most security
+protocols of the past 25 yearshave focused on securing network
+connections,and relatively simple file-encryption problemshave received
+surprisingly little attention from protocoldesigners.<p>Users and
+programmers prefer to think about securityby analogy with familiar
+symmetric-key ``secret codes.''For mail-handling and
+file-handling,security designers have relied heavily on simpleasymmetric
+encryption and signing,rather na&#239;vely combined.Na&#239;ve  sign
+&amp; encrypt has surprisingly differentsecurity semantics from symmetric
+encryption,but the difference is subtle, perhaps too subtlefor
+non-specialist users and programmers to grasp.Indeed, for senders,
+sign-and-encrypt guarantees thesame security properties as symmetric-key
+cryptography gives.With both types of crypto, the sender is sure
+that:<UL><p><li> The recipient knows who wrote the message; and<li>
+Only the recipient can decrypt the message.</UL><p>The difference
+appears only in the <em>recipient's</em>security guarantees:  the
+recipient of a symmetric-keyciphertext knows who sent it to him,but a
+``simple sign &amp; encrypt'' recipient knows onlywho <em>wrote</em> the
+message, and has no assurance aboutwho <em>encrypted</em> it.This is
+because na&#239;ve sign &amp; encryptis vulnerable to ``surreptitious
+forwarding,''but symmetric-key encryption is not.Since users always will
+assume that sign &amp; encryptis similar to symmetric-key ``secret
+codes,''they will tend to trust na&#239;ve sign &amp; encrypt too
+much.<p>The standards that exist for simple file-encryption,chiefly
+PKCS#7&nbsp;[<a href="#pkcs7" name=CITEpkcs7>23</a>] and S/MIME&nbsp;[<a
+href="#smime" name=CITEsmime>20</a>],tend to allow secure Sign &amp;
+Encrypt implementations(i.e., such as would prevent surreptitious
+forwarding),but surprisingly, these file-security standardsdon't
+<em>require</em> fully-secure implementation and operation.Similarly, some
+important new security standards,such as the XML&nbsp;<a
+href="#tthFtNtAAC" name=tthFrefAAC><sup>2</sup></a>security
+specifications&nbsp;[<a href="#XMLsig" name=CITEXMLsig>6</a>,<a
+href="#xmlenc" name=CITExmlenc>26</a>],offer only low-level ``toolbox''
+APIs.Too often, both the established standards and the new onesallow
+insecure yet compliant implementations.Application programmers need more
+security guidancethan these ``toolbox'' APIs offer,in order to build
+effective security into their applications.Without such guidance,
+programmers tend to supposeincorrectly that simply signing and then
+encrypting a messageor a file will give good security.<p>The
+limitations of na&#239;ve sign &amp; encrypt probably werewell-known to
+the designers of all of the standards we discusshere (see &#167;&nbsp;<A
+href="#howdid">4.6</A>).The standards authors assumed, sometimes
+explicitly and sometimesimplicitly, that applications programmers and
+end-users wouldunderstand that na&#239;ve sign &amp; encrypt is not a
+completesecurity solution.Application programmers were expected to
+knowhow to bolster each standard's sign &amp; encrypt feature withother
+protocol elements.At the same time, end-users were expected to make
+carefulsecurity judgments about any application they might use,so as to
+use the application's security features correctly,and so as not to
+over-rely on a product that offers onlylimited security.The standards
+authors' expectations may have been realisticten years ago, before
+Everyman and the Acme Boot-Button Co.began using the Internet.It seems
+unfair to fault the standards designers forinsufficient prescience,but
+now, these expectations are hopelessly outdated,and those standards cannot
+serve end-users well.<p>      <H3><A
+NAME="tth_sEc1.1">1.1</A>&nbsp;&nbsp;Surreptitious Forwarding</H3>Why is
+na&#239;ve Sign &amp; Encrypt insecure?Most simply, S&amp;E is vulnerable
+to ``surreptitious forwarding:''Alice signs &amp; encrypts for Bob's
+eyes,but Bob re-encrypts Alice's signed message for Charlie to see.In the
+end, Charlie believes Alice wrote to him directly,and can't detect Bob's
+subterfuge.Bob might do this just to embarass Alice, or Charlie,or
+both:&nbsp;<a href="#tthFtNtAAD"
+name=tthFrefAAD><sup>3</sup></a><centEr><table border=0
+align=center><tr><td><Table align=left><tr><td nowrap
+align=center></td><td nowrap><TablE border=0 align=left><tr><td nowrap
+align=right><tabLe border=0><tr><td nowrap Align=left>A ---&gt; B
+</td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td nowrap
+Align=left>: </td></tabLe></td><td nowrap align=left><tabLe
+border=0><tr><td nowrap Align=left>{{
+``<i>I</i>&nbsp;<i>love</i>&nbsp;<i>you</i> <font
+face=symbol>�</font><font
+face=symbol>�</font>}<sup><i>a</i></sup>}<sup><i>B</i></sup>
+</td></tabLe></TD><Td width=100 align=right>(1)</TD></TR><TR><TD NOWRAP
+align="right" colspan=0><tabLe border=0><tr><td nowrap Align=left>B
+---&gt; C </td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td
+nowrap Align=left>: </td></tabLe></td><td nowrap
+align=left><table><TR><TD nowrap align="right"
+colspan=0>{{``<i>I</i>&nbsp;<i>love</i>&nbsp;<i>you</i> <font
+face=symbol>�</font><font
+face=symbol>�</font>}<sup><i>a</i></sup>}<sup><i>C</i></sup></td></tabLe></TD><
+Td width=100 align=right>(2)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>Here, Bob has misled Charlie
+to believe that ``Alice loves Charlie.''More serious is when Bob
+undetectably exposes his coworkerAlice's confidential information to a
+competitor:<centEr><table border=0 align=center><tr><td><Table
+align=left><tr><td nowrap align=center></td><td nowrap><TablE border=0
+align=left><tr><td nowrap align=right><tabLe border=0><tr><td nowrap
+Align=left>A ---&gt; B </td></tabLe></td><td nowrap align=left><tabLe
+border=0><tr><td nowrap Align=left>: </td></tabLe></td><td nowrap
+align=left><tabLe border=0><tr><td nowrap
+Align=left>{{``<i>sales</i>&nbsp;<i>plan</i> <font
+face=symbol>�</font><font face=symbol>�</font>}<sup>a</sup>}<sup>B</sup>
+</td></tabLe></TD><Td width=100 align=right>(3)</TD></TR><TR><TD NOWRAP
+align="right" colspan=0><tabLe border=0><tr><td nowrap Align=left>B
+---&gt; C </td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td
+nowrap Align=left>: </td></tabLe></td><td nowrap
+align=left><table><TR><TD nowrap align="right"
+colspan=0>{{``<i>sales</i>&nbsp;<i>plan</i> <font
+face=symbol>�</font><font
+face=symbol>�</font>}<sup>a</sup>}<sup>C</sup></td></tabLe></TD><Td
+width=100 align=right>(4)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>In this case, Alice will be
+blamed conclusively for Bob's exposureof their company's
+secrets.<p>Further, when Alice signs a message to Bob,Alice may be
+willing to let Charlie see that message,but not to <em>sign</em> the same
+message for Charlie:<centEr><table border=0 align=center><tr><td><Table
+align=left><tr><td nowrap align=center></td><td nowrap><TablE border=0
+align=left><tr><td nowrap align=right><tabLe border=0><tr><td nowrap
+Align=left>A ---&gt; B </td></tabLe></td><td nowrap align=left><tabLe
+border=0><tr><td nowrap Align=left>: </td></tabLe></td><td nowrap
+align=left><tabLe border=0><tr><td nowrap
+Align=left>{{``<i>I</i>.<i>O</i>.<i>U</i>.&nbsp;$10<i>K</i> <font
+face=symbol>�</font><font face=symbol>�</font>}<sup>a</sup>}<sup>B</sup>
+</td></tabLe></TD><Td width=100 align=right>(5)</TD></TR><TR><TD NOWRAP
+align="right" colspan=0><tabLe border=0><tr><td nowrap Align=left>B
+---&gt; C </td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td
+nowrap Align=left>: </td></tabLe></td><td nowrap
+align=left><table><TR><TD nowrap align="right"
+colspan=0>{{``<i>I</i>.<i>O</i>.<i>U</i>.&nbsp;$10<i>K</i> <font
+face=symbol>�</font><font
+face=symbol>�</font>}<sup>a</sup>}<sup>C</sup></td></tabLe></TD><Td
+width=100 align=right>(6)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>If every user could be relied
+upon to understand that Sign &amp; Encryptis vulnerable to surreptitious
+forwards, then Alice wouldn't have toworry about Bob forwarding her
+message to Charlie.But in reality, when Charlie gets Alice's message via
+Bob,Charlie very likely will assume that Alice sent it to him
+directly.Thus, even if Alice doesn't care whether Bob divulges the
+message,she may be harmed if Bob is able to forward her
+signaturesurreptitiously.<p>      <H3><A
+NAME="tth_sEc1.2">1.2</A>&nbsp;&nbsp;Don't Sign Ciphertexts</H3><A
+NAME="anders"></A><p>Interestingly, na&#239;ve Encrypt-then-Sign isn't
+any betterthan Sign &amp; Encrypt.In this case, it's easy for any
+eavesdropper to replacethe sender's signature with his own,so as to claim
+authorship for the encrypted plaintext:<A
+NAME="myidea"></A><centEr><table border=0 align=center><tr><td><Table
+align=left><tr><td nowrap align=center></td><td nowrap><TablE border=0
+align=left><tr><td nowrap align=right><tabLe border=0><tr><td nowrap
+Align=left>A ---&gt; <font face=symbol>|</font>&nbsp;B
+</td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td nowrap
+Align=left>: </td></tabLe></td><td nowrap align=left><tabLe
+border=0><tr><td nowrap Align=left>{{``<i>my</i>&nbsp;<i>idea</i> <font
+face=symbol>�</font><font face=symbol>�</font>}<sup>B</sup>}<sup>a</sup>
+</td></tabLe></TD><Td width=100 align=right>(7)</TD></TR><TR><TD NOWRAP
+align="right" colspan=0><tabLe border=0><tr><td nowrap Align=left>C
+---&gt; B </td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td
+nowrap Align=left>: </td></tabLe></td><td nowrap
+align=left><table><TR><TD nowrap align="right"
+colspan=0>{{``<i>my</i>&nbsp;<i>idea</i> <font face=symbol>�</font><font
+face=symbol>�</font>}<sup>B</sup>}<sup>c</sup></td></tabLe></TD><Td
+width=100 align=right>(8)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>Note that Charlie has to
+block Bob's receipt of Alice's original message, before sending the
+re-signed ciphertext.<p>Another problem with Encrypt-then-Sign arises,
+whenAlice uses RSA or El Gamal encryption.In a sequel to Abadi's
+``Robustness Principles'' paper&nbsp;[<a href="#abadi"
+name=CITEabadi>1</a>],Anderson showed that Encrypt&amp;Sign is
+dramatically weakerthan had been thought&nbsp;[<a href="#anderson"
+name=CITEanderson>2</a>].Suppose Alice uses RSA keys to send Bob an
+E&amp;S message:<centEr><table border=0 align=center><tr><td><Table
+align=left><tr><td nowrap align=center></td><td nowrap><TablE border=0
+align=left><tr><td nowrap align=right><tabLe border=0><tr><td nowrap
+Align=left>A ---&gt; B </td></tabLe></td><td nowrap align=left><tabLe
+border=0><tr><td nowrap Align=left>: </td></tabLe></td><td nowrap
+align=left><table><TR><TD nowrap align="right"
+colspan=0>{{<i>msg</i>}<sup>B</sup>}<sup>a</sup></td></tabLe></TD><Td
+width=100 align=right>(9)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>Then Bob can pretend that
+Alice encrypted and signed an<em>arbitrary</em> message
+<i>msg</i><sup><font face=symbol>�</font></sup>, of his choice.To alter
+Alice's plaintext,Bob uses the factors of his own RSA modulus
+n<sub>B</sub> tocalculate the discrete logarithm x of Alice's message
+<i>msg</i>,using as base Bob's arbitrary message <i>msg</i><sup><font
+face=symbol>�</font></sup>:<centEr><table border=0
+align=center><tr><td><Table align=left><tr><td nowrap
+align=center></td><td nowrap><TablE border=0 align=left><tr><td nowrap
+align=right><tabLe border=0><tr><td nowrap Align=left>
+{<i>msg</i><sup><font face=symbol>�</font></sup>}<sup>x</sup>
+</td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td nowrap
+Align=left> = </td></tabLe></td><td nowrap align=left><table><TR><TD
+nowrap align="right" colspan=0><i>msg</i> (mod
+n<sub>B</sub>)</td></tabLe></TD><Td width=100
+align=right>(10)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>Now, Bob needs only to
+certify (xB, n<sub>B</sub>) as his public key,in order to make Alice's
+original ciphertext signature valid for Bob'snew encryption
+{<i>msg</i><sup><font
+face=symbol>�</font></sup>}<sup>xB</sup>:<centEr><table border=0
+align=center><tr><td><Table align=left><tr><td nowrap
+align=center></td><td nowrap><TablE border=0 align=left><tr><td nowrap
+align=right><tabLe border=0><tr><td nowrap Align=left>B ---&gt; B
+</td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td nowrap
+Align=left>: </td></tabLe></td><td nowrap align=left><table><TR><TD
+nowrap align="right" colspan=0>{{<i>msg</i><sup><font
+face=symbol>�</font></sup>}<sup>xB</sup>}<sup>a</sup></td></tabLe></TD><Td
+width=100 align=right>(11)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr><p>Anderson's attack has
+two minor limitations:<UL><p><li> Each modulus factor must be short
+enough (~120 digits, or ~400 bits)to allow a discrete-log
+calculation&nbsp;[<a href="#lercier" name=CITElercier>13</a>];<li> Bob's
+new public exponent xB will be obviously unusual,in that it will be a
+full-length bitstring, instead of theusual small integer
+value.</UL><p>So, it might seem that Alice should be safe from this
+attack,as long as Bob's public key B is substantially longer than240
+digits (800 bits).  Unfortunately, Alice cannot tell,without factoring
+Bob's RSA key-modulus, whether Bob usedthree or more prime factors to
+prepare his RSA key-pair&nbsp;[<a href="#pkcs1" name=CITEpkcs1>22</a>].If
+Bob has a large-modulus key-pair made up from several small factors,then
+Alice's na&#239;ve use of Encrypt &amp; Sign would stillleave her
+vulnerable to Bob's substituted-ciphertext attack.<p>Thus, whenever we
+want to sign a ciphertext,Anderson's attack forces Alice to sign, along
+with her ciphertext,either the plaintext itself or Bob's public key
+B:<centEr><table border=0 align=center><tr><td><Table align=left><tr><td
+nowrap align=center></td><td nowrap><TablE border=0 align=left><tr><td
+nowrap align=right><tabLe border=0><tr><td nowrap Align=left>A ---&gt; B
+</td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td nowrap
+Align=left>: </td></tabLe></td><td nowrap align=left><tabLe
+border=0><tr><td nowrap Align=left>{{<i>msg</i>}<sup>B</sup> ,
+#<i>msg</i>}<sup>a</sup> </td></tabLe></TD><Td width=100
+align=right>(12)</TD></TR><TR><TD NOWRAP align="right" colspan=0><tabLe
+border=0><tr><td nowrap Align=left>A ---&gt; B </td></tabLe></td><td
+nowrap align=left><tabLe border=0><tr><td nowrap Align=left>:
+</td></tabLe></td><td nowrap align=left><table><TR><TD nowrap
+align="right" colspan=0>{{<i>msg</i>}<sup>B</sup> ,
+#<i>B</i>}<sup>a</sup></td></tabLe></TD><Td width=100
+align=right>(13)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>The two formats offer
+different advantages:signing the plaintext alongside the ciphertext gives
+non-repudiation,while signing the encryption key is more easily understood
+asa defense against Anderson's attack.In either format,Bob can still
+alter B and <i>msg</i> simultaneously, sothat {<i>msg</i><sup><font
+face=symbol>�</font></sup>}<sup>B<sup><font
+face=symbol>�</font></sup></sup> is the same as Alice'sciphertext
+{<i>msg</i>}<sup>B</sup>.But, in order to preserve Alice's signature, Bob
+now also hasto choose <i>msg</i><sup><font face=symbol>�</font></sup> to
+have the same hash value asthe one Alice signed, and this is too
+difficult.<p>Of course, Encrypt-then-Sign isn't very useful anyway,
+because only the illegible ciphertext, not the plaintext,would be
+non-repudiable.   In what follows, for simplicity, we'll mostly
+ignoreEncrypt &amp; Sign, and  we'll concentrate on analyzingand fixing
+Sign &amp; Encrypt's defects.<p>      <H3><A
+NAME="tth_sEc1.3">1.3</A>&nbsp;&nbsp;Purpose of the Paper</H3>This paper
+intends to fill the gap betweenthe ``do-it-yourself'' toolbox APIsand the
+``out-of-the-box'' secure-networking standards:<UL><p><li> Section 2
+describes the problem's technical and social scope,<li> Section 3
+analyzes the problem cryptographically,<li> Section 4 reviews several
+standards that accept na&#239;veSign / Encrypt as secure, and<li>
+Section 5 presents a comprehensive variety of simple
+solutions.</UL><p>Our goal is to help security standards offera variety
+of <em>secure</em> ways to sign and encrypt messages.Application
+programmers should not be constrainedby ``one size fits all''
+protocols,but they also shouldn't have to understand the nuancesof
+cryptographic design.<p>        <H2><A
+NAME="tth_sEc2">2</A>&nbsp;&nbsp;Problem Scope</H2>Why is this old and
+easy problem worth discussing at this late date?Though designing a secure
+Sign &amp; Encrypt protocolis easy for cryptographers,it's a different
+class of engineer who faces this problem nowadays.Application programmers
+have to rely on crypto vendors and cryptostandards, in order to learn how
+to write crypto applications.Unfortunately, the vendors and standards have
+left untendeda big gap in their support for application
+programmers.Current security standards don't give application
+programmersa simple recipe for file-encryption problems.<p>      <H3><A
+NAME="tth_sEc2.1">2.1</A>&nbsp;&nbsp;Technical Scope</H3>Secure session
+protocols have attracted a lot of research attention,and several effective
+session-security protocols have been standardized,so na&#239;ve Sign &amp;
+Encrypt is not a problem in session security.Session-security standards,
+like Kerberos&nbsp;[<a href="#kohl92" name=CITEkohl92>19</a>],TLS&nbsp;[<a
+href="#tls" name=CITEtls>5</a>], and SET&nbsp;[<a href="#set"
+name=CITEset>28</a>],give straightforward, out-of-the-box solutions.For
+files and one-way messaging, though,current security standards give
+developers only a kind of``toolbox'' support, with a variety of security
+options,but with no clear or firm guidance about how to combinethe
+options to make Sign &amp; Encrypt an effective security
+solution.Providing only toolbox-style cryptographic protocols is
+appropriatefor a low-level mechanism like IPSEC&nbsp;[<a href="#ipsec"
+name=CITEipsec>12</a>], but for user-visibleapplicationslike secure
+e-mail, programmers need ``turnkey''cryptography, not only cryptographic
+toolkits.<p>Thus, na&#239;ve Sign &amp; Encrypt has come to
+characterizefile-handling and e-mail security
+applications.PKCS#7&nbsp;[<a href="#pkcs7" name=CITEpkcs7>23</a>],
+CMS&nbsp;<a href="#tthFtNtAAE" name=tthFrefAAE><sup>4</sup></a>&nbsp;[<a
+href="#cms" name=CITEcms>9</a>],S/MIME&nbsp;[<a href="#smime"
+name=CITEsmime>20</a>], and PGP&nbsp;<a href="#tthFtNtAAF"
+name=tthFrefAAF><sup>5</sup></a>&nbsp;[<a href="#pgp"
+name=CITEpgp>29</a>],all suffer from this defect.Further, the
+W3C's&nbsp;<a href="#tthFtNtAAG"
+name=tthFrefAAG><sup>6</sup></a>XML-Signature &amp; XML-Encryption Working
+Groupshave explicitly set themselves the task of supplying XMLwith
+S/MIME-style security.The demand for simple file-security and
+message-security isbig and growing, so widespread use of these na&#239;ve
+Sign &amp; Encryptsecurity models will lead to widespread exposures.<p>
+<H3><A NAME="tth_sEc2.2">2.2</A>&nbsp;&nbsp;Social
+Scope</H3>Increasingly, secure applications are being designed and built
+byapplication programmers, not by cryptographers.Several factors have
+obliged mainstream applicationprogrammers to undertake public-key protocol
+design:<UL><p><li> Commercial PKI is in widespread deployment;<li>
+Secure networking standards don't address file-encryption;<li> Demand for
+cryptographers greatly exceeds the supply.</UL><p>So, when application
+programmers need file-encryption help,they can seek help from crypto
+vendors and from crypto standards.Unfortunately, the vendors and the
+standards both offereither high-level secure connections,or low-level
+``toolkit'' mechanisms.Neither offering makes file-encryption easy.The
+available standards specifications for file-encryptionintend to support
+security applications, but the specifications tend to standardize only
+low-level APIs for cryptographic primitives, so as to leave designersas
+much flexibility as possible.<p>        <H2><A
+NAME="tth_sEc3">3</A>&nbsp;&nbsp;Defective Standards</H2><A
+NAME="defective"></A>The delicacy of na&#239;ve Sign &amp; Encrypt is a
+well-known issue in S/MIME.Similar flaws appeared in 1986 in the first
+version of the PGPmessage-format&nbsp;[<a href="#zimm"
+name=CITEzimm>30</a>], and in 1988 in X.509v1&nbsp;[<a href="#X509"
+name=CITEX509>14</a>].X.509's flaw was discovered in 1989 by Burrows et
+al.&nbsp;[<a href="#logic" name=CITElogic>4</a>],and a correct repair was
+proposed in 1990 by I'Anson and Mitchell&nbsp;[<a href="#ianson"
+name=CITEianson>11</a>].Unfortunately, more recent workers have failed to
+applyI'Anson's simple repair correctly; PEM and PKCS#7 suffer from a
+defective version of I'Anson's repairedSign &amp; Encrypt, and the same
+defect is now codified by S/MIME.In parallel with these developments, PGP
+independentlyretained the same na&#239;ve Sign &amp; Encrypt defect.The
+current protocols' flaw is substantially similar to theoriginal flaws in
+X.509 and PGP.So, the historical flow of inheritance is:<UL><p><li>
+Zimmermann described a na&#239;ve RSA-based      Sign &amp; Encrypt
+protocol, which later became PGP;<li> X.509v1 codified a flawed,
+na&#239;ve      Encrypt &amp; Sign, independently of PGP;<li> Burrows et
+al. and I'Anson described a workable      Sign &amp; Encrypt protocol for
+X.509;<li> PEM applied X.509's cryptography to e-mail transport,
+using na&#239;ve S&amp;E instead of I'Anson's repaired S&amp;E;<li> Three
+standards extended and generalized PEM:<OL type="1"><p><li> MOSS
+extended PEM to support MIME-encoded e-mail,      by adding na&#239;ve
+Sign &amp; Encrypt for e-mail attachments;<li> PKCS#7 generalized PEM to
+non-mail file-handling      applications, but preserved the S&amp;E flaw
+intact;<li> CMS and S/MIME carried PKCS#7's generality and      the
+flawed S&amp;E back to the e-mail community.</OL><p><li> Today, the
+nascent XML security standards expressly      intend to support na&#239;ve
+Sign &amp; Encrypt.</UL><p>These relationships aren't as complicated as
+they look,because MOSS, PKCS#7, and S/MIME are all descended fromPEM, and
+through PEM from X.509, while PGP and XML arecompletely independent
+efforts.<p>In the rest of this section, we discuss the defective
+standardsin the chronological order listed above.<p>      <H3><A
+NAME="tth_sEc3.1">3.1</A>&nbsp;&nbsp;PGP and OpenPGP</H3>PGP is similar
+to PEM and simpler than S/MIME,in that PGP provides only three security
+options:Sign, Encrypt, and Sign &amp; Encrypt.Of these security options,
+we are only interested inPGP's Sign &amp; Encrypt (we will discuss only
+Sign &amp; Encryptin the other standards' subsections, too).<p>PGP's
+message-format had several similarities withlater features of PEM and
+S/MIME:<UL><p><li> symmetric-key encryption for message bodies;<li>
+unformatted message-bodies;<li> independent crypto layers.</UL><p>In
+our discussion, we'll omit PGP's use of symmetric-key ciphersfor bulk
+encryption,because it is irrelevant to our surreptitious forwarding
+attack.<p>PGP's strongest security option is na&#239;ve Sign &amp;
+Encrypt,so PGP is vulnerable to surreptitious forwarding:<centEr><table
+border=0 align=center><tr><td><Table align=left><tr><td nowrap
+align=center></td><td nowrap><TablE border=0 align=left><tr><td nowrap
+align=right><tabLe border=0><tr><td nowrap Align=left>A ---&gt; B
+</td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td nowrap
+Align=left>: </td></tabLe></td><td nowrap align=left><tabLe
+border=0><tr><td nowrap Align=left>{{
+``<i>The</i>&nbsp;<i>deal</i>&nbsp;<i>is</i>&nbsp;<i>off</i>.  <font
+face=symbol>�</font><font
+face=symbol>�</font>}<sup><i>a</i></sup>}<sup><i>B</i></sup>
+</td></tabLe></TD><Td width=100 align=right>(14)</TD></TR><TR><TD NOWRAP
+align="right" colspan=0><tabLe border=0><tr><td nowrap Align=left>B
+---&gt; C </td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td
+nowrap Align=left>: </td></tabLe></td><td nowrap
+align=left><table><TR><TD nowrap align="right" colspan=0>{{
+``<i>The</i>&nbsp;<i>deal</i>&nbsp;<i>is</i>&nbsp;<i>off</i>. <font
+face=symbol>�</font><font
+face=symbol>�</font>}<sup><i>a</i></sup>}<sup><i>C</i></sup></td></tabLe></TD><
+Td width=100 align=right>(15)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>Here, Alice has cancelled a
+deal with Bob, so Bob gets even with herlater, by re-encrypting and
+redirecting Alice's signed message toher next business partner,
+Charlie.<p>Note that PGP's plaintext message-bodies are
+unformatted,containing no names for the sender or recipient.Because PGP
+doesn't allow formatted message bodies,an extra signature layer, or signed
+attributes,PGP doesn't admit any of the protocol repairs we describe
+belowfor S/MIME and PKCS#7 (see &#167;&#167;&nbsp;<A href="#pkcs7">23</A>,
+<A href="#Smime">3.6</A>, &amp; <A href="#naming">5.1</A>).<p>
+<H3><A NAME="tth_sEc3.2">3.2</A>&nbsp;&nbsp;X.509, Version 1</H3>The
+first version of X.509 included a simple protocol forsecure
+message-exchange,employing secure message ``tokens''with the following
+structure:<A NAME="x.509v1"></A><centEr><table border=0
+align=center><tr><td><Table align=left><tr><td nowrap
+align=center></td><td nowrap><TablE border=0 align=left><tr><td nowrap
+align=right><tabLe border=0><tr><td nowrap Align=left>A ---&gt; B
+</td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td nowrap
+Align=left>: </td></tabLe></td><td nowrap align=left><table><TR><TD
+nowrap align="right"
+colspan=0>{<i>Bob</i>,&nbsp;#<i>msg</i>,&nbsp;{<i>msg</i>}<sup>B</sup>}<sup>a</s
+up></td></tabLe></TD><Td width=100
+align=right>(16)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>Burrows et al.&nbsp;[<a
+href="#logic" name=CITElogic>4</a>] pointed out thatC could readily
+replace A's signature with his own,leading B to attribute A's message to
+C:<A NAME="BAN"></A><centEr><table border=0 align=center><tr><td><Table
+align=left><tr><td nowrap align=center></td><td nowrap><TablE border=0
+align=left><tr><td nowrap align=right><tabLe border=0><tr><td nowrap
+Align=left>C ---&gt; B </td></tabLe></td><td nowrap align=left><tabLe
+border=0><tr><td nowrap Align=left>: </td></tabLe></td><td nowrap
+align=left><table><TR><TD nowrap align="right"
+colspan=0>{<i>Bob</i>,&nbsp;#<i>msg</i>,&nbsp;{<i>msg</i>}<sup>B</sup>}<sup>c</s
+up></td></tabLe></TD><Td width=100
+align=right>(17)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>(See also Eqn.<A
+href="#myidea">7</A>). So, I'Anson and Mitchell&nbsp;[<a href="#ianson"
+name=CITEianson>11</a>] offered a repaired token-structurefor
+X.509:<centEr><table border=0 align=center><tr><td><Table
+align=left><tr><td nowrap align=center></td><td nowrap><TablE border=0
+align=left><tr><td nowrap align=right><tabLe border=0><tr><td nowrap
+Align=left>A ---&gt; B </td></tabLe></td><td nowrap align=left><tabLe
+border=0><tr><td nowrap Align=left>: </td></tabLe></td><td nowrap
+align=left><table><TR><TD nowrap align="right"
+colspan=0>{{#(<i>Bob</i>,&nbsp;<i>msg</i>)}<sup>a</sup>
+&nbsp;,&nbsp;<i>msg</i>}<sup>B</sup></td></tabLe></TD><Td width=100
+align=right>(18)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>Unfortunately, I'Anson's
+cryptographic notation was hard tounderstand,<a href="#tthFtNtAAH"
+name=tthFrefAAH><sup>7</sup></a>and his text didn't emphasize exactly what
+madehis corrected token secure:  <blockquote><p>This modification
+involves no additional effort as far as token construction is concerned,
+and it is simply to require that the encryption of enc-Data is done
+<em>after</em> the signature operation instead of
+before.</blockquote><p>I'Anson's text incorrectly implied thathe had
+only replaced E&amp;S with S&amp;E.In fact, his repair worked only because
+he madeAlice sign her recipient's name, <em>Bob</em>,along with her
+message.This signed name proved Alice's intent to write for Bob.If
+Alice's signature hadn't included Bob's name, thenI'Anson's new token
+would have been just a na&#239;ve Sign &amp; Encrypt,fully vulnerable to
+surreptitious forwarding.<p>Clearly, I'Anson's paper influenced the
+early PKI standardscommunity, because  PKCS#1 and various later RFCs cited
+the paper.Though PEM and later mail standards didn't cite I'Anson,they
+followed his paper's advice:PEM, PKCS#7, and CMS provided Sign &amp;
+Encrypt as a basic operation,and S/MIME explicitly deprecated Encrypt
+&amp; Sign.We suggest that had I'Anson explained the necessity of signing
+the recipient's name, the later standards would haveused Sign &amp;
+Encrypt correctly.<p>Note that X.509's originalEncrypt &amp; Sign
+token (cf. Eqn.&nbsp;<A href="#x.509v1">16</A>, above)could have been
+fixed without signing first,by the simple addition of the sender's
+name,similar to I'Anson's signed recipient-name:<centEr><table border=0
+align=center><tr><td><Table align=left><tr><td nowrap
+align=center></td><td nowrap><TablE border=0 align=left><tr><td nowrap
+align=right><tabLe border=0><tr><td nowrap Align=left>A ---&gt; B
+</td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td nowrap
+Align=left>: </td></tabLe></td><td nowrap align=left><table><TR><TD
+nowrap align="right"
+colspan=0>{#<i>msg</i>,&nbsp;{<i>Alice</i>,&nbsp;<i>msg</i>}<sup>B</sup>}<sup>a<
+/sup></td></tabLe></TD><Td width=100
+align=right>(19)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>This repair, like
+I'Anson's,blocks Burrow's signature-replacement attack (cf. Eqn. <A
+href="#BAN">17</A>),because Bob can now detect Charlie's replacement:if
+the signer's certificate doesn't match Alice's nameinside the plaintext,
+then Bobcan conclude that the message was tampered with.This repair also
+repairs Encrypt &amp; Sign's non-repudiationproblem, since Alice signs her
+plaintext explicitly.Finally, this repair also blocks Anderson's
+plaintext-replacingattack (see &#167;&nbsp;<A
+href="#anders">1.2</A>).<p>      <H3><A
+NAME="tth_sEc3.3">3.3</A>&nbsp;&nbsp;PEM</H3>Privacy-Enhanced Mail was
+the first notable secure-email standardfor the Internet.PEM was designed
+and specified in thelate 1980's and early 1990's[<a href="#pem"
+name=CITEpem>15</a>].The first version of PEM relied exclusively on
+symmetric-keycryptography, but as X.509's PKI specification settled,
+laterversions of PEM increasingly emphasized public-key cryptography.It
+seems likely that PEM's over-reliance on na&#239;ve Sign &amp; Encryptled
+PEM's descendants MOSS, PKCS#7, and S/MIME to follow suit.Indeed, the
+later specifications tried hardto support backward-compatibile
+interoperation with PEM.<p>For our purposes, PEM provides essentially
+only two variantsof mail security; a message can be signed only, or it can
+besigned and then encrypted.Like PGP, and like PEM's descendants PKCS#7,
+CMS, and S/MIME, PEMapplies its signature and encryption steps to the
+message-body,i.e., <em>not</em> to the SMTP header, the ``From: / To:''
+header,or to the ``encapsulated header,''which carries a PEM message's
+keys and names.PEM has no notion of signing or authenticating ancillary
+attributes,and also doesn't support extra crypto layers,so the repairs we
+discuss below for S/MIME and PKCS#7(see &#167;&#167;&nbsp;<A
+href="#pkcs7">23</A> &amp; <A href="#Smime">3.6</A>) won't work for PEM.To
+prevent surreptitious forwarding, a PEM message's authorwould have to
+include the recipient's name directly in themessage-body.  Of course, it
+could be very difficult forthe receiving PEM mail-client to find the
+recipient's namein the body, so as to check automatically for
+surreptitious forwarding.<p>Today, PEM is not widely used, and PEM's
+vulnerability to surreptitiousforwarding is mostly just a matter of
+historical interest.But PEM's accomplishment and influence were great,
+becausePEM successfully achieved platform-independent
+cryptographicinteroperation, at a time when the still-new Internet was
+amuch more heterogenous affair than it is today.<p>      <H3><A
+NAME="tth_sEc3.4">3.4</A>&nbsp;&nbsp;MOSS</H3><A NAME="moss"></A>MOSS
+extended PEM's cryptography in three principal ways:<OL
+type="1"><p><li> By adding cryptographic support for MIME-formatted
+multipart      messages (popularly known as attachments);<li> By
+allowing encryptions and signatures to be applied in      any order, like
+S/MIME;<li> By decoupling secure mail from the monolithic X.500
+public-key       infrastructure, which had failed by the
+mid-1990's.</OL><p>Like PEM, MOSS was eclipsed by S/MIME and by PGP, and
+is littleheard-of today.<p>MOSS had another feature, one very valuable
+for ourpurposes:  unlike the other secure e-mail protocols,
+MOSSexplicitly provided by default for a sender Alice to beable to sign
+her message-header, along with her message-body.MOSS is the only e-mail
+standard that gives users such anout-of-the-box mechanism for signing the
+recipient-list.(S/MIME's ESS feature did allow header-signing, but this
+wasexplicitly intended as a link-oriented security featurefor military
+mail servers.  See the discussion of ESS,in the last half of &#167;<A
+href="#Smime">3.6</A>.)<p>Header-signing was easy for MOSS to provide,
+because MOSStreated the header as just another ``part'' in the message.
+If Alice's MOSS message carried her signatureand encryption on
+<em>both</em> the message-body and themessage-header, Alice's MOSS message
+and her recipientswould be fairly well-protected against surreptitious
+forwarding. Unfortunately, MOSS made header-signing an optional
+feature,and the MOSS RFCs don't discuss why header-signing is valuable.
+As specified, MOSS is as vulnerable to our attackas the other e-mail
+protocols are.<p>It's worth noting that even when Alice does choose to
+sign MOSS'sheader, MOSS's cryptography still relies too much on
+Bob'ssophistication about e-mail security:  <UL><p><li> When Bob
+receives Alice's MOSS message, he does have      to read Alice's signed
+header, so as to make sure      that Alice intended to send the message to
+him.<li> Further, when Alice's cc-list is long, Bob still has      to
+read the signed header, but this step is neither      as automatic nor as
+reliable as onewould like.<li> Finally, if Alice's mail-client doesn't
+bother to sign      her mail-headers, Bob probably won't notice, so he'll
+still be vulnerable to surreptitiously-forwarded
+messages.</UL><p>All of these issues would vanish, if MOSS had made
+header-signingmandatory.  Bob's e-mail reader presumably would
+automaticallyscan the header, looking for Bob's decryption-key's ``name
+form,''and if this search were to fail, the MOSS mail-reader would
+raisean error-message warning Bob.<p>      <H3><A
+NAME="tth_sEc3.5">3.5</A>&nbsp;&nbsp;PKCS#7</H3><A
+NAME="pkcs7"></A>PKCS#7 was created as a file-oriented adaptation and
+extensionof PEM's platform-independent cryptographic features.
+Accordingly, PKCS#7 inherited na&#239;ve Sign &amp; Encrypt from
+PEM.<p>In order to bolster PKCS#7's Sign &amp; Encrypt security,how
+might a PKCS#7 author securely attach names to a fileor message?Each
+PKCS#7 message has SignerInfo and RecipientInfofields, but the
+specification does not allow these fieldsto be signed or encrypted.PKCS#7
+does provide for application-defined``authenticated attributes,''
+though,so a PKCS#7 application could create a signed ``To-List''
+attribute,so as to prove to recipients that they are the
+author's<em>intended</em> recipients.But crucially, PKCS#7 does not
+require or even suggestthat for effective security,such a signed
+``To-list'' should accompany the message.Further, PKCS#9&nbsp;[<a
+href="#pkcs9" name=CITEpkcs9>24</a>], which defines various attributes
+forPKCS#7 messages, similarly fails to provide any attributesfor holding
+senders' or recipients' names.<p>Note also that in order to use
+authenticated attributesfor repairing PKCS#7 Sign and Envelope,one must
+separately apply the signature and encryption steps,instead of using the
+Signed-and-Enveloped construct.This is because the combined construct
+doesn't supportattributes at all&nbsp;[<a href="#pkcs7"
+name=CITEpkcs7>23</a>]:<blockquote><p>Note.  The
+signed-and-enveloped-data content type providescryptographic enhancements
+similar to those resultingfrom the sequential combination of signed-data
+andenveloped-data content types.  However, since
+thesigned-and-enveloped-data content type does not haveauthenticated or
+unauthenticated attributes, nor doesit provide enveloping of signer
+information other thanthe signature, the sequential combination of
+signed-dataand enveloped-data content types is gnerally preferableto the
+SignedAndEnvelopedData content type, except whencompatibility with the
+ENCRYPTED process type inPrivacy-Enhanced Mail is
+intended.</blockquote><p>Thus, for PKCS#7's simple Signed-and-Enveloped
+message,the protocol affords no cryptographically secure naming. The only
+way a Signed-and-Enveloped recipient can knowthat he is intended to see
+the message,and that no surreptitious forwarding has occurred,is for the
+sender to includethe recipient's name within the message-body.<p>
+<H3><A NAME="tth_sEc3.6">3.6</A>&nbsp;&nbsp;S/MIME and CMS</H3><A
+NAME="Smime"></A>S/MIME is a set of secure email standards,which specify
+not only how to encrypt and sign messages, but alsohow to handle keys,
+certificates, and crypto algorithms.CMS is the specification that
+describes the data-formatsand procedures needed for encryption and
+signatures.CMS is mostly identical to PKCS#7, from which it
+descends.<p>The S/MIME specification itself acknowledges that CMS'Sign
+&amp; Encrypt isn't very secure,but the S/MIME specification fails to
+discuss the main defect.Further, the document tells implementors
+nothingabout how to shore up Sign &amp; Encrypt.Instead, the S/MIME
+specification merely cautions users andimplementors not to over-rely on a
+message's security:<blockquote><p>1. ``An S/MIME implementation MUST be
+able to receive and processarbitrarily nested S/MIME within reasonable
+resource limitsof the recipient computer.<p>2. ``It is possible to
+either sign a message first, or toenvelope<a href="#tthFtNtAAI"
+name=tthFrefAAI><sup>8</sup></a> the message first.It is up to the
+implementor and the user to choose.When signing first, the signatories are
+then securely obscuredby the enveloping.When enveloping first, the
+signatories are exposed, but it ispossible to verify signatures without
+removing the enveloping.This may be useful in an environment where
+automatic signatureverification is desired, as no private key material is
+requiredto verify a signature.<p>3. ``There are security ramifications
+to choosing whether to signfirst or to encrypt first.A recipient of a
+message that is encrypted and then signed canvalidate that the encrypted
+block was unaltered, but cannotdetermine any relationship between the
+signer and the unencryptedcontents of the message.A recipient of a
+message that is signed-then-encrypted can assumethat the signed message
+itself has not been altered, but thata careful attacker may have changed
+the unauthenticated portionof the encrypted message'' [sic].<div
+align=right><p>- [<a href="#smime" name=CITEsmime>20</a>] <em>Sec. 3.5,
+``Signing and Encrypting.''</em></div><p></blockquote>This excerpt is
+the S/MIME specification's only discussion ofSign &amp; Encrypt's
+limitations.Several features in the excerpt deserve
+comment:<UL><p><li> Paragraph 2 presents the security issues asa
+tradeoff between confidentiality and ease of verification;<li> Paragraph
+3 hints that an attacker can replacethe external signature in an
+encrypted-then-signed message,<li> But there's no mention that
+sign-then-encrypt isvulnerable to surreptitious forwarding, by
+replacementof the outermost encryption layer.(In paragraph 3,
+``unauthenticated portion'' seems torefer not to the unauthenticated
+ciphertext, but tounauthenticated plaintext.)<li> The excerpt presents
+only the choice betweensigning first and encrypting first.  There's no
+mentionof repairing either option's defects.</UL><p>S/MIME <em>is</em>
+flexible enough to allowthe Sign &amp; Encrypt defect to be repaired.In
+the specification excerpt above,the first paragraph provides that every
+S/MIME applicationmust be able to process Sign/Encrypt/Signed messages
+andEncrypt/Sign/Encrypted messages.  Either S/E/S or E/S/Esuffices to
+reveal any alteration of the sender's cryptolayers, as long as the
+receiving client knows how to detectthe alterations (See
+&#167;&#167;&nbsp;<A href="#SES">5.2</A> &amp; <A href="#ESE">5.3</A>,
+below).<p>Note that our S/E/S double-signing only superficially
+resembles S/MIME's optional ``triple-wrapping'' feature;the two are
+different in mechanism and in purpose.S/MIME's Enhanced Security Services
+specification&nbsp;[<a href="#Ess" name=CITEEss>7</a>]provides
+specializedsecurity-related message-attributes, in support of
+certainfeatures such as signed receipts and secure mailing-lists.In order
+to support the ESS features, some mail serverswill apply an extra
+signature to the ciphertext of an end-user'sSigned-and-Encrypted
+message:<blockquote><p><em>1.1</em> Triple Wrapping   Some of the
+features of each service use the concept of a "triple   wrapped" message.
+A triple wrapped message is one that has been   signed, then encrypted,
+then signed again. The signers of the inner   and outer signatures may be
+different entities or the same entity.   Note that the S/MIME
+specification does not limit the number of   nested encapsulations, so
+there may be more than three wrappings.<p><em>1.1.1</em> Purpose of
+Triple Wrapping   Not all messages need to be triple wrapped. Triple
+wrapping is used   when a message must be signed, then encrypted, and then
+have signed   attributes bound to the encrypted body. Outer attributes may
+be added   or removed by the message originator or intermediate agents,
+and may   be signed by intermediate agents or the final recipient.
+[...]<p>   The outside signature provides authentication and integrity
+for   information that is processed hop-by-hop, where each hop is an
+intermediate entity such as a mail list agent. The outer signature   binds
+attributes (such as a security label) to the encrypted body.   These
+attributes can be used for access control and routing
+decisions.</blockquote><p>Triple-wrapping allows mail servers
+tosecurely annotate messages on-the-fly (``hop-by-hop''),primarily for
+the benefit of other mail-servers.In contrast, in our S/E/S repair, Alice
+applies her outer signature,without any extra attributes, to her own
+Signed &amp; Encrypted message,as the basic CMS specification
+allows.Similarly, only Alice's intended S/E/S recipient Bob would
+validateher inner and outer signatures.In sum, our S/E/S is an end-to-end
+security feature, whileESS uses triple-wrapping to support link-oriented
+security features.<p>Further, ESS triple-wrapping and S/E/S serve
+different purposes.Though the first two ESS paragraphs do mention that an
+end-userlike our Alice might apply an outer signature herself,the ESS
+document gives no reason that she might do so,except to attach signed
+attributes to the ciphertext.The ESS document nowhere suggests that
+triple-wrappingmight be necessary to repair a security defect inSign
+&amp; Encrypt.In fact, the ESS specification committee did <em>not</em>
+intendtriple-wrapping to be a repair for the
+surreptitious-forwardingdefect. Instead, the ESS specification was written
+to fulfillthe U.S. Dept. of Defense's purchasing criteria for secure
+e-mail,which demanded server-oriented security features&nbsp;[<a
+href="#hoffman" name=CITEhoffman>8</a>].<p>Besides S/E/S,another S/MIME
+repair option comes from the CMS specification,which is a core piece of
+the S/MIME standards suite.Like PKCS#7, CMS provides for ``signed
+attributes,''which offer a different way to prevent crypto
+alterations.Suppose the sender includes a signed ``To-List''
+attribute,and suppose the recipient knows how to process and
+interpretsuch an attribute.Then the recipient can identify who intended
+him to receivethe message, and no attacker can profit by replacing
+theouter crypto layers.Unfortunately, like the PKCS#7 specification,the
+CMS specification does notstipulate or even suggest such naming
+attributes,though the specification does suggest other signed
+attributes.<p>These S/MIME repairs are cumbersome, and they only
+barelymeet the e-mail industry's needs.Crucially, because the
+specification neither requires any repair,nor even mentions that some
+features can serve as repairs,the repairs' interpretations aren't
+standardized, anddifferent vendors' S/MIME applications can't
+readilyinteroprate with full Sign &amp; Encrypt security.<p>
+<H3><A NAME="tth_sEc3.7">3.7</A>&nbsp;&nbsp;XML Security</H3>At this
+writing (Spring 2001), the XML-Signatures draftspecification&nbsp;[<a
+href="#XMLsig" name=CITEXMLsig>6</a>] is nearing completion, and the
+alliedXML-Encryption Working Group&nbsp;[<a href="#xmlenc"
+name=CITExmlenc>26</a>] is just starting its work.Both groups have
+explicitly committed to producing low-level``toolkit'' specifications,
+which will describe how tocombine basic public-key operations with a rich
+array ofXML document-structuring features.In particular, both groups are
+very unwilling to stipulateany high-level security behavior, such as how
+to sign andencrypt with full security.<p>To some extent, this is
+proper:  these standards are intendedto support as broad a class of
+applications as possible,including document preparation and handling,
+financialapplications, wire protocols, and potentially evenintricate
+cryptographic security protocols.The Secure XML Working Groups say that
+they don't want torequire secure high-level behavior in their
+specifications,because they don't want to constrain how
+low-levelapplications will use XML's security features.The WGs explicitly
+hope that a higher-level XML securityspecification, with out-of-the-box
+``idiot-proof'' security,will be built somedayto follow on the current
+WGs' specifications.But for now, certainly, the XML-Signatures draft
+specificationis most suitablefor use only by experienced security
+engineers and cryptographers,and not for application programmers who don't
+want to specializein security.<p>        <H2><A
+NAME="tth_sEc4">4</A>&nbsp;&nbsp;Analysis</H2>We propose that users of
+file-security and mail-securityneed simple security semantics, and that
+symmetric-key semanticsare sufficient for most users and most
+applications' needs.Further, symmetric-key semantics are natural and easy
+forunsophisticated users to understand.<p>In this section, we present
+three overlapping views of what'swrong with na&#239;ve Sign &amp;
+Encrypt.Then, we summarize and discuss several arguments in defense ofthe
+na&#239;ve Sign &amp; Encrypt standards.Finally, we discuss how this flaw
+survived severalstandards-review committees' deliberations.<p>
+<H3><A NAME="tth_sEc4.1">4.1</A>&nbsp;&nbsp;Asymmetric Security
+Guarantees</H3>At first glance, na&#239;ve Sign &amp; Encrypt seems quite
+secure,because message-author Alice gets the security guarantees she
+needs:her signature proves her authorship, and she knows who canread the
+message.The reader, Bob, doesn't get the same guarantees, though.He knows
+who wrote the message,but he doesn't know who encrypted it, and
+thereforedoesn't know who else besides Alice has read the message.Note
+the asymmetry:<UL><p><li> When A sends B a signed &amp; encrypted
+message, A knows      that only B can read it, because A trusts B not
+to divulge the message, but -<li> When B receives A's signed &amp;
+encrypted message, B      can't know how many hands it has passed
+through,      even if B trusts A to be careful.</UL><p>Seen this way,
+the flaw in na&#239;ve Sign &amp; Encrypt is thatB gets no proof that it
+was A who encrypted the message.In hindsight, this is obvious:public key
+algorithms usually don't automaticallyauthenticate the encryptor of a
+message.<p>Certainly, in some applications, it's neither necessarynor
+feasible to give a recipient any assurance thatonly the sender has seen
+the message-plaintext.Thus, for example, mail-security applications do
+needthe flexibility to waive full end-to-end symmetric-keysemantics.But,
+whenever possible, and by default,mail- and file-security applications
+should give end-userseasy-to-understand security guarantees.<p>
+<H3><A NAME="tth_sEc4.2">4.2</A>&nbsp;&nbsp;Symmetric-Key
+Semantics</H3>Users tacitly expect public-key file-encryption to offerthe
+same security semantics that a symmetric key offers.Thus, another way to
+describe the Sign &amp; Encrypt problem is thatwhether signing or
+encryption is applied first,na&#239;ve Sign &amp; Encrypt fails to
+duplicatethe security meaning of a symmetric-key ciphertext.When B
+receives a symmetric-key ciphertext from A,B can safely assume
+that:<UL><p><li> A sent the message,<li> No-one else has seen the
+plaintext,<li> A intended B to receive the plaintext.</UL><p>With
+na&#239;ve Sign &amp; Encrypt, these assumptions can break down,because
+the recipient may have to rely on the crypto layer tosupply the intended
+recipient's names.That is, the problem arises when:<UL><p><li> The
+message plaintexts don't mention the      sender's and target's
+names;<li> The sender's and recipient's names are important      for
+understanding the message or its security import;<li> The recipient
+<em>assumes</em> that the signer encrypted      the
+message.</UL><p>Under these conditions, an attacker can successfullyand
+surreptitiously forward a na&#239;vely signed andencrypted message.<p>
+<H3><A NAME="tth_sEc4.3">4.3</A>&nbsp;&nbsp;Sign &amp; Encrypt Must
+Cross-Refer</H3><p>We suggest that the messaging standards all erred by
+treatingpublic-key encryption and digital signatures as ifthey were fully
+independent operations.This independence assumption is convienient for
+writingstandards and for writing software, but it is
+cryptographicallyincorrect.When independent operations are applied one on
+top of another,then the outermost crypto layer can undetectably be
+replaced,and security is weakened.<p>In [<a href="#abadi"
+name=CITEabadi>1</a>], Abadi and Needham presented a simplebest-practice
+rule for protocol design:<blockquote><p>When a principal signs material
+thathas already been encrypted, it should not be inferred thatthe
+principal knows the content of the message.On the other hand, it is proper
+to infer that the principalthat signs a message and then encrypts it for
+privacyknows the content of the message.</blockquote><p>In [<a
+href="#anderson" name=CITEanderson>2</a>], Anderson and Needham presented
+theirplaintext-substitution attack against Encrypt-then-Sign(see
+&#167;&nbsp;<A href="#anders">1.2</A>), and they strengthened Abadi's
+prescription:<blockquote><p>Sign before encrypting.  If a signature is
+affixed toencrypted data, then ... a third party certainly cannot
+assumethat the signature is authentic, so nonrepudiation is
+lost.</blockquote><p>These principles were well-understood soon after
+X.509's defectwas discovered (if not before),and to be fair, they were
+published after the early versionsof PEM, PKCS#7 and S/MIME were
+published.But PKCS#7 and S/MIME have been revised sinceAbadi's and
+Anderson's papers became well-known,so the updated standards could have
+been repaired.Nevertheless, the e-mail standards still treat the Sign
+&amp; Encryptproblem as a user-interface issue:``There are security
+ramifications to choosing whether tosign first or encrypt
+first...''&nbsp;[<a href="#smime" name=CITEsmime>20</a>].<p>Though
+signing and encryption are not independent of one another,the defective
+standards treated crypto operations as independentcontent-transformations,
+converting ``content'' to ``content.''Conceptually, this makes it easy for
+users and programmers to layercrypto operations in arbitrary depth and in
+arbitrary order.By this device, the standards authors sought to avoid
+constrainingapplication developers' designs.<p>With such independent
+operations, though, it's hard to fulfill therecipient's security
+expectations.In order to work properly together,the signature layer and
+the encryption layer actuallymust refer to one another,so as to achieve
+basic symmetric-key security guaranteesthat users expect.The recipient
+needs proof that the signer and the encryptorwere the same person, which
+necessarily entails eithersigning the recipient's identifier (in Sign
+&amp; Encrypt),or encrypting the signer's identifier (in Encrypt &amp;
+Sign).Once such cross-references are in place,an attacker can't remove
+and replace the outermost layer,because the inner layer's reference will
+reveal the alteration.<p>In Section <A href="#Repair">5</A>, ``Repair
+Options,''we present five ways to give the recipientthis cross-referenced
+proof of the encryptor's identity.In each of these five repairs, the
+sender identifies the outermostoperation's key-holder, inside the
+innermost content,so as to bind the sender's and recipients' names
+together.For example, one repair for Sign &amp; Encrypt puts the
+decrypting recipient's name inside the signed plaintext
+message:<centEr><table border=0 align=center><tr><td><Table
+align=left><tr><td nowrap align=center></td><td nowrap><TablE border=0
+align=left><tr><td nowrap align=right><tabLe border=0><tr><td nowrap
+Align=left>A ---&gt; B </td></tabLe></td><td nowrap align=left><tabLe
+border=0><tr><td nowrap Align=left>: </td></tabLe></td><td nowrap
+align=left><table><TR><TD nowrap align="right"
+colspan=0>{{``<i>To</i>:&nbsp;<i>Bob</i> <font face=symbol>�</font><font
+face=symbol>�</font>,&nbsp;<i>msg</i>}<sup>a</sup>}<sup>B</sup></td></tabLe></T
+D><Td width=100 align=right>(20)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>This repair is
+straightforward for a user or an implementor to do,but it's hard for a
+standards specification to stipulate that differentcrypto operations must
+be tied together like this,without breaking the full generality of the
+content-transformationmodel.<p>      <H3><A
+NAME="tth_sEc4.4">4.4</A>&nbsp;&nbsp;Trust and Risk</H3>A common defense
+of na&#239;ve Sign &amp; Encrypt is thatusers have to be careful about
+whom they trust,or equivalently,that users should carefully assess risk
+when putting sensitivematerial under cryptographic protection.In this
+view, the recipient of a signed and encrypted messageshould not invest
+more trust in the message thanthe technology and the sender's reputation
+can support.This argument seems very plausible, but it turns out not to
+address the problems with na&#239;ve Sign &amp; Encrypt. <p>B has no way
+to gauge the risk that the messagehas been divulged to people unknown to A
+and B.To gauge the risk, B would have to know how trustworthyare the
+people who have surreptitiously forwardedthe message along from A towards
+B.Thus, in general, one can't assess the privacy of adecrypted plaintext,
+and shouldn't trust its privacy,unless one knows who encrypted it.In sum:
+if we accept the Trust and Risk argument, thenthe encryption step of Sign
+&amp; Encrypt is quitepointless from the receiver's point-of-view.<p>
+<H3><A NAME="tth_sEc4.5">4.5</A>&nbsp;&nbsp;Security and
+Ease-of-Use</H3>Another common defense of S/MIME's na&#239;ve Sign &amp;
+Encrypt isthat ``Users shouldn't trust unsigned information''about the
+signer's intended recipients.This argument misses the point of S/MIME's
+weakness,by supposing that users are over-relying on the unsignedSMTP
+header to identify the sender's intended recipients.The users' mistake is
+more subtle, though;they're over-relying on the encrypting-key's
+certificate,as a secure record of the sender's intended
+recipient.<p>It's unrealistic to expect today's users to catchsuch a
+subtle point.When X.509, PEM, and S/MIME were designed,PKI users were
+expected to be system administrators and otherfairly sophisticated
+users;now, though, with the modern Internet and withelectronic commerce
+in play, we can't expect most usersto understand any cryptographic nuances
+at all.<p>A similar defense of the defective secure mail standards is
+thatthe specifications aren't actually broken, because``Applications can
+and should put names into the content,if that's what they want.''This
+argument assumes that application programmersshouldn't try to incorporate
+cryptographic securityinto programs in the first place,unless they
+understand security andcryptography well enough to design security
+protocols.Further, the argument insists that no security standardcan be
+so complete as to prevent ignorant programmersfrom ``shooting themselvers
+in the foot.''<p>A ready answer to this argument is ``SSL.''The SSL
+specification gives fairly complete security, out-of-the-box.Further,
+non-specialist programmers are able to set up secureSSL connections for
+their applications, without havingto patch the SSL protocol on their
+own.<p>      <H3><A NAME="tth_sEc4.6">4.6</A>&nbsp;&nbsp;How Did This
+Happen?</H3><A NAME="howdid"></A>According to the authors of the
+PEM&nbsp;[<a href="#linn" name=CITElinn>16</a>,<a href="#kent"
+name=CITEkent>17</a>],S/MIME&nbsp;[<a href="#hoffman"
+name=CITEhoffman>8</a>,<a href="#housley" name=CITEhousley>10</a>], and
+XML-Security&nbsp;[<a href="#reagle" name=CITEreagle>25</a>]
+standards,those working groups explicitly discussed surreptitious
+forwarding,and yet deliberately left the flaw unrepaired.The committees
+accepted this cryptographic neglect for several reasons:<UL><p><li>
+<em>Optional Coverage</em>: All of the specifications  <em>allow</em>
+senders to put the recipient's name, or the  whole mail header, into the
+message-body before signing.  In addition, some protocols explicitly
+provide an optional  mechanism for signing the mail header or the
+recipient-list.<li> <em>Contextual Repair</em>:  In the same way, the PEM
+committee's  discussion explicitly decided that the message's context
+would <em>usually</em> solve the problem.  For example,  Alice's signed
+``Dear Bob'' salutation would reveal any  re-encryption.<li> <em>Out of
+Scope</em>: The PEM committee noted that surreptitious  forwarding is a
+type of replay, and that no e-mail mechanism  can prevent e-mail replay.
+Thus, to the PEM committee,  it seemed inappropriate to worry about  surreptitious forwarding of signed-and-encrypted mail.</UL><p>  More recently, the
+XML-Signature and XML-Encryption workinggroups explicitly decided, from
+the outset of their work,to emulate S/MIME's security.  Both groups
+decided not toaddress S/MIME's and PKCS#7's vulnerability to
+surreptitiousforwarding, for three related reasons:<OL
+type="1"><p><li> XML-Signature and XML-Encryption are explicitly
+low-level      protocols.      Thus, the XML-security standards mustn't
+force higher-level      protocols to follow a particular cryptographic
+model.<li> The W3C intends that for XML documents, format
+specifications and semantics specifications should      generally be kept
+separate.  Accordingly, surreptitious      forwarding, being an issue of
+Sign &amp; Encrypt ``semantics,''      should be treated in a separate XML
+Security Semantics      specification.<li> A document-format working
+group shouldn't try to resolve      questions about minute details of
+cryptographic      implementation, because such discussions invariably
+become time-wasting ``ratholes.''</OL><p>Thus, the XML-Security working
+groups seem to intend theirspecifications to be accepted as strictly
+``low-level''cryptographic primitives.  It's hard, though, to reconcile
+this``low-level'' label with these working groups' early proposalto
+emulate S/MIME, since S/MIME claims to offer high-level,comprehensive, and
+secure messaging.<p>It's hard to blame the secure-mail standards groups
+for havingmade a cryptographic mistake.  Clearly, they all worked in
+goodfaith to promote secure and usable technologies.  Further, it's
+important to acknowledge how hard it is to write networkingstandards in
+general, and mail-related standards in particular.As hard as it is to
+design cryptographic security protocols,cryptographic difficulty is only a
+formal or mathematical affair,and is very different from the difficulty of
+designing workablenetworking protocols for real-world deployment.  In any
+designof a concrete security protocol, many hard problems have to
+besolved simultaneously, including:<UL><p>    <li> Flexibility for
+application programmers;    <li> Flexibility for network admins and
+sys-admins;    <li> Interoperation with other protocols;    <li> OS
+platform differences;    <li> Scaling;    <li> Server statelessness;
+<li> Exportability;    <li> Time-to-market.</UL><p>Clearly, each of
+the secure e-mail standards committeestried to codify a cryptographically
+correct protocol.The worst that can be said of these working groups is
+thatthey underestimated the subtlety of adding cryptography totheir
+already-burdened portfolio.<p>        <H2><A
+NAME="tth_sEc5">5</A>&nbsp;&nbsp;Repair Options</H2><A
+NAME="Repair"></A>We present five independent and equivalently-secure
+waysto fix the na&#239;ve Sign &amp; Encrypt problem:<OL
+type="1"><p><li> Sign the recipient's name into the plaintext, or<li>
+Encrypt the sender's name into the plaintext, or<li> Incorporate both
+names; or<li> Sign again the signed-&amp;-encrypted message; or<li>
+Encrypt again the signed ciphertext.</OL><p>In each case,the signing
+layer and the encryptionlayer become interdependent,binding the sender's
+name, in one layer,to the recipient's name in the other layer.Any one of
+these alternatives suffices to establish thatAlice authored both the
+plaintext and the ciphertext.Note though that an effective security
+standard should requirenot only that the author must <em>provide</em> one
+of these five proofs,but also that the recipient must <em>demand</em> some
+such proof as well.That is, if a na&#239;ve Sign &amp; Encrypt message
+arrives withoutproof that the signer and encryptor were the same
+person,then the application software should warn the recipientthat the
+message's privacy and/or authenticity are suspect.<p>      <H3><A
+NAME="tth_sEc5.1">5.1</A>&nbsp;&nbsp;Naming Repairs</H3><A
+NAME="naming"></A>Perhaps part of the reason na&#239;ve Sign &amp;
+Encrypt seemssecure is that with many common payload messages, S&amp;E
+<em>is</em>secure.  For example, even if Alice just signs and encryptsthe
+text ``Dear Bob, The deal is off.  Regretfully, Alice,''then Alice's
+message is secure, albeit only accidentally so.The presence of names under
+both crypto layers is crucial,but including both names is not strictly
+necessary:<OL type="1"><p><li> If Alice wants to use Sign &amp;
+Encrypt, then she needs to      enclose only Bob's name, because this will
+link the outer      layer's key to the inner layer.
+<centEr><table border=0 align=center><tr><td><Table align=left><tr><td
+nowrap align=center></td><td nowrap><TablE border=0 align=left><tr><td
+nowrap align=right><tabLe border=0><tr><td nowrap Align=left>A ---&gt; B
+</td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td nowrap
+Align=left>: </td></tabLe></td><td nowrap align=left><table><TR><TD
+nowrap align="right"
+colspan=0>{{<i>Bob</i>,&nbsp;<i>msg</i>}<sup><i>a</i></sup>}<sup><i>B</i></sup>
+</td></tabLe></TD><Td width=100 align=right>(21)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>      By signing Bob's name
+into her message, Alice explicitly      identifies him as her intended
+recipient.  This is equivalent      to I'Anson's repair for X.509v1, as
+discussed above in      Section 3.1.<li> If Alice prefers instead to use
+Encrypt &amp; Sign, then she      should encrypt her own name along with
+her message, and      should sign her message-plaintext outside the
+ciphertext,      so as to block Anderson's plaintext-replacement attack:
+<centEr><table border=0 align=center><tr><td><Table align=left><tr><td
+nowrap align=center></td><td nowrap><TablE border=0 align=left><tr><td
+nowrap align=right><tabLe border=0><tr><td nowrap Align=left> A ---&gt; B
+</td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td nowrap
+Align=left>: </td></tabLe></td><td nowrap align=left><table><TR><TD
+nowrap align="right"
+colspan=0>{{<i>Alice</i>,&nbsp;<i>msg</i>}<sup>B</sup>,&nbsp;#<i>msg</i>}<sup>a<
+/sup> </td></tabLe></TD><Td width=100
+align=right>(22)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>      Again, this links the
+outer layer's key-pair to the inner      layer, and prevents an attacker
+from replacing Alice's signature.      Encrypting the sender's name works
+in a subtle way      to prove that Alice performed the encryption:
+The enclosed name shows that the encryptor intends for      the outer
+signature to carry the same name (Alice's).      The outer signature, in
+turn, says that Alice did indeed      touch the ciphertext.  Therefore,
+Bob knows that Alice      performed the encryption.<li> If Alice
+encloses <em>both names</em> in the message-body,      she can avoid
+having to pay attention to cryptographic      choices early on, while
+she's formatting her message text.        She can send to Bob in either of
+two ways:      				    <centEr><table
+border=0 align=center><tr><td><Table align=left><tr><td nowrap
+align=center></td><td nowrap><TablE border=0 align=left><tr><td nowrap
+align=right><tabLe border=0><tr><td nowrap Align=left> A ---&gt; B
+</td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td nowrap
+Align=left>:</td></tabLe></td><td nowrap align=left><tabLe
+border=0><tr><td nowrap Align=left>{{``<i>A</i> ---&gt; <i>B</i><font
+face=symbol>�</font><font face=symbol>�</font>,
+&nbsp;<i>msg</i>}<sup><i>B</i></sup>, #<i>msg</i>}<sup><i>a</i></sup>
+</td></tabLe></TD></TR><TR><TD NOWRAP align="right" colspan=0><tabLe
+border=0><tr><td nowrap Align=left>A ---&gt; B </td></tabLe></td><td
+nowrap align=left><tabLe border=0><tr><td nowrap
+Align=left>:</td></tabLe></td><td nowrap align=left><table><TR><TD nowrap
+align="right" colspan=0>{{``<i>A</i> ---&gt; <i>B</i><font
+face=symbol>�</font><font face=symbol>�</font>,
+&nbsp;<i>msg</i>}<sup><i>a</i></sup>}<sup><i>B</i></sup>
+</td></tabLe></TD><Td width=100 align=right>(23)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>      These two-name formats
+might be suitable for a flexible      standards-specification      like
+S/MIME, in which the layers of crypto can be applied      in any order.
+Always enclosing both names with the message      is simpler than judging
+on the fly which names to enclose,      depending on the choice of
+cryptographic wrappings.</OL><p>These repairs are rational examples of
+Mart&#237;n Abadi'sand Catherine Meadows' rule-of-thumb for designing
+securityprotocols:<UL><p><li> Abadi: ``If the identity of a
+principal is essential to the meaningof a message, it is prudent to
+mention the principal's name explicitly in the message.'' (Principle 3
+in&nbsp;[<a href="#abadi" name=CITEabadi>1</a>])<li> Meadows: ``In
+general, it's safer to include names explicitlyinside crypto protocols'
+messages.''&nbsp;[<a href="#meadows" name=CITEmeadows>18</a>]</UL><p>
+<H3><A NAME="tth_sEc5.2">5.2</A>&nbsp;&nbsp;Sign/Encrypt/Sign</H3><A
+NAME="SES"></A>Surprisingly, we can get an effective repair for
+S&amp;E,if Alice signs and encrypts the plaintext, andthen she signs the
+ciphertext, too:<a href="#tthFtNtAAJ"
+name=tthFrefAAJ><sup>9</sup></a><centEr><table border=0
+align=center><tr><td><Table align=left><tr><td nowrap
+align=center></td><td nowrap><TablE border=0 align=left><tr><td nowrap
+align=right><tabLe border=0><tr><td nowrap Align=left>A ---&gt; B
+</td></tabLe></td><td nowrap align=left><tabLe border=0><tr><td nowrap
+Align=left>: </td></tabLe></td><td nowrap align=left><table><TR><TD
+nowrap align="right"
+colspan=0>{{{<i>msg</i>}<sup>a</sup>}<sup>B</sup>&nbsp;,&nbsp;#<i>B</i>}<sup>a</
+sup></td></tabLe></TD><Td width=100
+align=right>(24)</TD></TR></TablE></td><td
+nowrap></td></Table></td></table></centEr>(Here, #B means Alice hashes
+Bob's key, not his name.) This message means:<UL><p>        <li> Inner
+Signature: ``Alice wrote the plaintext;''        <li> Encryption: ``Only
+Bob can see the plaintext;''        <li> Outer Signature: ``Alice used
+key B to encrypt.''    </UL><p>Bob can conclude not only that Alice
+wrote the message, but that she also encrypted it.Seen another way, S/E/S
+is a variation on including the sender's name inside the plaintext, which
+then is encrypted and signed (see Sec. 5.1, bullet 2).The inner
+signature's key links the encryption-layerto the outer signature's
+layer.Alice signs Bob's key, so as to protect herself from
+Anderson'splaintext-substitution attack.<p>      <H3><A
+NAME="tth_sEc5.3">5.3</A>&nbsp;&nbsp;Encrypt/Sign/Encrypt</H3><A
+NAME="ESE"></A>Conversely, Alice can get the same security guarantees by
+re-encryptingher ciphertext's signature:<centEr><table border=0
+align=center><tr><td><Table align=left><tr><td nowrap align=center> A
+---&gt; B:
+{{{<i>msg</i>}<sup>B</sup>&nbsp;,&nbsp;#<i>msg</i>}<sup>a</sup>}<sup>B</sup></td
+></Table></td><td width=100 align=right>(25)</td></table></centEr>This
+message means:<UL><p>        <li> First Encryption: ``Only Bob sees
+the plaintext;''        <li> Signature: ``Alice wrote the plaintext and
+the ciphertext;''        <li> Outer Encryption: ``Only Bob can see that
+Alice wrote the     plaintext and ciphertext.''    </UL><p>Bob cannot
+forward the message without invalidating Alice'ssignature.The outer
+encryption serves to prevent an attackerfrom replacing Alice's
+signature.As with S/E/S, E/S/E is a variant of including the
+recipient'sname inside the plaintext, which is then signed and encrypted
+(see Sec. 5.1, bullet 1).Alice signs her plaintext along with her
+ciphertext&nbsp;[<a href="#simon" name=CITEsimon>27</a>],so as to protect
+herself from Anderson's plaintext-substitution attack.At the same time,
+Alice's signed plaintext gives Bob non-repudiation.<p>      <H3><A
+NAME="tth_sEc5.4">5.4</A>&nbsp;&nbsp;Costs and Advantages</H3>Of course,
+the naming repairs and the double-signed repairsoffer different
+trade-offs.  The naming repairs bring noperformance cost, but they do
+require new standards, andthose standards would arguably be more intricate
+than thecurrent standards (because interdependence of layersconflicts
+with arbitrary nesting of layers).The double-signed repairs are quite
+expensive in speed,but they have two virtues:<UL><p><li>
+Double-signing is quite compatible with the existing      CMS and S/MIME
+specifications.      The only change double-signing would bring is that
+the      standard would have to require that the recipient check      the
+innermost layer's key against the outermost layer's key.<li> For some
+applications, double-signing may be preferable      to having to put names
+into message-bodies or payloads.</UL><p>Overall, it's clear that the
+simplest repair is to add therecipient's name, then Sign &amp;
+Encrypt(&#167;&nbsp;<A href="#naming">5.1</A>, bullets 1 and 3).The other
+solutions all require an extra hash of themessage or of the encrypting
+key, so as to block Anderson's plaintext-replacement attack.<p>
+<H2><A NAME="tth_sEc6">6</A>&nbsp;&nbsp;Conclusions</H2>We have presented
+a forensic history of how na&#239;veSign &amp; Encrypt, an insecure
+cryptographic primitive,has come to be widely trusted, standardized,
+andimplemented, despite its insecurity.The notion that na&#239;ve Sign
+&amp; Encrypt is secureseems to have arisen with PGP's first description
+in 1986.This mistake was reinforced by a misstatement in a paperthat
+proposed several repairs for X.509v1.Since then, all of the leading
+standards for file-encryptionand for secure e-mail have relied on
+na&#239;ve Sign &amp; Encrypt.Some of these defective standards can be
+fixed easily,but for others, the repair would become
+intricate.Secure-session protocols and authentication protocolstypically
+do not rely on na&#239;ve Sign &amp; Encrypt,so they are not affected by
+this paper's findings.<p>The weakness of na&#239;ve Sign &amp; Encrypt
+is somewhat subtle,but it is easily fixed in several ways.The repairs all
+show that Signing and Encryption shouldnot be viewed as independent
+operations;the repairs presented here all rely on linkingthe outer
+operation's key to the inner operation's payload.This realization, that
+public-key operations are notnecessarily so independent as they're
+commonly thought to be, and that coupling two layers together is a
+profitableprimitive, may prove to be a novel and useful axiom
+forbeginning protocol designers and analysts.<p>        <H2><A
+NAME="tth_sEc7">7</A>&nbsp;&nbsp;Acknowledgements</H2>I have had
+profitable discussionsabout these ideas with many expert
+critics:Mart&#237;n Abadi,Ross Anderson,Marc Branchaud,Dave Carver,Dan
+Geer,Peter Gutmann,Philip Hallam-Baker,Paul Hoffman,Russ Housley,Steve
+Kent,Norbert Leser,John Linn,Ellen McDermott,Joseph Reagle,Ed
+Simon,Win Treese,Charlie Reitzel,Ralph Swick,and Henry Tumblin.I thank
+all of these people for their patient
+attention.<p><H2>References</H2><DL compact><p><dt>[<a
+href="#CITEabadi" name=abadi>1</a>]</dt><dd> M. Abadi and R.
+Needham,``Prudent Engineering Practice for Cryptographic
+Protocols,''<i>Digital SRC Research Report</i> #125 (June 1,
+1994).<p><dt>[<a href="#CITEanderson" name=anderson>2</a>]</dt><dd> R.
+Anderson and R. Needham,``Robustness Principles for Public Key
+Protocols,''in <i>Lecture Notes in Computer Science</i> 963,Don
+Coppersmith (Ed.), Advances in Cryptology -CRYPTO '95, pp. 236-247.
+Springer-Verlag, 1995.<p><dt>[<a href="#CITEmoss2"
+name=moss2>3</a>]</dt><dd> S. Crocker, N. Freed, J. Galvin, S.
+Murphy,Internet RFC 1848 ``MIME Object Security Services,'' October
+1995.http://www.faqs.org/rfcs/rfc1848.html<p><dt>[<a href="#CITElogic"
+name=logic>4</a>]</dt><dd> M. Burrows, M. Abadi, and R. Needham,``A Logic
+of Authentication,''<i>Proc. R. Soc. Lond. A</i> 426(1989) pp.
+233-271.<p><dt>[<a href="#CITEtls" name=tls>5</a>]</dt><dd> T. Dierks
+and C. Allen, Internet RFC 2246``The TLS Protocol Version 1.0,'' January
+1999.ftp://ftp.isi.edu/in-notes/rfc2246.txt<p><dt>[<a
+href="#CITEXMLsig" name=XMLsig>6</a>]</dt><dd> D. Eastlake, J. Reagle, and
+D. Solo (Editors),``XML-Signature Syntax and Processing:  W3C Working
+Draft 18-September-2000,''http://www.w3.org/TR/xmldsig-core/<p><dt>[<a
+href="#CITEEss" name=Ess>7</a>]</dt><dd> P. Hoffman, Internet RFC 2634
+``Enhanced SecurityServices for S/MIME,'' June 1999.
+ftp://ftp.isi.edu/in-notes/rfc2634.txt<p><dt>[<a href="#CITEhoffman"
+name=hoffman>8</a>]</dt><dd> Paul Hoffman, personal
+communication.<p><dt>[<a href="#CITEcms" name=cms>9</a>]</dt><dd> R.
+Housley, Internet RFC 2630 ``Cryptographic Message Syntax,'' June 1999.
+ftp://ftp.isi.edu/in-notes/rfc2630.txt<p><dt>[<a href="#CITEhousley"
+name=housley>10</a>]</dt><dd> Russ Housley, personal
+communication.<p><dt>[<a href="#CITEianson" name=ianson>11</a>]</dt><dd>
+C. I'Anson and C. Mitchell,``Security Defects in CCITT Recommendation
+X.509 - TheDirectory Authentication Framework,''<i>ACM Comp. Comm.
+Rev.</i>, (Apr '90), pp. 30-34.<p><dt>[<a href="#CITEipsec"
+name=ipsec>12</a>]</dt><dd> B. Fraser, T.Y. Ts'o, J. Schiller, M.
+Leech,``IP Security Protocol (IPSEC)
+Charter,''http://www.ietf.org/html.charters/ipsec-char-
+ter.html<p><dt>[<a href="#CITElercier" name=lercier>13</a>]</dt><dd> A.
+Joux and R. Lercier,``Discrete logarithms in GF(p)'', April 17
+2001.Announcement on the Number Theory Mailing List
+NMBRTHRY.http://www.medicis.polytechnique.fr/~lercier/talk/ecc99.ps.gz .
+	 <p><dt>[<a href="#CITEX509"
+name=X509>14</a>]</dt><dd>International Telegraph and Telephone
+Consultative Committee (CCITT).Recommendation X.509: The Directory -
+Authentication Framework.In <i>Data Communications Network Directory,
+Recommendations X.500-X.521</i>,pp. 48-81. Vol. 8, Fascicle 8.8 of
+<i>CCITT Blue Book</i>.Geneva: International Telecommunication Union,
+1989.<p><dt>[<a href="#CITEpem" name=pem>15</a>]</dt><dd> J. Linn,
+Internet RFCs 989, 1040, 1113, 1421,``Privacy Enhancements for Internet
+Electronic Mail:Part 1: Message Encryption and Authentication
+Procedures,''February 1987, January 1988, August 1989, February
+1993.ftp://ftp.isi.edu/in-notes/rfc{989,1040}.txtftp://ftp.isi.edu/in-notes/rf
+c{1113,1421}.txt<p><dt>[<a href="#CITElinn" name=linn>16</a>]</dt><dd>
+John Linn, personal communication.<p><dt>[<a href="#CITEkent"
+name=kent>17</a>]</dt><dd> Stephen Kent, personal
+communication.<p><dt>[<a href="#CITEmeadows"
+name=meadows>18</a>]</dt><dd> C. Meadows,``Verification of Security
+Protocols,'' lecture at1996 RSA Cryptographers' Colloquium, Palo Alto,
+CA.<p><dt>[<a href="#CITEkohl92" name=kohl92>19</a>]</dt><dd> C. Neuman
+and J. Kohl, Internet RFC 1510``The Kerberos Network Authentication
+Service (V5)'',September
+1993.ftp://ftp.isi.edu/in-notes/rfc1510.txt<p><dt>[<a href="#CITEsmime"
+name=smime>20</a>]</dt><dd> B. Ramsdell, Internet RFC 2633``S/MIME Version
+3 Message Specification,'' June 1999.
+ftp://ftp.isi.edu/in-notes/rfc2633.txt<p><dt>[<a href="#CITErsa"
+name=rsa>21</a>]</dt><dd>R. Rivest, A, Shamir, L. Adleman,``A Method for
+Obtaining Digital Signatures and Public-KeyCryptosystems,'' <i>Comm.
+ACM</i>, v. 21, <b>2</b>, Feb. '78, pp. 120-126.<p><dt>[<a
+href="#CITEpkcs1" name=pkcs1>22</a>]</dt><dd> RSA Laboratories,``PKCS#1:
+RSA Crypto- graphy Standard,'' version 2.0.Amendment 1: ``Multi-Prime
+RSA.''http://www.rsasecurity. com/rsalabs/pkcs/pkcs-1/<p><dt>[<a
+href="#CITEpkcs7" name=pkcs7>23</a>]</dt><dd> RSA Laboratories,``PKCS#7:
+Cryptographic Message Syntax Standard,''Version 12.5, Nov. 1,
+1993.http://www.rsasecurity.com/rsalabs/ pkcs/pkcs-7/<p><dt>[<a
+href="#CITEpkcs9" name=pkcs9>24</a>]</dt><dd>RSA Laboratories,``PKCS#9
+v2.0: Selected Object Classes and Attribute Types,''February 25, 2000.
+http://www.rsasecurity.com/rsalabs/ pkcs/pkcs-9/<p><dt>[<a
+href="#CITEreagle" name=reagle>25</a>]</dt><dd> Joseph Reagle, personal
+communication.<p><dt>[<a href="#CITExmlenc" name=xmlenc>26</a>]</dt><dd>
+J. Reagle,``XML Encryption Requirements,'' W3C Working Draft
+2001-April-20,http://www.w3.org/TR/2001/WD-xml-encryption-req-20010420
+.<p><dt>[<a href="#CITEsimon" name=simon>27</a>]</dt><dd>  Ed Simon,
+personal communication. <p><dt>[<a href="#CITEset"
+name=set>28</a>]</dt><dd> Visa International and MasterCard,``Secure
+Electronic Transactions Protocol
+Specification,''http://www.setco.org/set_specifications.html
+.<p><dt>[<a href="#CITEpgp" name=pgp>29</a>]</dt><dd> P.
+Zimmermann,``The Official PGP User's Guide,''MIT Press
+(1995).<p><dt>[<a href="#CITEzimm" name=zimm>30</a>]</dt><dd> P.
+Zimmermann,``A Proposed Standard Format for RSA Cryptosystems,''IEEE
+Computer 19(9): 21-34 (1986).<p></DL><hr><H3>Footnotes:</H3><p><a
+name=tthFtNtAAB></a><a href="#tthFrefAAB"><sup>1</sup></a> Affiliations:
+Shym Technology,75 Second Ave. Suite 610 Needham, MA 02494;Curl Corp.,
+400 Technology Sq., Cambridge, MA 02139;<i><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="6a0e0e0b1c03192a091f180644090507">[email&#160;protected]</a>,
+<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="e2868d8ca28f8b96cc878697">[email&#160;protected]</a></i><p><a name=tthFtNtAAC></a><a
+href="#tthFrefAAC"><sup>2</sup></a> Extended Markup Language<p><a
+name=tthFtNtAAD></a><a href="#tthFrefAAD"><sup>3</sup></a> Notation:  ``A''
+is Alice's public key, and ``a'' is her private key.Thus, {msg}<sup>
+A</sup> is an encrypted ciphertext, and{msg}<sup> a</sup> is a signed
+message.We assume that the asymmetric-key cryptosystem behaves
+similarlyto RSA&nbsp;[<a href="#rsa" name=CITErsa>21</a>], so that a
+signature is a private-key encryption.<p><a name=tthFtNtAAE></a><a
+href="#tthFrefAAE"><sup>4</sup></a> Cryptographic Message Syntax.<p><a
+name=tthFtNtAAF></a><a href="#tthFrefAAF"><sup>5</sup></a> Pretty Good
+Privacy<p><a name=tthFtNtAAG></a><a href="#tthFrefAAG"><sup>6</sup></a>
+The World Wide Web Consortium, seehttp://w3.org .<p><a
+name=tthFtNtAAH></a><a href="#tthFrefAAH"><sup>7</sup></a> In Eqn.<A
+href="#x.509v1">16</A>, we've simplified the X.509 token's structure,by
+leaving out various nonces and other parameters.<p><a
+name=tthFtNtAAI></a><a href="#tthFrefAAI"><sup>8</sup></a> The S/MIME, CMS,
+and PKCS&nbsp;specification documentsuse the verbs ``encrypt'' and
+``envelope'' interchangeably.<p><a name=tthFtNtAAJ></a><a
+href="#tthFrefAAJ"><sup>9</sup></a> For notational simplicity, we represent
+these signaturesas {<i>stuff</i>}<sup> a</sup>,instead of as
+<i>stuff</i>,&nbsp;{#<i>stuff</i>}<sup> a</sup> .<p><hr><small>File
+translated from T<sub><font size="-1">E</font></sub>X by <a
+href="http://hutchinson.belmont.ma.us/tth/">T<sub><font
+size="-1">T</font></sub>H</a>, version 2.25.<br>On  5 May 2001,
+15:06.</small><!-- END OF PAGE CONTENTS -->
+</td></tr>
+</table>
+<HR>
+<TABLE BORDER="0" WIDTH="100%" CELLSPACING="0" CELLPADDING="0" ALIGN="LEFT">
+<TR><TD VALIGN="TOP" WIDTH="40%">
+<ADDRESS>
+<FONT SIZE="2">This paper was originally published in the 
+Proceedings of the 2001 USENIX Annual Technical Conference, June 
+25�30, 2001, Boston, Massachusetts, USA.
+</FONT><br>
+<!-- EDIT THE DATE AND YOUR LOGIN NAME BELOW -->
+<FONT SIZE="2">Last changed:  3 Jan. 2002 ml</FONT><BR>
+</ADDRESS>
+</TD><TD VALIGN="TOP" ALIGN="RIGHT" WIDTH="60%">
+
+<!-- Upwards Navigation Table -->
+<table border=0 cellspacing=0 cellpadding=0>
+<tr><td>
+<a href="/legacy/publications/library/proceedings/usenix01/tech/"><font size=1>Technical Program</font></a><br>
+</td></tr>
+<tr><td>
+<a href="/legacy/publications/library/proceedings/usenix01/"><font size=1>USENIX '01 Home</font></a><br>
+</td></tr>
+<tr><td>
+<a href="/legacy/index.html"><font size=1>USENIX home</font></a><br>
+</td></tr></table>
+<!-- End of Upwards Navigation Table -->
+
+</TD></TR></TABLE>
+</TD></TR></TABLE>
+</CENTER>
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a35c864a7e132b52',t:'MTc4ODUxOTk4Mw=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v31edd6df95cf4e85bb4c19e7a9bdbcba1788362987495" integrity="sha512-iIg7k2xntmwu6/uSb5tpc/hySgZc4eoL31yB29W6tJFo2akwjPWcEqnCEdJvGexCL0KEQwVYv5BlowfhVz26hg==" data-cf-beacon='{"version":"2024.11.0","token":"04ec313fe1c44bdeb95db4ee6e679a22","r":1,"spa":2}' crossorigin="anonymous"></script>
+</BODY>
+</HTML>

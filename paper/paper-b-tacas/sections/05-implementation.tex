@@ -1,0 +1,42 @@
+\section{Implementation}
+
+The semantic core is independent of the model SDK. Direct terms, facts, rules,
+states, actions, certificates, producer--consumer analysis, rendering, and
+evidence persistence are implemented in Python. Lean probes receive only
+numeric closed constructors; model strings and Tamarin identifiers are never
+spliced into Lean source. Codex is accessed through a bounded JSON provider
+adapter. The asynchronous API persists progress and supports polling,
+cancellation, recovery, and a non-technical web interface.
+
+\paragraph{Fast and proof-backed paths.}
+The local engine evaluates the same finite predicates in Python on every
+proposal. The proof-backed condition additionally invokes Lean at stable
+rejection, rule sealing, and Finish. The two engines expose the same decision
+vocabulary, enabling a direct ablation. A mismatch is a hard failure rather
+than a permissive fallback. Since Lean receives closed numeric data and fixed
+queries, model output cannot inject declarations or tactics.
+
+\paragraph{Canonical output.}
+Rendering is a pure traversal over the typed completed state. The backend owns
+the theory name, declarations, punctuation, and occurrence placement. The
+candidate first passes a base syntax/wellformedness check. The V6 evaluator then
+derives a task-owned property AST, rejects collision with the reserved
+\texttt{SylphTRB\_} lemma namespace, injects deterministic executability and
+security lemmas, and invokes Tamarin once per lemma. It records the exact proof
+source, hash, command, verdict, steps, and structured counterexample evidence.
+Model-authored lemma text is never trusted. Base acceptance alone is not a
+positive endpoint verdict.
+
+\paragraph{Crash and evidence discipline.}
+Each workflow has an independent record and source file and is resumable by its
+task--method--repetition key. Provider-call evidence is atomically staged and
+then renamed into a content-addressed directory. Failed method outputs remain
+in the endpoint denominator. Environment-precondition failures, such as an
+exhausted paid-provider balance, are archived with their signature and rerun as
+the same frozen cell; they are not relabeled as model failures.
+
+The evaluation uses Lean~4.33.0 and the machine's existing Tamarin~1.12.0 under
+Ubuntu~24.04 on WSL. The Tamarin installation reports Maude~3.2 as unsupported;
+we follow the user's instruction not to redeploy it, record the warning, and
+retain all raw outputs. A Windows bridge changes only process and path transport;
+it does not alter candidate source or verifier arguments.

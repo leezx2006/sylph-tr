@@ -237,6 +237,8 @@ class SemanticActionPipelineConfig:
     proof_store_dir: Path | None = None
     max_output_chars: int = 1_000_000
     max_attempts_per_lemma: int = 2
+    proof_attempt_budget: int | None = None
+    proof_budget_group: str | None = None
 
 
 def _verifier_configuration(
@@ -503,6 +505,7 @@ def semantic_action_fidelity_binding_for_candidate(
     operator_composition: Mapping[str, Any] | None = None,
     document_contract: Mapping[str, Any] | None = None,
     source_text: str | None = None,
+    layer1_output: Mapping[str, Any] | None = None,
 ) -> dict[str, str]:
     """Derive the exact binding used by the canonical verification pipeline.
 
@@ -520,6 +523,12 @@ def semantic_action_fidelity_binding_for_candidate(
         operator_composition,
     )
     binding = semantic_action_fidelity_binding(projection)
+    if layer1_output is not None:
+        from sylph_tr.requirements.layer1_alignment import check_layer2_alignment
+        alignment = check_layer2_alignment(layer1_output, requirement_environment=requirement_environment, semantic_action_plan=semantic_action_plan)
+        if alignment["has_definite_conflicts"]:
+            raise ValueError("layer1 output constraints do not match the candidate")
+        binding.update(layer1_output_sha256=layer1_output["content_sha256"], layer1_source_sha256=layer1_output["binding"]["source_sha256"])
     if document_contract is not None:
         report = check_document_obligations(document_contract, source_text=source_text,
             artifacts={"requirement_environment": validate_requirement_environment(requirement_environment).normalized,
@@ -656,7 +665,7 @@ def make_semantic_action_fidelity_evidence(
             "typed_action_ir_sha256",
             "model_sha256",
         )},
-        **{name: str(binding[name]) for name in ("document_contract_sha256", "source_sha256") if name in binding},
+        **{name: str(binding[name]) for name in ("document_contract_sha256", "source_sha256", "layer1_output_sha256", "layer1_source_sha256") if name in binding},
         "evaluator": evaluator,
         "evaluator_key_id": _key_id(private_key.public_key()),
         "evaluation_report_sha256": evaluation_report_sha256,
@@ -740,6 +749,7 @@ def run_semantic_action_pipeline(
     operator_composition: Mapping[str, Any] | None = None,
     document_contract: Mapping[str, Any] | None = None,
     source_text: str | None = None,
+    layer1_output: Mapping[str, Any] | None = None,
     frozen_properties: Sequence[Mapping[str, Any]] | None = None,
     cancelled: Callable[[], bool] | None = None,
     on_proof_progress: Callable[[Mapping[str, Any]], None] | None = None,
@@ -795,6 +805,21 @@ def run_semantic_action_pipeline(
         return finish({**base, "status": "cancelled"})
     try:
         environment = validate_requirement_environment(requirement_environment)
+        if layer1_output is not None:
+            from sylph_tr.requirements.layer1_alignment import check_layer2_alignment
+            base["layer1_output_alignment"] = check_layer2_alignment(layer1_output,
+                requirement_environment=environment.normalized, semantic_action_plan=semantic_action_plan)
+        alignment = base.get("layer1_output_alignment")
+        if alignment is not None and alignment["has_definite_conflicts"]:
+            conflicts = alignment["diagnostics"]
+            environment_conflict = any(not any(loc["artifact"] == "semantic_action_plan" for loc in d["output_locations"]) for d in conflicts)
+            selected = next((loc for d in conflicts for loc in d["output_locations"] if loc["artifact"] == "semantic_action_plan"), None)
+            match = re.match(r"/steps/(\d+)(?:/operations/(\d+))?", selected["pointer"]) if selected else None
+            path = (f"steps[{match[1]}]" + (f".operations[{match[2]}]" if match[2] is not None else "")) if match else "layer1_output"
+            return finish({**base, "status": "layer1_output_rejected" if environment_conflict or match is None else "semantic_action_rejected",
+                           "diagnostic": {"code": "layer1.output_mismatch", "path": path,
+                                          "message": "Actual output differs from explicit reviewed requirements; inspect the source-bound alignment report."}})
+
         projection = compile_semantic_action_plan(semantic_action_plan, environment)
         projection = _bind_executable_operator_provenance(
             projection,
@@ -826,6 +851,7 @@ def run_semantic_action_pipeline(
     except ValueError as exc:
         return finish({**base, "status": "deterministic_compilation_rejected", "diagnostic": {"code": "compiler.rejected", "message": str(exc)}})
 
+
     try:
         surface_check = crosscheck_codegen_surface(projection["compiled_protocol"])
     except TamarinSurfaceError as exc:
@@ -845,6 +871,17 @@ def run_semantic_action_pipeline(
     )
     base["tamarin_surface_check"] = surface_check
     base["tamarin_surface_check_path"] = str(surface_path)
+    if alignment is not None:
+        from sylph_tr.requirements.layer1_compiler_lineage import trace_layer1_compilation
+        try:
+            base["layer1_compiler_lineage"] = trace_layer1_compilation(
+                layer1_output, alignment=alignment,
+                requirement_environment=environment.normalized,
+                semantic_action_plan=semantic_action_plan, projection=projection,
+                surface_check=surface_check)
+        except (ValueError, KeyError, TypeError) as exc:
+            return finish({**base, "status": "compilation_evidence_rejected",
+                           "diagnostic": {"code": "layer1.compiler_lineage", "message": str(exc)}})
 
     compiled_properties = projection["compiled_protocol"]["property_ast"]["properties"]
     if frozen_properties is not None:
@@ -913,6 +950,8 @@ def run_semantic_action_pipeline(
             return finish({**base, "status": "compilation_evidence_rejected",
                 "diagnostic": {"code": "compiler.event_correspondence", "message": "Independent event/crypto compilation checks rejected this candidate."}})
     document_binding: dict[str, str] = {}
+    if layer1_output is not None:
+        document_binding.update(layer1_output_sha256=layer1_output["content_sha256"], layer1_source_sha256=layer1_output["binding"]["source_sha256"])
     if document_contract is not None:
         try:
             document_check = check_document_obligations(document_contract, source_text=source_text,
@@ -929,7 +968,7 @@ def run_semantic_action_pipeline(
             return finish({**base, "status": "document_contract_rejected",
                            "diagnostic": {"code": "document_contract.obligation_mismatch",
                                           "message": "Frozen source obligations are missing, mismatched or unresolved."}})
-        document_binding = {name: document_check[name] for name in ("document_contract_sha256", "source_sha256")}
+        document_binding.update({name: document_check[name] for name in ("document_contract_sha256", "source_sha256")})
 
     try:
         tamarin_extra_args, verifier_configuration = _verifier_configuration(config)
@@ -977,7 +1016,10 @@ def run_semantic_action_pipeline(
             store_dir=config.proof_store_dir or config.artifact_dir / ".proof-store",
             timeout_seconds=config.proof_timeout_seconds, extra_args=tamarin_extra_args,
             max_output_chars=config.max_output_chars, max_attempts_per_lemma=config.max_attempts_per_lemma))
-        manifest_before = proof_queue.create_or_load(run_id=run_id, model_source=model_bytes.decode("utf-8"), properties=properties)
+        manifest_before = proof_queue.create_or_load(
+            run_id=run_id, model_source=model_bytes.decode("utf-8"), properties=properties,
+            attempt_budget_group=config.proof_budget_group,
+            max_group_attempts=config.proof_attempt_budget)
     except (OSError, ValueError) as exc:
         return finish({**base, "status": "evidence_binding_rejected", "model_path": str(model_path),
             "model_sha256": actual_model_hash, "diagnostic": {"code": "proof.queue_identity", "message": str(exc)}})
@@ -1042,7 +1084,11 @@ def run_semantic_action_pipeline(
         })
 
     try:
-        manifest = proof_queue.resume(run_id, retry_timeouts=False, cancelled=cancelled, on_progress=on_proof_progress)
+        manifest = proof_queue.resume(
+            run_id, retry_timeouts=False, cancelled=cancelled,
+            on_progress=on_proof_progress,
+            attempt_budget_group=config.proof_budget_group,
+            max_group_attempts=config.proof_attempt_budget)
         endpoint = proof_endpoint_from_queue(manifest, queue=proof_queue)
     except (OSError, ValueError) as exc:
         return finish({**base, "status": "evidence_binding_rejected", "model_path": str(model_path),

@@ -254,6 +254,7 @@ def _continuation_requirement_preflight(
             # controller can route them to the correct semantic layer.
             if env.values[ref].kind in {
                 "Verified",
+                "SignatureValid",
                 "SigningPrivateKey",
                 "SharedKey",
                 "SessionKey",
@@ -350,14 +351,14 @@ def _continuation_requirement_preflight(
             elif kind == "decrypt_owned":
                 need(raw_op.get("ciphertext_ref"))
                 produce(raw_op.get("output_ref"))
-            elif kind in {"verify_registered_signature", "verify_mac"}:
-                if kind == "verify_registered_signature":
+            elif kind in {"verify_registered_signature", "verify_received_signature", "verify_mac"}:
+                if kind in {"verify_registered_signature", "verify_received_signature"}:
                     need(raw_op.get("public_key_ref"))
                 need(raw_op.get("message_ref"))
                 need(
                     raw_op.get(
                         "signature_ref"
-                        if kind == "verify_registered_signature"
+                        if kind in {"verify_registered_signature", "verify_received_signature"}
                         else "mac_ref"
                     )
                 )

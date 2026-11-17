@@ -56,10 +56,17 @@ def start_semantic_action_workflow(
     forbidden = {"frozen_security_contract", "host_task_registry", "trusted_fidelity_evaluators",
                  "reviewer_public_key", "trust_store", "benchmark_rag_manifest", "strict_acceptance",
                  "search_budget", "search_limits", "search_budget_ledger", "_host_search_budget_owner",
-                 "authorized_revision"} & payload.keys()
+                 "model_call_budget", "tamarin_call_budget", "authorized_revision"} & payload.keys()
     if forbidden:
         raise ValueError("host authority cannot be supplied by candidate: " + ", ".join(sorted(forbidden)))
     payload = bind_clarification(self, payload)
+    if payload.get("layer1_output") is not None and (
+            payload.get("signature_goal") is not None or payload.get("signature_goal_mode") is True):
+        raise ValueError("layer1.competing_requirement: reviewed six-module input and signature Goal are mutually exclusive")
+    repair_policy = validate_policy_input(payload.get("repair_policy"), benchmark=payload.get("benchmark_mode", False),
+        task_mode=payload.get("task_mode", "synthesize_new"), fixed_plan=payload.get("fixed_semantic_action_plan"))
+    # Before capability checks, budget allocation, search or model scheduling.
+    require_resolved_document(payload.get("document_contract"), source_text=payload.get("natural_language", ""))
     # Project only public requirements, never the frozen evaluator Property AST.
     parent_contract = self._contract_store.load(retry_of) if retry_of else None
     host_task_id = parent_contract["task_id"] if parent_contract else payload.get("host_task_id")
@@ -195,6 +202,8 @@ def start_semantic_action_workflow(
         raise ValueError("requirement_environment must be a JSON object when provided")
     if document_contract is not None and document_contract["protocol_id"] != protocol_id:
         raise ValueError("document_contract.protocol_id must match workflow protocol_id")
+    if payload.get('layer1_output') is not None and payload['layer1_output']['binding']['protocol_id'] != protocol_id:
+        raise ValueError('layer1.binding: environment protocol_id differs from reviewed requirements')
     if fixed_plan is not None:
         source_admission = _ports.frozen_document_model_admission(
             source_text=natural_language.strip(), task_mode=task_mode,
@@ -337,6 +346,8 @@ def start_semantic_action_workflow(
         requirement_environment=environment_data,
         provider=provider,
         model=model,
+        model_call_budget=min(7, self.security.max_model_calls_per_workflow),
+        tamarin_call_budget=12,
         reasoning_effort=reasoning_effort,
         model_timeout_seconds=_ports._bounded_int(payload.get("model_timeout_seconds"), default=1800, minimum=30, maximum=86400),
         rule_seal_timeout_seconds=_ports._bounded_int(payload.get("rule_seal_timeout_seconds"), default=180, minimum=10, maximum=86400),
@@ -350,6 +361,7 @@ def start_semantic_action_workflow(
         task_mode=task_mode,
         document_contract=document_contract,
         clarification_id=payload.get("clarification_id"),
+        layer1_output=deepcopy(payload.get("layer1_output")),
         repair_policy=repair_policy,
         fixed_semantic_action_plan=fixed_plan,
         executable_operator_mode=executable_operator_mode,

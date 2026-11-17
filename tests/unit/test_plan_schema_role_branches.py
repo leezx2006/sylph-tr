@@ -100,7 +100,7 @@ def test_requirement_optional_presence_is_not_rewritten_in_host_contract():
     assert {"pairs", "pair_projections", "encryptions"}.isdisjoint(schema["required"])
     authentication = schema["properties"]["authentications"]["items"]
     for selected in ([], ["key_pair_id"], ["key_initialization"], ["key_pair_id", "key_initialization"]):
-        value = {"authentication_id": "Auth", "kind": "signature", "producer_role": "Alice", "verifier_role": "Bob", "message_ref": "t", "evidence_ref": "s", "verified_ref": "v", "verification_trust_source": "registered"}
+        value = {"key_initialization": "repeatable", "authentication_id": "Auth", "kind": "signature", "producer_role": "Alice", "verifier_role": "Bob", "message_ref": "t", "evidence_ref": "s", "verified_ref": "v", "verification_trust_source": "registered"}
         for field in selected:
             value[field] = "AlicePair" if field == "key_pair_id" else "repeatable"
         assert validate_json_schema(value, authentication)["passed"]

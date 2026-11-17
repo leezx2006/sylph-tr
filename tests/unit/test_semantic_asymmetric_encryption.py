@@ -16,11 +16,10 @@ from sylph_tr.generation.requirement_semantic_plan import elaborate_requirement_
 def requirement_encryption_fixture(order="sign_then_encrypt"):
     requirement = signed_challenge_requirement_plan()
     _, plan = encrypted_signature_fixture(order)
-    requirement["encryptions"] = [{
+    requirement["encryptions"] = [{"key_initialization": "repeatable", 
         "encryption_id": "Envelope", "key_pair_id": "BobDelivery",
         "producer_role": "Alice", "recipient_role": "Bob",
         "encryption_trust_source": "registered",
-        "key_initialization": "repeatable",
         "message_ref": "alice_signature" if order == "sign_then_encrypt" else "auth_transcript",
         "ciphertext_ref": "encrypted",
         "decrypted_ref": "alice_signature" if order == "sign_then_encrypt" else "decrypted",
@@ -243,7 +242,7 @@ def test_declared_encryption_cannot_be_removed_even_when_ciphertext_is_not_sent(
     assert code_for(env, plan) == "requirement.encryption_coverage"
 
 
-def test_unproved_crypto_extension_cannot_enter_certified_acceptance(tmp_path):
+def test_unproved_crypto_extension_cannot_enter_certified_acceptance(tmp_path, monkeypatch):
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from sylph_tr.benchmark.semantic_action_pipeline import (
@@ -252,6 +251,12 @@ def test_unproved_crypto_extension_cannot_enter_certified_acceptance(tmp_path):
         run_semantic_action_pipeline,
     )
     from integration.test_semantic_action_pipeline import adapter
+
+    # The fake prover exercises the experimental-feature gate, not the
+    # production toolchain identity gate.
+    monkeypatch.setattr("sylph_tr.verification.resumable_proofs.collect_proof_toolchain_fingerprint",
+                        lambda _: {"verified_identity": True, "runtime": {
+                            "tamarin_version": "1.12.0", "maude_version": "3.2.1"}})
     private = Ed25519PrivateKey.generate()
     signing_key = private.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
     public = private.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
@@ -270,7 +275,7 @@ def test_unproved_crypto_extension_cannot_enter_certified_acceptance(tmp_path):
         config=SemanticActionPipelineConfig(tamarin=str(adapter(tmp_path)), artifact_dir=tmp_path / "runs", trusted_fidelity_evaluators={"test-reviewer": public}),
         fidelity_evaluator=evaluator,
     )
-    assert result["executability_proved"] is True
+    assert result["executability_proved"] is True, (result.get("status"), result.get("diagnostic"))
     assert result["security_goal_proved"] is True
     assert result["semantic_fidelity_passed"] is True
     assert result["accepted"] is False

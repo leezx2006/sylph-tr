@@ -138,6 +138,41 @@ class GovernanceTests(unittest.TestCase):
             )
             self.assertEqual(provenance["retrieved_at"], "2026-08-28")
 
+    def test_specific_registry_license_keeps_census_acquisition_date(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            kb = root / "knowledge_base"
+            kb.mkdir()
+            registry_path = kb / "source_registry.json"
+            registry_path.write_text(json.dumps({
+                "captured_at": "2026-08-10",
+                "sources": [{
+                    "name": "manual", "url": "https://example.test/manual",
+                    "local_path": "knowledge_base/protocol_census/sources/official/manual",
+                    "license": "CC BY-NC-SA 4.0",
+                }],
+            }), encoding="utf-8")
+            census_dir = kb / "protocol_census"
+            census_dir.mkdir()
+            (census_dir / "source_manifest.json").write_text(json.dumps({
+                "audited_at": "2026-08-27",
+                "sources": [{
+                    "source_id": "official", "repository": "https://example.test/repo",
+                    "revision": "abc123", "license": "GPL-3.0",
+                    "destination": "official", "ingestion_status": "accepted_pinned",
+                }],
+            }), encoding="utf-8")
+
+            registry = SourceRegistry(registry_path)
+            provenance = registry.provenance(
+                "knowledge_base/protocol_census/sources/official/manual/code/example.spthy",
+                "https://example.test/repo", "GPL-3.0",
+            )
+
+            self.assertEqual(provenance["license"], "CC BY-NC-SA 4.0")
+            self.assertFalse(provenance["license_verified"])
+            self.assertEqual(provenance["retrieved_at"], "2026-08-27")
+
     def test_runtime_index_fails_closed_and_binds_metadata(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

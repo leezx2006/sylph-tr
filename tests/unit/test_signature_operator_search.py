@@ -61,7 +61,7 @@ def _renamed_signature_environment() -> dict:
         ],
         "hash_bindings": [],
         "authentications": [
-            {
+            {"key_initialization": "repeatable", 
                 "authentication_id": "applicant_proof",
                 "kind": "signature",
                 "producer_role": "Applicant",

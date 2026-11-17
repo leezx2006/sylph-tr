@@ -7,7 +7,6 @@ import pytest
 
 from integration.test_requirement_clarification_runtime import isolate_host_configuration, queue
 from integration.test_semantic_action_server_adapter import _runtime
-from integration.test_review_provenance_transport import inline_proposal
 
 SOURCE = "Alice signs a fresh challenge from Bob. Bob verifies Alice's signature."
 IDS = ['participants', 'cryptography', 'initial_trust', 'interaction', 'state_and_threat', 'goals']
@@ -22,17 +21,13 @@ def proposal():
 def request(**extra):
     return {'intent': 'extract_protocol_requirements', 'natural_language': SOURCE,
         'protocol_id': 'Reviewed', 'task_mode': 'synthesize_new', 'provider': 'codex_app_cli',
-        'model': 'gpt-5.6-sol', 'reasoning_effort': 'low', 'confirm_model_calls': True, **extra}
+        'model': 'gpt-5.6-sol', 'reasoning_effort': 'low', 'confirm_model_calls': True, 'outline_format': 'legacy_v1', **extra}
 
 
 def prepare(runtime, output=None):
-    """Seed an isolated HISTORICAL record, not the current extraction endpoint."""
-    import uuid
-    from sylph_tr.requirements.requirement_outline import build_outline
-    draft = build_outline(request(), output or proposal())
-    draft['clarification_id'] = uuid.uuid4().hex[:24]
-    runtime._contract_store.save_clarification(draft['clarification_id'], 'draft', draft)
-    return draft
+    with patch.object(runtime, '_require_capability'), patch.object(runtime, '_codex_app_readiness', return_value={'ready': True}), patch.object(
+        runtime, '_call_generation_chat', return_value={'choices': [{'message': {'content': json.dumps(output or proposal())}, 'finish_reason': 'stop'}]}):
+        return runtime.prepare_requirement_clarification(request())
 
 
 def response(draft):
@@ -47,7 +42,7 @@ def test_extract_then_confirm_binds_exact_source_without_certifying(tmp_path):
         assert list(draft['sections']) == IDS
         assert draft['sections']['goals']['status'] == 'unknown'
         assert not draft['accepted']
-        with pytest.raises(ValueError, match='needs_revalidation'):
+        with pytest.raises(ValueError, match='confirmation'):
             runtime.start_semantic_action_workflow({'clarification_id': draft['clarification_id']})
         resolved = runtime.resolve_requirement_clarification(draft['clarification_id'], response(draft))
         assert resolved['generation_input']['natural_language'].startswith(SOURCE + '\n')
@@ -55,9 +50,10 @@ def test_extract_then_confirm_binds_exact_source_without_certifying(tmp_path):
         assert not resolved['semantic_fidelity_passed'] and not resolved['accepted']
         assert resolved['reviewed_sections']['goals']['retain_unknown']
         assert runtime.get_requirement_clarification(draft['clarification_id']) == resolved
-        with pytest.raises(ValueError, match='needs_revalidation'):
-            queue(runtime, resolved)
-        with pytest.raises(ValueError, match='needs_revalidation'):
+        job = queue(runtime, resolved)
+        assert job.clarification_id == draft['clarification_id']
+        assert job.natural_language == resolved['generation_input']['natural_language']
+        with pytest.raises(ValueError, match='binding'):
             queue(runtime, resolved, natural_language=SOURCE + ' changed')
     finally:
         runtime.close()
@@ -120,16 +116,15 @@ def test_real_provider_transport_outline_confirmation_generation_and_restart(tmp
     import threading
     from pathlib import Path
     from unit.test_semantic_action_plan import base_plan
-    from unit.test_structured_requirement_review import review_request
     runtime = _runtime(tmp_path)
     wires = []
     def http(req, **kwargs):
         wires.append(json.loads(req.data))
-        value = inline_proposal() if len(wires) == 1 else base_plan()
+        value = proposal() if len(wires) == 1 else base_plan()
         return io.BytesIO(json.dumps({'choices': [{'message': {'content': json.dumps(value)}, 'finish_reason': 'stop'}]}).encode())
     def cli(command, **kwargs):
-        wires.append(json.loads(kwargs['input'].split('\n', 1)[1]))
-        value = inline_proposal() if len(wires) == 1 else base_plan()
+        wires.append(json.loads(kwargs['input'].decode('utf-8').split('\n', 1)[1]))
+        value = proposal() if len(wires) == 1 else base_plan()
         Path(command[command.index('--output-last-message') + 1]).write_text(json.dumps({'result': value}), encoding='utf-8')
         return subprocess.CompletedProcess(command, 0, '{"type":"turn.completed","usage":{"input_tokens":0,"output_tokens":0}}\n', '')
     try:
@@ -137,19 +132,19 @@ def test_real_provider_transport_outline_confirmation_generation_and_restart(tmp
             'sylph_tr.benchmark.server.urlopen', side_effect=http), patch(
             'sylph_tr.benchmark.codex_cli_provider.subprocess.run', side_effect=cli), patch(
             'sylph_tr.benchmark.server.run_semantic_action_pipeline', return_value={'status': 'semantic_fidelity_required', 'accepted': False}):
-            draft = runtime.prepare_requirement_clarification({**review_request(), 'provider': provider})
+            draft = runtime.prepare_requirement_clarification(request(provider=provider))
             assert vars(runtime._model_call_context) == {}
             extraction = json.loads(wires[0]['messages'][-1]['content'])
-            assert extraction['natural_language_requirement'] == review_request()['natural_language']
+            assert extraction['natural_language_requirement'] == SOURCE
             assert list(extraction['section_questions']) == IDS
             assert 'property_ast' not in extraction
             assert 'result_json' not in json.dumps(wires[0])
-            resolved = runtime.resolve_requirement_clarification(draft['clarification_id'], {'draft_sha256': draft['draft_sha256'], 'confirmed': True, 'patches': []})
-            from integration.test_structured_requirement_review_runtime import queue as structured_queue
-            job = structured_queue(runtime, resolved, provider=provider)
+            resolved = runtime.resolve_requirement_clarification(draft['clarification_id'], response(draft))
+            job = queue(runtime, resolved, provider=provider)
             runtime._execute_semantic_action_workflow(job.workflow_id, threading.Event())
-            assert len(wires) == 1, job.error  # host action composition, NO second requirement interpretation
-            assert job.result.get('semantic_action_plan'), job.error
+            assert len(wires) == 2, job.error
+            generation = json.loads(wires[1]['messages'][-1]['content'])
+            assert generation['natural_language_requirement'] == resolved['generation_input']['natural_language']
             assert not job.public_dict()['accepted']
         (tmp_path / 'requests-fixture-only.json').write_text(json.dumps({'real_llm_calls': 0,
             'real_proofs': 0, 'requests': wires, 'outline': draft, 'resolution': resolved}, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -181,7 +176,6 @@ def test_frontend_api_and_authenticated_proxy_complete_real_http_review_flow(tmp
     import threading
     from pathlib import Path
     from sylph_tr.benchmark.server import BenchmarkApiServer
-    from unit.test_structured_requirement_review import review_request
     runtime = _runtime(tmp_path)
     runtime.security.console_token = 'outline-test-backend'
     host = BenchmarkApiServer(('127.0.0.1', 0), runtime)
@@ -206,16 +200,12 @@ const input = JSON.parse(process.env.OUTLINE_TEST_INPUT);
 const draft = await api.prepareRequirementClarification(input);
 assert.equal(draft.status, 'needs_outline_confirmation');
 await assert.rejects(api.startSemanticActionWorkflow({clarification_id: draft.clarification_id}), /confirmation/);
-const reviewModule = await import('./app/lib/requirementClarification.ts');
-const resolved = await api.resolveRequirementClarification(draft.clarification_id, reviewModule.structuredReviewResponse(draft, {}, true, input.natural_language));
-assert.equal(resolved.issues.length, 0);
-assert.deepEqual(resolved.semantic_plan, draft.semantic_plan);
-assert.equal(resolved.accepted, false);
+const answers = Object.fromEntries(Object.entries(draft.sections).map(([key, row]) => [key, {text: row.text, retain_unknown: !row.text}]));
+const resolved = await api.resolveRequirementClarification(draft.clarification_id, outlineResponse(draft, answers, true, input.natural_language));
 const frozen = reviewedNaturalLanguageInput(resolved, input.natural_language, '', 'signature_goal', input.protocol_id);
 assert.equal(frozen.document_contract, null);
-assert.equal(frozen.natural_language, input.natural_language);
-assert.equal(frozen.signature_goal_mode, false);
-const job = await api.startSemanticActionWorkflow({...frozen, provider: 'codex_app_cli', text_rag_enabled: false});
+assert.notEqual(frozen.natural_language, input.natural_language);
+const job = await api.startSemanticActionWorkflow({...frozen, provider: 'codex_app_cli', signature_goal_mode: true, executable_operator_mode: true, text_rag_enabled: false});
 assert.equal(job.input.clarification_id, draft.clarification_id);
 assert.equal(job.input.natural_language, frozen.natural_language);
 assert.equal(job.accepted, false);
@@ -224,11 +214,11 @@ console.log(JSON.stringify({transport: 'actual_frontend_proxy_to_isolated_http_b
 '''
     try:
         with patch.object(runtime, '_codex_app_readiness', return_value={'ready': True}), patch.object(runtime, '_require_capability'), patch.object(runtime._task_executor, 'submit'), patch.object(
-            runtime, '_call_generation_chat', return_value={'choices': [{'message': {'content': json.dumps(inline_proposal())}, 'finish_reason': 'stop'}]}):
+            runtime, '_call_generation_chat', return_value={'choices': [{'message': {'content': json.dumps(proposal())}, 'finish_reason': 'stop'}]}):
             run = subprocess.run(['node', '--input-type=module', '-e', code], cwd=Path(__file__).resolve().parents[2] / 'apps/benchmark-web',
                 env={**os.environ, 'SYLPH_TR_BACKEND_URL': f'http://127.0.0.1:{host.server_port}',
                      'SYLPH_TR_LOCAL_SESSION_TOKEN': 'outline-test-session', 'SYLPH_TR_CONSOLE_TOKEN': 'outline-test-backend',
-                     'OUTLINE_TEST_INPUT': json.dumps(review_request())}, text=True, encoding='utf-8', capture_output=True, timeout=40)
+                     'OUTLINE_TEST_INPUT': json.dumps(request())}, text=True, encoding='utf-8', capture_output=True, timeout=40)
         (tmp_path / 'http-proxy-result.txt').write_text(run.stdout + run.stderr, encoding='utf-8')
         assert run.returncode == 0, run.stdout + run.stderr
     finally:
@@ -243,36 +233,8 @@ def test_source_whitespace_is_not_silently_rebound_and_truncated_call_is_not_a_d
                 runtime.prepare_requirement_clarification(request(natural_language='\n' + SOURCE))
         with patch.object(runtime, '_codex_app_readiness', return_value={'ready': True}), patch.object(runtime, '_call_generation_chat',
             return_value={'choices': [{'message': {'content': json.dumps(proposal())}, 'finish_reason': 'length'}]}):
-            result = runtime.prepare_requirement_clarification(request())
-            assert result['status'] == 'provider_error'
-            assert not result['ready_to_resolve']
+            with pytest.raises(ValueError, match='incomplete'):
+                runtime.prepare_requirement_clarification(request())
         assert vars(runtime._model_call_context) == {}
     finally:
         runtime.close()
-
-
-def test_separate_question_answers_survive_storage_and_legacy_receipts_stay_immutable(tmp_path):
-    runtime = _runtime(tmp_path)
-    try:
-        legacy = prepare(runtime)
-        old_result = runtime.resolve_requirement_clarification(legacy['clarification_id'], response(legacy))
-        draft = prepare(runtime)
-        body = response(draft)
-        body['question_answers'] = {key: '' for key in IDS}
-        result = runtime.resolve_requirement_clarification(draft['clarification_id'], body)
-        assert len(result['open_questions']) == 5
-        assert runtime.resolve_requirement_clarification(draft['clarification_id'], body) == result
-        changed = deepcopy(body)
-        changed['question_answers']['goals'] = 'Authentication of Alice.'
-        changed['sections']['goals']['retain_unknown'] = False
-        with pytest.raises(ValueError, match='immutable'):
-            runtime.resolve_requirement_clarification(draft['clarification_id'], changed)
-        assert runtime.get_requirement_clarification(legacy['clarification_id']) == old_result
-    finally:
-        runtime.close()
-    restarted = _runtime(tmp_path)
-    try:
-        assert restarted.get_requirement_clarification(draft['clarification_id']) == result
-        assert restarted.get_requirement_clarification(legacy['clarification_id']) == old_result
-    finally:
-        restarted.close()

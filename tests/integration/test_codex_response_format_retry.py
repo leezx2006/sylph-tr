@@ -19,7 +19,7 @@ def run_with_responses(tmp_path, monkeypatch, responses, budget=7):
     originals = [{"role": "user", "content": json.dumps({"frozen_signature_goal": {"injective": True}, "task": "Generate semantic actions."})}]
     original_copy = deepcopy(originals)
     def external(command, **kwargs):
-        prompts.append(json.loads(kwargs["input"].split("\n", 1)[1]))
+        prompts.append(json.loads(kwargs["input"].decode("utf-8").split("\n", 1)[1]))
         timeouts.append(kwargs["timeout"])
         assert len(prompts) <= len(responses), "unexpected extra external call"
         response = responses[len(prompts)-1]

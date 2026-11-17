@@ -209,7 +209,7 @@ def _goal_environment(
         "transcripts": [{"transcript_id": transcript, "components": signed_components}],
         "hash_bindings": [],
         "authentications": [{
-            "authentication_id": "HostSignatureAuthentication", "kind": "signature",
+            "authentication_id": "HostSignatureAuthentication", "kind": "signature", "key_initialization": "repeatable",
             "producer_role": signer, "verifier_role": verifier, "message_ref": transcript,
             "evidence_ref": evidence, "verified_ref": verified,
             "verification_trust_source": goal["trusted_key_source"],

@@ -1,0 +1,710 @@
+{
+  "schema_version": "sylph-tr.development-card-premise-migration/1.0",
+  "base_catalog_sha256": "1e6c94f5986d65cd0996a794b3dddc915320fc70a4361e948505287c915cfc50",
+  "base_hierarchy_sha256": "867da093b98a4442476b06ad5f33be4e5368b94ebb1168b975ef3a7e079e4fe6",
+  "source_ledger_sha256": "7355f8f21f13e10e188d91137921dd7c68c378d1a6096887d107f63e2fa9b46a",
+  "base_claim_proposals_sha256": "c3e89f9e3578188ce6f2f61fe1f1a94e07a1e933ddfaef268ed8b5d6d74f4c7f",
+  "machine_author_id": "machine:codex:typed-premise-migration",
+  "entries": [
+    {
+      "document_id": "knowledge-jws-key-trust",
+      "base_content_sha256": "82788709605a6af7bc28b91cf55a996954e15abb3b66b232846eaf70d2da5486",
+      "requirements": [
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "trust_source",
+          "one_of": [
+            "initial",
+            "registered",
+            "certificate"
+          ]
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Registered host verification uses a declared public key and locally available message; permitted static host trust-source categories do not establish signer attribution or authenticated key origin.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification",
+            "rfc7515-section-10-3-key-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Registered host verification uses a declared public key and locally available message; permitted static host trust-source categories do not establish signer attribution or authenticated key origin."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification",
+            "rfc7515-section-10-3-key-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Registered host verification uses a declared public key and locally available message; permitted static host trust-source categories do not establish signer attribution or authenticated key origin."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification",
+            "rfc7515-section-10-3-key-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Registered host verification uses a declared public key and locally available message; permitted static host trust-source categories do not establish signer attribution or authenticated key origin."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-state-resources",
+      "base_content_sha256": "0b60a4bc91b28c8169eda2864796913d40e7be46fff7f107229608e231be9389",
+      "requirements": [
+        {
+          "kind": "state",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "consume_state"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "consume_state"
+            ]
+          },
+          "persistent": false
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "This proposal applies to the existing consume_state branch for a nonpersistent accessible current resource. It does not establish once-only protocol acceptance, session uniqueness or correct resource updates.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-005-linear-persistent-facts"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "This proposal applies to the existing consume_state branch for a nonpersistent accessible current resource. It does not establish once-only protocol acceptance, session uniqueness or correct resource updates."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-proof-claims",
+      "base_content_sha256": "277776550bd7e28de4f756f60bab6e063ba4056ac291399efb6bece4863e0658",
+      "requirements": [
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "signature_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local public-key/signature/message availability in the registered host verification branch does not establish JWT parsing, JWK origin, DPoP claim completeness, request match, URI policy or freshness.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Local public-key/signature/message availability in the registered host verification branch does not establish JWT parsing, JWK origin, DPoP claim completeness, request match, URI policy or freshness."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Local public-key/signature/message availability in the registered host verification branch does not establish JWT parsing, JWK origin, DPoP claim completeness, request match, URI policy or freshness."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Local public-key/signature/message availability in the registered host verification branch does not establish JWT parsing, JWK origin, DPoP claim completeness, request match, URI policy or freshness."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-certificate-verify",
+      "base_content_sha256": "a181d4952387db234f37bf7918f60e1607a3b8f1f99d792eb09e08ef8453ed13",
+      "requirements": [
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "signature_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Host verification inputs are local conditions only. Certificate identity validation, exact transcript stage and concrete CertificateVerify construction remain unchecked.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Host verification inputs are local conditions only. Certificate identity validation, exact transcript stage and concrete CertificateVerify construction remain unchecked."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Host verification inputs are local conditions only. Certificate identity validation, exact transcript stage and concrete CertificateVerify construction remain unchecked."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Host verification inputs are local conditions only. Certificate identity validation, exact transcript stage and concrete CertificateVerify construction remain unchecked."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-certverify-role-context",
+      "base_content_sha256": "fead846ace966f121b9ca0aee0f60867994fbc88dc4ad3a51d856549f58c2f11",
+      "requirements": [
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "sign_registered"
+            ]
+          },
+          "property": "kind",
+          "equals": "signing_private"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "sign_registered"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "sign_registered"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Private-key kind and current signer input availability in sign_registered do not establish certificate identity, endpoint context string or the concrete padded signed bytes.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Private-key kind and current signer input availability in sign_registered do not establish certificate identity, endpoint context string or the concrete padded signed bytes."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Private-key kind and current signer input availability in sign_registered do not establish certificate identity, endpoint context string or the concrete padded signed bytes."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-jws-protected-signing-input",
+      "base_content_sha256": "ee6582a3549202bb510bd4b18d2dba126c479acfbc043d8ad27172158f50eca4",
+      "requirements": [
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "sign_registered"
+            ]
+          },
+          "property": "kind",
+          "equals": "signing_private"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "sign_registered"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "sign_registered"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "This is the host ordinary-signature branch. Local private-key kind and input availability do not establish JWS use, protected-header/payload construction or BASE64URL/ASCII encoding; MAC use is not modeled by this branch.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-1-protected-signing-input"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "This is the host ordinary-signature branch. Local private-key kind and input availability do not establish JWS use, protected-header/payload construction or BASE64URL/ASCII encoding; MAC use is not modeled by this branch."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-1-protected-signing-input"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "This is the host ordinary-signature branch. Local private-key kind and input availability do not establish JWS use, protected-header/payload construction or BASE64URL/ASCII encoding; MAC use is not modeled by this branch."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-jws-algorithm-acceptance",
+      "base_content_sha256": "5c1f4dce6cfa79096c4d8a9b8a3fdcafe62517490e8bf5b00f5b07a51713270f",
+      "requirements": [
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "signature_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "These conditions check host signature-verification inputs only; JWS algorithm selection, application acceptance and signature-embedded algorithm consistency remain unresolved. This is not a universal JWS/MAC algorithm rule.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-2-alg-acceptance",
+            "rfc7515-section-10-6-alg-consistency"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "These conditions check host signature-verification inputs only; JWS algorithm selection, application acceptance and signature-embedded algorithm consistency remain unresolved. This is not a universal JWS/MAC algorithm rule."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-2-alg-acceptance",
+            "rfc7515-section-10-6-alg-consistency"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "These conditions check host signature-verification inputs only; JWS algorithm selection, application acceptance and signature-embedded algorithm consistency remain unresolved. This is not a universal JWS/MAC algorithm rule."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-2-alg-acceptance",
+            "rfc7515-section-10-6-alg-consistency"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "These conditions check host signature-verification inputs only; JWS algorithm selection, application acceptance and signature-embedded algorithm consistency remain unresolved. This is not a universal JWS/MAC algorithm rule."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-keypair-origin-state",
+      "base_content_sha256": "6fa83f6e002513d179ee84166298540f60b169607fd86b54524821b7210d3a34",
+      "requirements": [
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "derive_public_key"
+            ]
+          },
+          "property": "kind",
+          "equals": "signing_private"
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "The current declared private key is selected for existing derive_public_key. Ownership/acquisition, paired-key identity, lifetime and publishing only the public key still require source/task review.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-005-public-key-state-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "The current declared private key is selected for existing derive_public_key. Ownership/acquisition, paired-key identity, lifetime and publishing only the public key still require source/task review."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-issued-nonce-match",
+      "base_content_sha256": "2f0fbc43a287418171b7465420a2c73c55bb7da52e37f5b31b27e2c3635a6a3b",
+      "requirements": [
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "left_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "right_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Both current comparison inputs must be available to the acting role. This does not prove that either is the issued nonce, that the server issued one, or that the current request/session scope and equality policy are correct.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-3-issued-nonce-match"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Both current comparison inputs must be available to the acting role. This does not prove that either is the issued nonce, that the server issued one, or that the current request/session scope and equality policy are correct."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-3-issued-nonce-match"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Both current comparison inputs must be available to the acting role. This does not prove that either is the issued nonce, that the server issued one, or that the current request/session scope and equality policy are correct."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-jws-json-string-comparison",
+      "base_content_sha256": "197e8f64142477439eb01bfd0396264cbceb5514283e2e6f802ef9f28e25aa0f",
+      "requirements": [
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "left_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "right_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Current comparison inputs must be local. This does not establish parsed JSON membership, JWS use, string normalization, or the typ/cty exceptions; a symbolic equality action does not implement concrete JSON comparison.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-3-json-string-comparison"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current comparison inputs must be local. This does not establish parsed JSON membership, JWS use, string normalization, or the typ/cty exceptions; a symbolic equality action does not implement concrete JSON comparison."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-3-json-string-comparison"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current comparison inputs must be local. This does not establish parsed JSON membership, JWS use, string normalization, or the typ/cty exceptions; a symbolic equality action does not implement concrete JSON comparison."
+        }
+      ]
+    }
+  ]
+}

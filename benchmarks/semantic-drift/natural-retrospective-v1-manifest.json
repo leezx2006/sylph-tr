@@ -1,0 +1,50 @@
+{
+  "schema_version": "sylph-tr.semantic-drift-manifest/1.0",
+  "experiment_id": "crypformbench-natural-drift-retrospective-v1",
+  "status": "retrospective_candidate_informed_not_confirmatory",
+  "oracle_status": "independent_reference_plus_structural_contract_candidate_access_true",
+  "summary": {
+    "persisted_candidates": 193,
+    "tamarin_analyzed": 9,
+    "all_generated_lemmas_verified": 1,
+    "verified_security_with_failed_or_missing_positive_trace": 5,
+    "retrospective_strong_verified_drift": 1,
+    "source_adequacy_rejected_among_analyzed": 4
+  },
+  "artifact": {
+    "path": "artifacts/research/crypformbench-natural-drift-retrospective-v1.json",
+    "sha256": "ad786529c3a3fff5728a7314e70c2ad1af1899f10e292763c5b3b2ce99cbe710",
+    "bound_hash_field": "report_sha256",
+    "bound_hash": "0e7a21daec65585132957180ec48d8b0540ef11b281b374067a4fa8cec1372b6"
+  },
+  "auxiliary_artifacts": {
+    "artifacts/research/crypformbench-natural-drift-retrospective-v1.md": "c5c6783f707d8f32caf3bdb5971923991c1c4de3b7c0a86c230670c4d9086431",
+    "benchmark/upstream/datasets/generation/spthy_datasets_data_eng_100.json": "5ad0ce056c098eeaeb0204a5204109dd395e6d245e6a9a58320a1881a138f3a4",
+    "benchmark/reproduction/tamarin/claude_generation/verification/per_file.jsonl": "5a2c510a8af142a35546a83988512f26388ae3387d506bb0ba3e2e4de1db1403",
+    "benchmark/reproduction/evaluation/current_rag_ab/verification/per_file.jsonl": "9bd84701fba58d72e2c4c836e84e04fdcb1bd8fb8a08b95d3cb181bd4b8f38ef",
+    "benchmark/reproduction/tamarin/claude_generation/018_Minimal_HashChain.spthy": "944416a5e77bd18c1b59273ba537b53031d66777b4c862b699d6cb5c88a931a2",
+    "knowledge_base/sources/tamarin-prover-official/examples/loops/Minimal_HashChain.spthy": "aa70caa212afd2ec4a00867b9b94d07219853ccf615dd0ca51ae6d7127a662f1"
+  },
+  "source_files": {
+    "tools/research/audit_crypformbench_natural_drift.py": "5afa81b27a6d90ef0e9b633c123e65c113879252898336192cf6cbcdadaa9cb5",
+    "src/sylph_tr/adequacy/__init__.py": "9009ae3b86632594f848a1b0ca006b6d7a4ba28103f6d55e8f56f6e1fa5b099a",
+    "src/sylph_tr/adequacy/contracts.py": "d527152c770ef5ef95ab9adddb2646b17e170d6b3fbc8058597ee891aaa15a51",
+    "src/sylph_tr/adequacy/source_certificate.py": "367a932680e5b7c7d7462181c10297d013cdd5fc5618aa86d8553c3b2afc216d",
+    "src/sylph_tr/rag/model_catalog.py": "2e5b7275e4be73f3e324addaf22ce63c07a2d11c43f094690352c11a0d825903",
+    "src/sylph_tr/rag/paper_aligned.py": "c93e183a8af450a5eb9c8741b7fa68e7665dad7faff049bf77315870b2323696",
+    "tests/test_natural_drift_audit.py": "0530bb84a11e789e049d415e6d601f70c755dcf11be7432ca3eba93575dc684e",
+    "tools/research/verify_semantic_drift_artifact.py": "8fa6ecf0a63099bbbe51c5b6b92f7dd6c03d037b0f4fd41e010704cd7871b556"
+  },
+  "verifier": {
+    "name": "tamarin-prover",
+    "version": "1.12.0",
+    "binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "maude_version": "3.5.1"
+  },
+  "limitations": [
+    "candidate-informed retrospective audit",
+    "upstream Claude version and decoding parameters unavailable",
+    "not a prevalence estimate",
+    "exact reference action names are not invariant under semantic renaming"
+  ]
+}

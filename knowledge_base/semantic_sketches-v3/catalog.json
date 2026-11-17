@@ -1,0 +1,2829 @@
+{
+  "authority": "semantic_design_evidence_only_fresh_tamarin_required",
+  "blind_test_policy": {
+    "host_only_response_schema_allowed": true,
+    "mutant_repair_and_attack_artifacts_hidden": true,
+    "split_unit": "protocol_family",
+    "target_family_rag_excluded": true,
+    "target_secure_and_fault_labels_hidden": true
+  },
+  "claim_boundary": "All fifteen entries are bound to signed v2 certified families. Semantic choices are host-validated; only evidence-backed diagnostic profiles map to reviewed mutant/repair variants, and every instance still requires fresh Tamarin verification.",
+  "coverage": {
+    "all_signed_v2_families_covered": true,
+    "certified_family_count": 15,
+    "decision_count": 46,
+    "evidence_backed_diagnostic_count": 23
+  },
+  "pilots": [
+    {
+      "authenticated_bindings": {
+        "anchor_key": [
+          "serving_network_identity",
+          "random_challenge"
+        ],
+        "autn": [
+          "subscriber_identity",
+          "serving_network_identity",
+          "random_challenge",
+          "sequence_number"
+        ],
+        "ue_response": [
+          "random_challenge",
+          "serving_network_identity",
+          "sequence_number"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "home_network_or_subscriber_long_term_key_compromise_is_outside_claim",
+      "decision_holes": [
+        {
+          "category": "identity_binding",
+          "constraint_id": "5gaka.serving_network_must_be_bound",
+          "diagnostic_fault_classes": [
+            "serving_network_identity_binding_missing"
+          ],
+          "fault_value": "omitted",
+          "id": "serving_network_identity_binding",
+          "related_fields": [
+            "serving_network_identity",
+            "autn",
+            "anchor_key"
+          ],
+          "secure_value": "bound_in_autn_and_key",
+          "values": [
+            "bound_in_autn_and_key",
+            "omitted"
+          ]
+        },
+        {
+          "category": "freshness",
+          "constraint_id": "5gaka.sequence_state_must_prevent_replay",
+          "diagnostic_fault_classes": [
+            "sequence_state_replay"
+          ],
+          "fault_value": "reusable",
+          "id": "sequence_state_policy",
+          "related_fields": [
+            "sequence_number"
+          ],
+          "secure_value": "strictly_advance_once",
+          "values": [
+            "strictly_advance_once",
+            "reusable"
+          ]
+        },
+        {
+          "category": "secrecy",
+          "constraint_id": "5gaka.anchor_key_must_not_be_output",
+          "fault_value": "network_output",
+          "id": "anchor_key_exposure_policy",
+          "related_fields": [
+            "anchor_key"
+          ],
+          "secure_value": "never_output",
+          "values": [
+            "never_output",
+            "network_output"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "5gaka.serving_network_must_be_bound",
+          "decision_id": "serving_network_identity_binding",
+          "diagnostic_id": "autn-serving-network-unbound",
+          "evidence_classification": "literature_motivated_mutation",
+          "expected_properties": {
+            "anchor_key_secrecy": "verified",
+            "executability": "verified",
+            "injective_ue_freshness": "falsified",
+            "serving_network_binding": "falsified"
+          },
+          "fault_class": "serving_network_identity_binding_missing",
+          "fault_value": "omitted",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_autn_serving_network_unbound",
+          "mutation_typed_path": [
+            "messages",
+            "AUTN",
+            "mac_payload",
+            "serving_network"
+          ],
+          "repair_operator": "repair_autn_serving_network_unbound",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/5g-aka/autn-serving-network-unbound.json",
+          "repair_patch_sha256": "4b7cf7a102002a382e913b4934d1ffdaabecc328a650c4a041288aedc566ff41",
+          "repair_path": "repair",
+          "secure_value": "bound_in_autn_and_key",
+          "target_lemmas": [
+            "serving_network_binding",
+            "injective_ue_freshness"
+          ]
+        },
+        {
+          "constraint_id": "5gaka.sequence_state_must_prevent_replay",
+          "decision_id": "sequence_state_policy",
+          "diagnostic_id": "ue-sequence-state-reusable",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "anchor_key_secrecy": "verified",
+            "executability": "verified",
+            "injective_ue_freshness": "falsified",
+            "serving_network_binding": "verified"
+          },
+          "fault_class": "sequence_state_replay",
+          "fault_value": "reusable",
+          "mutant_path": "mutants/ue-sequence-state-reusable",
+          "mutation_operator": "apply_ue_sequence_state_reusable",
+          "mutation_typed_path": [
+            "rules",
+            "UE_Verify_And_Respond",
+            "conclusions",
+            "ReplayCache"
+          ],
+          "repair_operator": "repair_ue_sequence_state_reusable",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/5g-aka/ue-sequence-state-reusable.json",
+          "repair_patch_sha256": "ea078c0967fbba1ee91a0741f64575e446e664aae875d914507f4751af1720fa",
+          "repair_path": "repairs/ue-sequence-state-reusable",
+          "secure_value": "strictly_advance_once",
+          "target_lemmas": [
+            "injective_ue_freshness"
+          ]
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "5690653aa56a05fa1fff227a4fe390ab0543fa22503ddabbc8f2f80ae8f4c786",
+        "correct_ir_sha256": "dd1f6e3a1ed0d1607004b4b32a27267d4c55a434c7c370a182ec9d820e8d4582",
+        "correct_model_sha256": "e251b7f40e30a4bc6dd1578c33a53f50d8b7bda8b77b797b3ce0daeddefcd2f6",
+        "property_ast_sha256": "8063e05ecbd4118a1ac2a5ae9f9360325fa7027d3d7757927b5807c820630780",
+        "requirement_ast_sha256": "bf3a87cf21629337edd7933d86d31d44790abb3686a0173ea9fca92cc1d5d366",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "5006cfb3fb71a365f26dbc6cd76de52faedc7759f4026081c50735c7585c167c"
+      },
+      "family_id": "5g-aka",
+      "field_producers": {
+        "anchor_key": "aka_key_schedule",
+        "autn": "home_network",
+        "random_challenge": "home_network",
+        "response": "ue",
+        "sequence_number": "home_network_state",
+        "serving_network_identity": "serving_network",
+        "subscriber_identity": "home_network"
+      },
+      "key_confirmation": "ue_response_and_serving_network_acceptance",
+      "message_fields": {
+        "authentication_vector": [
+          "subscriber_identity",
+          "serving_network_identity",
+          "random_challenge",
+          "sequence_number",
+          "autn",
+          "anchor_key"
+        ],
+        "serving_network_accept": [
+          "response",
+          "anchor_key"
+        ],
+        "ue_response": [
+          "response",
+          "sequence_number"
+        ]
+      },
+      "pilot_id": "5g-aka/v3",
+      "security_contract": [
+        "anchor_key_secrecy",
+        "executability",
+        "injective_ue_freshness",
+        "serving_network_binding"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [
+          "sequence_number"
+        ],
+        "linear": true,
+        "owner_fields": [
+          "subscriber_identity",
+          "serving_network_identity"
+        ],
+        "session_fields": [
+          "random_challenge"
+        ],
+        "terminal_state": "anchor_key_accepted"
+      },
+      "title": "5G-AKA serving-network binding and sequence-state core",
+      "transcript_components": [
+        "subscriber_identity",
+        "serving_network_identity",
+        "random_challenge",
+        "sequence_number"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "commitment": [
+          "passkey_bit",
+          "responder_nonce",
+          "initiator_public_key",
+          "responder_public_key"
+        ],
+        "initiator_check": [
+          "initiator_public_key",
+          "responder_public_key",
+          "initiator_nonce",
+          "responder_nonce"
+        ],
+        "responder_check": [
+          "initiator_public_key",
+          "responder_public_key",
+          "initiator_nonce",
+          "responder_nonce"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "passkey_or_device_compromise_is_explicit_secrecy_exception",
+      "decision_holes": [
+        {
+          "category": "authentication",
+          "constraint_id": "bluetooth.passkey_commitment_must_be_verified",
+          "diagnostic_fault_classes": [
+            "passkey_commitment_verification_bypass"
+          ],
+          "fault_value": "bypass",
+          "id": "passkey_commitment_check",
+          "related_fields": [
+            "passkey_bit",
+            "commitment"
+          ],
+          "secure_value": "verify_equal",
+          "values": [
+            "verify_equal",
+            "bypass"
+          ]
+        },
+        {
+          "category": "secrecy",
+          "constraint_id": "bluetooth.link_key_must_not_be_output",
+          "diagnostic_fault_classes": [
+            "link_key_disclosure"
+          ],
+          "fault_value": "network_output",
+          "id": "link_key_exposure_policy",
+          "related_fields": [
+            "link_key"
+          ],
+          "secure_value": "never_output",
+          "values": [
+            "never_output",
+            "network_output"
+          ]
+        },
+        {
+          "category": "transcript_binding",
+          "constraint_id": "bluetooth.dhkey_check_must_bind_pairing_context",
+          "fault_value": "nonces_only",
+          "id": "dhkey_check_transcript",
+          "related_fields": [
+            "initiator_public_key",
+            "responder_public_key",
+            "initiator_nonce",
+            "responder_nonce",
+            "passkey_bit"
+          ],
+          "secure_value": "keys_nonces_and_passkey",
+          "values": [
+            "keys_nonces_and_passkey",
+            "nonces_only"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "bluetooth.link_key_must_not_be_output",
+          "decision_id": "link_key_exposure_policy",
+          "diagnostic_id": "bluetooth-link-key-leak",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "executability": "verified",
+            "link_key_secrecy": "falsified",
+            "passkey_commitment_agreement": "verified",
+            "responder_key_confirmation": "verified"
+          },
+          "fault_class": "link_key_disclosure",
+          "fault_value": "network_output",
+          "mutant_path": "mutants/bluetooth-link-key-leak",
+          "mutation_operator": "apply_bluetooth_link_key_leak",
+          "mutation_typed_path": [
+            "rules",
+            "Responder_Commitment",
+            "conclusions",
+            "Out",
+            "linkkey"
+          ],
+          "repair_operator": "repair_bluetooth_link_key_leak",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/bluetooth-secure-connections-passkey/bluetooth-link-key-leak.json",
+          "repair_patch_sha256": "030ff77e5b28b6a80a464fb23df1fb16ad5650ad877548c5106e0374f52768de",
+          "repair_path": "repairs/bluetooth-link-key-leak",
+          "secure_value": "never_output",
+          "target_lemmas": [
+            "link_key_secrecy"
+          ]
+        },
+        {
+          "constraint_id": "bluetooth.passkey_commitment_must_be_verified",
+          "decision_id": "passkey_commitment_check",
+          "diagnostic_id": "passkey-commitment-bypass",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "executability": "verified",
+            "link_key_secrecy": "verified",
+            "passkey_commitment_agreement": "falsified",
+            "responder_key_confirmation": "verified"
+          },
+          "fault_class": "passkey_commitment_verification_bypass",
+          "fault_value": "bypass",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_passkey_commitment_bypass",
+          "mutation_typed_path": [
+            "rules",
+            "Initiator_Verify_And_Check",
+            "guards",
+            "Eq"
+          ],
+          "repair_operator": "repair_passkey_commitment_bypass",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/bluetooth-secure-connections-passkey/passkey-commitment-bypass.json",
+          "repair_patch_sha256": "38436cbe386b45b64680b4d412a12b8b67e4d27efcb254c5d1c5124298a16108",
+          "repair_path": "repair",
+          "secure_value": "verify_equal",
+          "target_lemmas": [
+            "passkey_commitment_agreement"
+          ]
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "535a7c23aaaac692f9ce37043b5f687e59f05c033e697e29daf852b5754f257f",
+        "correct_ir_sha256": "4774b303df8911b895bf4e69b5dbd6fa059096a26e9d72213aa96c57d05ffb4b",
+        "correct_model_sha256": "ba80003554b7555b31c839a6fbec49b6fb3dc55bb0cb8e0c68d87a27deb2c3de",
+        "property_ast_sha256": "509445840cf6d8af5cb83fc2199841d2e2fc10e66c791ea24ab94dc14cd04190",
+        "requirement_ast_sha256": "a61a9c8c1f9526379d7e21bd0d1452a0deec15f166b38aa5f60681a4654806c6",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "51ea3922af59306d93546cbf9c6334959dc8dc40b6a6356764703dce830dba3f"
+      },
+      "family_id": "bluetooth-secure-connections-passkey",
+      "field_producers": {
+        "commitment": "responder",
+        "initiator_check": "initiator",
+        "initiator_nonce": "initiator",
+        "initiator_public_key": "initiator",
+        "link_key": "dhkey_schedule",
+        "passkey_bit": "user_channel",
+        "responder_check": "responder",
+        "responder_nonce": "responder",
+        "responder_public_key": "responder"
+      },
+      "key_confirmation": "bidirectional_dhkey_check",
+      "message_fields": {
+        "commitment": [
+          "passkey_bit",
+          "initiator_nonce",
+          "responder_nonce",
+          "commitment"
+        ],
+        "dhkey_check": [
+          "initiator_check",
+          "responder_check"
+        ],
+        "public_key_exchange": [
+          "initiator_public_key",
+          "responder_public_key"
+        ]
+      },
+      "pilot_id": "bluetooth-secure-connections-passkey/v3",
+      "security_contract": [
+        "executability",
+        "link_key_secrecy",
+        "passkey_commitment_agreement",
+        "responder_key_confirmation"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [],
+        "linear": true,
+        "owner_fields": [
+          "initiator_public_key",
+          "responder_public_key"
+        ],
+        "session_fields": [
+          "initiator_nonce",
+          "responder_nonce"
+        ],
+        "terminal_state": "link_key_confirmed"
+      },
+      "title": "Bluetooth Secure Connections passkey association core",
+      "transcript_components": [
+        "initiator_public_key",
+        "responder_public_key",
+        "initiator_nonce",
+        "responder_nonce",
+        "passkey_bit"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "child_sa_confirmation": [
+          "child_sa_key",
+          "traffic_selectors"
+        ],
+        "initiator_auth": [
+          "initiator_identity",
+          "responder_identity",
+          "initiator_spi",
+          "responder_spi",
+          "initiator_dh_share",
+          "responder_dh_share",
+          "initiator_nonce",
+          "responder_nonce"
+        ],
+        "responder_auth": [
+          "initiator_identity",
+          "responder_identity",
+          "initiator_spi",
+          "responder_spi",
+          "initiator_dh_share",
+          "responder_dh_share",
+          "initiator_nonce",
+          "responder_nonce"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "static_or_dh_key_reveal_is_explicit_claim_exception",
+      "decision_holes": [
+        {
+          "category": "trust_binding",
+          "constraint_id": "ikev2.peer_auth_key_must_be_trusted",
+          "diagnostic_fault_classes": [
+            "injected_benchmark_fault"
+          ],
+          "fault_value": "network_input",
+          "id": "responder_public_key_source",
+          "related_fields": [
+            "responder_identity"
+          ],
+          "secure_value": "trusted_registry",
+          "values": [
+            "trusted_registry",
+            "network_input"
+          ]
+        },
+        {
+          "category": "transcript_binding",
+          "constraint_id": "ikev2.auth_must_bind_sa_init",
+          "fault_value": "identity_only",
+          "id": "ike_auth_transcript_binding",
+          "related_fields": [
+            "authenticated_transcript"
+          ],
+          "secure_value": "full_sa_init_transcript",
+          "values": [
+            "full_sa_init_transcript",
+            "identity_only"
+          ]
+        },
+        {
+          "category": "key_confirmation",
+          "constraint_id": "ikev2.child_sa_must_be_confirmed",
+          "fault_value": "omitted",
+          "id": "child_sa_confirmation",
+          "related_fields": [
+            "child_sa_key",
+            "traffic_selectors"
+          ],
+          "secure_value": "required",
+          "values": [
+            "required",
+            "omitted"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "ikev2.peer_auth_key_must_be_trusted",
+          "decision_id": "responder_public_key_source",
+          "diagnostic_id": "ikev2-initiator-peer-key-unbound",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {},
+          "fault_class": "injected_benchmark_fault",
+          "fault_value": "network_input",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_ikev2_initiator_peer_key_unbound",
+          "mutation_typed_path": [
+            "reviewed_variant",
+            "ikev2-initiator-peer-key-unbound"
+          ],
+          "repair_operator": "repair_ikev2_initiator_peer_key_unbound",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/ikev2/ikev2-initiator-peer-key-unbound.json",
+          "repair_patch_sha256": "72c8036eccf6dc61af85f5defe52592d69939b7533b9088bc7a6caf2335bd378",
+          "repair_path": "repair",
+          "secure_value": "trusted_registry",
+          "target_lemmas": []
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "bba3a92d4192884d24805b0fdd5ea9d0d1e771f32c2314e231536804787e7b7b",
+        "correct_ir_sha256": "5c8a1c78034e17263f81ee0ab6cd06f8afe916086cdcc9f9edcba33148cd8271",
+        "correct_model_sha256": "0b9d1599c81b8575b757929645d8e58c4bfbef73a8737f4f6ba51a72810f63fd",
+        "property_ast_sha256": "2fdd46afe28a0c7bb95164d7af4e6f2dafb8e3b28454396741fad9504398fb1b",
+        "requirement_ast_sha256": "701d22168044331eb59f6dcabc4a212527953420c548322196621cec8098ebf0",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "76392a5ecfe3042eb9a68187b40c3cea9906c633412128eada4d39924ce84be3"
+      },
+      "family_id": "ikev2",
+      "field_producers": {
+        "authenticated_transcript": "both_roles",
+        "child_sa_key": "key_schedule",
+        "initiator_dh_share": "initiator",
+        "initiator_identity": "initiator",
+        "initiator_nonce": "initiator",
+        "initiator_spi": "initiator",
+        "responder_dh_share": "responder",
+        "responder_identity": "responder",
+        "responder_nonce": "responder",
+        "responder_spi": "responder",
+        "traffic_selectors": "policy"
+      },
+      "key_confirmation": "mutual_ike_auth_plus_child_sa_confirmation",
+      "message_fields": {
+        "child_sa_confirmation": [
+          "child_sa_key",
+          "traffic_selectors"
+        ],
+        "ike_auth": [
+          "initiator_identity",
+          "responder_identity",
+          "authenticated_transcript"
+        ],
+        "ike_sa_init_request": [
+          "initiator_spi",
+          "initiator_dh_share",
+          "initiator_nonce"
+        ],
+        "ike_sa_init_response": [
+          "responder_spi",
+          "responder_dh_share",
+          "responder_nonce"
+        ]
+      },
+      "pilot_id": "ikev2/v3",
+      "security_contract": [
+        "agreement_i",
+        "exists_session",
+        "key_secrecy"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [],
+        "linear": true,
+        "owner_fields": [
+          "initiator_identity",
+          "responder_identity"
+        ],
+        "session_fields": [
+          "initiator_spi",
+          "responder_spi",
+          "initiator_nonce",
+          "responder_nonce"
+        ],
+        "terminal_state": "child_sa_established"
+      },
+      "title": "IKEv2 authenticated Diffie-Hellman and Child-SA establishment",
+      "transcript_components": [
+        "initiator_spi",
+        "responder_spi",
+        "initiator_dh_share",
+        "responder_dh_share",
+        "initiator_nonce",
+        "responder_nonce",
+        "initiator_identity",
+        "responder_identity"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "confirmation_aead": [
+          "initiator_nonce",
+          "responder_identity",
+          "text4"
+        ],
+        "response_aead": [
+          "initiator_nonce",
+          "responder_nonce",
+          "responder_identity",
+          "text2"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "shared_association_key_reveal_is_explicit_authentication_exception",
+      "decision_holes": [
+        {
+          "category": "freshness",
+          "constraint_id": "iso9798_2.responder_nonce_must_be_fresh",
+          "diagnostic_fault_classes": [
+            "artifact_derived_variant"
+          ],
+          "fault_value": "global_reusable",
+          "id": "responder_nonce_origin",
+          "related_fields": [
+            "responder_nonce"
+          ],
+          "secure_value": "fresh_linear",
+          "values": [
+            "fresh_linear",
+            "global_reusable"
+          ]
+        },
+        {
+          "category": "transcript_binding",
+          "constraint_id": "iso9798_2.aead_must_bind_challenge_and_identity",
+          "fault_value": "omit_context",
+          "id": "aead_context_binding",
+          "related_fields": [
+            "initiator_nonce",
+            "responder_nonce",
+            "responder_identity"
+          ],
+          "secure_value": "bind_nonce_identity_context",
+          "values": [
+            "bind_nonce_identity_context",
+            "omit_context"
+          ]
+        },
+        {
+          "category": "trust_binding",
+          "constraint_id": "iso9798_2.association_key_must_be_trusted",
+          "fault_value": "network_input",
+          "id": "association_key_source",
+          "related_fields": [
+            "association_key"
+          ],
+          "secure_value": "trusted_association",
+          "values": [
+            "trusted_association",
+            "network_input"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "iso9798_2.responder_nonce_must_be_fresh",
+          "decision_id": "responder_nonce_origin",
+          "diagnostic_id": "reuse-responder-nonce-rb",
+          "evidence_classification": "artifact_derived_variant",
+          "expected_properties": {},
+          "fault_class": "artifact_derived_variant",
+          "fault_value": "global_reusable",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_reuse_responder_nonce_rb",
+          "mutation_typed_path": [
+            "fresh_origins",
+            "RB"
+          ],
+          "repair_operator": "repair_reuse_responder_nonce_rb",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/iso9798-2-4-aead-challenge/reuse-responder-nonce-rb.json",
+          "repair_patch_sha256": "371496743aee481c152752fb0b139c197ccd7f0f26ca86083c020e3b2fbb3225",
+          "repair_path": "repair",
+          "secure_value": "fresh_linear",
+          "target_lemmas": []
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "6374eba43731a752870048136c5cca23b55dc8ea3a538503c1611fb59096e347",
+        "correct_ir_sha256": "36bb7cae6b84b7cae89051aa7857b5ba3c6c4454291bb9ef189a6b5a985ddad8",
+        "correct_model_sha256": "2e24274a4f13eaf344dc935862b98d45803fba76a0ba37bc8923524e3ea14e03",
+        "property_ast_sha256": "2b67ef1dd4f6ce987724718fe8cf8efdf09b073b904bcf5f0c9fc6193068219b",
+        "requirement_ast_sha256": "01f41d6aed116135fe7c3922813da8f3a4d2dc414fd82952a5673071174ce8e8",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "e84a485b1229be936e69af30606c439f9f5f239755258dce4eead7b72ed245a9"
+      },
+      "family_id": "iso9798-2-4-aead-challenge",
+      "field_producers": {
+        "association_key": "trusted_association",
+        "initiator_nonce": "initiator",
+        "responder_identity": "responder",
+        "responder_nonce": "responder",
+        "text1": "application",
+        "text2": "application",
+        "text4": "application"
+      },
+      "key_confirmation": "bidirectional_challenge_response",
+      "message_fields": {
+        "challenge": [
+          "responder_nonce",
+          "text1"
+        ],
+        "confirmation": [
+          "initiator_nonce",
+          "responder_identity",
+          "text4"
+        ],
+        "response": [
+          "initiator_nonce",
+          "responder_nonce",
+          "responder_identity",
+          "text2"
+        ]
+      },
+      "pilot_id": "iso9798-2-4-aead-challenge/v3",
+      "security_contract": [
+        "agree_a",
+        "agree_b",
+        "mut_ts_functional",
+        "noninj_agree_a",
+        "noninj_agree_b"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [],
+        "linear": true,
+        "owner_fields": [
+          "responder_identity"
+        ],
+        "session_fields": [
+          "initiator_nonce",
+          "responder_nonce"
+        ],
+        "terminal_state": "mutually_authenticated"
+      },
+      "title": "ISO/IEC 9798-2 mechanism 4 authenticated-encryption challenge response",
+      "transcript_components": [
+        "initiator_nonce",
+        "responder_nonce",
+        "responder_identity"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "initiator_signature": [
+          "initiator_random",
+          "responder_random",
+          "responder_identity",
+          "text2"
+        ],
+        "responder_signature": [
+          "responder_random",
+          "initiator_random",
+          "initiator_identity",
+          "text4"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "signing_key_reveal_is_explicit_authentication_exception",
+      "decision_holes": [
+        {
+          "category": "freshness",
+          "constraint_id": "iso9798_3.responder_random_must_be_fresh",
+          "diagnostic_fault_classes": [
+            "artifact_derived_variant"
+          ],
+          "fault_value": "global_reusable",
+          "id": "responder_random_origin",
+          "related_fields": [
+            "responder_random"
+          ],
+          "secure_value": "fresh_linear",
+          "values": [
+            "fresh_linear",
+            "global_reusable"
+          ]
+        },
+        {
+          "category": "transcript_binding",
+          "constraint_id": "iso9798_3.signature_must_bind_peer_and_challenges",
+          "fault_value": "omit_peer_context",
+          "id": "signature_context_binding",
+          "related_fields": [
+            "initiator_identity",
+            "responder_identity",
+            "initiator_random",
+            "responder_random"
+          ],
+          "secure_value": "bind_peer_and_both_randoms",
+          "values": [
+            "bind_peer_and_both_randoms",
+            "omit_peer_context"
+          ]
+        },
+        {
+          "category": "trust_binding",
+          "constraint_id": "iso9798_3.verification_key_must_be_certified",
+          "fault_value": "message_supplied",
+          "id": "verification_key_source",
+          "related_fields": [
+            "verification_keys"
+          ],
+          "secure_value": "certificate_registry",
+          "values": [
+            "certificate_registry",
+            "message_supplied"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "iso9798_3.responder_random_must_be_fresh",
+          "decision_id": "responder_random_origin",
+          "diagnostic_id": "reuse-responder-random-rb",
+          "evidence_classification": "artifact_derived_variant",
+          "expected_properties": {},
+          "fault_class": "artifact_derived_variant",
+          "fault_value": "global_reusable",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_reuse_responder_random_rb",
+          "mutation_typed_path": [
+            "random_origins",
+            "RB"
+          ],
+          "repair_operator": "repair_reuse_responder_random_rb",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/iso9798-3-4-signature-challenge/reuse-responder-random-rb.json",
+          "repair_patch_sha256": "e30e3716988e775dc1021f9e85daa50ef36a3996264e4fa76cf13fcd901377ff",
+          "repair_path": "repair",
+          "secure_value": "fresh_linear",
+          "target_lemmas": []
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "1aabd42e35b9813e5b63b4cc0fef50ae847e06eb2b731f4d4d7a6b5512fa464f",
+        "correct_ir_sha256": "279e24844071e2f33e14ad4ecda4d58d2afea004a51e24ca2658686269c2291d",
+        "correct_model_sha256": "e9923d2af5886f7b84d1f7eb567d4d9cc2dc376e81fc665bba64b504a6b2097a",
+        "property_ast_sha256": "7f8e39d4408ddcd94ea780edaa55e758e38a548f268cfab0d448f62a78f12a43",
+        "requirement_ast_sha256": "5c0175862c1d0cec56c3830a8cc41e0b8fdc0a79278ed308c0d08301a28ca724",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "a3cbf517b10c27a3c5d0665b5bb327957eefa0bf283335cea7e891f7b259ac0c"
+      },
+      "family_id": "iso9798-3-4-signature-challenge",
+      "field_producers": {
+        "initiator_identity": "initiator",
+        "initiator_random": "initiator",
+        "responder_identity": "responder",
+        "responder_random": "responder",
+        "text1": "application",
+        "text2": "application",
+        "text4": "application",
+        "verification_keys": "certificate_registry"
+      },
+      "key_confirmation": "mutual_signed_challenge",
+      "message_fields": {
+        "challenge": [
+          "responder_random",
+          "text1"
+        ],
+        "initiator_signature": [
+          "initiator_identity",
+          "initiator_random",
+          "responder_random",
+          "responder_identity",
+          "text2"
+        ],
+        "responder_signature": [
+          "responder_identity",
+          "responder_random",
+          "initiator_random",
+          "initiator_identity",
+          "text4"
+        ]
+      },
+      "pilot_id": "iso9798-3-4-signature-challenge/v3",
+      "security_contract": [
+        "agree_a",
+        "agree_b",
+        "mut_ts_functional",
+        "noninj_agree_a",
+        "noninj_agree_b"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [],
+        "linear": true,
+        "owner_fields": [
+          "initiator_identity",
+          "responder_identity"
+        ],
+        "session_fields": [
+          "initiator_random",
+          "responder_random"
+        ],
+        "terminal_state": "mutually_authenticated"
+      },
+      "title": "ISO/IEC 9798-3 mechanism 4 signature challenge response",
+      "transcript_components": [
+        "initiator_identity",
+        "responder_identity",
+        "initiator_random",
+        "responder_random"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "initiator_mac": [
+          "initiator_random",
+          "responder_random",
+          "responder_identity"
+        ],
+        "responder_mac": [
+          "responder_random",
+          "initiator_random"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "shared_mac_key_reveal_is_explicit_authentication_exception",
+      "decision_holes": [
+        {
+          "category": "freshness",
+          "constraint_id": "iso9798_4.responder_random_must_be_fresh",
+          "diagnostic_fault_classes": [
+            "artifact_derived_variant"
+          ],
+          "fault_value": "global_reusable",
+          "id": "responder_random_origin",
+          "related_fields": [
+            "responder_random"
+          ],
+          "secure_value": "fresh_linear",
+          "values": [
+            "fresh_linear",
+            "global_reusable"
+          ]
+        },
+        {
+          "category": "transcript_binding",
+          "constraint_id": "iso9798_4.mac_must_bind_peer_and_challenges",
+          "fault_value": "omit_peer_context",
+          "id": "mac_context_binding",
+          "related_fields": [
+            "responder_identity",
+            "initiator_random",
+            "responder_random"
+          ],
+          "secure_value": "bind_peer_and_both_randoms",
+          "values": [
+            "bind_peer_and_both_randoms",
+            "omit_peer_context"
+          ]
+        },
+        {
+          "category": "trust_binding",
+          "constraint_id": "iso9798_4.mac_key_must_be_trusted",
+          "fault_value": "network_input",
+          "id": "mac_key_source",
+          "related_fields": [
+            "shared_mac_key"
+          ],
+          "secure_value": "trusted_association",
+          "values": [
+            "trusted_association",
+            "network_input"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "iso9798_4.responder_random_must_be_fresh",
+          "decision_id": "responder_random_origin",
+          "diagnostic_id": "reuse-responder-random-rb",
+          "evidence_classification": "artifact_derived_variant",
+          "expected_properties": {},
+          "fault_class": "artifact_derived_variant",
+          "fault_value": "global_reusable",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_reuse_responder_random_rb",
+          "mutation_typed_path": [
+            "random_origins",
+            "RB"
+          ],
+          "repair_operator": "repair_reuse_responder_random_rb",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/iso9798-4-4-mac-challenge/reuse-responder-random-rb.json",
+          "repair_patch_sha256": "3bb4396d884f0eba006352cb2c48c0bb2ef5862708995a281e66d850e62f6f4f",
+          "repair_path": "repair",
+          "secure_value": "fresh_linear",
+          "target_lemmas": []
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "c0e5af5316e79e445c6d870f508d1615d4642016b8dd16b83078302fe8a96f9f",
+        "correct_ir_sha256": "04ac7b13640d708b8508b452653d9eac465c2a0af7f4ba69638eb3dd2ec87fe2",
+        "correct_model_sha256": "a824301f313f6fb0a1f5c6caa44390b586031556c7f5a26016edeca66ba0d928",
+        "property_ast_sha256": "de2b9e5489fe81c2d2fe81551e0f42ec15bd63495fa1ad82e9dc31c20ef2ad61",
+        "requirement_ast_sha256": "9c4acb07b90a41f037b52712f92b37efe820619baa0165283c6761e7fd807500",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "ad51ef0701a52f9873260e6905fcb5d84455531cb5ebef7870aa40fc90efe2a5"
+      },
+      "family_id": "iso9798-4-4-mac-challenge",
+      "field_producers": {
+        "initiator_random": "initiator",
+        "responder_identity": "responder",
+        "responder_random": "responder",
+        "shared_mac_key": "trusted_association",
+        "text1": "application"
+      },
+      "key_confirmation": "mutual_mac_challenge",
+      "message_fields": {
+        "challenge": [
+          "responder_random",
+          "text1"
+        ],
+        "initiator_mac": [
+          "initiator_random",
+          "responder_random",
+          "responder_identity"
+        ],
+        "responder_mac": [
+          "responder_random",
+          "initiator_random"
+        ]
+      },
+      "pilot_id": "iso9798-4-4-mac-challenge/v3",
+      "security_contract": [
+        "agree_a",
+        "agree_b",
+        "mut_ts_functional",
+        "noninj_agree_a",
+        "noninj_agree_b"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [],
+        "linear": true,
+        "owner_fields": [
+          "responder_identity"
+        ],
+        "session_fields": [
+          "initiator_random",
+          "responder_random"
+        ],
+        "terminal_state": "mutually_authenticated"
+      },
+      "title": "ISO/IEC 9798-4 mechanism 4 MAC challenge response",
+      "transcript_components": [
+        "initiator_random",
+        "responder_random",
+        "responder_identity"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "admin_signature": [
+          "group_id",
+          "epoch",
+          "remaining_member",
+          "removed_member",
+          "encrypted_update_remaining"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "removed_member_long_term_key_may_be_revealed_after_rekey",
+      "decision_holes": [
+        {
+          "category": "membership",
+          "constraint_id": "mls.removed_member_must_not_receive_new_epoch_secret",
+          "diagnostic_fault_classes": [
+            "group_membership_exclusion_failure"
+          ],
+          "fault_value": "include_removed",
+          "id": "removed_member_update_policy",
+          "related_fields": [
+            "removed_member",
+            "encrypted_update_removed"
+          ],
+          "secure_value": "exclude_removed",
+          "values": [
+            "exclude_removed",
+            "include_removed"
+          ]
+        },
+        {
+          "category": "secrecy",
+          "constraint_id": "mls.epoch_secret_must_not_be_output",
+          "diagnostic_fault_classes": [
+            "group_epoch_key_exposure"
+          ],
+          "fault_value": "network_output",
+          "id": "epoch_secret_exposure_policy",
+          "related_fields": [
+            "epoch_secret"
+          ],
+          "secure_value": "encrypt_to_remaining_members",
+          "values": [
+            "encrypt_to_remaining_members",
+            "network_output"
+          ]
+        },
+        {
+          "category": "transcript_binding",
+          "constraint_id": "mls.commit_must_bind_group_context_and_epoch",
+          "fault_value": "omit_prior_epoch",
+          "id": "commit_context_binding",
+          "related_fields": [
+            "group_id",
+            "epoch",
+            "remaining_member",
+            "removed_member"
+          ],
+          "secure_value": "bind_group_epoch_and_membership",
+          "values": [
+            "bind_group_epoch_and_membership",
+            "omit_prior_epoch"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "mls.epoch_secret_must_not_be_output",
+          "decision_id": "epoch_secret_exposure_policy",
+          "diagnostic_id": "epoch-key-exposure",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "authenticated_commit": "verified",
+            "executability": "verified",
+            "removed_member_exclusion": "falsified"
+          },
+          "fault_class": "group_epoch_key_exposure",
+          "fault_value": "network_output",
+          "mutant_path": "mutants/epoch-key-exposure",
+          "mutation_operator": "apply_epoch_key_exposure",
+          "mutation_typed_path": [
+            "rules",
+            "Commit_Remove_And_Rekey",
+            "conclusions",
+            "epoch1key"
+          ],
+          "repair_operator": "repair_epoch_key_exposure",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/mls-group-rekey/epoch-key-exposure.json",
+          "repair_patch_sha256": "d97a9913f53c4f2b7dcfc5082189531d4a8e13f96286cc859752460daddef804",
+          "repair_path": "repairs/epoch-key-exposure",
+          "secure_value": "encrypt_to_remaining_members",
+          "target_lemmas": [
+            "removed_member_exclusion"
+          ]
+        },
+        {
+          "constraint_id": "mls.removed_member_must_not_receive_new_epoch_secret",
+          "decision_id": "removed_member_update_policy",
+          "diagnostic_id": "removed-member-receives-update",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "authenticated_commit": "verified",
+            "executability": "verified",
+            "removed_member_exclusion": "falsified"
+          },
+          "fault_class": "group_membership_exclusion_failure",
+          "fault_value": "include_removed",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_removed_member_receives_update",
+          "mutation_typed_path": [
+            "rules",
+            "Commit_Remove_And_Rekey",
+            "update_path",
+            "removed_member"
+          ],
+          "repair_operator": "repair_removed_member_receives_update",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/mls-group-rekey/removed-member-receives-update.json",
+          "repair_patch_sha256": "07088d05506135e04493507424ba91cafa9db1c0c57454e5cd547c5c91099d4f",
+          "repair_path": "repair",
+          "secure_value": "exclude_removed",
+          "target_lemmas": [
+            "removed_member_exclusion"
+          ]
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "3411e53bbe28ebcad569af932151ce3f13adaa743da82e16dddf6a59746a3a77",
+        "correct_ir_sha256": "8bc4587157cbccee1c48fb241755a42d97c2a7d2e31dd39d8621253e2a7da8c9",
+        "correct_model_sha256": "a7ab1305f675548d20d8e15d8b2fb11a25d359714246f1dcc532a1cac93e3418",
+        "property_ast_sha256": "ceedb5f2b150cf6b88eba30cbef21e9242ac8665995609ef7c9367bc56b1456e",
+        "requirement_ast_sha256": "1289611920d1b5ec8d6c24f3b7088e691301064b41814245705d6af62b04c649",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "922889714bdee8b470654c3723094acb82a9d718e90e7bfaf7b899a782eea803"
+      },
+      "family_id": "mls-group-rekey",
+      "field_producers": {
+        "admin_signature": "admin",
+        "encrypted_update_remaining": "admin",
+        "encrypted_update_removed": "admin",
+        "epoch": "admin",
+        "epoch_secret": "key_schedule",
+        "group_id": "group_state",
+        "remaining_member": "group_state",
+        "removed_member": "group_state"
+      },
+      "key_confirmation": "remaining_member_commit_application",
+      "message_fields": {
+        "commit": [
+          "group_id",
+          "epoch",
+          "remaining_member",
+          "removed_member",
+          "encrypted_update_remaining",
+          "admin_signature"
+        ],
+        "removed_member_update": []
+      },
+      "pilot_id": "mls-group-rekey/v3",
+      "security_contract": [
+        "authenticated_commit",
+        "executability",
+        "removed_member_exclusion"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [
+          "epoch"
+        ],
+        "linear": true,
+        "owner_fields": [
+          "group_id",
+          "remaining_member",
+          "removed_member"
+        ],
+        "session_fields": [],
+        "terminal_state": "epoch1_active_removed_member_revoked"
+      },
+      "title": "MLS-style remove-and-rekey state transition",
+      "transcript_components": [
+        "group_id",
+        "epoch",
+        "remaining_member",
+        "removed_member",
+        "encrypted_update_remaining"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "m1_encryption": [
+          "tag1",
+          "initiator_nonce",
+          "initiator_identity"
+        ],
+        "m2_encryption": [
+          "tag2",
+          "initiator_nonce",
+          "responder_nonce",
+          "responder_identity"
+        ],
+        "m3_encryption": [
+          "tag3",
+          "responder_nonce"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "long_term_key_reveal_is_explicit_authentication_exception",
+      "decision_holes": [
+        {
+          "category": "identity_binding",
+          "constraint_id": "nsl.response_must_bind_responder_identity",
+          "diagnostic_fault_classes": [
+            "reported_attack"
+          ],
+          "fault_value": "omitted",
+          "id": "responder_identity_binding",
+          "related_fields": [
+            "responder_identity"
+          ],
+          "secure_value": "included",
+          "values": [
+            "included",
+            "omitted"
+          ]
+        },
+        {
+          "category": "freshness",
+          "constraint_id": "nsl.nonces_must_be_fresh",
+          "fault_value": "reusable",
+          "id": "nonce_origin_policy",
+          "related_fields": [
+            "initiator_nonce",
+            "responder_nonce"
+          ],
+          "secure_value": "fresh_per_session",
+          "values": [
+            "fresh_per_session",
+            "reusable"
+          ]
+        },
+        {
+          "category": "trust_binding",
+          "constraint_id": "nsl.peer_keys_must_be_certified",
+          "fault_value": "network_input",
+          "id": "peer_key_source",
+          "related_fields": [
+            "initiator_identity",
+            "responder_identity"
+          ],
+          "secure_value": "certified_registry",
+          "values": [
+            "certified_registry",
+            "network_input"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "nsl.response_must_bind_responder_identity",
+          "decision_id": "responder_identity_binding",
+          "diagnostic_id": "lowe-responder-identity-binding",
+          "evidence_classification": "reported_attack",
+          "expected_properties": {},
+          "fault_class": "reported_attack",
+          "fault_value": "omitted",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_lowe_responder_identity_binding",
+          "mutation_typed_path": [
+            "messages",
+            1,
+            "encrypted_payload",
+            3
+          ],
+          "repair_operator": "repair_lowe_responder_identity_binding",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/needham-schroeder-lowe/lowe-responder-identity-binding.json",
+          "repair_patch_sha256": "1d0a155dfc40f54ccab32892d63d730bd521d18df1df306188b62aa9c14e7400",
+          "repair_path": "repair",
+          "secure_value": "included",
+          "target_lemmas": []
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "0e8f61376bfd9f9b91e97648105a5d4572e287fec4580394fd4a9391a2517eee",
+        "correct_ir_sha256": "73437e3231948c8bf06bd3e1bd0678647d9a56192fa4644fadbe67ce01b77fba",
+        "correct_model_sha256": "8c441a1a32b5abb1937593b6139c167a708bf9ac9b5d90f66513bdbb989ac043",
+        "property_ast_sha256": "fdc0b349fe21c3bb9b9d97926fa3f0f07ba2fed2da3c227141fb06e1e7e6c9fd",
+        "requirement_ast_sha256": "ba90ebd2678028c01fb3f66214c4f4d80c9fef64af3cf2396ee4566371cac548",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "5878c34d8c8d5320730d0f257520ce69a0a3acf7883510171b0f1081ada96f4f"
+      },
+      "family_id": "needham-schroeder-lowe",
+      "field_producers": {
+        "initiator_identity": "initiator",
+        "initiator_nonce": "initiator",
+        "responder_identity": "responder",
+        "responder_nonce": "responder",
+        "tag1": "public_constant",
+        "tag2": "public_constant",
+        "tag3": "public_constant"
+      },
+      "key_confirmation": "nonce_return",
+      "message_fields": {
+        "m1": [
+          "tag1",
+          "initiator_nonce",
+          "initiator_identity"
+        ],
+        "m2": [
+          "tag2",
+          "initiator_nonce",
+          "responder_nonce",
+          "responder_identity"
+        ],
+        "m3": [
+          "tag3",
+          "responder_nonce"
+        ]
+      },
+      "pilot_id": "needham-schroeder-lowe/v3",
+      "security_contract": [
+        "injective_agree",
+        "nonce_secrecy",
+        "session_key_setup_possible"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [],
+        "linear": true,
+        "owner_fields": [
+          "initiator_identity",
+          "responder_identity"
+        ],
+        "session_fields": [
+          "initiator_nonce",
+          "responder_nonce"
+        ],
+        "terminal_state": "committed"
+      },
+      "title": "Needham-Schroeder-Lowe public-key authentication",
+      "transcript_components": [
+        "initiator_identity",
+        "responder_identity",
+        "initiator_nonce",
+        "responder_nonce"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "bound_token": [
+          "client_key",
+          "access_token"
+        ],
+        "dpop_proof": [
+          "client_key",
+          "server_nonce",
+          "http_method",
+          "target_uri",
+          "access_token_hash"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "token_theft_allowed_but_client_private_key_not_compromised",
+      "decision_holes": [
+        {
+          "category": "freshness",
+          "constraint_id": "dpop.server_nonce_must_be_consumed",
+          "diagnostic_fault_classes": [
+            "replay_state_lifecycle_error"
+          ],
+          "fault_value": "reusable",
+          "id": "server_nonce_policy",
+          "related_fields": [
+            "server_nonce"
+          ],
+          "secure_value": "single_use",
+          "values": [
+            "single_use",
+            "reusable"
+          ]
+        },
+        {
+          "category": "transcript_binding",
+          "constraint_id": "dpop.proof_must_bind_request_target",
+          "diagnostic_fault_classes": [
+            "request_context_binding_missing"
+          ],
+          "fault_value": "omitted",
+          "id": "request_target_binding",
+          "related_fields": [
+            "http_method",
+            "target_uri"
+          ],
+          "secure_value": "method_and_uri",
+          "values": [
+            "method_and_uri",
+            "omitted"
+          ]
+        },
+        {
+          "category": "trust_binding",
+          "constraint_id": "dpop.proof_key_must_match_token_binding",
+          "fault_value": "independent_key",
+          "id": "token_key_binding",
+          "related_fields": [
+            "client_key",
+            "access_token",
+            "access_token_hash"
+          ],
+          "secure_value": "proof_key_equals_token_key",
+          "values": [
+            "proof_key_equals_token_key",
+            "independent_key"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "dpop.proof_must_bind_request_target",
+          "decision_id": "request_target_binding",
+          "diagnostic_id": "request-target-unbound",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "executability": "verified",
+            "injective_proof_acceptance": "falsified",
+            "request_binding": "falsified"
+          },
+          "fault_class": "request_context_binding_missing",
+          "fault_value": "omitted",
+          "mutant_path": "mutants/request-target-unbound",
+          "mutation_operator": "apply_request_target_unbound",
+          "mutation_typed_path": [
+            "messages",
+            "DPoPProof",
+            "signed_payload",
+            "request_target"
+          ],
+          "repair_operator": "repair_request_target_unbound",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/oauth-dpop-resource-access/request-target-unbound.json",
+          "repair_patch_sha256": "3823251eab5a5b805d084d15099633ffa4cf9495e2f84e4baea2a82f8b0d2e7e",
+          "repair_path": "repairs/request-target-unbound",
+          "secure_value": "method_and_uri",
+          "target_lemmas": [
+            "request_binding",
+            "injective_proof_acceptance"
+          ]
+        },
+        {
+          "constraint_id": "dpop.server_nonce_must_be_consumed",
+          "decision_id": "server_nonce_policy",
+          "diagnostic_id": "server-nonce-reuse",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "executability": "verified",
+            "injective_proof_acceptance": "falsified",
+            "request_binding": "verified"
+          },
+          "fault_class": "replay_state_lifecycle_error",
+          "fault_value": "reusable",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_server_nonce_reuse",
+          "mutation_typed_path": [
+            "state_facts",
+            "Challenge",
+            "multiplicity"
+          ],
+          "repair_operator": "repair_server_nonce_reuse",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/oauth-dpop-resource-access/server-nonce-reuse.json",
+          "repair_patch_sha256": "48d23785e5db4005f30e37b4377ce4f13b5ac35985fa81b69f153d1ee7229a9f",
+          "repair_path": "repair",
+          "secure_value": "single_use",
+          "target_lemmas": [
+            "injective_proof_acceptance"
+          ]
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "c7b318365be63c3051d0b17897da34f026f93b697894d9703e992a1b858ee43d",
+        "correct_ir_sha256": "4c155aa466f03369e954d032f00ff703dbcf620c58260cc3d171ea5dabb3c505",
+        "correct_model_sha256": "76828083a7789e4838717f29fb3aba568946fa177b61e4e5a735b307e2fbe30a",
+        "property_ast_sha256": "f618283863b8ea71461d1a780b05ee93696b737f7595dbcced90a6f9c898c536",
+        "requirement_ast_sha256": "8f0f18a0354531f072e8f8438a456d5908ef044c1791c0754b1e2a3ba1f4fadd",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "eb91b5c2042b120afb0b1877eccc755781e4f937dc93b70ce6f0ba492db5cee5"
+      },
+      "family_id": "oauth-dpop-resource-access",
+      "field_producers": {
+        "access_token": "authorization_server",
+        "access_token_hash": "client",
+        "client_key": "client",
+        "dpop_proof": "client",
+        "http_method": "client_request",
+        "server_nonce": "resource_server",
+        "target_uri": "client_request"
+      },
+      "key_confirmation": "proof_of_possession_at_resource_server",
+      "message_fields": {
+        "bound_token": [
+          "client_key",
+          "access_token"
+        ],
+        "challenge": [
+          "server_nonce"
+        ],
+        "dpop_proof": [
+          "client_key",
+          "server_nonce",
+          "http_method",
+          "target_uri",
+          "access_token_hash"
+        ],
+        "resource_request": [
+          "access_token",
+          "dpop_proof"
+        ]
+      },
+      "pilot_id": "oauth-dpop-resource-access/v3",
+      "security_contract": [
+        "executability",
+        "injective_proof_acceptance",
+        "request_binding"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [],
+        "linear": true,
+        "owner_fields": [
+          "client_key"
+        ],
+        "session_fields": [
+          "access_token",
+          "server_nonce"
+        ],
+        "terminal_state": "resource_request_accepted_once"
+      },
+      "title": "OAuth DPoP sender-constrained resource access",
+      "transcript_components": [
+        "client_key",
+        "server_nonce",
+        "http_method",
+        "target_uri",
+        "access_token_hash"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "access_token": [
+          "authorization_session",
+          "token_holder_key"
+        ],
+        "credential_proof": [
+          "credential_proof_key",
+          "access_token"
+        ],
+        "credential_response": [
+          "credential_subject",
+          "credential_holder_key"
+        ],
+        "presentation": [
+          "presentation_holder_key",
+          "presentation_session"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "active_web_attacker_without_honest_wallet_long_term_key_compromise",
+      "decision_holes": [
+        {
+          "category": "identity_binding",
+          "constraint_id": "oid4vci.presentation_holder_must_match_issuance_holder",
+          "diagnostic_fault_classes": [
+            "upstream_configuration"
+          ],
+          "fault_value": "independent_keys",
+          "id": "holder_key_continuity",
+          "related_fields": [
+            "presentation_holder_key",
+            "credential_proof_key",
+            "credential_holder_key"
+          ],
+          "secure_value": "presentation_equals_credential_proof",
+          "values": [
+            "presentation_equals_credential_proof",
+            "independent_keys"
+          ]
+        },
+        {
+          "category": "state_lifecycle",
+          "constraint_id": "oid4vci.issuance_must_follow_bound_authorization_session",
+          "fault_value": "cross_session_mix",
+          "id": "authorization_session_binding",
+          "related_fields": [
+            "presentation_session",
+            "authorization_session",
+            "access_token"
+          ],
+          "secure_value": "single_bound_session",
+          "values": [
+            "single_bound_session",
+            "cross_session_mix"
+          ]
+        },
+        {
+          "category": "key_confirmation",
+          "constraint_id": "oid4vci.credential_must_bind_holder_key",
+          "fault_value": "subject_only",
+          "id": "credential_response_binding",
+          "related_fields": [
+            "credential_subject",
+            "credential_holder_key"
+          ],
+          "secure_value": "holder_key_bound",
+          "values": [
+            "holder_key_bound",
+            "subject_only"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "oid4vci.presentation_holder_must_match_issuance_holder",
+          "decision_id": "holder_key_continuity",
+          "diagnostic_id": "oid4vci-a1-holder-binding",
+          "evidence_classification": "upstream_configuration",
+          "expected_properties": {},
+          "fault_class": "upstream_configuration",
+          "fault_value": "independent_keys",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_oid4vci_a1_holder_binding",
+          "mutation_typed_path": [
+            "reviewed_variant",
+            "oid4vci-a1-holder-binding"
+          ],
+          "repair_operator": "repair_oid4vci_a1_holder_binding",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/openid4vci-holder-binding/oid4vci-a1-holder-binding.json",
+          "repair_patch_sha256": "520a34218ab579b048aa8917671310b9544e2ae424ca483d688700d2d3f6863b",
+          "repair_path": "repair",
+          "secure_value": "presentation_equals_credential_proof",
+          "target_lemmas": []
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "dd90cfb94b272e7a4475cd5a22139c21992c75eff68aed8097da07cab9a2bf34",
+        "correct_ir_sha256": "b17bacd4d33f20e7cb647e8defc37efa641b43c3224b2d155c057dfb1d977fa1",
+        "correct_model_sha256": "dbe625649ff330568bf3a4b8ad6a3e4ee6d6cf66df726e5d73c5a0f4e90136c8",
+        "property_ast_sha256": "e407dddf2c33754e3b824036fb9b5c84831f2215f8c3a3dba579e659b85e0707",
+        "requirement_ast_sha256": "797cea59231968a4df707e7935b5741a508e2d5ada21274996a4c679ee17ed6c",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "698d960cd569418d47d3b3de4f9a2ad9e15309245bedb76718ab813062431771"
+      },
+      "family_id": "openid4vci-holder-binding",
+      "field_producers": {
+        "access_token": "authorization_server",
+        "authorization_session": "authorization_server",
+        "credential_holder_key": "credential_issuer",
+        "credential_proof_key": "wallet",
+        "credential_subject": "credential_issuer",
+        "presentation_holder_key": "wallet",
+        "presentation_session": "authorization_server",
+        "token_holder_key": "authorization_server"
+      },
+      "key_confirmation": "credential_proof_of_holder_key",
+      "message_fields": {
+        "access_token": [
+          "authorization_session",
+          "token_holder_key"
+        ],
+        "credential_request": [
+          "credential_proof_key",
+          "access_token"
+        ],
+        "credential_response": [
+          "credential_subject",
+          "credential_holder_key"
+        ],
+        "presentation": [
+          "presentation_holder_key",
+          "presentation_session"
+        ]
+      },
+      "pilot_id": "openid4vci-holder-binding/v3",
+      "security_contract": [
+        "a1_holder_continuity",
+        "exec_honest_iae_flow"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [],
+        "linear": true,
+        "owner_fields": [
+          "presentation_holder_key",
+          "credential_holder_key"
+        ],
+        "session_fields": [
+          "presentation_session",
+          "authorization_session",
+          "access_token"
+        ],
+        "terminal_state": "credential_issued_to_presenter"
+      },
+      "title": "OpenID4VCI cross-session holder binding",
+      "transcript_components": [
+        "presentation_holder_key",
+        "presentation_session",
+        "authorization_session",
+        "token_holder_key",
+        "credential_proof_key"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "signature": [
+          "signer_identity",
+          "recipient_identity",
+          "verification_window",
+          "payload"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "signing_key_reveal_is_explicit_authentication_exception",
+      "decision_holes": [
+        {
+          "category": "freshness",
+          "constraint_id": "onepass.verification_window_must_be_consumed",
+          "diagnostic_fault_classes": [
+            "replay_state_lifecycle_error"
+          ],
+          "fault_value": "reusable",
+          "id": "verification_window_policy",
+          "related_fields": [
+            "verification_window"
+          ],
+          "secure_value": "single_use",
+          "values": [
+            "single_use",
+            "reusable"
+          ]
+        },
+        {
+          "category": "identity_binding",
+          "constraint_id": "onepass.signature_must_bind_recipient",
+          "diagnostic_fault_classes": [
+            "recipient_identity_binding_missing"
+          ],
+          "fault_value": "omitted",
+          "id": "recipient_context_binding",
+          "related_fields": [
+            "recipient_identity"
+          ],
+          "secure_value": "included",
+          "values": [
+            "included",
+            "omitted"
+          ]
+        },
+        {
+          "category": "trust_binding",
+          "constraint_id": "onepass.signer_key_must_be_registered",
+          "fault_value": "message_supplied",
+          "id": "signer_key_source",
+          "related_fields": [
+            "signer_identity"
+          ],
+          "secure_value": "registered_key",
+          "values": [
+            "registered_key",
+            "message_supplied"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "onepass.signature_must_bind_recipient",
+          "decision_id": "recipient_context_binding",
+          "diagnostic_id": "recipient-context-omitted",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "executability": "verified",
+            "injective_freshness": "falsified",
+            "recipient_agreement": "falsified"
+          },
+          "fault_class": "recipient_identity_binding_missing",
+          "fault_value": "omitted",
+          "mutant_path": "mutants/recipient-context-omitted",
+          "mutation_operator": "apply_recipient_context_omitted",
+          "mutation_typed_path": [
+            "messages",
+            "AuthenticationMessage",
+            "signed_payload",
+            "recipient"
+          ],
+          "repair_operator": "repair_recipient_context_omitted",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/signed-one-pass-authentication/recipient-context-omitted.json",
+          "repair_patch_sha256": "a838a16c9d6e7c175d7e31f2d94af0a43080ec65a78514887affd6b618c78ba9",
+          "repair_path": "repairs/recipient-context-omitted",
+          "secure_value": "included",
+          "target_lemmas": [
+            "recipient_agreement",
+            "injective_freshness"
+          ]
+        },
+        {
+          "constraint_id": "onepass.verification_window_must_be_consumed",
+          "decision_id": "verification_window_policy",
+          "diagnostic_id": "verification-window-reuse",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "executability": "verified",
+            "injective_freshness": "falsified",
+            "recipient_agreement": "verified"
+          },
+          "fault_class": "replay_state_lifecycle_error",
+          "fault_value": "reusable",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_verification_window_reuse",
+          "mutation_typed_path": [
+            "state_facts",
+            "VerificationWindow",
+            "multiplicity"
+          ],
+          "repair_operator": "repair_verification_window_reuse",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/signed-one-pass-authentication/verification-window-reuse.json",
+          "repair_patch_sha256": "485b5d92a41030949bfd225ea4d6ffdccade47640bb7378e6ff97ec7e332ad1a",
+          "repair_path": "repair",
+          "secure_value": "single_use",
+          "target_lemmas": [
+            "injective_freshness"
+          ]
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "19a6757dfcf9abdc0612701f5ae2bad2a98784f66e1e31260c7eee9f1cdec8b7",
+        "correct_ir_sha256": "c5533432e7074dcc2ba6350a4ccb4c97d8de906465ce534c4afea2e327d30606",
+        "correct_model_sha256": "2b61103ebd9d04d56e7210bbcb78dd41a3807bbcb44ab276bda35d8fac38bbcd",
+        "property_ast_sha256": "25bcb6aa953ce9cb0631f7209f2ea155584a30852fa549f84f0c62fbe819ebfc",
+        "requirement_ast_sha256": "913f114e578ca34603b495b25ee4c197b10ea0e987cda50ff7a111f29c1d7b5c",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "74e84db124de3cb0103ec85480839b47667a5696f56ae436585decbf3e906338"
+      },
+      "family_id": "signed-one-pass-authentication",
+      "field_producers": {
+        "payload": "signer",
+        "recipient_identity": "verifier",
+        "signer_identity": "signer",
+        "verification_window": "verifier_state"
+      },
+      "key_confirmation": "one_pass_verifier_acceptance",
+      "message_fields": {
+        "authentication_message": [
+          "signer_identity",
+          "recipient_identity",
+          "verification_window",
+          "payload"
+        ]
+      },
+      "pilot_id": "signed-one-pass-authentication/v3",
+      "security_contract": [
+        "executability",
+        "injective_freshness",
+        "recipient_agreement"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [],
+        "linear": true,
+        "owner_fields": [
+          "signer_identity",
+          "recipient_identity"
+        ],
+        "session_fields": [
+          "verification_window"
+        ],
+        "terminal_state": "accepted_once"
+      },
+      "title": "Signed one-pass authentication with recipient and freshness binding",
+      "transcript_components": [
+        "signer_identity",
+        "recipient_identity",
+        "verification_window",
+        "payload"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "certificate_verify": [
+          "client_identity",
+          "server_identity",
+          "client_dh_share",
+          "server_dh_share",
+          "client_nonce",
+          "server_nonce"
+        ],
+        "client_finished": [
+          "client_identity",
+          "server_identity",
+          "client_dh_share",
+          "server_dh_share",
+          "client_nonce",
+          "server_nonce"
+        ],
+        "server_finished": [
+          "client_identity",
+          "server_identity",
+          "client_dh_share",
+          "server_dh_share",
+          "client_nonce",
+          "server_nonce"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 4,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "no_long_term_or_session_key_reveal_in_claimed_trace",
+      "decision_holes": [
+        {
+          "category": "trust_binding",
+          "constraint_id": "tls13.trusted_certificate_key_required",
+          "diagnostic_fault_classes": [
+            "certificate_trust_binding_missing"
+          ],
+          "fault_value": "network_input",
+          "id": "server_certificate_key_source",
+          "related_fields": [
+            "server_certificate_key"
+          ],
+          "secure_value": "trusted_registry",
+          "values": [
+            "trusted_registry",
+            "network_input"
+          ]
+        },
+        {
+          "category": "secrecy",
+          "constraint_id": "tls13.handshake_key_must_not_be_output",
+          "diagnostic_fault_classes": [
+            "session_key_exposure"
+          ],
+          "fault_value": "network_output",
+          "id": "handshake_key_exposure_policy",
+          "related_fields": [
+            "handshake_key"
+          ],
+          "secure_value": "never_output",
+          "values": [
+            "never_output",
+            "network_output"
+          ]
+        },
+        {
+          "category": "transcript_binding",
+          "constraint_id": "tls13.certificate_verify_must_bind_transcript",
+          "fault_value": "identity_only",
+          "id": "certificate_verify_transcript",
+          "related_fields": [
+            "client_dh_share",
+            "server_dh_share",
+            "client_nonce",
+            "server_nonce"
+          ],
+          "secure_value": "full_handshake_context",
+          "values": [
+            "full_handshake_context",
+            "identity_only"
+          ]
+        },
+        {
+          "category": "key_confirmation",
+          "constraint_id": "tls13.mutual_finished_required",
+          "fault_value": "server_only",
+          "id": "finished_confirmation",
+          "related_fields": [
+            "server_finished",
+            "client_finished"
+          ],
+          "secure_value": "mutual",
+          "values": [
+            "mutual",
+            "server_only"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "tls13.handshake_key_must_not_be_output",
+          "decision_id": "handshake_key_exposure_policy",
+          "diagnostic_id": "handshake-key-exposure",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "executability": "verified",
+            "handshake_key_secrecy": "falsified",
+            "server_authentication": "verified"
+          },
+          "fault_class": "session_key_exposure",
+          "fault_value": "network_output",
+          "mutant_path": "mutants/handshake-key-exposure",
+          "mutation_operator": "apply_handshake_key_exposure",
+          "mutation_typed_path": [
+            "rules",
+            "Server_Certificate_Flight",
+            "conclusions",
+            "handshake_key"
+          ],
+          "repair_operator": "repair_handshake_key_exposure",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/tls13-certificate-handshake/handshake-key-exposure.json",
+          "repair_patch_sha256": "b0b279b0a21e652f3fc0c88ac70dd765cb1d7ffad3f7277cc043bfdf044c5031",
+          "repair_path": "repairs/handshake-key-exposure",
+          "secure_value": "never_output",
+          "target_lemmas": [
+            "handshake_key_secrecy"
+          ]
+        },
+        {
+          "constraint_id": "tls13.trusted_certificate_key_required",
+          "decision_id": "server_certificate_key_source",
+          "diagnostic_id": "untrusted-server-certificate-key",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "executability": "verified",
+            "handshake_key_secrecy": "falsified",
+            "server_authentication": "falsified"
+          },
+          "fault_class": "certificate_trust_binding_missing",
+          "fault_value": "network_input",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_untrusted_server_certificate_key",
+          "mutation_typed_path": [
+            "rules",
+            "Client_Verify_And_Finish",
+            "premises",
+            "server_certificate_trust"
+          ],
+          "repair_operator": "repair_untrusted_server_certificate_key",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/tls13-certificate-handshake/untrusted-server-certificate-key.json",
+          "repair_patch_sha256": "4f20823514493ae93fd7e0805245cd0ccd6571824da1d014c8d38d0ac33e460e",
+          "repair_path": "repair",
+          "secure_value": "trusted_registry",
+          "target_lemmas": [
+            "server_authentication",
+            "handshake_key_secrecy"
+          ]
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "8d3cfe622632e57e0696891cb0e1d8d585b08c3c6b6cd64e00674fb336a7e91f",
+        "correct_ir_sha256": "f12c67f42589279861c6cf68644a7c733d4a6f29d2b6bbe2680492a3a9b74a36",
+        "correct_model_sha256": "8535085038c219f2dcaf3330bc26db050c845501b5e270b812a514ae8a64e325",
+        "property_ast_sha256": "eb2de4ff0bd73ff031aa224e4261252c73e80e09558d661612faac6a9ad09ffd",
+        "requirement_ast_sha256": "633fccb6bd676f1c51437777162ca70be57be5b84462ec580aa6b8da4fe226d6",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "ad414a51d4271ab73d1817c50a5bcdbdddbe84150ca9957dc0bbf9a03b210a5e"
+      },
+      "family_id": "tls13-certificate-handshake",
+      "field_producers": {
+        "certificate_verify": "server",
+        "client_dh_share": "client",
+        "client_finished": "client",
+        "client_identity": "client",
+        "client_nonce": "client",
+        "handshake_key": "key_schedule",
+        "server_certificate_key": "server_registry",
+        "server_dh_share": "server",
+        "server_finished": "server",
+        "server_identity": "server",
+        "server_nonce": "server"
+      },
+      "key_confirmation": "mutual_finished",
+      "message_fields": {
+        "client_finished": [
+          "client_finished"
+        ],
+        "client_hello": [
+          "client_identity",
+          "server_identity",
+          "client_dh_share",
+          "client_nonce"
+        ],
+        "server_flight": [
+          "server_identity",
+          "client_identity",
+          "server_dh_share",
+          "server_nonce",
+          "server_certificate_key",
+          "certificate_verify",
+          "server_finished"
+        ]
+      },
+      "pilot_id": "tls13-certificate-handshake/v3",
+      "security_contract": [
+        "executability",
+        "handshake_key_secrecy",
+        "server_authentication"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [],
+        "linear": true,
+        "owner_fields": [
+          "client_identity",
+          "server_identity"
+        ],
+        "session_fields": [
+          "client_nonce",
+          "server_nonce",
+          "client_dh_share",
+          "server_dh_share"
+        ],
+        "terminal_state": "established"
+      },
+      "title": "TLS 1.3-style signed Diffie-Hellman certificate handshake",
+      "transcript_components": [
+        "client_identity",
+        "server_identity",
+        "client_dh_share",
+        "server_dh_share",
+        "client_nonce",
+        "server_nonce"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "initiation_aead": [
+          "initiator_ephemeral",
+          "encrypted_initiator_static",
+          "timestamp"
+        ],
+        "response_aead": [
+          "initiator_ephemeral",
+          "responder_ephemeral"
+        ],
+        "transport_aead": [
+          "counter",
+          "ciphertext"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "pre_completion_endpoint_compromise_is_explicit_forward_secrecy_exception",
+      "decision_holes": [
+        {
+          "category": "trust_binding",
+          "constraint_id": "wireguard.initiator_key_must_match_configured_peer",
+          "diagnostic_fault_classes": [
+            "peer_key_identity_binding_missing"
+          ],
+          "fault_value": "network_input",
+          "id": "initiator_static_key_source",
+          "related_fields": [
+            "encrypted_initiator_static"
+          ],
+          "secure_value": "configured_peer_registry",
+          "values": [
+            "configured_peer_registry",
+            "network_input"
+          ]
+        },
+        {
+          "category": "secrecy",
+          "constraint_id": "wireguard.transport_keys_must_not_be_output",
+          "diagnostic_fault_classes": [
+            "session_key_exposure"
+          ],
+          "fault_value": "network_output",
+          "id": "transport_key_exposure_policy",
+          "related_fields": [
+            "transport_keys"
+          ],
+          "secure_value": "never_output",
+          "values": [
+            "never_output",
+            "network_output"
+          ]
+        },
+        {
+          "category": "transcript_binding",
+          "constraint_id": "wireguard.handshake_must_bind_static_and_ephemeral_keys",
+          "fault_value": "ephemeral_only",
+          "id": "handshake_hash_binding",
+          "related_fields": [
+            "initiator_ephemeral",
+            "encrypted_initiator_static",
+            "responder_ephemeral"
+          ],
+          "secure_value": "noise_ik_full_chain",
+          "values": [
+            "noise_ik_full_chain",
+            "ephemeral_only"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "wireguard.transport_keys_must_not_be_output",
+          "decision_id": "transport_key_exposure_policy",
+          "diagnostic_id": "initiator-session-key-exposure",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "auth_init": "verified",
+            "auth_resp": "falsified",
+            "first_message_exec": "verified",
+            "forward_secrecy": "falsified"
+          },
+          "fault_class": "session_key_exposure",
+          "fault_value": "network_output",
+          "mutant_path": "mutants/initiator-session-key-exposure",
+          "mutation_operator": "apply_initiator_session_key_exposure",
+          "mutation_typed_path": [
+            "rules",
+            "Handshake_St_Init_2",
+            "conclusions",
+            "session_keys"
+          ],
+          "repair_operator": "repair_initiator_session_key_exposure",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/wireguard-noise-ik/initiator-session-key-exposure.json",
+          "repair_patch_sha256": "e7974d6f7c3c50bebaf8e54d2017f861fbe8929faa553cdb3fdfb2d0793f1de4",
+          "repair_path": "repairs/initiator-session-key-exposure",
+          "secure_value": "never_output",
+          "target_lemmas": [
+            "auth_resp",
+            "forward_secrecy"
+          ]
+        },
+        {
+          "constraint_id": "wireguard.initiator_key_must_match_configured_peer",
+          "decision_id": "initiator_static_key_source",
+          "diagnostic_id": "responder-accepts-untrusted-initiator-key",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "auth_init": "falsified",
+            "auth_resp": "falsified",
+            "first_message_exec": "verified",
+            "forward_secrecy": "falsified"
+          },
+          "fault_class": "peer_key_identity_binding_missing",
+          "fault_value": "network_input",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_responder_accepts_untrusted_initiator_key",
+          "mutation_typed_path": [
+            "rules",
+            "Handshake_St_Resp_1",
+            "premises",
+            "initiator_public_key"
+          ],
+          "repair_operator": "repair_responder_accepts_untrusted_initiator_key",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/wireguard-noise-ik/responder-accepts-untrusted-initiator-key.json",
+          "repair_patch_sha256": "117ec34d5a6742bd3164357b5fe295859040a9e29ea2de1420d62db3ecdf999b",
+          "repair_path": "repair",
+          "secure_value": "configured_peer_registry",
+          "target_lemmas": [
+            "auth_resp",
+            "auth_init",
+            "forward_secrecy"
+          ]
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "602505e8393f7a1cf4edb0ab74bded2bbc4153b53febeb2b0190afb8cb182db6",
+        "correct_ir_sha256": "c45ca745ed322cd9d2209aff837b27906a0544b122f560b9a4f4cfe0069f532e",
+        "correct_model_sha256": "2198e84ac13d32d8b3bcdd695a4c3cd068ccaca164fc0d57b144548d3268de36",
+        "property_ast_sha256": "60cc7f59f4e0a44c18361877131b0012a88fd36523ae8300b0a84cec96734e3a",
+        "requirement_ast_sha256": "4b1993804c596a722d7833061689eb0efd94af0601d99bdc1118017bc22ac5af",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "01707b3c7e1d5f89f8022b16b65db52c248239850621af49eccfbef093c15bb8"
+      },
+      "family_id": "wireguard-noise-ik",
+      "field_producers": {
+        "ciphertext": "sender",
+        "counter": "transport_state",
+        "encrypted_empty": "responder",
+        "encrypted_initiator_static": "initiator",
+        "initiator_ephemeral": "initiator",
+        "mac1": "sender",
+        "responder_ephemeral": "responder",
+        "timestamp": "initiator",
+        "transport_keys": "noise_key_schedule"
+      },
+      "key_confirmation": "response_then_first_transport",
+      "message_fields": {
+        "initiation": [
+          "initiator_ephemeral",
+          "encrypted_initiator_static",
+          "timestamp",
+          "mac1"
+        ],
+        "response": [
+          "responder_ephemeral",
+          "encrypted_empty",
+          "mac1"
+        ],
+        "transport": [
+          "counter",
+          "ciphertext"
+        ]
+      },
+      "pilot_id": "wireguard-noise-ik/v3",
+      "security_contract": [
+        "auth_init",
+        "auth_resp",
+        "first_message_exec",
+        "forward_secrecy"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [],
+        "linear": true,
+        "owner_fields": [
+          "encrypted_initiator_static"
+        ],
+        "session_fields": [
+          "initiator_ephemeral",
+          "responder_ephemeral",
+          "counter"
+        ],
+        "terminal_state": "transport_active"
+      },
+      "title": "WireGuard Noise IK handshake and first transport message",
+      "transcript_components": [
+        "initiator_ephemeral",
+        "encrypted_initiator_static",
+        "timestamp",
+        "responder_ephemeral"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "m2_mic": [
+          "snonce"
+        ],
+        "m3_mic": [
+          "anonce"
+        ],
+        "m4_mic": [
+          "m4_mic"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "psk_reveal_is_explicit_key_security_exception",
+      "decision_holes": [
+        {
+          "category": "freshness",
+          "constraint_id": "wpa2.anonce_must_be_fresh",
+          "diagnostic_fault_classes": [
+            "artifact_derived_variant"
+          ],
+          "fault_value": "global_reusable",
+          "id": "anonce_origin",
+          "related_fields": [
+            "anonce"
+          ],
+          "secure_value": "fresh_per_handshake",
+          "values": [
+            "fresh_per_handshake",
+            "global_reusable"
+          ]
+        },
+        {
+          "category": "transcript_binding",
+          "constraint_id": "wpa2.ptk_must_bind_roles_and_nonces",
+          "fault_value": "bind_nonces_only",
+          "id": "ptk_context_binding",
+          "related_fields": [
+            "anonce",
+            "snonce",
+            "ptk"
+          ],
+          "secure_value": "bind_roles_and_both_nonces",
+          "values": [
+            "bind_roles_and_both_nonces",
+            "bind_nonces_only"
+          ]
+        },
+        {
+          "category": "state_lifecycle",
+          "constraint_id": "wpa2.handshake_state_must_not_regress",
+          "fault_value": "reinstallable",
+          "id": "message_replay_state",
+          "related_fields": [
+            "m3_mic",
+            "ptk"
+          ],
+          "secure_value": "monotonic_progress",
+          "values": [
+            "monotonic_progress",
+            "reinstallable"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "wpa2.anonce_must_be_fresh",
+          "decision_id": "anonce_origin",
+          "diagnostic_id": "reuse-ap-anonce",
+          "evidence_classification": "artifact_derived_variant",
+          "expected_properties": {},
+          "fault_class": "artifact_derived_variant",
+          "fault_value": "global_reusable",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_reuse_ap_anonce",
+          "mutation_typed_path": [
+            "random_origins",
+            "ANonce"
+          ],
+          "repair_operator": "repair_reuse_ap_anonce",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/wpa2-four-way-handshake/reuse-ap-anonce.json",
+          "repair_patch_sha256": "3e2122e3e14cf63f358d271b984cffbf522756820a67a7277629449a2969789c",
+          "repair_path": "repair",
+          "secure_value": "fresh_per_handshake",
+          "target_lemmas": []
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "6a7eebb59e36840944a8ca599aaa615637f24b2d759472911442401573f7ac84",
+        "correct_ir_sha256": "b939cf89c60c4ba6227627d13b2662c49670bb310d98ecdf0ee97ae0f82281f7",
+        "correct_model_sha256": "958206143bb6369bba984450a4ce43d7f708958f9ecefa2b47d6f161940dfa3a",
+        "property_ast_sha256": "ff17999b8c4ec5a96abda230a26ebef9f173dd32cfbe620d0c6f0104d9deab70",
+        "requirement_ast_sha256": "e8cbbfbf746c7f53b71c05b9e7bb5b87f0b8680bb2379dba998449fd25f15df7",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "2d4202301f78d4d12447e2ed5c726e8c870dc248482600b4d90b5f5fdc3bcc8d"
+      },
+      "family_id": "wpa2-four-way-handshake",
+      "field_producers": {
+        "anonce": "access_point",
+        "m2_mic": "client",
+        "m3_mic": "access_point",
+        "m4_mic": "client",
+        "psk": "trusted_association",
+        "ptk": "key_schedule",
+        "snonce": "client"
+      },
+      "key_confirmation": "four_message_mic_exchange",
+      "message_fields": {
+        "m1": [
+          "anonce"
+        ],
+        "m2": [
+          "snonce",
+          "m2_mic"
+        ],
+        "m3": [
+          "anonce",
+          "m3_mic"
+        ],
+        "m4": [
+          "m4_mic"
+        ]
+      },
+      "pilot_id": "wpa2-four-way-handshake/v3",
+      "security_contract": [
+        "functional_4way",
+        "inj_agree_ap",
+        "inj_agree_client",
+        "key_freshness_ap",
+        "key_freshness_client",
+        "keys_inj_agree_ap",
+        "keys_inj_agree_client",
+        "keys_noninj_agree_ap",
+        "keys_noninj_agree_client",
+        "noninj_agree_ap",
+        "noninj_agree_client",
+        "weak_secrecy_Client",
+        "weak_secrecy_ap"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [],
+        "linear": true,
+        "owner_fields": [],
+        "session_fields": [
+          "anonce",
+          "snonce"
+        ],
+        "terminal_state": "ptk_installed"
+      },
+      "title": "WPA2 four-way handshake",
+      "transcript_components": [
+        "anonce",
+        "snonce"
+      ]
+    },
+    {
+      "authenticated_bindings": {
+        "initiator_confirm": [
+          "initiator_scalar",
+          "initiator_element",
+          "responder_scalar",
+          "responder_element"
+        ],
+        "responder_confirm": [
+          "initiator_scalar",
+          "initiator_element",
+          "responder_scalar",
+          "responder_element"
+        ]
+      },
+      "composition_policy": {
+        "decision_count": 3,
+        "isolated_attack_allows_exactly_one_evidence_backed_fault": true,
+        "normal_generation_requires_each_choice_secure": true,
+        "unbacked_faults_are_online_diagnostics_only": true
+      },
+      "compromise_policy": "password_or_endpoint_compromise_is_explicit_secrecy_exception",
+      "decision_holes": [
+        {
+          "category": "key_confirmation",
+          "constraint_id": "wpa3.initiator_must_verify_responder_confirm",
+          "diagnostic_fault_classes": [
+            "key_confirmation_bypass"
+          ],
+          "fault_value": "bypass",
+          "id": "initiator_confirmation_check",
+          "related_fields": [
+            "responder_confirm"
+          ],
+          "secure_value": "verify_equal",
+          "values": [
+            "verify_equal",
+            "bypass"
+          ]
+        },
+        {
+          "category": "secrecy",
+          "constraint_id": "wpa3.sae_key_must_not_be_output",
+          "diagnostic_fault_classes": [
+            "session_key_disclosure"
+          ],
+          "fault_value": "network_output",
+          "id": "sae_key_exposure_policy",
+          "related_fields": [
+            "sae_key"
+          ],
+          "secure_value": "never_output",
+          "values": [
+            "never_output",
+            "network_output"
+          ]
+        },
+        {
+          "category": "transcript_binding",
+          "constraint_id": "wpa3.confirmation_must_bind_both_commits",
+          "fault_value": "local_commit_only",
+          "id": "confirmation_transcript",
+          "related_fields": [
+            "initiator_scalar",
+            "initiator_element",
+            "responder_scalar",
+            "responder_element"
+          ],
+          "secure_value": "both_commits",
+          "values": [
+            "both_commits",
+            "local_commit_only"
+          ]
+        }
+      ],
+      "diagnostic_profiles": [
+        {
+          "constraint_id": "wpa3.initiator_must_verify_responder_confirm",
+          "decision_id": "initiator_confirmation_check",
+          "diagnostic_id": "initiator-confirm-bypass",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "executability": "verified",
+            "initiator_agreement": "falsified",
+            "responder_agreement": "verified",
+            "sae_key_secrecy": "verified"
+          },
+          "fault_class": "key_confirmation_bypass",
+          "fault_value": "bypass",
+          "mutant_path": "mutant",
+          "mutation_operator": "apply_initiator_confirm_bypass",
+          "mutation_typed_path": [
+            "rules",
+            "Initiator_Verify_And_Confirm",
+            "guards",
+            "Eq"
+          ],
+          "repair_operator": "repair_initiator_confirm_bypass",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/wpa3-sae/initiator-confirm-bypass.json",
+          "repair_patch_sha256": "b716e53279f17e376caa25d59f8d84f7b00332bc318da2de0ccb49e7cfaf865b",
+          "repair_path": "repair",
+          "secure_value": "verify_equal",
+          "target_lemmas": [
+            "initiator_agreement"
+          ]
+        },
+        {
+          "constraint_id": "wpa3.sae_key_must_not_be_output",
+          "decision_id": "sae_key_exposure_policy",
+          "diagnostic_id": "sae-session-key-leak",
+          "evidence_classification": "injected_benchmark_fault",
+          "expected_properties": {
+            "executability": "verified",
+            "initiator_agreement": "verified",
+            "responder_agreement": "verified",
+            "sae_key_secrecy": "falsified"
+          },
+          "fault_class": "session_key_disclosure",
+          "fault_value": "network_output",
+          "mutant_path": "mutants/sae-session-key-leak",
+          "mutation_operator": "apply_sae_session_key_leak",
+          "mutation_typed_path": [
+            "rules",
+            "Responder_Commit_And_Confirm",
+            "conclusions",
+            "Out",
+            "key"
+          ],
+          "repair_operator": "repair_sae_session_key_leak",
+          "repair_patch_path": "knowledge_base/semantic_sketches-v3/repair-patches/wpa3-sae/sae-session-key-leak.json",
+          "repair_patch_sha256": "2c0b44826dad90f66b91a77fab425c6d57e3ddc988b8cbed1c50a27dc4827108",
+          "repair_path": "repairs/sae-session-key-leak",
+          "secure_value": "never_output",
+          "target_lemmas": [
+            "sae_key_secrecy"
+          ]
+        }
+      ],
+      "evidence_bindings": {
+        "certificate_sha256": "934d71fd9dbb291ece22393a3fc77963089f3cbb5be4687b9231ad3ad9063d03",
+        "correct_ir_sha256": "86328fc16f861c5719ba48839930e620309d31280cde45d77a6ee74f0f508697",
+        "correct_model_sha256": "5d25925f50373db1c822b40121e1fccd5728ee8052bb7bcfa8584f2243fcd643",
+        "property_ast_sha256": "688f7ae5ad7a8c2d19e69f9a99982f8fa1c4ef1d58d65a0bfbdb018e86f79bd5",
+        "requirement_ast_sha256": "c2d5caeff0f084ed4d32a5e93479c78db9a9eff84927ca9d2130d5749e1c081f",
+        "signed_v2_catalog_authority": "design_template_only_instance_requires_fresh_proof",
+        "threat_model_sha256": "09797b2fb2975b86e05a4622889bf240918d0505b2a11b248818414a1fe852d7"
+      },
+      "family_id": "wpa3-sae",
+      "field_producers": {
+        "initiator_confirm": "initiator",
+        "initiator_element": "initiator",
+        "initiator_scalar": "initiator",
+        "responder_confirm": "responder",
+        "responder_element": "responder",
+        "responder_scalar": "responder",
+        "sae_key": "sae_key_schedule"
+      },
+      "key_confirmation": "bidirectional_confirm",
+      "message_fields": {
+        "initiator_commit": [
+          "initiator_scalar",
+          "initiator_element"
+        ],
+        "initiator_confirm": [
+          "initiator_confirm"
+        ],
+        "responder_commit": [
+          "responder_scalar",
+          "responder_element"
+        ],
+        "responder_confirm": [
+          "responder_confirm"
+        ]
+      },
+      "pilot_id": "wpa3-sae/v3",
+      "security_contract": [
+        "executability",
+        "initiator_agreement",
+        "responder_agreement",
+        "sae_key_secrecy"
+      ],
+      "state_lifecycle": {
+        "epoch_fields": [],
+        "linear": true,
+        "owner_fields": [],
+        "session_fields": [
+          "initiator_scalar",
+          "responder_scalar"
+        ],
+        "terminal_state": "sae_accepted"
+      },
+      "title": "WPA3 SAE commit and confirmation exchange",
+      "transcript_components": [
+        "initiator_scalar",
+        "initiator_element",
+        "responder_scalar",
+        "responder_element"
+      ]
+    }
+  ],
+  "rag_views": {
+    "benchmark_private": [
+      "diagnostic_profiles",
+      "evidence_bindings"
+    ],
+    "forbidden_to_blind_generation_model": [
+      "mutant/model.spthy",
+      "repair/model.spthy",
+      "attack-report.json",
+      "patch.json",
+      "diagnostic_profiles",
+      "secure_value",
+      "fault_value",
+      "constraint_id"
+    ],
+    "public_generation": [
+      "title",
+      "message_fields",
+      "field_producers",
+      "authenticated_bindings",
+      "transcript_components",
+      "key_confirmation",
+      "state_lifecycle",
+      "compromise_policy",
+      "security_contract",
+      "decision_holes",
+      "composition_policy"
+    ]
+  },
+  "schema_version": "sylph-tr.semantic-sketch-catalog/3.1"
+}

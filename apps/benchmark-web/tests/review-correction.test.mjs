@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {loadSource} from './helpers/render-source.mjs';
-import * as review from '../app/lib/requirementClarification.ts';
+import * as review from '../app/lib/structuredRequirementClarification.ts';
 import {supplementaryReviewRow} from './fixtures/review-row-contract.ts';
 
 const source = 'Bob signs the challenge and returns its signature.';
@@ -30,12 +30,12 @@ const requestOptions = {source, protocolId: 'Demo', provider: 'deepseek', model:
 const failedChild = () => ({...parent(), clarification_id: 'f'.repeat(24), draft_sha256: '1'.repeat(64),
   parent_clarification_id: 'a'.repeat(24), parent_draft_sha256: 'b'.repeat(64),
   recovery: {can_retry_parent: true, action: 'return_to_parent'}, failed_patch: {error: 'Source quote was not found'}});
-const component = () => loadSource(fileURLToPath(new URL('../app/components/ProtocolRequirementReview.tsx', import.meta.url)));
+const component = () => loadSource(fileURLToPath(new URL('../app/components/SemanticPlanRequirementReview.tsx', import.meta.url)));
 
 test('local correction request binds its exact parent and uses correction fields even without a supplement', () => {
   assert.equal(typeof review.requirementCorrectionRequest, 'function');
   const result = review.requirementCorrectionRequest(parent(), ['transcripts'], requestOptions);
-  assert.deepEqual(result, {intent: 'extract_protocol_requirements', natural_language: source, protocol_id: 'Demo',
+  assert.deepEqual(result, {intent: 'extract_protocol_requirements', outline_format: 'semantic_plan_review', natural_language: source, protocol_id: 'Demo',
     task_mode: 'synthesize_new', provider: 'deepseek', model: 'deepseek-chat', reasoning_effort: 'low', confirm_model_calls: true,
     correction_of: 'a'.repeat(24), correction_draft_sha256: 'b'.repeat(64), correction_targets: ['transcripts']});
   assert.equal(result.semantic_plan, undefined);

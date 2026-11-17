@@ -1,0 +1,541 @@
+{
+  "schema_version": "sylph-tr.rag-development-catalog/1.0",
+  "status": "analyst_development_pending_independent_review",
+  "runtime_admission_granted": false,
+  "source_ledger_sha256": "dbdfb029fc87273ea5d8df6ee6444518548ae0963afc306311f1d7a0dba86712",
+  "documents": [
+    {
+      "document_id": "knowledge-totp-unique-prover-secret",
+      "pilot_id": "knowledge-totp-unique-prover-secret",
+      "family_id": "totp",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc6238.txt"
+      ],
+      "semantic_intent": "TOTP prover and verifier use a shared secret or derivable shared secret, with a unique key per prover.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "create_state",
+          "load_state"
+        ],
+        "retrieval_anchors": [
+          "TOTP",
+          "prover",
+          "verifier",
+          "unique secret"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc6238.txt",
+          "section": "rfc6238-section-3-shared-secret",
+          "source_passage_ids": [
+            "rfc6238-section-3-shared-secret"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "prover identity",
+          "verifier identity",
+          "shared secret association"
+        ],
+        "outputs": [
+          "scoped key relation"
+        ],
+        "preconditions": [
+          "The reviewed task identifies which prover and verifier share the key."
+        ],
+        "state_effects": [
+          "Provisioning establishes a distinct secret association for each prover."
+        ],
+        "negative_conditions": [
+          "Do not treat one generic key shared by all provers as the RFC per-prover secret."
+        ],
+        "abstractions": [
+          "The provisioning channel and key-distribution trust are not defined by this requirement excerpt."
+        ],
+        "reference_fragment": "RFC 6238 Section 3 requires a shared or derivable secret and a unique key for each prover.",
+        "ir_operations": [],
+        "usage_notes": "Model key possession only when the current requirement supplies its origin and scope."
+      },
+      "development_module_mapping": [
+        "participants",
+        "cryptography",
+        "initial_trust"
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-time-step-parameters",
+      "pilot_id": "knowledge-totp-time-step-parameters",
+      "family_id": "totp",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc6238.txt"
+      ],
+      "semantic_intent": "TOTP uses the integer time-step factor T=floor((current Unix time-T0)/X); X and T0 are pre-established system parameters.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "load_state",
+          "check_equality"
+        ],
+        "retrieval_anchors": [
+          "TOTP",
+          "time step",
+          "T0",
+          "X"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc6238.txt",
+          "section": "rfc6238-section-3-shared-secret; rfc6238-section-4-2-time-step",
+          "source_passage_ids": [
+            "rfc6238-section-3-shared-secret",
+            "rfc6238-section-4-2-time-step"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "current time",
+          "T0",
+          "time-step size X",
+          "shared key K"
+        ],
+        "outputs": [
+          "HOTP(K,T) input factor"
+        ],
+        "preconditions": [
+          "The reviewed task establishes how both parties obtain the same X and T0."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not substitute an advancing login-attempt counter for the TOTP time-step factor.",
+          "Do not silently replace task-provided X or T0 with an example default."
+        ],
+        "abstractions": [
+          "Clock-drift and provisioning transport require separate task policies."
+        ],
+        "reference_fragment": "RFC 6238 Sections 3 and 4.2 define common X, T0 and the floor time-step computation.",
+        "ir_operations": [],
+        "usage_notes": "Use symbolic time only within the host's supported abstraction and keep explicit parameters."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "initial_trust",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-delay-window",
+      "pilot_id": "knowledge-totp-delay-window",
+      "family_id": "totp",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc6238.txt"
+      ],
+      "semantic_intent": "TOTP validation may compare a received OTP against nearby past time steps under an explicit transmission-delay policy; a wider window increases attack exposure.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "load_state",
+          "check_equality"
+        ],
+        "retrieval_anchors": [
+          "TOTP",
+          "delay window",
+          "clock drift",
+          "validation"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc6238.txt",
+          "section": "rfc6238-section-5-2-validation",
+          "source_passage_ids": [
+            "rfc6238-section-5-2-validation"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "received OTP",
+          "receive time",
+          "allowed delay steps"
+        ],
+        "outputs": [
+          "accept or reject comparison"
+        ],
+        "preconditions": [
+          "The current verifier has an explicit acceptable-delay policy and task-supported time representation."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not treat every past time step as valid by default.",
+          "Do not infer a universal fixed window from an RFC recommendation alone."
+        ],
+        "abstractions": [
+          "The source recommends at most one step for network delay and a default 30-second step, but application policy remains a choice."
+        ],
+        "reference_fragment": "RFC 6238 Section 5.2 explains latency windows and warns that larger accepted windows increase attack exposure.",
+        "ir_operations": [],
+        "usage_notes": "The reviewed current task must supply the chosen acceptance window."
+      },
+      "development_module_mapping": [
+        "interaction",
+        "state_and_threat",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-public-constants",
+      "pilot_id": "knowledge-tamarin-public-constants",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/004_cryptographic-messages.md"
+      ],
+      "semantic_intent": "Tamarin public constants can represent public identities or labels and are always known by the adversary.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "bind_identity",
+          "send"
+        ],
+        "retrieval_anchors": [
+          "Tamarin",
+          "public constant",
+          "adversary",
+          "identity"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/004_cryptographic-messages.md",
+          "section": "tamarin-manual-004-cryptographic-messages-intro",
+          "source_passage_ids": [
+            "tamarin-manual-004-cryptographic-messages-intro"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "public identity or protocol label"
+        ],
+        "outputs": [
+          "public term"
+        ],
+        "preconditions": [
+          "The modeled value is intentionally public."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not model a required secret as a public constant."
+        ],
+        "abstractions": [
+          "Public knowledge of an identifier does not establish control of its private key or actor authenticity."
+        ],
+        "reference_fragment": "The Tamarin manual defines public constants as public identities/labels and says they are always known by the adversary.",
+        "ir_operations": [],
+        "usage_notes": "Preserve the task's separate trust and key-possession facts."
+      },
+      "development_module_mapping": [
+        "participants",
+        "state_and_threat"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-fresh-values",
+      "pilot_id": "knowledge-tamarin-fresh-values",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/004_cryptographic-messages.md"
+      ],
+      "semantic_intent": "A fresh value is usually a more appropriate Tamarin model for a newly generated secret than a private nullary function.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "fresh",
+          "create_state"
+        ],
+        "retrieval_anchors": [
+          "Tamarin",
+          "fresh value",
+          "private function",
+          "secret"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/004_cryptographic-messages.md",
+          "section": "tamarin-manual-004-cryptographic-messages-intro",
+          "source_passage_ids": [
+            "tamarin-manual-004-cryptographic-messages-intro"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "secret-generation event",
+          "intended scope"
+        ],
+        "outputs": [
+          "fresh scoped value"
+        ],
+        "preconditions": [
+          "The current task actually generates a new secret at this point."
+        ],
+        "state_effects": [
+          "Bind the generated value to the correct role and session scope."
+        ],
+        "negative_conditions": [
+          "Do not use a public nullary function as a secret value."
+        ],
+        "abstractions": [
+          "Freshness, secrecy and storage are different claims; generation alone does not prove secrecy."
+        ],
+        "reference_fragment": "The Tamarin manual says nullary functions are public by default and that fresh values are usually more appropriate for secrets.",
+        "ir_operations": [],
+        "usage_notes": "The host must still validate permission and state use for the actual task."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "initial_trust",
+        "state_and_threat"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-universal-lemma-guard",
+      "pilot_id": "knowledge-tamarin-universal-lemma-guard",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A guarded universal Tamarin lemma places each quantified variable in an action constraint and uses an implication at the outermost body level.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "emit_running",
+          "emit_commit"
+        ],
+        "retrieval_anchors": [
+          "Tamarin",
+          "lemma",
+          "universal",
+          "guardedness"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-lemma-guarded-property",
+          "source_passage_ids": [
+            "tamarin-manual-007-lemma-guarded-property"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "current task action fact",
+          "quantified variables"
+        ],
+        "outputs": [
+          "guarded all-traces formula"
+        ],
+        "preconditions": [
+          "The action facts refer to the reviewed current property, not a hidden answer."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not write an unguarded universal property and interpret parser acceptance as proof."
+        ],
+        "abstractions": [
+          "Guarded syntax alone says nothing about event reachability or whether the property is true."
+        ],
+        "reference_fragment": "The Tamarin manual's guardedness section specifies action constraints and outer implication for universal variables.",
+        "ir_operations": [],
+        "usage_notes": "An independent exist-trace check may still be needed for vacuity."
+      },
+      "development_module_mapping": [
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-existential-lemma-guard",
+      "pilot_id": "knowledge-tamarin-existential-lemma-guard",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A guarded existential Tamarin lemma places each quantified variable in an action constraint and uses conjunction at the outermost body level.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "emit_running",
+          "emit_commit"
+        ],
+        "retrieval_anchors": [
+          "Tamarin",
+          "lemma",
+          "existential",
+          "guardedness"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-lemma-guarded-property",
+          "source_passage_ids": [
+            "tamarin-manual-007-lemma-guarded-property"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "current task action fact",
+          "quantified variables"
+        ],
+        "outputs": [
+          "guarded exists-trace formula"
+        ],
+        "preconditions": [
+          "The target event and variables are taken from the reviewed current requirement."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not reuse the universal implication shape as the existential guard rule."
+        ],
+        "abstractions": [
+          "A witness of execution does not by itself establish secrecy or authentication."
+        ],
+        "reference_fragment": "The Tamarin manual's guardedness section specifies action constraints and outer conjunction for existential variables.",
+        "ir_operations": [],
+        "usage_notes": "Treat this as syntax guidance for the current goal, not a proven result."
+      },
+      "development_module_mapping": [
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-certificate-verify-position",
+      "pilot_id": "knowledge-tls13-certificate-verify-position",
+      "family_id": "tls13",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc8446.txt"
+      ],
+      "semantic_intent": "In certificate-authenticated TLS 1.3, CertificateVerify immediately follows Certificate and immediately precedes Finished.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "verify_signature",
+          "bind_context"
+        ],
+        "retrieval_anchors": [
+          "TLS 1.3",
+          "CertificateVerify",
+          "Certificate",
+          "Finished",
+          "order"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+          "section": "rfc8446-section-4-4-3-certificate-verify",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "certificate-authenticated handshake",
+          "current role and transcript"
+        ],
+        "outputs": [
+          "ordered handshake-stage constraint"
+        ],
+        "preconditions": [
+          "The current handshake uses certificate authentication and includes CertificateVerify."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not place CertificateVerify after Finished or before Certificate in this flow."
+        ],
+        "abstractions": [
+          "The exact transcript contents still depend on current handshake context; this order is not a full protocol model."
+        ],
+        "reference_fragment": "RFC 8446 Section 4.4.3 specifies the immediate Certificate → CertificateVerify → Finished ordering when sent.",
+        "ir_operations": [],
+        "usage_notes": "Check the current role and supported handshake variant before emitting action order."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "interaction"
+      ]
+    }
+  ]
+}

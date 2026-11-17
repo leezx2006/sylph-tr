@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {loadSource} from './helpers/render-source.mjs';
-import * as review from '../app/lib/requirementClarification.ts';
+import * as review from '../app/lib/structuredRequirementClarification.ts';
 
 const draft = () => ({schema_version: 'sylph-tr.requirement-clarification/1.0',
   review_kind: 'protocol_requirement_outline', review_version: 'sylph-tr.structured-requirement-review/1.0',
@@ -43,7 +43,7 @@ test('real editor presents stable fields and unknown choices without six unknown
 });
 
 test('failed extraction is explained separately from user clarification and never presents an editable confirmation', () => {
-  const mod = loadSource(fileURLToPath(new URL('../app/components/ProtocolRequirementReview.tsx', import.meta.url)));
+  const mod = loadSource(fileURLToPath(new URL('../app/components/SemanticPlanRequirementReview.tsx', import.meta.url)));
   assert.equal(typeof mod.RequirementReviewStatus, 'function');
   const failed = {...draft(), status: 'extraction_invalid', ready_to_resolve: false,
     issues: [{target: 'roles/Alice', kind: 'extraction_invalid', question: 'missing source provenance', blocking: true}]};

@@ -1,0 +1,23 @@
+schema_version: "2.0"
+summary: A fresh message is encrypted for the receiver and the private key remains private.
+vocabulary:
+  roles: [sender, receiver]
+  fresh_values: [message]
+  primitives: [asymmetric-encryption]
+constraints:
+  - id: asymmetric_encryption_declared
+    type: required_builtin
+    description: The protocol declares asymmetric encryption.
+    parameters: {name: asymmetric-encryption}
+  - id: message_is_fresh
+    type: action_arg_fresh
+    description: MessageSecret identifies a message created with Fr.
+    parameters: {action: MessageSecret, arg: 0}
+  - id: message_not_public
+    type: action_arg_not_directly_output
+    description: The secret message is not directly emitted on the network.
+    parameters: {action: MessageSecret, arg: 0}
+  - id: private_key_not_public
+    type: fact_arg_not_directly_output
+    description: The private-key argument of Ltk is never directly emitted.
+    parameters: {fact: Ltk, arg: 1}

@@ -8,7 +8,7 @@ from sylph_tr.generation import (
     validate_codegen_units,
 )
 
-from tests.test_protocol_ir import valid_ir
+from unit.test_protocol_ir import valid_ir
 
 
 def codegen_units(plan: dict) -> list[dict]:

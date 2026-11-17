@@ -1,0 +1,25 @@
+{
+  "schema_version": "sylph-tr.semantic-action-difficulty-rubric/1.0",
+  "status": "frozen_exploratory_20260902",
+  "purpose": "Stratify family-OOD protocol-generation tasks without changing the strict semantic-fidelity, executability, and security-proof endpoint.",
+  "dimensions": {
+    "roles": {"two": 0, "three": 1, "four_or_more": 2},
+    "cryptographic_composition": {"one_primitive": 0, "two_primitives": 1, "three_or_more_primitives": 2},
+    "linear_state_obligations": {"none": 0, "one": 1, "two_or_more": 2},
+    "trust_domains": {"one": 0, "two": 1, "three_or_more": 2},
+    "security_goal_kinds": {"one_or_two": 0, "three": 1, "four_or_more": 2},
+    "bound_transcript_fields": {"up_to_five": 0, "six_to_eight": 1, "nine_or_more": 2}
+  },
+  "tiers": {
+    "L1_basic": {"score_min": 0, "score_max": 3},
+    "L2_compositional": {"score_min": 4, "score_max": 7},
+    "L3_stress": {"score_min": 8, "score_max": 12}
+  },
+  "reporting_rule": "Report every endpoint and failure class by tier. Never pool tier success rates without also publishing the per-tier denominators.",
+  "strict_endpoint": [
+    "semantic_fidelity_passed",
+    "executability_proved",
+    "security_goal_proved"
+  ],
+  "non_success_states": ["timeout", "unknown", "tool_error", "missing", "model_budget_exhausted"]
+}

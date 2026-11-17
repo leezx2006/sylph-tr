@@ -131,6 +131,31 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
     key_initialization = {"type": "string", "enum": ["repeatable", "at_most_once"],
         "description": "Explicit asymmetric key-pair registration policy from the requirements. Missing or null is unknown in a partial review and cannot enter executable elaboration. at_most_once is an experimental trace restriction, not existence, rotation, or a security conclusion; never add it merely to eliminate an attack."}
     authentication["properties"]["key_initialization"] = key_initialization
+    authentication["properties"]["signing_key_id"] = {
+        **identifier, "description": "Optional exact signing-key object ID from the reviewed layer-1 object table; supply together with verification_key_id for signature relations."
+    }
+    authentication["properties"]["verification_key_id"] = {
+        **identifier, "description": "Optional exact trusted verification-key object ID from the reviewed layer-1 object table; supply together with signing_key_id for signature relations."
+    }
+    signature_check = _closed_object(
+        {field: identifier for field in (
+            "check_id", "key_pair_id", "signer_role", "verifier_role", "message_ref",
+            "signature_ref", "public_key_ref", "validity_ref",
+        )},
+        ["check_id", "key_pair_id", "signer_role", "verifier_role", "message_ref",
+         "signature_ref", "public_key_ref", "validity_ref"],
+    )
+    signature_check["description"] = (
+        "Check a signature with a public key carried by the received proof. "
+        "The host derives a network-sourced key and SignatureValid evidence, "
+        "which does not establish client identity or authorization."
+    )
+    signature_check["properties"]["signing_key_id"] = {
+        **identifier, "description": "Optional exact signing-key object ID from the reviewed layer-1 object table; supply together with verification_key_id."
+    }
+    signature_check["properties"]["verification_key_id"] = {
+        **identifier, "description": "Optional exact network verification-key object ID from the reviewed layer-1 object table; supply together with signing_key_id."
+    }
     signature_authentication = deepcopy(authentication)
     signature_authentication["properties"]["kind"] = {"const": "signature"}
     signature_authentication["required"].append("key_initialization")
@@ -237,6 +262,10 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
             "agreement_fields": {**identifier_array, "minItems": 1},
             "received_agreement_fields": {**identifier_array, "minItems": 1,
                 "description": "Optional receiver-local observations, in one-to-one order with agreement_fields. Only authentication agreement; this states what to prove, not an assumed equality or automatic authentication claim."},
+            "running_event_id": {**identifier,
+                "description": "Optional exact running-event ID from the reviewed layer-1 facts; supply together with commit_event_id."},
+            "commit_event_id": {**identifier,
+                "description": "Optional exact commit-event ID from the reviewed layer-1 facts; supply together with running_event_id."},
             "verified_ref": identifier,
         },
         [
@@ -263,6 +292,7 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
             "pairs": {"type": "array", "items": _closed_object({"output_ref": identifier, "left_ref": identifier, "right_ref": identifier}, ["output_ref", "left_ref", "right_ref"])},
             "pair_projections": {"type": "array", "items": _closed_object({"output_ref": identifier, "pair_ref": identifier, "index": {"type": "integer", "enum": [0, 1]}}, ["output_ref", "pair_ref", "index"])},
             "authentications": {"type": "array", "items": authentication},
+            "signature_checks": {"type": "array", "items": signature_check},
             "dh_exchanges": {"type": "array", "items": dh_exchange},
             "hash_bindings": {"type": "array", "items": hash_binding},
             "encryptions": {"type": "array", "items": encryption},
@@ -321,7 +351,7 @@ def elaborate_requirement_semantic_plan(
         "authentications", "dh_exchanges", "hash_bindings", "messages", "states",
         "security_intents", "threat_assumptions", "modeling_abstractions",
     }
-    _exact(plan, top_fields | ({"encryptions", "pairs", "pair_projections"} & set(plan)), "requirement_semantic_plan")
+    _exact(plan, top_fields | ({"encryptions", "pairs", "pair_projections", "signature_checks"} & set(plan)), "requirement_semantic_plan")
     if plan.get("schema_version") != REQUIREMENT_SEMANTIC_PLAN_VERSION:
         raise SemanticActionError("requirement_plan.version", "schema_version", "unsupported version")
     protocol_id = _identifier(plan.get("protocol_id"), "protocol_id")
@@ -482,7 +512,10 @@ def elaborate_requirement_semantic_plan(
     signature_owners: dict[str, bool] = {}
     signature_pairs: dict[str, tuple[str, str]] = {}
     signature_initializations: dict[str, str] = {}
+    signature_pair_key_ids: dict[str, tuple[str, str]] = {}
+    explicit_source_key_ids: set[str] = set()
     verified_ref_participants: dict[str, tuple[str, str]] = {}
+    signature_check_rows: list[dict[str, str]] = []
     for index, raw_auth in enumerate(_array(plan.get("authentications"), "authentications")):
         path = f"authentications[{index}]"
         row = _object(raw_auth, path)
@@ -490,7 +523,12 @@ def elaborate_requirement_semantic_plan(
             "authentication_id", "kind", "producer_role", "verifier_role", "message_ref",
             "evidence_ref", "verified_ref", "verification_trust_source",
         }
-        _exact(row, fields | ({"key_pair_id", "key_initialization"} & set(row)), path)
+        optional_key_fields = {"signing_key_id", "verification_key_id"}
+        _exact(row, fields | ({"key_pair_id", "key_initialization"} & set(row))
+               | (optional_key_fields & set(row)), path)
+        if len(optional_key_fields & set(row)) == 1:
+            raise SemanticActionError("requirement_plan.key_identity_fields", path,
+                                      "explicit source key IDs must name both the signing and verification key")
         auth_id = _identifier(row.get("authentication_id"), f"{path}.authentication_id")
         kind = str(row.get("kind"))
         initialization = row.get("key_initialization")
@@ -511,6 +549,17 @@ def elaborate_requirement_semantic_plan(
         authentication_ids.add(auth_id)
         explicit_pair = "key_pair_id" in row
         pair_id = _identifier(row["key_pair_id"], f"{path}.key_pair_id") if explicit_pair else auth_id
+        explicit_key_ids = "signing_key_id" in row
+        if explicit_key_ids and kind != "signature":
+            raise SemanticActionError("requirement_plan.key_identity_fields", path,
+                                      "signing and verification key IDs apply only to signature relations")
+        private_id = _identifier(row["signing_key_id"], f"{path}.signing_key_id") if explicit_key_ids else f"{pair_id}SigningPrivateKey"
+        public_id = _identifier(row["verification_key_id"], f"{path}.verification_key_id") if explicit_key_ids else f"{pair_id}VerificationKey"
+        if private_id == public_id:
+            raise SemanticActionError("requirement_plan.key_identity_fields", path,
+                                      "signing and verification keys need distinct object IDs")
+        if explicit_key_ids:
+            explicit_source_key_ids.update((private_id, public_id))
         if kind == "signature":
             if pair_id in signature_initializations and signature_initializations[pair_id] != initialization:
                 raise SemanticActionError("requirement_plan.key_initialization_conflict", path, pair_id)
@@ -521,6 +570,16 @@ def elaborate_requirement_semantic_plan(
             identity = (producer, trust_source)
             if pair_id in signature_pairs and signature_pairs[pair_id] != identity:
                 raise SemanticActionError("requirement_plan.signing_key_identity", path, "reused key pair has inconsistent owner or trust assumptions")
+            pair_keys = (private_id, public_id)
+            if pair_id in signature_pair_key_ids and signature_pair_key_ids[pair_id] != pair_keys:
+                raise SemanticActionError("requirement_plan.signing_key_identity", path,
+                                          "reused pair must preserve both reviewed key object IDs")
+            if pair_id not in signature_pair_key_ids and set(pair_keys) & {
+                key_id for existing in signature_pair_key_ids.values() for key_id in existing
+            }:
+                raise SemanticActionError("requirement_plan.key_identity_fields", path,
+                                          "key object ID already belongs to another pair")
+            signature_pair_key_ids[pair_id] = pair_keys
             signature_pairs[pair_id] = identity
         elif explicit_pair:
             raise SemanticActionError("requirement_plan.signing_key_identity", path, "key_pair_id is currently supported only for signature relations")
@@ -537,11 +596,77 @@ def elaborate_requirement_semantic_plan(
             "authentication_kind": kind,
             "key_pair_id": pair_id,
             "explicit_key_pair": explicit_pair,
+            "explicit_key_identity": explicit_pair or explicit_key_ids,
+            "signing_key_id": private_id,
+            "verification_key_id": public_id,
             **({"key_initialization": initialization} if "key_initialization" in row else {}),
             "producer": producer,
             "verifier": verifier,
             "trust_source": trust_source,
         })
+
+    check_ids: set[str] = set()
+    for index, raw_check in enumerate(_array(plan.get("signature_checks", []), "signature_checks")):
+        path = f"signature_checks[{index}]"
+        row = _object(raw_check, path)
+        fields = {"check_id", "key_pair_id", "signer_role", "verifier_role", "message_ref",
+                  "signature_ref", "public_key_ref", "validity_ref"}
+        optional_key_fields = {"signing_key_id", "verification_key_id"}
+        _exact(row, fields | (optional_key_fields & set(row)), path)
+        if len(optional_key_fields & set(row)) == 1:
+            raise SemanticActionError("requirement_plan.key_identity_fields", path,
+                                      "explicit source key IDs must name both the signing and verification key")
+        check = {field: _identifier(row.get(field), f"{path}.{field}") for field in fields}
+        pair_id = check["key_pair_id"]
+        private_id = _identifier(row["signing_key_id"], f"{path}.signing_key_id") if "signing_key_id" in row else f"{pair_id}SigningPrivateKey"
+        public_id = _identifier(row["verification_key_id"], f"{path}.verification_key_id") if "verification_key_id" in row else f"{pair_id}VerificationKey"
+        if private_id == public_id:
+            raise SemanticActionError("requirement_plan.key_identity_fields", path,
+                                      "signing and verification keys need distinct object IDs")
+        check["signing_key_id"] = private_id
+        check["verification_key_id"] = public_id
+        if "signing_key_id" in row:
+            explicit_source_key_ids.update((private_id, public_id))
+        signer, verifier = check["signer_role"], check["verifier_role"]
+        if check["check_id"] in check_ids or signer not in role_set or verifier not in role_set or signer == verifier:
+            raise SemanticActionError("requirement_plan.signature_check", path,
+                                      "unique check and distinct declared signer/verifier required")
+        check_ids.add(check["check_id"])
+        if signer in signature_owners and not signature_owners[signer]:
+            raise SemanticActionError("requirement_plan.ambiguous_signing_key", path,
+                                      "existing signature relation needs explicit key_pair_id")
+        identity = (signer, "network")
+        if pair_id in signature_pairs and signature_pairs[pair_id] != identity:
+            raise SemanticActionError("requirement_plan.signing_key_identity", path,
+                                      "one key pair cannot silently mix network and registered trust")
+        pair_keys = (private_id, public_id)
+        if pair_id in signature_pair_key_ids and signature_pair_key_ids[pair_id] != pair_keys:
+            raise SemanticActionError("requirement_plan.signing_key_identity", path,
+                                      "reused pair must preserve both reviewed key object IDs")
+        if pair_id not in signature_pair_key_ids and set(pair_keys) & {
+            key_id for existing in signature_pair_key_ids.values() for key_id in existing
+        }:
+            raise SemanticActionError("requirement_plan.key_identity_fields", path,
+                                      "key object ID already belongs to another pair")
+        signature_pair_key_ids[pair_id] = pair_keys
+        if pair_id not in signature_pairs:
+            existing_key_ids = {key["id"] for key in keys}
+            if existing_key_ids.intersection(pair_keys):
+                raise SemanticActionError("requirement_plan.key_identity_fields", path,
+                                          "key object ID already belongs to another pair")
+            signature_pairs[pair_id] = identity
+            keys.extend([
+                {"id": private_id, "kind": "signing_private", "owner": signer,
+                 "owners": [], "trust_source": "initial"},
+                {"id": public_id, "kind": "verification_public", "owner": signer,
+                 "owners": [], "trust_source": "network", "paired_with": private_id},
+            ])
+        for output in (check["signature_ref"], check["public_key_ref"], check["validity_ref"]):
+            reserve_output(output, path)
+        signature_check_rows.append(check)
+        derived_specs.append({"kind": "signature_check", "path": path,
+                              "output_ref": check["signature_ref"],
+                              "dependencies": [check["message_ref"]], **check})
 
     encryption_ids: set[str] = set()
     encryption_pairs: dict[str, tuple[str, str]] = {}
@@ -604,7 +729,7 @@ def elaborate_requirement_semantic_plan(
             path = str(spec["path"])
             output_ref = str(spec["output_ref"])
             if spec["kind"] == "transcript":
-                if any(value_types[ref].get("kind") == "Verified" for ref in dependencies):
+                if any(value_types[ref].get("kind") in {"Verified", "SignatureValid"} for ref in dependencies):
                     raise SemanticActionError(
                         "requirement_plan.local_evidence_in_transcript",
                         path,
@@ -634,6 +759,16 @@ def elaborate_requirement_semantic_plan(
                 add_value(output_ref, {"kind": "Ciphertext", "owner": spec["recipient"], "key_ref": spec["public_key"], "message_type": message_type}, None, False, path)
                 if spec["recovered"] != dependencies[0]:
                     add_value(str(spec["recovered"]), message_type, None, False, path)
+            elif spec["kind"] == "signature_check":
+                message_type = deepcopy(value_types[dependencies[0]])
+                signer = str(spec["signer_role"])
+                private_id = str(spec["signing_key_id"])
+                add_value(output_ref, {"kind": "Signature", "signer": signer,
+                                       "message_type": message_type, "key_ref": private_id}, None, False, path)
+                add_value(str(spec["public_key_ref"]), {"kind": "VerificationKey", "owner": signer,
+                                                        "key_ref": private_id}, None, False, path)
+                add_value(str(spec["validity_ref"]), {"kind": "SignatureValid",
+                                                      "message_type": message_type}, None, False, path)
             else:
                 message_ref = dependencies[0]
                 message_type = deepcopy(value_types[message_ref])
@@ -643,16 +778,15 @@ def elaborate_requirement_semantic_plan(
                 auth_kind = str(spec["authentication_kind"])
                 trust_source = str(spec["trust_source"])
                 if auth_kind == "signature":
-                    pair_id = str(spec["key_pair_id"])
-                    private_id = f"{pair_id}SigningPrivateKey"
-                    public_id = f"{pair_id}VerificationKey"
+                    private_id = str(spec["signing_key_id"])
+                    public_id = str(spec["verification_key_id"])
                     add_value(
                         output_ref,
                         {
                             "kind": "Signature",
                             "signer": producer,
                             "message_type": message_type,
-                            **({"key_ref": private_id} if spec["explicit_key_pair"] else {}),
+                            **({"key_ref": private_id} if spec["explicit_key_identity"] else {}),
                         },
                         None,
                         False,
@@ -674,7 +808,7 @@ def elaborate_requirement_semantic_plan(
                                 "owner": producer,
                                 "owners": [],
                                 "trust_source": trust_source,
-                                **({"paired_with": private_id} if spec["explicit_key_pair"] else {}),
+                                **({"paired_with": private_id} if spec["explicit_key_identity"] else {}),
                             },
                         ])
                 else:
@@ -754,8 +888,8 @@ def elaborate_requirement_semantic_plan(
         unknown = [ref for ref in fields if ref not in value_types]
         if unknown:
             raise SemanticActionError("requirement_plan.unknown_value", f"{path}.fields", str(unknown))
-        if any(value_types[ref].get("kind") == "Verified" for ref in fields):
-            raise SemanticActionError("requirement_plan.local_evidence_on_wire", f"{path}.fields", "Verified evidence is local and cannot be sent")
+        if any(value_types[ref].get("kind") in {"Verified", "SignatureValid"} for ref in fields):
+            raise SemanticActionError("requirement_plan.local_evidence_on_wire", f"{path}.fields", "verification evidence is local and cannot be sent")
         message_ids.add(message_id)
         messages.append({"id": message_id, "sender": sender, "receiver": receiver, "fields": fields})
 
@@ -805,6 +939,8 @@ def elaborate_requirement_semantic_plan(
                 "claimant_role",
                 "verifier_role",
                 "received_agreement_fields",
+                "running_event_id",
+                "commit_event_id",
             }
             actual_intent_fields = set(row)
             if (
@@ -820,6 +956,10 @@ def elaborate_requirement_semantic_plan(
                         f"got {sorted(actual_intent_fields)}"
                     ),
                 )
+            source_event_fields = {"running_event_id", "commit_event_id"}
+            if len(source_event_fields & actual_intent_fields) == 1:
+                raise SemanticActionError("requirement_plan.event_identity_fields", path,
+                                          "explicit source event IDs must name both running and commit")
             agreement_fields = [
                 _identifier(item, f"{path}.agreement_fields")
                 for item in _array(row.get("agreement_fields"), f"{path}.agreement_fields")
@@ -882,8 +1022,13 @@ def elaborate_requirement_semantic_plan(
                     path,
                     "host-derived authentication participants must be distinct declared roles",
                 )
-            running = f"{goal_id}Running"
-            commit = f"{goal_id}Commit"
+            running = (_identifier(row["running_event_id"], f"{path}.running_event_id")
+                       if "running_event_id" in row else f"{goal_id}Running")
+            commit = (_identifier(row["commit_event_id"], f"{path}.commit_event_id")
+                      if "commit_event_id" in row else f"{goal_id}Commit")
+            if running == commit:
+                raise SemanticActionError("requirement_plan.event_identity_fields", path,
+                                          "running and commit events need distinct IDs")
             events.extend([
                 {
                     "id": running,
@@ -928,6 +1073,15 @@ def elaborate_requirement_semantic_plan(
         if any(not isinstance(item, str) or not item.strip() for item in rows):
             raise SemanticActionError("requirement_plan.audit_text", field, "entries must be non-empty strings")
 
+    event_ids = [str(event["id"]) for event in events]
+    object_ids = set(role_ids) | set(value_types) | {str(key["id"]) for key in keys} | message_ids | state_ids
+    if len(event_ids) != len(set(event_ids)) or set(event_ids) & object_ids:
+        raise SemanticActionError("requirement_plan.event_identity_fields", "security_intents",
+                                  "event IDs must be unique and distinct from roles, values, keys, messages and states")
+    if explicit_source_key_ids & (set(role_ids) | set(value_types) | message_ids | state_ids | set(event_ids)):
+        raise SemanticActionError("requirement_plan.key_identity_fields", "signature_checks",
+                                  "source key object IDs cannot alias roles, values, messages, states or events")
+
     semantic_plan_body = deepcopy(dict(plan))
     semantic_plan_sha256 = canonical_sha256(semantic_plan_body)
     environment = {
@@ -961,6 +1115,15 @@ def elaborate_requirement_semantic_plan(
                 }
                 for row in plan["authentications"]
             },
+            **({"signature_checks": {
+                row["validity_ref"]: {
+                    "signer_role": row["signer_role"], "verifier_role": row["verifier_role"],
+                    "message_ref": row["message_ref"], "signature_ref": row["signature_ref"],
+                    "public_key_ref": row["public_key_ref"],
+                    "verification_key_id": row["verification_key_id"],
+                }
+                for row in signature_check_rows
+            }} if "signature_checks" in plan else {}),
             "dh_exchanges": {
                 str(row["session_key_ref"]): {
                     field: str(row[field])

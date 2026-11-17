@@ -42,6 +42,7 @@ def _template_context(item: Mapping[str, Any]) -> dict[str, Any]:
     text = "\n".join(
         [
             f"PROPERTY TEMPLATE {item['template_id']}: {item['name_en']} / {item['name_zh']}",
+            "Verification scope: the fixed fixture pair alone; this does not prove the target protocol or any generated candidate.",
             f"Intent: {item['intent']}",
             f"Formula:\n{item['formula_shape']}",
             "Required actions: " + json.dumps(item["required_actions"], ensure_ascii=False),
@@ -62,6 +63,7 @@ def _template_context(item: Mapping[str, Any]) -> dict[str, Any]:
         "kind": "property_template",
         "title": item["name_en"],
         "validation_status": item["validation"]["status"],
+        "verification_scope": "fixed_template_fixture_pair_only",
         "text": text[:6_000],
     }
 
@@ -85,7 +87,11 @@ def _chunk_context(item: Mapping[str, Any], *, context_type: str = "code_example
 class HybridTamarinRetriever:
     """Fuses six real retrieval channels and returns generation-ready context."""
 
-    def __init__(self, repository_root: Path, obligation: ObligationAwareRetriever) -> None:
+    def __init__(self, repository_root: Path, obligation: ObligationAwareRetriever,
+                 *, channel_mode: str = "hybrid") -> None:
+        if channel_mode not in {"hybrid", "bm25_only"}:
+            raise ValueError("hybrid retriever initialization mode must be hybrid or bm25_only")
+        self._configured_channel_mode = channel_mode
         self.root = repository_root.resolve()
         self.obligation = obligation
         self.active = self.root / "knowledge_base" / "active"
@@ -97,35 +103,38 @@ class HybridTamarinRetriever:
             self.active / "tamarin_rag.sqlite3",
             self.active / "model_catalog.sqlite3",
             self.templates / "property_templates.sqlite3",
-            self.vector_path,
-            self.neural_root / "vectors.faiss",
-            self.neural_root / "metadata.sqlite3",
-            self.neural_root / "manifest.json",
             self.governance_root / "manifest.json",
             self.governance_root / "documents.jsonl",
-            self.governance_root / "model_level.sqlite3",
-            self.governance_root / "model_level_manifest.json",
-            self.governance_root / "cross_protocol_graph.sqlite3",
-            self.governance_root / "cross_protocol_graph_manifest.json",
         ]
+        if channel_mode == "hybrid":
+            required.extend([
+                self.vector_path,
+                self.neural_root / "vectors.faiss",
+                self.neural_root / "metadata.sqlite3",
+                self.neural_root / "manifest.json",
+                self.governance_root / "model_level.sqlite3",
+                self.governance_root / "model_level_manifest.json",
+                self.governance_root / "cross_protocol_graph.sqlite3",
+                self.governance_root / "cross_protocol_graph_manifest.json",
+            ])
         missing = [str(path) for path in required if not path.is_file()]
         if missing:
             raise FileNotFoundError("hybrid RAG indexes are missing: " + ", ".join(missing))
-        self.vector = SemanticVectorIndex(self.vector_path)
+        self.vector = SemanticVectorIndex(self.vector_path) if channel_mode == "hybrid" else None
         self.governance = KnowledgeGovernanceIndex(self.governance_root)
-        self.model_level = ModelLevelIndex(self.root)
+        self.model_level = ModelLevelIndex(self.root) if channel_mode == "hybrid" else None
         self.neural = NeuralVectorStore(
             self.neural_root,
             model_cache=Path(os.environ["SYLPH_TR_VECTOR_MODEL_CACHE"])
             if os.environ.get("SYLPH_TR_VECTOR_MODEL_CACHE")
             else None,
-        )
+        ) if channel_mode == "hybrid" else None
         self.graph = CrossProtocolGraphRag(
             self.governance_root / "cross_protocol_graph.sqlite3",
             self.governance_root / "cross_protocol_graph_manifest.json",
             self.active / "tamarin_rag.sqlite3",
             self.governance,
-        )
+        ) if channel_mode == "hybrid" else None
         with sqlite3.connect(self.active / "tamarin_rag.sqlite3") as connection:
             self.structural_chunk_count = int(connection.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
             self.structural_source_count = int(connection.execute("SELECT COUNT(DISTINCT source_path) FROM chunks").fetchone()[0])
@@ -133,62 +142,68 @@ class HybridTamarinRetriever:
             self.model_count = int(connection.execute("SELECT COUNT(*) FROM models").fetchone()[0])
         with sqlite3.connect(self.templates / "property_templates.sqlite3") as connection:
             self.property_template_count = int(connection.execute("SELECT COUNT(*) FROM templates").fetchone()[0])
-        self.corpus_hash = _sha256(
-            "\0".join(
-                [
-                    obligation.corpus_hash,
-                    self.vector.manifest["source_sha256"],
-                    str(self.vector.manifest["encoder"]),
-                    str(self.vector.manifest["dimensions"]),
-                    _sha256(json.dumps(self.neural.manifest, sort_keys=True)),
-                    self.governance.corpus_hash,
-                    json.dumps(CHANNEL_WEIGHTS, sort_keys=True),
-                    *(hashlib.sha256(path.read_bytes()).hexdigest() for path in required[:3]),
-                ]
-            )
-        )
+        lexical_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in required[:3]]
+        if self.vector is not None and self.neural is not None:
+            corpus_parts = [obligation.corpus_hash, self.vector.manifest["source_sha256"],
+                str(self.vector.manifest["encoder"]), str(self.vector.manifest["dimensions"]),
+                _sha256(json.dumps(self.neural.manifest, sort_keys=True)),
+                self.governance.corpus_hash, json.dumps(CHANNEL_WEIGHTS, sort_keys=True),
+                *lexical_hashes]
+        else:
+            corpus_parts = [obligation.corpus_hash, self.governance.corpus_hash,
+                            json.dumps(CHANNEL_WEIGHTS, sort_keys=True), channel_mode,
+                            *lexical_hashes]
+        self.corpus_hash = _sha256("\0".join(corpus_parts))
 
     @classmethod
-    def from_repository(cls, repository_root: Path) -> "HybridTamarinRetriever":
-        return cls(repository_root, ObligationAwareRetriever.from_repository(repository_root))
+    def from_repository(cls, repository_root: Path, *, channel_mode: str = "hybrid") -> "HybridTamarinRetriever":
+        return cls(repository_root, ObligationAwareRetriever.from_repository(repository_root),
+                   channel_mode=channel_mode)
 
     def stats(self) -> dict[str, Any]:
         base = self.obligation.stats()
+        enabled_channels = (set(CHANNEL_WEIGHTS) if self._configured_channel_mode == "hybrid"
+                            else {"property_template_bm25", "structural_chunk_bm25",
+                                  "model_catalog_bm25", "obligation_bm25"})
         return {
             **base,
             "schema_version": "3.0",
             "retriever": "hybrid-tamarin-rag-v3-model-first",
             "corpus_hash": self.corpus_hash,
-            "hybrid": True,
+            "hybrid": self._configured_channel_mode == "hybrid",
+            "channel_mode": self._configured_channel_mode,
+            "enabled_channels": sorted(enabled_channels),
             "chunk_count": self.structural_chunk_count,
             "source_count": self.structural_source_count,
             "model_count": self.model_count,
-            "fusion": {"method": "weighted_reciprocal_rank_fusion", "rrf_k": RRF_K, "weights": CHANNEL_WEIGHTS},
+            "fusion": {"method": "weighted_reciprocal_rank_fusion", "rrf_k": RRF_K,
+                       "weights": {key: weight for key, weight in CHANNEL_WEIGHTS.items()
+                                   if key in enabled_channels}},
             "channels": {
                 "model_first": {
                     "engine": "governed model FTS plus structural/semantic reranking",
-                    "models": self.model_level.manifest["model_count"],
-                    "model_chunk_links": self.model_level.manifest["model_chunk_link_count"],
+                    "models": self.model_level.manifest["model_count"] if self.model_level else 0,
+                    "model_chunk_links": self.model_level.manifest["model_chunk_link_count"] if self.model_level else 0,
                 },
                 "property_template_bm25": {"engine": "SQLite FTS5/BM25", "verified_only": True},
                 "semantic_vector": {
                     "engine": "dense cosine", "encoder": ENCODER_NAME,
-                    "dimensions": self.vector.manifest["dimensions"],
-                    "documents": self.vector.manifest["document_count"],
+                    "dimensions": self.vector.manifest["dimensions"] if self.vector else 0,
+                    "documents": self.vector.manifest["document_count"] if self.vector else 0,
                 },
                 "neural_vector": {
-                    "engine": self.neural.manifest["engine"],
-                    "model": self.neural.manifest["embedding_model"],
-                    "dimensions": self.neural.manifest["dimensions"],
-                    "documents": self.neural.manifest["document_count"],
-                    "document_types": self.neural.manifest["document_types"],
-                    "normalized_l2": self.neural.manifest["normalized_l2"],
+                    "engine": self.neural.manifest["engine"] if self.neural else "disabled",
+                    "model": self.neural.manifest["embedding_model"] if self.neural else None,
+                    "dimensions": self.neural.manifest["dimensions"] if self.neural else 0,
+                    "documents": self.neural.manifest["document_count"] if self.neural else 0,
+                    "document_types": self.neural.manifest["document_types"] if self.neural else {},
+                    "normalized_l2": self.neural.manifest["normalized_l2"] if self.neural else None,
                 },
                 "structural_chunk_bm25": {"engine": "SQLite FTS5/BM25", "chunks": self.structural_chunk_count},
                 "model_catalog_bm25": {"engine": "SQLite FTS5/BM25", "models": self.model_count, "trusted_only": True},
                 "obligation_bm25": {"engine": "in-memory BM25", "chunks": base["chunk_count"]},
             },
-            "graphrag": self.graph.stats(),
+            "graphrag": self.graph.stats() if self.graph else {"enabled": False},
             "governance": {
                 "schema_version": self.governance.manifest["schema_version"],
                 "corpus_hash": self.governance.corpus_hash,
@@ -262,13 +277,23 @@ class HybridTamarinRetriever:
         }
         if channel_mode not in channel_sets:
             raise ValueError("channel_mode must be hybrid, bm25_only, vector_only, or chunk_only")
+        if getattr(self, "_configured_channel_mode", "hybrid") == "bm25_only" and channel_mode != "bm25_only":
+            raise ValueError("retriever initialized for bm25_only mode cannot enable unavailable channels")
         enabled_channels = channel_sets[channel_mode]
-        vector_templates = self.vector.search(
+        bound_templates = {
+            item["template_id"]: {key: value for key, value in item.items() if key != "retrieval_score"}
+            for item in retrieve_property_templates(
+                self.templates / "property_templates.sqlite3", "", verified_only=True, top_k=20,
+            )
+        }
+        bound_template_ids = set(bound_templates)
+        vector_templates = (self.vector.search(
             query, document_types=["property_template"], top_k=10
-        )
+        ) if "semantic_vector" in enabled_channels else [])
         vector_templates = [
             item for item in vector_templates
-            if self.governance.govern_hit(_template_context(item["metadata"])) is not None
+            if item["metadata"] == bound_templates.get(item["metadata"].get("template_id"))
+            and self.governance.govern_hit(_template_context(item["metadata"])) is not None
         ]
         if property_families:
             wanted_families = {item.upper() for item in property_families}
@@ -276,7 +301,8 @@ class HybridTamarinRetriever:
                 hit for hit in vector_templates
                 if hit["metadata"]["family"].upper() in wanted_families
             ]
-        vector_models = self.vector.search(query, document_types=["model"], top_k=18)
+        vector_models = (self.vector.search(query, document_types=["model"], top_k=18)
+                         if "semantic_vector" in enabled_channels else [])
         vector_models = [
             item for item in vector_models
             if self.governance.govern_hit({
@@ -288,7 +314,7 @@ class HybridTamarinRetriever:
         template_lexical = retrieve_property_templates(
             self.templates / "property_templates.sqlite3", query,
             families=property_families, verified_only=True, top_k=6,
-        )
+        ) if "property_template_bm25" in enabled_channels else []
         template_lexical = [
             item for item in template_lexical
             if self.governance.govern_hit(_template_context(item)) is not None
@@ -330,43 +356,51 @@ class HybridTamarinRetriever:
             context_token_budget=context_token_budget,
             source_diversity=source_diversity,
             model_level_enabled=model_first_enabled,
-        )
+        ) if "model_first" in enabled_channels and model_first_enabled else {"hits": []}
 
         neural_templates = self.neural.search(
             expanded_query, document_types=["property_template"],
             property_families=property_families, trusted_only=True, top_k=6,
-        )
+        ) if "neural_vector" in enabled_channels else []
+        neural_templates = [
+            item for item in neural_templates
+            if item["metadata"] == bound_templates.get(item["metadata"].get("template_id"))
+        ]
         neural_models = self.neural.search(
             expanded_query, document_types=["model"],
             property_families=property_families, capabilities=["generation"],
             trusted_only=True, top_k=18,
-        )
+        ) if "neural_vector" in enabled_channels else []
         neural_chunks = self.neural.search(
             expanded_query, document_types=["chunk"],
             property_families=property_families, capabilities=["generation"],
             trusted_only=True, top_k=18,
-        )
+        ) if "neural_vector" in enabled_channels else []
 
         structural = retrieve_chunks(
             self.active / "tamarin_rag.sqlite3", expanded_query,
             capability="generation", property_families=property_families, top_k=12,
-        )
+        ) if "structural_chunk_bm25" in enabled_channels else []
         catalog = retrieve_models(
             self.active / "model_catalog.sqlite3", expanded_query,
             capabilities=["generation"], property_families=property_families,
             trusted_only=True, top_k=12,
-        )
+        ) if "model_catalog_bm25" in enabled_channels else []
         obligation = self.obligation.retrieve(
             query=expanded_query, obligation_ids=obligation_ids,
             categories=categories, top_k_per_obligation=top_k_per_obligation,
             max_total_hits=max_total_hits,
-        )
+        ) if "obligation_bm25" in enabled_channels else {"hits": [], "routed": []}
 
         candidates: dict[str, dict[str, Any]] = {}
         governance_rejections: Counter[str] = Counter()
 
         def add(channel: str, rank: int, key: str, hit: dict[str, Any]) -> None:
             if channel not in enabled_channels:
+                return
+            if (hit.get("context_type") == "property_template"
+                    and hit.get("template_id") not in bound_template_ids):
+                governance_rejections[channel] += 1
                 return
             governed = self.governance.govern_hit(hit)
             if governed is None:
@@ -407,10 +441,10 @@ class HybridTamarinRetriever:
                 }, ensure_ascii=False),
             }
             add("model_catalog_bm25", rank, f"source:{item['source_path']}", hit)
-        vector_code = self._model_chunks(vector_models, expanded_query)
+        vector_code = self._model_chunks(vector_models, expanded_query) if vector_models else []
         for rank, hit in enumerate(vector_code, 1):
             add("semantic_vector", rank, f"chunk:{hit['chunk_id']}", hit)
-        neural_model_code = self._model_chunks(neural_models, expanded_query)
+        neural_model_code = self._model_chunks(neural_models, expanded_query) if neural_models else []
         for rank, hit in enumerate(neural_model_code, 1):
             add("neural_vector", rank, f"chunk:{hit['chunk_id']}", hit)
         for rank, item in enumerate(neural_chunks, 1):
@@ -486,10 +520,12 @@ class HybridTamarinRetriever:
             obligation_ids=obligation_ids,
             hits=selected,
             graph_rerank=graph_rerank,
-            enabled=graph_enabled,
+            enabled=graph_enabled and channel_mode != "bm25_only",
             graph_ablation=graph_ablation,
             removed_relation_types=removed_relation_types,
-        )
+        ) if self.graph is not None else {"hits": selected, "graph": {
+            "graph_hash": _sha256(self.corpus_hash + "\0bm25_only_no_graph"),
+            "enabled": False, "authority": "graph_not_loaded_for_pure_bm25"}}
         selected = graph_expansion["hits"]
         return {
             "schema_version": "6.0", "retriever": "hybrid-tamarin-rag-v3-model-first",
@@ -537,7 +573,8 @@ class HybridTamarinRetriever:
         }
 
     def close(self) -> None:
-        self.neural.close()
+        if self.neural is not None:
+            self.neural.close()
 
     def __enter__(self) -> "HybridTamarinRetriever":
         return self

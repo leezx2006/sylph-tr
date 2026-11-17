@@ -1,0 +1,60 @@
+theory DigitalSignatureProtocol
+begin
+
+builtins: signing
+
+/* Model the fact that the signature verification works correctly */
+restriction equal:
+  "All x y #i. Equal(x, y) @ i ==> x = y"
+
+/* Facts to model the protocol state */
+// Registration of long-term keys
+predicates: IsLtk($A, ltkA) <=> (!Ltk($A, ltkA))
+
+/* Rules */
+// Key Generation: Agent generates long-term and public keys
+rule LtkGen:
+  let
+    pkA = pk(ltkA)
+  in
+    [ Fr(~ltkA) ]
+  --[ GenLtk($A, ~ltkA) ]->
+    [ !Ltk($A, ~ltkA), !Pk($A, pkA), Out(pkA) ]
+
+// Sending a signed message
+rule Send_Signature:
+  let
+    pkA = pk(ltkA)
+    signature = sign(~n, ltkA)
+    msg = <~n, signature>
+  in
+    [ Fr(~n), !Ltk($A, ltkA) ]
+  --[ Send($A, ~n) ]->
+    [ Out(msg), St_Sent($A, ~n) ]
+
+// Receiving and verifying a signature
+rule Recv_Signature:
+  let
+    pkA = pk(ltkA)
+    msg = <n, signature>
+  in
+    [ In(msg), !Pk($A, pkA) ]
+  --[ Recv($B, n), 
+      Equal(verify(signature, n, pkA), true) ]->
+    [ St_Recv($B, n, $A) ]
+
+/* Lemmas */
+
+// Ensure the protocol is executable
+lemma executable:
+  exists-trace
+  "Ex A n #i #j. 
+    Send(A, n) @ i & Recv(A, n) @ j & i < j"
+
+// Security property: If a signature is received, it was sent by the claimed agent
+lemma signature_sent_by_agent:
+  "All B n A #j. 
+    Recv(B, n) @ j ==>
+    (Ex #i. Send(A, n) @ i & i < j)"
+
+end

@@ -15,6 +15,7 @@ import math
 from pathlib import Path
 import re
 import sqlite3
+from contextlib import closing
 import struct
 from typing import Any, Iterable, Mapping
 
@@ -202,7 +203,7 @@ def build_semantic_vector_index(
 class SemanticVectorIndex:
     def __init__(self, path: Path) -> None:
         self.path = path
-        with sqlite3.connect(path) as connection:
+        with closing(sqlite3.connect(path)) as connection:
             self.manifest = json.loads(connection.execute(
                 "SELECT value_json FROM metadata WHERE key='manifest'"
             ).fetchone()[0])
@@ -218,7 +219,7 @@ class SemanticVectorIndex:
     ) -> list[dict[str, Any]]:
         query_vector = _project(semantic_features(query), self.idf)
         wanted = set(document_types)
-        with sqlite3.connect(self.path) as connection:
+        with closing(sqlite3.connect(self.path)) as connection:
             rows = connection.execute(
                 "SELECT doc_id, document_type, source_path, title, trusted, metadata_json, embedding FROM documents"
             ).fetchall()

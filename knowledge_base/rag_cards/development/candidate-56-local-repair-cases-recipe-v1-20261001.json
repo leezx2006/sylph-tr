@@ -1,0 +1,469 @@
+{
+  "schema_version": "sylph-tr.development-repair-card-extension-recipe/1.0",
+  "base_catalog_sha256": "10e6a745af1e8e9cbeb06a0b8b4c99f4f4257ac192290d7ff6db98ad9bed9d1f",
+  "base_hierarchy_sha256": "d1acea38dbb48388704942c6e1a9f5056f2bac3beb6e76cef540a423ab20d8fd",
+  "base_source_ledger_sha256": "7355f8f21f13e10e188d91137921dd7c68c378d1a6096887d107f63e2fa9b46a",
+  "evidence_sha256": "7b7a1a56a7e668ff71ebfe5435d215cfcf97af5c6faef97dc7fac7d66d745e15",
+  "toolchain_sha256": "7a965e537956a72c6f3279a6e0076efc0cab6d2a7b82bc60a484c9ecd4e99990",
+  "cards": [
+    {
+      "document_id": "knowledge-k4-tamarin-vacuity-receiver-state",
+      "pilot_id": "knowledge-k4-tamarin-vacuity-receiver-state",
+      "family_id": "tamarin-official-firsttimeuser",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/010_modeling-issues.md",
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/code_ERRORexamples/FirstTimeUser_Error1.spthy"
+      ],
+      "semantic_intent": "Diagnose vacuous security caused by missing receiver state; assess executability separately before a source-authorized state repair.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.2",
+        "kind": "repair_case",
+        "evidence_level": "needs_revalidation",
+        "proof_scope": "local_public_example_only_not_target_protocol",
+        "allowed_uses": [
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "create_state",
+          "consume_state",
+          "emit_secret"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/010_modeling-issues.md",
+          "section": "vacuity",
+          "interpretation_status": "analyst_development_pending_independent_review",
+          "source_passage_ids": [
+            "tamarin-manual-010-exist-trace-lemmas",
+            "tamarin-manual-example-firsttimeuser-error1-complete-public-example"
+          ],
+          "local_case": {
+            "evidence_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/evidence-reparsed.json",
+            "evidence_sha256": "7b7a1a56a7e668ff71ebfe5435d215cfcf97af5c6faef97dc7fac7d66d745e15",
+            "toolchain_sha256": "7a965e537956a72c6f3279a6e0076efc0cab6d2a7b82bc60a484c9ecd4e99990",
+            "case_group": "vacuity"
+          }
+        },
+        "inputs": [
+          "Source-declared receiver state",
+          "public security-triggering event",
+          "local executability result"
+        ],
+        "outputs": [
+          "Source-authorized state repair candidate requiring new executability and affected-property checks"
+        ],
+        "preconditions": [
+          "The task explicitly declares the receiver state and security-triggering event.",
+          "The intended trace must reach the relevant receiver event."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "A verified universal property does not by itself establish event reachability.",
+          "Do not add receiver state unless the task source authorizes that state and key ownership."
+        ],
+        "abstractions": [
+          "Local public-example results do not prove a target protocol or all safety properties.",
+          "Restoring a missing fact can add behavior; re-run executability and every affected property."
+        ],
+        "reference_fragment": "The fixed official Error1 model omits the receiver setup fact. The local original has verified secrecy and falsified executability; restoring exactly that fact makes executability verified. This is a local example observation, not a target-protocol proof.",
+        "ir_operations": [],
+        "usage_notes": "Advisory diagnosis only. Apply a proposed repair only after checking task-source intent, current host bindings, dependencies and affected properties.",
+        "retrieval_anchors": [
+          "vacuous",
+          "exist-trace",
+          "executability",
+          "receiver state",
+          "空真",
+          "可执行性"
+        ],
+        "requirements": [
+          {
+            "kind": "host_operation",
+            "operation_kinds": [
+              "consume_state"
+            ],
+            "checked": true
+          }
+        ],
+        "unresolved_conditions": [
+          "The task explicitly declares the receiver state and security-triggering event.",
+          "The intended trace must reach the relevant receiver event.",
+          "A verified universal property does not by itself establish event reachability.",
+          "Do not add receiver state unless the task source authorizes that state and key ownership.",
+          "Local public-example results do not prove a target protocol or all safety properties.",
+          "Restoring a missing fact can add behavior; re-run executability and every affected property."
+        ]
+      },
+      "development_module_mapping": [
+        "goals",
+        "state_and_threat",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-k4-tamarin-fact-signature",
+      "pilot_id": "knowledge-k4-tamarin-fact-signature",
+      "family_id": "tamarin-official-firsttimeuser",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/010_modeling-issues.md",
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/code_ERRORexamples/FirstTimeUser_Error2.spthy",
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/code_ERRORexamples/FirstTimeUser_Error2_Caps.spthy",
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/code_ERRORexamples/FirstTimeUser_Error2_Multip.spthy"
+      ],
+      "semantic_intent": "Diagnose state-fact arity, capitalization and persistence inconsistencies using source-fixed producer and consumer signatures.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.2",
+        "kind": "repair_case",
+        "evidence_level": "needs_revalidation",
+        "proof_scope": "local_public_example_only_not_target_protocol",
+        "allowed_uses": [
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "create_state",
+          "load_state",
+          "consume_state"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/010_modeling-issues.md",
+          "section": "fact-signature",
+          "interpretation_status": "analyst_development_pending_independent_review",
+          "source_passage_ids": [
+            "tamarin-manual-010-fact-signature-errors",
+            "tamarin-manual-example-firsttimeuser-error2-complete-public-example",
+            "tamarin-manual-example-firsttimeuser-error2-caps-complete-public-example",
+            "tamarin-manual-example-firsttimeuser-error2-multip-complete-public-example"
+          ],
+          "local_case": {
+            "evidence_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/evidence-reparsed.json",
+            "evidence_sha256": "7b7a1a56a7e668ff71ebfe5435d215cfcf97af5c6faef97dc7fac7d66d745e15",
+            "toolchain_sha256": "7a965e537956a72c6f3279a6e0076efc0cab6d2a7b82bc60a484c9ecd4e99990",
+            "case_group": "fact-signature"
+          }
+        },
+        "inputs": [
+          "Source-declared state signature",
+          "producer and consumer argument order",
+          "local wellformedness diagnostic"
+        ],
+        "outputs": [
+          "Source-authorized fact-signature correction requiring separate executability and security checks"
+        ],
+        "preconditions": [
+          "The task source fixes the intended state-fact signature and lifecycle.",
+          "Producers and consumers refer to the same state and ordered arguments."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "A zero exit code can accompany a wellformedness warning.",
+          "Do not change linear or persistent state semantics merely to silence a diagnostic."
+        ],
+        "abstractions": [
+          "Warning removal is a structural check, not an executability or security proof.",
+          "The fixed source examples test arity, capitalization and multiplicity separately."
+        ],
+        "reference_fragment": "Three fixed official error examples produce arity, capitalization and multiplicity diagnostics in the local toolchain. A declared single correction in each removes its warning; the unproved lemmas remain analysis incomplete.",
+        "ir_operations": [],
+        "usage_notes": "Advisory diagnosis only. Apply a proposed repair only after checking task-source intent, current host bindings, dependencies and affected properties.",
+        "retrieval_anchors": [
+          "fact arity",
+          "Fact capitalization",
+          "Fact multiplicity",
+          "wellformedness",
+          "事实参数",
+          "持久状态"
+        ],
+        "requirements": [
+          {
+            "kind": "host_operation",
+            "operation_kinds": [
+              "consume_state"
+            ],
+            "checked": true
+          }
+        ],
+        "unresolved_conditions": [
+          "The task source fixes the intended state-fact signature and lifecycle.",
+          "Producers and consumers refer to the same state and ordered arguments.",
+          "A zero exit code can accompany a wellformedness warning.",
+          "Do not change linear or persistent state semantics merely to silence a diagnostic.",
+          "Warning removal is a structural check, not an executability or security proof.",
+          "The fixed source examples test arity, capitalization and multiplicity separately."
+        ]
+      },
+      "development_module_mapping": [
+        "state_and_threat",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-k4-tamarin-unbound-variable",
+      "pilot_id": "knowledge-k4-tamarin-unbound-variable",
+      "family_id": "tamarin-official-firsttimeuser",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/010_modeling-issues.md",
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/code_ERRORexamples/FirstTimeUser_Error3.spthy"
+      ],
+      "semantic_intent": "Diagnose an unbound event variable and repair its source-authorized local binding without inventing a new secret.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.2",
+        "kind": "repair_case",
+        "evidence_level": "needs_revalidation",
+        "proof_scope": "local_public_example_only_not_target_protocol",
+        "allowed_uses": [
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "fresh",
+          "receive",
+          "load_state"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/010_modeling-issues.md",
+          "section": "unbound-variable",
+          "interpretation_status": "analyst_development_pending_independent_review",
+          "source_passage_ids": [
+            "tamarin-manual-010-unbound-variables",
+            "tamarin-manual-example-firsttimeuser-error3-complete-public-example"
+          ],
+          "local_case": {
+            "evidence_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/evidence-reparsed.json",
+            "evidence_sha256": "7b7a1a56a7e668ff71ebfe5435d215cfcf97af5c6faef97dc7fac7d66d745e15",
+            "toolchain_sha256": "7a965e537956a72c6f3279a6e0076efc0cab6d2a7b82bc60a484c9ecd4e99990",
+            "case_group": "unbound-variable"
+          }
+        },
+        "inputs": [
+          "Source-declared intended value",
+          "current actor and local value origin",
+          "unbound-variable diagnostic"
+        ],
+        "outputs": [
+          "Source-authorized local-binding repair candidate"
+        ],
+        "preconditions": [
+          "The task source states whether a value is received, carried from state or newly generated.",
+          "Each referenced local value is bound in the applicable role and step."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "A value name missing from a premise is not repaired by inventing a secret automatically.",
+          "The source example fixes a mistyped event argument; generating a new value would change the protocol."
+        ],
+        "abstractions": [
+          "This local example checks variable binding only.",
+          "Correcting a variable warning does not establish message authenticity or secrecy."
+        ],
+        "reference_fragment": "The official Error3 event uses an unbound fresh variable. Replacing only the mistyped event argument with the premise-bound value removes the observed warning. The source must identify the existing value that was intended.",
+        "ir_operations": [],
+        "usage_notes": "Advisory diagnosis only. Apply a proposed repair only after checking task-source intent, current host bindings, dependencies and affected properties.",
+        "retrieval_anchors": [
+          "unbound variables",
+          "fresh value",
+          "variable origin",
+          "premise",
+          "未绑定变量",
+          "变量来源"
+        ],
+        "requirements": [
+          {
+            "kind": "host_operation",
+            "operation_kinds": [
+              "fresh_value"
+            ],
+            "checked": true
+          }
+        ],
+        "unresolved_conditions": [
+          "The task source states whether a value is received, carried from state or newly generated.",
+          "Each referenced local value is bound in the applicable role and step.",
+          "A value name missing from a premise is not repaired by inventing a secret automatically.",
+          "The source example fixes a mistyped event argument; generating a new value would change the protocol.",
+          "This local example checks variable binding only.",
+          "Correcting a variable warning does not establish message authenticity or secrecy."
+        ]
+      },
+      "development_module_mapping": [
+        "participants",
+        "interaction",
+        "state_and_threat"
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "document_id": "knowledge-k4-tamarin-vacuity-receiver-state",
+      "content_sha256": "febd985aaef43cb97c057ff1618476436b2e4734066233d32241ee22b798f5cb",
+      "primary_layer": "K4",
+      "module_ids": [
+        "goals",
+        "state_and_threat",
+        "interaction"
+      ],
+      "module_field_refs": {
+        "goals": [
+          "security.property"
+        ],
+        "state_and_threat": [
+          "state.initialization",
+          "state.lifecycle"
+        ],
+        "interaction": [
+          "message.on_success"
+        ]
+      },
+      "family_id": "tamarin-official-firsttimeuser",
+      "source_passage_ids": [
+        "tamarin-manual-010-exist-trace-lemmas",
+        "tamarin-manual-example-firsttimeuser-error1-complete-public-example"
+      ],
+      "operator_ids": [
+        "create_state",
+        "consume_state",
+        "emit_secret"
+      ],
+      "allowed_uses": [
+        "repair",
+        "explanation"
+      ],
+      "classification_reason": "Fixed public-example input, declared single repair and actual local tool result; source interpretation and target applicability remain pending.",
+      "relations": [
+        {
+          "kind": "case_application",
+          "target_document_id": "knowledge-tamarin-existence-vacuity",
+          "review_status": "pending_independent_review",
+          "executable_dependency": false
+        }
+      ],
+      "classification_authority": "machine_proposed",
+      "classification_review": {
+        "status": "pending_independent_review",
+        "reviewer_id": null,
+        "reviewed_entry_sha256": null,
+        "notes": null
+      }
+    },
+    {
+      "document_id": "knowledge-k4-tamarin-fact-signature",
+      "content_sha256": "7c010f9f829dbbf1f8124adef79863ff997065fbaee39625cc60a47a29ae30ee",
+      "primary_layer": "K4",
+      "module_ids": [
+        "state_and_threat",
+        "interaction"
+      ],
+      "module_field_refs": {
+        "state_and_threat": [
+          "state.lifecycle"
+        ],
+        "interaction": [
+          "local_check.inputs"
+        ]
+      },
+      "family_id": "tamarin-official-firsttimeuser",
+      "source_passage_ids": [
+        "tamarin-manual-010-fact-signature-errors",
+        "tamarin-manual-example-firsttimeuser-error2-complete-public-example",
+        "tamarin-manual-example-firsttimeuser-error2-caps-complete-public-example",
+        "tamarin-manual-example-firsttimeuser-error2-multip-complete-public-example"
+      ],
+      "operator_ids": [
+        "create_state",
+        "load_state",
+        "consume_state"
+      ],
+      "allowed_uses": [
+        "repair",
+        "explanation"
+      ],
+      "classification_reason": "Fixed public-example input, declared single repair and actual local tool result; source interpretation and target applicability remain pending.",
+      "relations": [
+        {
+          "kind": "case_application",
+          "target_document_id": "knowledge-tamarin-fact-name-consistency",
+          "review_status": "pending_independent_review",
+          "executable_dependency": false
+        }
+      ],
+      "classification_authority": "machine_proposed",
+      "classification_review": {
+        "status": "pending_independent_review",
+        "reviewer_id": null,
+        "reviewed_entry_sha256": null,
+        "notes": null
+      }
+    },
+    {
+      "document_id": "knowledge-k4-tamarin-unbound-variable",
+      "content_sha256": "0a7a0f54429879b00d6a4e36824e6641955f5dc50969dc71588974abb14ae770",
+      "primary_layer": "K4",
+      "module_ids": [
+        "participants",
+        "interaction",
+        "state_and_threat"
+      ],
+      "module_field_refs": {
+        "participants": [
+          "participant.role"
+        ],
+        "interaction": [
+          "local_check.inputs"
+        ],
+        "state_and_threat": [
+          "state.initialization"
+        ]
+      },
+      "family_id": "tamarin-official-firsttimeuser",
+      "source_passage_ids": [
+        "tamarin-manual-010-unbound-variables",
+        "tamarin-manual-example-firsttimeuser-error3-complete-public-example"
+      ],
+      "operator_ids": [
+        "fresh",
+        "receive",
+        "load_state"
+      ],
+      "allowed_uses": [
+        "repair",
+        "explanation"
+      ],
+      "classification_reason": "Fixed public-example input, declared single repair and actual local tool result; source interpretation and target applicability remain pending.",
+      "relations": [
+        {
+          "kind": "case_application",
+          "target_document_id": "knowledge-tamarin-fresh-values",
+          "review_status": "pending_independent_review",
+          "executable_dependency": false
+        }
+      ],
+      "classification_authority": "machine_proposed",
+      "classification_review": {
+        "status": "pending_independent_review",
+        "reviewer_id": null,
+        "reviewed_entry_sha256": null,
+        "notes": null
+      }
+    }
+  ],
+  "case_check": {
+    "case_card_count": 3,
+    "validated_evidence_records": 1,
+    "formal_admission_granted": false,
+    "proof_authority": "none"
+  },
+  "held_case_groups": [
+    "undefined-action"
+  ],
+  "formal_release_activated": false,
+  "goal_complete": false
+}

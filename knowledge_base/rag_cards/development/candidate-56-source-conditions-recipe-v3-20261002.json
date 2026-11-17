@@ -1,0 +1,147 @@
+{
+  "schema_version": "sylph-tr.development-card-premise-migration/3.0",
+  "base_catalog_sha256": "137a7a9beb4e4a593e3a927e80a0e00d5558253957cf1f195473a6cd5dd280a4",
+  "base_hierarchy_sha256": "654878a345f4079c8ea20457284b6464d0a5c60233110353a6fdb9f6a32ffe64",
+  "source_ledger_sha256": "bba4d67766663229597b444de99b095cbb006de19079b775795bac6c35d211c8",
+  "base_claim_proposals_sha256": "4e8b66e72e6aecf2c298db5a832009f60b84f5fa9e84ae3579f743870a9fe10e",
+  "machine_author_id": "machine:codex-source-condition-h8-20261002",
+  "entries": [
+    {
+      "document_id": "knowledge-jws-key-trust",
+      "base_content_sha256": "539637bffdcdff53992c2f45cd10a65cb26eac30ccb8c7bb91c75af8ebab5109",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "verify_registered_signature"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "trust_source",
+          "one_of": [
+            "initial",
+            "registered",
+            "certificate"
+          ]
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Current verify_registered_signature key_ref must resolve to one declared key and actor. Only key identification is locally checked; authenticated origin, signer identity, byte encoding and key policy remain unresolved. This mapping is machine proposed and needs real independent source/application review.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification",
+            "rfc7515-section-10-3-key-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current verify_registered_signature must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification",
+            "rfc7515-section-10-3-key-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Registered host verification uses a declared public key and locally available message; permitted static host trust-source categories do not establish signer attribution or authenticated key origin."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification",
+            "rfc7515-section-10-3-key-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Registered host verification uses a declared public key and locally available message; permitted static host trust-source categories do not establish signer attribution or authenticated key origin."
+        },
+        {
+          "requirement_index": 3,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification",
+            "rfc7515-section-10-3-key-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Registered host verification uses a declared public key and locally available message; permitted static host trust-source categories do not establish signer attribution or authenticated key origin."
+        }
+      ],
+      "source_condition_checks": [
+        {
+          "field_path": "preconditions[0]",
+          "condition_sha256": "3c8a348d26cccfe8cba09c9210390d4edfb7bf6d56a8294fec035905d3a6a542",
+          "check": {
+            "kind": "verification_key_identified"
+          }
+        },
+        {
+          "field_path": "preconditions[1]",
+          "condition_sha256": "5daecf8bca610b569e05c5988d0435996bf5cb94b88191db19eb02b17b9d7f73",
+          "check": null
+        },
+        {
+          "field_path": "negative_conditions[0]",
+          "condition_sha256": "b88c5619360c60a7b3bbc50c9d5b14a3a24b8fb0f5d76616ca91b4dba21fc2bb",
+          "check": null
+        },
+        {
+          "field_path": "negative_conditions[1]",
+          "condition_sha256": "054fa950c7abe07964e538178a058e556da3b2483d6ab11ff48c27c9d1c56ed4",
+          "check": null
+        },
+        {
+          "field_path": "abstractions[0]",
+          "condition_sha256": "8737d8ca5e0acc29cbb01df12dbb2f0543389321bbc12581d6f888f562c8c3ee",
+          "check": null
+        }
+      ]
+    }
+  ]
+}

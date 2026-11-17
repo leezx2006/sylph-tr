@@ -1,0 +1,71 @@
+theory SymmetricKeyExchangeWithAuthentication
+begin
+
+builtins: symmetric-encryption, asymmetric-encryption, hashing
+
+// Public key infrastructure
+rule Register_pk:
+  [ Fr(~ltkA) ]
+  -->
+  [ !Ltk($A, ~ltkA), !Pk($A, pk(~ltkA)), Out(pk(~ltkA)) ]
+
+// Protocol rules
+rule A_1_Send:
+  [ Fr(~k), Fr(~m) ]
+  -->
+  [ A_1_Sent($A, $B, ~k, ~m), 
+    Out(senc(~m, ~k)),
+    !Authentic_Message($A, $B, ~m) ]
+
+rule B_1_Receive:
+  [ In(senc(m, k)), Fr(~n) ]
+  -->
+  [ B_1_Received($B, m, k, ~n),
+    Out(~n) ]
+
+rule A_2_Receive:
+  let msg = aenc(<k, n>, pkB) in
+  [ A_1_Sent($A, $B, k, m), 
+    In(n), 
+    !Pk($B, pkB) ]
+  -->
+  [ A_2_Completed($A, $B, k, m, n),
+    Out(msg) ]
+
+rule B_2_Receive:
+  [ B_1_Received($B, m, k, n),
+    In(aenc(<k, n>, pk(~ltkB))),
+    !Ltk($B, ~ltkB) ]
+  -->
+  [ B_2_Completed($B, $A, m, k, n),
+    !Message_Authenticated($B, $A, m) ]
+
+// Security properties
+lemma secrecy_of_message:
+  "All A B m #i. 
+    !Authentic_Message(A, B, m) @i ==> 
+    not (Ex #j. K(m) @j)"
+
+lemma message_authentication:
+  "All B A m #i.
+    !Message_Authenticated(B, A, m) @i ==>
+    (Ex #j. !Authentic_Message(A, B, m) @j & j < i)"
+
+lemma nonce_freshness:
+  "All B m k n #i.
+    B_1_Received(B, m, k, n) @i ==>
+    not (Ex #j. K(n) @j & j < i)"
+
+lemma key_secrecy:
+  "All A B k m n #i.
+    A_2_Completed(A, B, k, m, n) @i ==>
+    not (Ex #j. K(k) @j)"
+
+// Failed property (as mentioned in description)
+lemma failed_authentication:
+  "All B A m #i.
+    !Message_Authenticated(B, A, m) @i ==>
+    (Ex #j. Sent(A, m) @j & j < i)"
+  // This should fail because there's no 'Sent' action defined with these parameters
+
+end

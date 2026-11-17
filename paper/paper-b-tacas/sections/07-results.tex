@@ -1,0 +1,24 @@
+\section{Results}
+
+\subsection{Deterministic conformance}
+All 40 gold traces pass. Across them, 500/500 model-visible prefixes retain the
+next gold action and none is stably rejected, for an observed false-rejection
+rate of zero in this suite. Lean executes 80 boundary checks, all successfully.
+All nine negative certificate constructions are detected by the local checker
+and independently accepted by Lean, giving 9/9 detection and agreement. The
+canonical renderer produces 40 theories accepted by Tamarin~1.12.0 for syntax
+and wellformedness. These results test the implementation projection; they do
+not turn the open Python-to-Lean refinement obligation into a theorem.
+
+\input{generated/results}
+
+The deterministic results establish implementation-level conformance for the
+frozen bounded fragment. The V6 proof endpoint was calibrated against real
+Tamarin in both directions. An old structurally successful candidate fails
+executability and authentication, while a positive ordered-session fixture
+verifies both. A non-leaking fixture verifies executability, secrecy, and
+forward secrecy; adding \texttt{Out(secret)} preserves executability but
+falsifies both security lemmas. These are endpoint calibration cases, not
+provider-effect estimates. No V6 method claim
+is reported until its hash-validated matrix is complete; failed and inconclusive
+proofs remain in the denominator.

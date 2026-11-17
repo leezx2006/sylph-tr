@@ -1,0 +1,66 @@
+theory TypingAssertionExample
+begin
+
+builtins: asymmetric-encryption, hashing
+
+// Rule: Register public key
+rule Register_pk:
+    [ Fr(~ltk) ]
+    -->
+    [ !Ltk($A, ~ltk), !Pk($A, pk(~ltk)), Out(pk(~ltk)) ]
+
+// Rule: Get public key
+rule Get_pk:
+    [ !Pk($A, ~pk) ]
+    -->
+    [ Out(~pk) ]
+
+// Rule: Reveal long-term key
+rule Reveal_ltk:
+    [ !Ltk($A, ~ltk) ]
+    --[ LtkReveal($A) ]->
+    [ Out(~ltk) ]
+
+// Rule: Client initiates session
+rule Client_1:
+    [ Fr(~k), !Pk($S, ~pkS), !Ltk($C, ~ltkC) ]
+    -->
+    [ Out(aenc(~k, ~pkS)), Client_1($C, $S, ~k) ]
+
+// Rule: Server responds
+rule Serv_1:
+    [ In(m), !Ltk($S, ~ltkS), Fr(~k) ]
+    --[ Eq(m, aenc(~k, pk(~ltkS))), Server_1($S, ~k) ]->
+    [ Out(aenc(~k, pk(~ltkS))) ]
+
+// Rule: Client receives response
+rule Client_2:
+    [ In(m), !Ltk($C, ~ltkC), Client_1($C, $S, ~k) ]
+    --[ Eq(m, aenc(~k, pk(~ltkC))), Client_2($C, $S, ~k) ]->
+    [ ]
+
+// Lemma: Executability - at least one client-server session can be completed
+lemma executable:
+    exists-trace
+    "Ex C S k #i #j.
+        Client_1(C, S, k) @ #i &
+        Client_2(C, S, k) @ #j &
+        #i < #j"
+
+// Lemma: Session key secrecy
+lemma session_key_secrecy:
+    all-traces
+    "All C S k #i #j.
+        Client_2(C, S, k) @ #i &
+        K(k) @ #j
+        ==> (Ex A #r. LtkReveal(A) @ #r & #r < #j)"
+
+// Lemma: Client authentication
+lemma client_auth:
+    all-traces
+    "All C S k #i.
+        Client_2(C, S, k) @ #i
+        ==> (Ex #j. Server_1(S, k) @ #j & #j < #i)
+            | (Ex A #r. LtkReveal(A) @ #r & #r < #i)"
+
+end

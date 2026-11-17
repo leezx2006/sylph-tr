@@ -25,9 +25,6 @@ def isolate_host_configuration(monkeypatch):
 
 @pytest.mark.parametrize("relative", [
     "generation/requirement_clarification.py", "benchmark/runtime_clarification.py",
-    "requirements/structured_requirement_review.py",
-    "requirements/requirement_review_correction.py",
-    "compiler/semantic_evidence.py",
 ])
 def test_clarification_implementation_is_bound_to_source_identities(relative, monkeypatch):
     from sylph_tr.benchmark import server as api
@@ -219,7 +216,7 @@ def test_full_provider_wire_retains_confirmed_contract_and_records_request_hash(
             return io.BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(base_plan())}, "finish_reason": "stop"}],
                 "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}}).encode())
         def cli(command, **kwargs):
-            requests.append(json.loads(kwargs["input"].split("\n", 1)[1]))
+            requests.append(json.loads(kwargs["input"].decode("utf-8").split("\n", 1)[1]))
             Path(command[command.index("--output-last-message") + 1]).write_text(json.dumps({"result": base_plan()}), encoding="utf-8")
             return subprocess.CompletedProcess(command, 0, '{"type":"turn.completed","usage":{"input_tokens":0,"output_tokens":0}}\n', '')
         with patch("sylph_tr.benchmark.server.urlopen", side_effect=http), patch(

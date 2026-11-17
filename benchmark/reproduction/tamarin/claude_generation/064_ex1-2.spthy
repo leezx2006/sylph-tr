@@ -1,0 +1,69 @@
+theory SecureCommunicationProtocol
+begin
+
+builtins: asymmetric-encryption, symmetric-encryption, signing
+
+// Public key infrastructure
+rule PubKey:
+  [ Fr(~ska) ]
+  -->
+  [ !Ltk($A, ~ska), !Pk($A, pk(~ska)), Out(pk(~ska)) ]
+
+// Compromise rule
+rule Compromise:
+  [ !Ltk($A, ska) ]
+  -->
+  [ Out(ska), !Compromised($A) ]
+
+// Equality restriction
+restriction Equality:
+  "All x y #i. Eq(x, y) @ i ==> x = y"
+
+// Protocol Rules
+rule AliceSends:
+  let 
+    pkB = pk(skB)
+    enc_key = aenc(~kAB, pkB)
+    enc_msg = senc(<~ma, sign(~ma, ska)>, ~kAB)
+    msg = <$A, enc_key, enc_msg>
+  in
+  [ Fr(~ma), Fr(~kAB), !Ltk($A, ska), !Pk($B, pkB) ]
+  --[ AliceSent($A, $B, ~ma, ~kAB), NEq($A, $B) ]->
+  [ Out(msg), Alice_sent($A, $B, ~ma, ~kAB) ]
+
+rule BobReceives:
+  let 
+    enc_key = aenc(kAB, pk(skB))
+    enc_msg = senc(<ma, signature>, kAB)
+    msg = <A, enc_key, enc_msg>
+    signature = sign(ma, ska_A)
+  in
+  [ In(msg), !Ltk($B, skB), !Pk(A, pk(ska_A)) ]
+  --[ BobReceived(A, $B, ma, kAB), Eq(verify(signature, ma, pk(ska_A)), true) ]->
+  [ Bob_received(A, $B, ma, kAB), Out(senc(~mb, kAB)) ]
+
+rule AliceReceives:
+  [ In(senc(mb, kAB)), Alice_sent($A, $B, ma, kAB) ]
+  --[ AliceReceived($A, $B, ma, mb, kAB), Secret(mb), SecretA($A, $B, mb) ]->
+  [ Alice_received($A, $B, ma, mb, kAB) ]
+
+// Security properties
+lemma executable:
+  exists-trace
+  "Ex A B ma mb kAB #i #j #k.
+    AliceSent(A, B, ma, kAB) @ i &
+    BobReceived(A, B, ma, kAB) @ j &
+    AliceReceived(A, B, ma, mb, kAB) @ k &
+    A != B"
+
+lemma secrecyA:
+  "All A B mb #i.
+    SecretA(A, B, mb) @ i ==>
+    (not (Ex #j. K(mb) @ j)) | (Ex #k. Compromised(A) @ k) | (Ex #l. Compromised(B) @ l)"
+
+lemma secrecyB:
+  "All A B ma #i.
+    BobReceived(A, B, ma, kAB) @ i ==>
+    (not (Ex #j. K(ma) @ j)) | (Ex #k. Compromised(A) @ k) | (Ex #l. Compromised(B) @ l)"
+
+end

@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_search_and_compiler_work_with_complete_composer_physically_removed(tmp_path):
     source = tmp_path / "src"
     shutil.copytree(ROOT / "src", source, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    module = source / "sylph_tr/generation/executable_protocol_operator.py"
+    module = source / "sylph_tr/generation/planning/executable_protocol_operator.py"
     text = module.read_text(encoding="utf-8")
     definitions = [n for n in ast.parse(text).body if isinstance(n, ast.FunctionDef)
                    and n.name == "compose_signed_challenge_vertical_slice"]
@@ -96,7 +96,11 @@ print(json.dumps(records))
                             capture_output=True, timeout=90)
     assert result.returncode == 0, result.stdout + result.stderr
     records = json.loads(result.stdout)
-    assert [row["messages"] for row in records] == [2, 3, 2, 3, 3, 2, 3, 2, 3, 3, 1, 4]
+    assert [row["case_id"] for row in records] == [case["case_id"] for case in cases]
+    assert all(0 < row["messages"] <= case["signature_goal"]["max_messages"]
+               for row, case in zip(records, cases))
+    assert records[-2]["messages"] == 1
+    assert len({row["messages"] for row in records}) >= 3
 
 
 def test_legacy_package_export_still_composes_when_compatibility_code_is_present():

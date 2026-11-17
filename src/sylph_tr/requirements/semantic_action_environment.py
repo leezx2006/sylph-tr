@@ -156,7 +156,7 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
                 raise SemanticActionError("requirement.key_pair", f"keys.{key_id}", "pair must be a declared decryption key of the same owner")
 
     def has_local_evidence(semantic_type: SemanticType) -> bool:
-        return (semantic_type.kind == "Verified"
+        return (semantic_type.kind in {"Verified", "SignatureValid"}
                 or any(has_local_evidence(item) for item in semantic_type.items)
                 or (semantic_type.message_type is not None and has_local_evidence(semantic_type.message_type)))
 
@@ -205,6 +205,9 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
         if message_id in messages or sender not in role_set or receiver not in role_set:
             raise SemanticActionError("requirement.message", f"messages[{index}]", "duplicate message or unknown role")
         normalized = {"id": message_id, "sender": sender, "receiver": receiver, "fields": list(refs(row["fields"], path=f"messages[{index}].fields"))}
+        if any(types[ref].kind == "SignatureValid" for ref in normalized["fields"]):
+            raise SemanticActionError("requirement.local_evidence_on_wire", f"messages[{index}].fields",
+                                      "received-key signature validity is local evidence")
         messages[message_id] = normalized
         normalized_messages.append(normalized)
 
@@ -221,7 +224,7 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
         if not isinstance(row["persistent"], bool) or not isinstance(row["initial"], bool):
             raise SemanticActionError("requirement.boolean", f"states[{index}]", "state flags must be boolean")
         normalized = {"id": state_id, "owner": owner, "access_roles": sorted(set(access) | {owner}), "persistent": row["persistent"], "initial": row["initial"], "fields": list(refs(row["fields"], path=f"states[{index}].fields"))}
-        if normalized["initial"] and any(types[ref].kind == "Verified" for ref in normalized["fields"]):
+        if normalized["initial"] and any(types[ref].kind in {"Verified", "SignatureValid"} for ref in normalized["fields"]):
             raise SemanticActionError(
                 "requirement.initial_verified_state", f"states[{index}].fields",
                 "initial state cannot manufacture Verified evidence; explicit validated verification must precede storage",
@@ -374,7 +377,7 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
         _exact_keys(
             relations,
             {"transcripts", "hash_bindings", "authentications", "dh_exchanges"},
-            {"encryptions", "pairs", "pair_projections"},
+            {"encryptions", "pairs", "pair_projections", "signature_checks"},
             path="semantic_relations",
         )
 
@@ -508,6 +511,34 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
                 "evidence_ref": evidence_ref,
             }
 
+        signature_check_relations: dict[str, dict[str, str]] = {}
+        for validity_ref, raw_relation in _object(
+            relations.get("signature_checks", {}), path="semantic_relations.signature_checks"
+        ).items():
+            path = f"semantic_relations.signature_checks.{validity_ref}"
+            valid = _identifier(validity_ref, path=path)
+            row = _object(raw_relation, path=path)
+            fields = {"signer_role", "verifier_role", "message_ref", "signature_ref",
+                      "public_key_ref", "verification_key_id"}
+            _exact_keys(row, fields, set(), path=path)
+            relation = {field: _identifier(row[field], path=f"{path}.{field}") for field in fields}
+            signer, verifier = relation["signer_role"], relation["verifier_role"]
+            message = relation["message_ref"]
+            key = keys.get(relation["verification_key_id"], {})
+            private_id = key.get("paired_with")
+            if (signer not in role_set or verifier not in role_set or signer == verifier
+                or message not in types or key.get("kind") != "verification_public"
+                or key.get("owner") != signer or key.get("trust_source") != "network"
+                or not isinstance(private_id, str)
+                or types.get(relation["signature_ref"]) != SemanticType(
+                    "Signature", signer=signer, message_type=types[message], key_ref=private_id)
+                or types.get(relation["public_key_ref"]) != SemanticType(
+                    "VerificationKey", owner=signer, key_ref=private_id)
+                or types.get(valid) != SemanticType("SignatureValid", message_type=types[message])):
+                raise SemanticActionError("requirement.signature_check_relation", path,
+                                          "received-key integrity relation must bind one network key, signature, message and local validity witness")
+            signature_check_relations[valid] = relation
+
         dh_relations: dict[str, dict[str, str]] = {}
         for key_ref, raw_relation in _object(
             relations["dh_exchanges"], path="semantic_relations.dh_exchanges"
@@ -574,6 +605,7 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
             "transcripts": transcript_relations,
             "hash_bindings": hash_relations,
             "authentications": authentication_relations,
+            **({"signature_checks": signature_check_relations} if "signature_checks" in relations else {}),
             "dh_exchanges": dh_relations,
         }
         if "encryptions" in relations:

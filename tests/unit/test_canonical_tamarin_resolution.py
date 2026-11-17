@@ -1,6 +1,7 @@
 """Runtime path regressions using a fake executable, not cryptographic evidence."""
 
 import threading
+import hashlib
 from pathlib import Path
 from unittest.mock import patch
 
@@ -19,6 +20,26 @@ from unit.test_signature_goal_llm_adapter import model_fixture
 from unit.test_semantic_action_plan import base_environment, base_plan
 from sylph_tr.benchmark.legacy_v3 import LegacyV3RetiredError
 from regression.test_legacy_v3_retirement import runtime as retirement_runtime
+
+
+@pytest.fixture(autouse=True)
+def _fake_toolchain_identity(monkeypatch):
+    # This suite tests executable selection with a fake process, so supply a
+    # stable test identity without weakening production proof admission.
+    def fingerprint(executable):
+        path = Path(executable).resolve()
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        return {
+            "schema_version": "sylph-tr.proof-toolchain-fingerprint/1.0",
+            "verified_identity": True, "adapter": "test-external-process",
+            "launcher_chain": [{"path": str(path), "sha256": digest}],
+            "runtime": {"tamarin_binary": str(path), "tamarin_binary_sha256": digest,
+                        "tamarin_version": "1.12.0",
+                        "maude_binary": "test-maude", "maude_binary_sha256": "1" * 64,
+                        "maude_version": "3.2.1"},
+            "diagnostics": [],
+        }
+    monkeypatch.setattr("sylph_tr.verification.resumable_proofs.collect_proof_toolchain_fingerprint", fingerprint)
 
 
 def _start(runtime):
@@ -64,14 +85,14 @@ def test_initial_run_uses_same_executable_as_readiness(tmp_path, monkeypatch, ex
     try:
         assert runtime._tamarin_readiness()["version"] == "tamarin-prover fake-1.0"
         finished = _execute(runtime, _start(runtime))
-        assert finished.state == "awaiting_fidelity", finished.result
+        assert finished.state == "awaiting_fidelity", {key: (finished.result or {}).get(key) for key in ("status", "diagnostic", "static_check", "proofs", "terminal_reason")}
         assert finished.result["accepted"] is False
         _assert_executable(finished.result, executable)
     finally:
         runtime.close()
 
 
-def test_fidelity_recheck_uses_environment_executable(tmp_path, monkeypatch):
+def test_legacy_fidelity_recheck_rejects_unregistered_task(tmp_path, monkeypatch):
     executable = adapter(tmp_path)
     runtime = _runtime(tmp_path)
     runtime.tamarin = str(executable)
@@ -94,9 +115,9 @@ def test_fidelity_recheck_uses_environment_executable(tmp_path, monkeypatch):
             signing_private_key=key.private_bytes(serialization.Encoding.PEM,
                 serialization.PrivateFormat.PKCS8, serialization.NoEncryption()),
         )
-        reviewed = runtime.submit_semantic_action_fidelity(finished.workflow_id, evidence)
-        assert reviewed.state == "succeeded", reviewed.result
-        _assert_executable(reviewed.result, executable)
+        with pytest.raises(ValueError, match="legacy/unregistered task"):
+            runtime.submit_semantic_action_fidelity(finished.workflow_id, evidence)
+        assert runtime.get_generation_workflow(finished.workflow_id).state == "awaiting_fidelity"
     finally:
         runtime.close()
 
@@ -153,9 +174,8 @@ def test_direct_actions_are_not_mistaken_for_an_unsupported_operator_composition
         # Recheck must not reintroduce the presentation-only compatibility
         # marker as a purported executable composition.
         runtime._semantic_fidelity_trust = {"test-only": "invalid-test-key"}
-        reviewed = runtime.submit_semantic_action_fidelity(job.workflow_id, {})
-        assert reviewed.result["status"] == "semantic_fidelity_required", reviewed.result
-        assert reviewed.result["accepted"] is False
-        _assert_executable(reviewed.result, executable)
+        with pytest.raises(ValueError, match="legacy/unregistered task"):
+            runtime.submit_semantic_action_fidelity(job.workflow_id, {})
+        assert runtime.get_generation_workflow(job.workflow_id).result["status"] == "semantic_fidelity_required"
     finally:
         runtime.close()

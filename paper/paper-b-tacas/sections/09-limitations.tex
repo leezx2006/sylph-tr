@@ -1,0 +1,35 @@
+\section{Limitations and Threats to Validity}
+
+The generation fragment omits arbitrary model-authored lemma text, equations
+beyond free unary/binary functions, and unrestricted Tamarin syntax. The V6
+backend can nevertheless inject and prove a fixed family of event-level
+executability, authentication, secrecy, and forward-secrecy properties.
+Contract coverage and the property mapping are finite and do not establish that
+a natural-language requirement is complete or uniquely interpreted. In
+particular, the current \texttt{Commit/2}/\texttt{Running/2} interface expresses
+session correspondence rather than full peer/data agreement, and
+\texttt{Reveal/1} cannot relate a compromise to a specific session. A raw-source
+baseline lacks a DirectTamarinState, so its local static-good field is
+inapplicable and separately labeled.
+
+The formal development proves the abstract state machine. The Python projection,
+canonical renderer, and concrete Tamarin adapter remain trusted components;
+hash binding and differential tests are engineering evidence rather than a full
+refinement proof. The current Maude version triggers a Tamarin support warning.
+Provider-side sampling cannot be controlled by a documented seed parameter;
+repetition identifiers and temperature zero are recorded, but exact replay of
+remote outputs is not guaranteed. Finally, preserving a viable action does not
+ensure that a bounded model or beam selects it.
+
+The held-out set contains constructed tasks over ten families rather than
+independently authored production theories. Required actions are finite and
+candidate-independent, but they capture only declared observables. Three remote
+repetitions improve robustness estimates without supplying independent model
+versions. Codex is the only V6 provider, so provider generality is an
+external-validity question. Exact McNemar tests address paired binary outcomes;
+with 40 task clusters, family-stratified intervals may remain wide.
+
+Finally, a sound stable certificate taxonomy need not be complete. An
+uncertified dead branch may consume budget, while the system will not prune it
+permanently. This asymmetry is intentional: lost efficiency is preferable to
+an unsound rejection claim.

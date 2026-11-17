@@ -196,6 +196,121 @@ conservative dependency theorem, not a unique or counterfactually minimal cause
 claim. Concrete SHA-256 integrity additionally requires collision resistance;
 `digest_binding_sound_under_injectivity` exposes that premise explicitly.
 
+## C12. Current semantic-action construction projection
+
+**Model.** `SemanticActionConstruction.lean` gives a concrete executable
+construction-time state machine for scope, local binding, verification
+capabilities, message-send ordering, state availability/consumption and local
+termination. It is a finite projection of the current semantic-action
+elaborator, distinct from C10's atomic rule commitments and from the
+experimental runtime/target-term models.
+
+**Results.** `step_preserves_invariant` proves that verified capabilities and
+local binders remain in scope by cases on concrete updates; `runActions_iff_runs`
+connects executable replay to the existing `Runs` relation, and
+`replay_preserves_scope` lifts the property to sequences.
+`construct_requires_bound_inputs`, `verify_requires_bound_inputs` and
+`action_binding_source` expose explicit input/binding conditions.
+`action_evidence_source` and `runs_evidence_sources` classify capability sources
+as verification or host-state restoration. `receive_never_authorizes`,
+`missing_guard_rejected` and `state_write_requires_capability` establish the
+local provenance gates. `consume_removes_availability`,
+`consecutive_consume_rejected` and `finish_sound` cover the declared construction
+resource constraints.
+
+**Status.** Proved for this executable projection. The companion test module
+contains 18 closed witnesses. The development exporter and replay tool compare
+seven real Python construction traces against independent continuous Lean
+execution, including four rejection cases; an intentionally wrong expected
+capability is rejected by Lean. Fresh results and input/source identities are
+recorded in `artifacts/semantic-action-formalization-20260913/`.
+
+**Boundary.** Scope sets and availability are construction-time symbolic IDs,
+not concurrent protocol instances. Fixed field schemas, role/type/key checks,
+dependency and equality tracking, scheduler correctness and complete event/goal
+coverage are outside this projection. State restoration is explicitly a source
+in the theorem: the result does not prove that every capability ultimately
+comes from an earlier verification in a validated history. The stronger
+experimental `VerifiedStateFlow` model remains separate until a simulation is
+established. The exporter is opt-in development tooling, not an acceptance
+authority. Finite correspondence is not universal Python refinement,
+cryptographic correctness, Tamarin soundness or natural-language adequacy.
+
+Documentation: `docs/research/semantic-action-construction-semantics-20260913.md`
+and `docs/research/semantic-action-rule-catalog-20260913.md`.
+
+## C13. Typed signature admission and checked evidence history
+
+**Model.** `experimental/TypedSignatureConstruction.lean` extends the existing
+signature terms, blocks and verification-flow model. Two executable static
+checkers validate recursive signature payload types, precise key references,
+role ownership, trusted public/private pairing, optional advertised keys,
+scope/output binding and fixed signature-authentication declarations.
+
+**Results.** `checkSign_spec`, `checkVerify_spec`, `verificationKey_sound`,
+`sign_output_declared` and `verify_output_declared` expose their concrete
+conditions. The scope preservation results mean all scope IDs remain declared;
+they are not full runtime type safety for every action. `recordOK` additionally
+evaluates the existing symbolic signature equation before granting capability.
+`recordOK_executes_existing_block` and `recordOK_executes_compiled_block` connect
+that gate to the existing block compilation proof. Concrete history-step
+preservation and induction establish `observed_evidence_has_checked_signature`.
+
+**Boundary.** Static success alone is not runtime verification. The history
+starts empty in a fixed environment; external ground snapshots are checked but
+their relation to complete state/network executions is still open. The adapter
+retains the actual v1 profile and rejects unsupported authentication kinds.
+It records authentication order explicitly because shared evidence uses the
+Python checker's last matching declaration. Python extraction, all-action
+typing, cryptographic computational soundness and protocol authentication are
+not established by these results.
+
+## C14. Checked normalized signature program pairs
+
+**Model.** `experimental/SignatureCompilationCertificate.lean` introduces
+serializable parameter IDs for the existing machine's input functions and frame
+selection. It interprets back into the existing source and target machine
+operations. `checkProgram` checks the entire target program against canonical
+compilation of the source; it does not compare one execution's final state.
+
+**Results.** `checked_program_execution` quantifies over every access policy,
+key-context family, corresponding input family, frame-selection family and
+encoded initial machine. It reuses the concrete `run_machine_compilation`
+theorem, without assuming an unproved compiler simulation. Source-success
+preservation, target-success reflection and failure equivalence follow.
+
+**Boundary.** This is a universal theorem about the supplied normalized program
+pair. The real-output adapter checks every extracted block and state/receive
+segment, including pure blocks outside those segments. Fixed state literals are
+materialized/matched from each side's references. Segment boundaries/order,
+source/target extraction, actual Tamarin parsing, MSR atomicity, attacker closure,
+fresh-name allocation and cross-segment protocol execution remain unproved.
+Canonical structural equality can reject other semantically equivalent outputs.
+
+## C15. Checked step permutations and opt-in result validation
+
+**Model.** `experimental/SemanticScheduleCertificate.lean` checks complete step
+records (ID plus body bytes), uniqueness, a supplied permutation and supplied
+dependency edges. `check_sound` proves body preservation and strict edge order.
+Unproved state-input movement and leading-send splitting are explicitly refused
+by this certificate's rewrite flags.
+
+**Boundary.** The Python adapter applies this certificate only to sorting after
+the existing normalization passes. It records those earlier transformations
+separately; it does not prove their semantics or dependency-extraction
+completeness. Construction list order is not Tamarin firing order.
+
+**Implementation checks.** `verification/signature_result_certificate.py` binds
+the exact real compilation and renders numeric constructor witnesses for C13–15.
+`signature_certificate_runner.py` builds isolated source snapshots and executes
+the kernel checks and axiom audits. A successful run is labelled
+`checked_fragment`, never full refinement or a production security certificate.
+Model and evidence hashes bind identities only. This opt-in tool does not change
+production acceptance. Fresh verification is recorded under
+`artifacts/signature-layered-certification-20260913/`.
+
+Documentation: `docs/research/signature-layered-certification-20260913.md`.
+
 ## Executable regression witnesses
 
 The test modules check concrete positive and negative instances:

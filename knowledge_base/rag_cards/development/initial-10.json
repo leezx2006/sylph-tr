@@ -1,0 +1,701 @@
+{
+  "schema_version": "sylph-tr.rag-development-catalog/1.0",
+  "status": "analyst_development_pending_independent_review",
+  "runtime_admission_granted": false,
+  "source_ledger_sha256": "dbdfb029fc87273ea5d8df6ee6444518548ae0963afc306311f1d7a0dba86712",
+  "documents": [
+    {
+      "document_id": "knowledge-jws-key-trust",
+      "pilot_id": "knowledge-jws-key-trust",
+      "family_id": "generic-jws-key-trust",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc7515.html#section-6",
+        "https://www.rfc-editor.org/rfc/rfc7515.html#section-10.3"
+      ],
+      "semantic_intent": "JWS key identification, cryptographic validation, and authenticated public-key origin are distinct considerations when attributing a signature to a party.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "verify_signature",
+          "check_equality"
+        ],
+        "retrieval_anchors": [
+          "JWS",
+          "JWT",
+          "signature",
+          "jwk"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc7515.html",
+          "section": "6; 10.3",
+          "interpretation_status": "analyst_development_pending_independent_review",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification",
+            "rfc7515-section-10-3-key-origin"
+          ]
+        },
+        "inputs": [
+          "JWS",
+          "candidate public key",
+          "application trust criterion"
+        ],
+        "outputs": [],
+        "preconditions": [
+          "The key used for signature verification is identified.",
+          "Attributing a signature to a party requires authenticated origin of the public key."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "A JWK supplied with a JWS identifies a candidate key, not by itself the signer identity.",
+          "Without authenticated public-key origin, the party that signed remains unknown."
+        ],
+        "abstractions": [
+          "JWS byte encoding and key policy are outside a symbolic signature check."
+        ],
+        "reference_fragment": "RFC 7515 Section 6 describes validation-key identification and when key-identifying header parameters need integrity protection. Section 10.3 requires the technique used to obtain public keys to authenticate their origin before the signing party can be identified.",
+        "ir_operations": [],
+        "usage_notes": "The actual application trust association must be supplied by the reviewed task requirements; this card is advisory and must be checked against the current host contract."
+      },
+      "development_module_mapping": [
+        "participants",
+        "cryptography",
+        "initial_trust",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-state-resources",
+      "pilot_id": "knowledge-tamarin-state-resources",
+      "family_id": "generic-tamarin-state",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/005_protocol-specification-rules.md"
+      ],
+      "semantic_intent": "Tamarin linear facts can be consumed; persistent facts remain available after introduction.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "create_state",
+          "consume_state",
+          "load_state"
+        ],
+        "retrieval_anchors": [
+          "OTP",
+          "replay",
+          "state",
+          "consume",
+          "one-time"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/005_protocol-specification-rules.md",
+          "section": "Linear versus persistent facts",
+          "interpretation_status": "analyst_development_pending_independent_review",
+          "source_passage_ids": [
+            "tamarin-manual-005-linear-persistent-facts"
+          ]
+        },
+        "inputs": [
+          "declared state resource",
+          "owner or access role",
+          "candidate acceptance"
+        ],
+        "outputs": [],
+        "preconditions": [
+          "State identity and lifetime are explicit.",
+          "A claimed once-only transition checks and updates the same scoped resource."
+        ],
+        "state_effects": [
+          "Consume or replace the linear resource on acceptance."
+        ],
+        "negative_conditions": [
+          "A persistent fact alone cannot record one-use consumption.",
+          "Creating a fresh permission for every attempt does not enforce once-only acceptance."
+        ],
+        "abstractions": [
+          "This fact-level pattern does not by itself prove uniqueness, replay resistance, or liveness."
+        ],
+        "reference_fragment": "The Tamarin manual distinguishes consumable linear facts from persistent facts that are never removed from the state.",
+        "ir_operations": [],
+        "usage_notes": "A once-only acceptance ledger needs its scope and initialization choices reviewed. A linear transition may model consumption, but its syntax alone does not prove uniqueness, replay resistance, or liveness."
+      },
+      "development_module_mapping": [
+        "state_and_threat",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-hotp-attempt-window",
+      "pilot_id": "knowledge-hotp-attempt-window",
+      "family_id": "otp-family",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc4226.html#section-7.2",
+        "https://www.rfc-editor.org/rfc/rfc4226.html#section-7.3",
+        "https://www.rfc-editor.org/rfc/rfc6238.html#section-4.2"
+      ],
+      "semantic_intent": "HOTP server validation advances a counter and throttling spans login sessions; TOTP instead derives its HOTP input from a time-step factor.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "create_state",
+          "consume_state"
+        ],
+        "retrieval_anchors": [
+          "HOTP",
+          "OTP"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc4226.html",
+          "section": "7.2-7.3",
+          "interpretation_status": "analyst_development_pending_independent_review",
+          "source_passage_ids": [
+            "rfc4226-section-7-2-validation",
+            "rfc4226-section-7-3-throttling",
+            "rfc6238-section-4-2-time-step"
+          ]
+        },
+        "inputs": [
+          "HOTP device",
+          "server validation state",
+          "attempt count"
+        ],
+        "outputs": [],
+        "preconditions": [
+          "The modeled protocol is counter-based HOTP or the counter semantics were independently confirmed."
+        ],
+        "state_effects": [
+          "Server-side counter or attempt state changes according to the selected HOTP validation policy."
+        ],
+        "negative_conditions": [
+          "Do not transfer HOTP counter advancement to a TOTP time-step model without a separate source contract.",
+          "A per-session attempt counter does not implement a cross-session throttling rule."
+        ],
+        "abstractions": [
+          "Numeric OTP guessing probability is not captured by an ideal symbolic term."
+        ],
+        "reference_fragment": "RFC 4226 Section 7.2 describes server counter advancement after successful HOTP validation, and Section 7.3 requires a delay or lockout scheme to apply across login sessions. RFC 6238 Section 4.2 defines TOTP using a time-step factor as HOTP input.",
+        "ir_operations": [],
+        "usage_notes": "The HOTP/TOTP transfer warning is an analyst inference from the two cited RFCs, not an additional normative statement in either source. Advisory only."
+      },
+      "development_module_mapping": [
+        "state_and_threat",
+        "interaction",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-proof-claims",
+      "pilot_id": "knowledge-dpop-proof-claims",
+      "family_id": "oauth-dpop",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc9449.html#section-4.2"
+      ],
+      "semantic_intent": "DPoP proof validation depends on the signed proof claims and the request context, including method, URI, creation time and unique proof identity.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "verify_signature",
+          "check_equality"
+        ],
+        "retrieval_anchors": [
+          "DPoP",
+          "htm",
+          "htu",
+          "jti"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc9449.html",
+          "section": "rfc9449-section-4-2-proof-claims; rfc9449-section-4-3-proof-validation",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "DPoP proof",
+          "request method",
+          "request URI",
+          "verification key"
+        ],
+        "outputs": [
+          "validated proof evidence only after all required checks"
+        ],
+        "preconditions": [
+          "The task identifies the protected request and the key to validate."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "A signature check alone does not establish that htm and htu match the request.",
+          "A JWK in the proof alone does not establish an application identity."
+        ],
+        "abstractions": [
+          "HTTP URI comparison and time-window policy need application-specific modeling."
+        ],
+        "reference_fragment": "RFC 9449 Sections 4.2 and 4.3 define proof claims and validation steps, including request-method/URI binding and proof replay considerations.",
+        "ir_operations": [],
+        "usage_notes": "Bind every comparison to the current request and actor; unsupported HTTP normalization remains an explicit abstraction."
+      },
+      "development_module_mapping": [
+        "participants",
+        "cryptography",
+        "interaction",
+        "initial_trust",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-nonce-downgrade",
+      "pilot_id": "knowledge-dpop-nonce-downgrade",
+      "family_id": "oauth-dpop",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc9449.html#section-11.3"
+      ],
+      "semantic_intent": "After a server supplies a DPoP nonce, accepting a proof without the nonce claim is a downgrade.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "receive",
+          "check_equality",
+          "terminate"
+        ],
+        "retrieval_anchors": [
+          "DPoP",
+          "nonce",
+          "downgrade"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc9449.html",
+          "section": "rfc9449-section-11-3-nonce-downgrade",
+          "source_passage_ids": [
+            "rfc9449-section-11-3-nonce-downgrade"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "server nonce-issued state",
+          "received DPoP proof"
+        ],
+        "outputs": [
+          "accept or reject branch"
+        ],
+        "preconditions": [
+          "The current server and session are bound to a previously supplied nonce."
+        ],
+        "state_effects": [
+          "Track whether nonce use is required for the relevant server/session scope."
+        ],
+        "negative_conditions": [
+          "Do not accept a missing nonce claim once a nonce has been provided to the client."
+        ],
+        "abstractions": [
+          "Nonce issuance, expiry and persistence policy are not fixed by this isolated sentence."
+        ],
+        "reference_fragment": "RFC 9449 Section 11.3 states that a server must not accept DPoP proofs without the nonce claim when it has provided a DPoP nonce to the client.",
+        "ir_operations": [],
+        "usage_notes": "A current-task state fact must witness nonce issuance; this card cannot invent one."
+      },
+      "development_module_mapping": [
+        "interaction",
+        "state_and_threat",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-ordered-transcript",
+      "pilot_id": "knowledge-tls13-ordered-transcript",
+      "family_id": "tls13",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.1"
+      ],
+      "semantic_intent": "The TLS 1.3 transcript hash covers an ordered concatenation of handshake messages at defined points.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "construct_transcript",
+          "bind_context"
+        ],
+        "retrieval_anchors": [
+          "TLS 1.3",
+          "transcript",
+          "handshake"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc8446.html",
+          "section": "rfc8446-section-4-4-1-transcript",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-1-transcript"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "ordered handshake messages",
+          "negotiated hash context"
+        ],
+        "outputs": [
+          "transcript term"
+        ],
+        "preconditions": [
+          "Only messages actually present in the current handshake stage enter the transcript."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not sort, deduplicate or silently omit handshake messages from a transcript binding."
+        ],
+        "abstractions": [
+          "Symbolic concatenation abstracts byte encoding and HelloRetryRequest transcript transformations unless explicitly modeled."
+        ],
+        "reference_fragment": "RFC 8446 Section 4.4.1 defines transcript hashes over the concatenation of handshake messages and identifies the handshake stages at which the hash is taken.",
+        "ir_operations": [],
+        "usage_notes": "Use declared ordered message references; a generic transcript card cannot supply missing task messages."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "interaction",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-certificate-verify",
+      "pilot_id": "knowledge-tls13-certificate-verify",
+      "family_id": "tls13",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+      ],
+      "semantic_intent": "TLS 1.3 CertificateVerify authenticates the handshake transcript using the signing key associated with the certificate chain.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "sign",
+          "verify_signature",
+          "bind_identity"
+        ],
+        "retrieval_anchors": [
+          "TLS 1.3",
+          "CertificateVerify",
+          "transcript"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc8446.html",
+          "section": "rfc8446-section-4-4-3-certificate-verify",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "transcript hash",
+          "certificate public key",
+          "signature"
+        ],
+        "outputs": [
+          "signature verification result"
+        ],
+        "preconditions": [
+          "The current role, certificate validation and transcript stage are identified."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Signature validity alone does not establish trust in the certificate identity."
+        ],
+        "abstractions": [
+          "Certificate path validation and concrete signature encoding are outside a bare symbolic signature operator."
+        ],
+        "reference_fragment": "RFC 8446 Section 4.4.3 specifies the CertificateVerify signature input and its role in proving possession of the certificate private key.",
+        "ir_operations": [],
+        "usage_notes": "Check actual key possession and trust source separately; do not equate a candidate certificate with authenticated identity."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "initial_trust",
+        "interaction",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-hotp-counter-transition",
+      "pilot_id": "knowledge-hotp-counter-transition",
+      "family_id": "hotp",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc4226.html#section-7.2"
+      ],
+      "semantic_intent": "A server-side HOTP counter advances after acceptance and remains unchanged after rejection in the analyzed counter-window model.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "load_state",
+          "consume_state",
+          "create_state"
+        ],
+        "retrieval_anchors": [
+          "HOTP",
+          "counter",
+          "resynchronization"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc4226.html",
+          "section": "rfc4226-section-7-2-validation; rfc4226-appendix-counter-state",
+          "source_passage_ids": [
+            "rfc4226-section-7-2-validation",
+            "rfc4226-appendix-counter-state"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "shared HOTP key",
+          "server counter",
+          "candidate authenticator"
+        ],
+        "outputs": [
+          "updated server counter on acceptance"
+        ],
+        "preconditions": [
+          "The task really uses counter-based HOTP and identifies server state scope."
+        ],
+        "state_effects": [
+          "Consume or replace the previous counter resource on accepted validation."
+        ],
+        "negative_conditions": [
+          "Do not advance the server counter on a failed validation.",
+          "Do not apply the HOTP counter transition to TOTP without a separate source rule."
+        ],
+        "abstractions": [
+          "The symbolic transition abstracts concrete HMAC and decimal truncation."
+        ],
+        "reference_fragment": "RFC 4226 describes server validation and its security analysis models counter advancement on acceptance, not rejection.",
+        "ir_operations": [],
+        "usage_notes": "A task-specific resource owner and initialization path are required; no counter is invented by retrieval."
+      },
+      "development_module_mapping": [
+        "interaction",
+        "state_and_threat",
+        "initial_trust"
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-one-use",
+      "pilot_id": "knowledge-totp-one-use",
+      "family_id": "totp",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc6238.html#section-5.2"
+      ],
+      "semantic_intent": "A verifier must reject a second use of the same TOTP after successful validation within the time-step window.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "load_state",
+          "consume_state",
+          "check_equality"
+        ],
+        "retrieval_anchors": [
+          "TOTP",
+          "OTP",
+          "one-time"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc6238.html",
+          "section": "rfc6238-section-5-2-one-use; rfc6238-section-5-2-validation",
+          "source_passage_ids": [
+            "rfc6238-section-5-2-one-use",
+            "rfc6238-section-5-2-validation"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "received OTP",
+          "time-step window",
+          "acceptance ledger"
+        ],
+        "outputs": [
+          "first acceptance or rejection"
+        ],
+        "preconditions": [
+          "The current verifier and OTP/time-step identity are explicit."
+        ],
+        "state_effects": [
+          "Record a successful acceptance in a scoped state resource."
+        ],
+        "negative_conditions": [
+          "A persistent permission alone cannot enforce one-use consumption.",
+          "A matching OTP value alone does not justify a second acceptance."
+        ],
+        "abstractions": [
+          "The host must separately model time drift, acceptable window and concrete HOTP generation."
+        ],
+        "reference_fragment": "RFC 6238 Section 5.2 says the verifier must not accept the second attempt after the first successful validation of an OTP.",
+        "ir_operations": [],
+        "usage_notes": "Only a task-approved state scope and producer path can support this recommendation; current atomic operators do not implement HMAC/TOTP generation."
+      },
+      "development_module_mapping": [
+        "interaction",
+        "state_and_threat",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-existence-vacuity",
+      "pilot_id": "knowledge-tamarin-existence-vacuity",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/010_modeling-issues.md",
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A security lemma can be vacuous if its triggering event is unreachable; an executability or exist-trace check is separate evidence.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "emit_running",
+          "emit_commit"
+        ],
+        "retrieval_anchors": [
+          "Tamarin",
+          "exist-trace",
+          "lemma"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/010_modeling-issues.md",
+          "section": "tamarin-manual-010-exist-trace-lemmas; tamarin-manual-007-lemma-guarded-property",
+          "source_passage_ids": [
+            "tamarin-manual-010-exist-trace-lemmas",
+            "tamarin-manual-007-lemma-guarded-property"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "security event",
+          "candidate model",
+          "reachability question"
+        ],
+        "outputs": [
+          "separate reachability and property results"
+        ],
+        "preconditions": [
+          "The event and property come from the reviewed current task, not a hidden benchmark answer."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not report a universal lemma as meaningful security evidence without checking event reachability when vacuity is possible."
+        ],
+        "abstractions": [
+          "Exist-trace success does not itself prove secrecy or authentication."
+        ],
+        "reference_fragment": "The Tamarin manual discusses exist-trace lemmas as a modeling check; property specification defines lemmas over protocol traces.",
+        "ir_operations": [],
+        "usage_notes": "The host prover must separately record verified, falsified, unknown, timeout or tool error; this card is advisory."
+      },
+      "development_module_mapping": [
+        "goals",
+        "state_and_threat",
+        "interaction"
+      ]
+    }
+  ]
+}

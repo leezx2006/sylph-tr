@@ -1,0 +1,26 @@
+{
+  "schema_version": "sylph-tr.mutation-ground-truth/1.0",
+  "mutation_id": "repair-public-key-encryption-private-key-disclosure",
+  "mutation_type": "private_key_disclosure",
+  "known_vulnerability": "private key disclosure",
+  "fault_rule_names": [
+    "Register"
+  ],
+  "fault_locations": [
+    {
+      "rule": "Register",
+      "defective_start_line": 5,
+      "defective_end_line": 10
+    }
+  ],
+  "reference_fix_path": "reference-fix.spthy",
+  "fix_patch_path": "fix.patch",
+  "causal_evaluation_unit": "Tamarin rule",
+  "earliest_fault_generation_sequence": null,
+  "expected_tamarin_verdicts": {
+    "SylphTR_Reach_Sent": "verified",
+    "SylphTR_Reach_Received": "verified",
+    "SylphTR_MessageSecrecy": "falsified"
+  },
+  "attack_evidence_artifact": "artifacts/paper-b-full/v8-security-benchmark-calibration/repair/repair-public-key-encryption-private-key-disclosure.json"
+}

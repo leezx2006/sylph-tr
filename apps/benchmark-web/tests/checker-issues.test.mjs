@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {loadSource} from './helpers/render-source.mjs';
-import {structuredReviewResponse} from '../app/lib/requirementClarification.ts';
+import {structuredReviewResponse} from '../app/lib/structuredRequirementClarification.ts';
 
 const draft = {review_version:'sylph-tr.structured-requirement-review/1.0',
   status:'needs_outline_confirmation', ready_to_resolve:true, draft_sha256:'d'.repeat(64),
@@ -13,7 +13,7 @@ const draft = {review_version:'sylph-tr.structured-requirement-review/1.0',
     authority:'model_proposal',issue_id:'a'.repeat(64),question:'Unsupported?',blocking:true}]};
 
 test('actual review status distinguishes model suspicion from host verdict', () => {
-  const mod=loadSource(fileURLToPath(new URL('../app/components/ProtocolRequirementReview.tsx',import.meta.url)));
+  const mod=loadSource(fileURLToPath(new URL('../app/components/SemanticPlanRequirementReview.tsx',import.meta.url)));
   const html=renderToStaticMarkup(createElement(mod.RequirementReviewStatus,{draft}));
   assert.match(html,/模型提出.*待人工核查/);
   assert.doesNotMatch(html,/主机已确认/);

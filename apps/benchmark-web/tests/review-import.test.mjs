@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as imports from '../app/lib/requirementClarification.ts';
+import * as imports from '../app/lib/structuredRequirementClarification.ts';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {fileURLToPath} from 'node:url';

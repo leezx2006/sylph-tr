@@ -1,0 +1,63 @@
+theory TCPHandshake
+begin
+
+builtins: hashing
+
+// Protocol states
+rule SYN:
+    [ Fr(~sid) ]  // Fresh session identifier
+    --[ Begin(~sid), SYNSent(~sid) ]->
+    [ St_AliceWait(~sid), Out('SYN') ]
+
+rule SYNACK:
+    [ In('SYN'), Fr(~bid) ]  // Bob creates a fresh identifier
+    --[ SYNReceived(~bid), SYNACKSent(~bid) ]->
+    [ St_BobWait(~bid), Out('SYNACK') ]
+
+rule ACK:
+    [ St_AliceWait(~sid), In('SYNACK') ]
+    --[ ACKSent(~sid) ]->
+    [ St_AliceConnected(~sid), Out('ACK') ]
+
+rule FIN:
+    [ St_BobWait(~bid), In('ACK') ]
+    --[ End(~bid) ]->
+    [ St_BobConnected(~bid) ]
+
+// Protocol verification lemmas
+lemma Works:
+    exists-trace
+    "Ex #t1 #t2 sid. 
+        Begin(sid) @ #t1 & 
+        End(sid) @ #t2"
+
+lemma BulletProof:
+    all-traces
+    "All #t1 sid. 
+        Begin(sid) @ #t1 ==> 
+        (Ex #t2. End(sid) @ #t2 & #t1 < #t2)"
+
+// Additional security properties
+
+// Connection establishment guarantee
+lemma ConnectionEstablishment:
+    exists-trace
+    "Ex #t1 #t2 #t3 #t4 sid.
+        SYNSent(sid) @ #t1 &
+        SYNReceived(sid) @ #t2 &
+        SYNACKSent(sid) @ #t2 &
+        ACKSent(sid) @ #t3 &
+        End(sid) @ #t4 &
+        #t1 < #t2 & #t2 < #t3 & #t3 < #t4"
+
+// Protocol flow correctness
+lemma ProtocolOrder:
+    all-traces
+    "All #t1 #t4 sid.
+        (Begin(sid) @ #t1 & End(sid) @ #t4) ==>
+        (Ex #t2 #t3.
+            SYNACKSent(sid) @ #t2 &
+            ACKSent(sid) @ #t3 &
+            #t1 < #t2 & #t2 < #t3 & #t3 < #t4)"
+
+end

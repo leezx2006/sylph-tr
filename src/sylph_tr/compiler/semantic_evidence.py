@@ -119,7 +119,7 @@ class EvidenceScope:
                 self.dh_keys[target] = (peer_ref, peer, mapping.get(peer_token))
 
     def audit(self):
-        return {
+        return json.loads(json.dumps({
             'scope': 'rule_local_with_co_carried_state_fields',
             'refinement_proved': False,
             'transferred_equalities': sorted(self.transferred_equalities),
@@ -127,7 +127,7 @@ class EvidenceScope:
                 if k not in {'covered', 'message_token'}}
                 for ref in sorted(self.bindings)
                 if (proof := self.verification(ref)) is not None},
-        }
+        }))
 
     def observation(self):
         """Serializable local bindings for host analysis; not model authority."""

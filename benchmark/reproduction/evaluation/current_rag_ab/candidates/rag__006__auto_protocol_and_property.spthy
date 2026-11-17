@@ -1,0 +1,101 @@
+theory secure_comm_protocol
+begin
+
+builtins: hashing, symmetric-encryption, asymmetric-encryption
+
+// ========== Protocol Rules ==========
+
+rule Register_pk:
+  [ Fr(~ltk) ]
+  -->
+  [ !Pk($A, pk(~ltk)), !Ltk($A, ~ltk) ]
+
+rule Setup_shared_key:
+  [ Fr(~k) ]
+  -->
+  [ !SharedKey($A, $B, ~k) ]
+
+rule Alice_1:
+  let
+    msg1 = senc(<A, B, N, h(N)>, k)
+  in
+  [ !Ltk(A, ~ltkA), !Pk(A, pk(~ltkA)), !SharedKey(A, B, k), Fr(~N) ]
+  -->
+  [ State_Alice_1(A, B, k, ~N), Out(msg1), Secret(N), Secret(k) ]
+
+rule Bob_1:
+  let
+    msg1 = senc(<A, B, N, h(N)>, k)
+  in
+  [ !Ltk(B, ~ltkB), !Pk(B, pk(~ltkB)), !SharedKey(A, B, k), In(msg1) ]
+  -->
+  [ State_Bob_1(A, B, k, N) ]
+
+rule Bob_2:
+  let
+    msg2 = senc(M, k)
+  in
+  [ State_Bob_1(A, B, k, N), Fr(~M) ]
+  -->
+  [ State_Bob_2(A, B, k, N, ~M), Out(msg2), Secret(~M) ]
+
+rule Alice_2:
+  let
+    msg2 = senc(M, k)
+  in
+  [ State_Alice_1(A, B, k, N), In(msg2) ]
+  -->
+  [ State_Alice_2(A, B, k, N, M) ]
+
+rule Alice_3:
+  let
+    msg3 = senc(h(M), k)
+  in
+  [ State_Alice_2(A, B, k, N, M) ]
+  -->
+  [ State_Alice_3(A, B, k, N, M), Out(msg3) ]
+
+rule Bob_3:
+  let
+    msg3 = senc(h(M), k)
+  in
+  [ State_Bob_2(A, B, k, N, M), In(msg3) ]
+  -->
+  [ State_Bob_3(A, B, k, N, M) ]
+
+// ========== Lemmas ==========
+
+lemma executable_protocol:
+  exists-trace
+  "Ex A B k N M #i #j #k #l.
+    State_Alice_1(A, B, k, N) @ i
+    & State_Bob_1(A, B, k, N) @ j
+    & State_Bob_2(A, B, k, N, M) @ k
+    & State_Alice_2(A, B, k, N, M) @ l"
+
+lemma secrecy_of_shared_key:
+  "All A B k #i.
+    Secret(k) @ i
+    ==> not (Ex #j. K(k) @ j)"
+
+lemma secrecy_of_nonce:
+  "All A B k N #i.
+    Secret(N) @ i
+    ==> not (Ex #j. K(N) @ j)"
+
+lemma secrecy_of_message:
+  "All A B k M #i.
+    Secret(M) @ i
+    ==> not (Ex #j. K(M) @ j)"
+
+lemma authentication_alice_to_bob:
+  "All A B k N M #i.
+    State_Bob_3(A, B, k, N, M) @ i
+    ==> (Ex #j. State_Alice_3(A, B, k, N, M) @ j & j < i)"
+
+lemma authentication_bob_to_alice:
+  "All A B k N M #i.
+    State_Alice_3(A, B, k, N, M) @ i
+    ==> (Ex #j. State_Bob_2(A, B, k, N, M) @ j & j < i)"
+
+end

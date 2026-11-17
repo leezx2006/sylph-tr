@@ -1,8 +1,8 @@
 // Public, independent UI fixture. All API methods below are fixed test responses.
 import React, {useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {ProtocolRequirementReview} from '../../app/components/ProtocolRequirementReview';
-import {rememberRequirementReview, structuredReviewVersion, type ClarificationRecord} from '../../app/lib/requirementClarification';
+import {ProtocolRequirementReview} from '../../app/components/SemanticPlanRequirementReview';
+import {rememberRequirementReview, structuredReviewVersion, type ClarificationRecord} from '../../app/lib/structuredRequirementClarification';
 import type {SylphApi} from '../../app/lib/api';
 import '../../app/studio.css';
 
@@ -30,7 +30,7 @@ function Harness() {
     },resolveRequirementClarification:async(id:string,body:unknown)=>{
       setCalls(old=>[...old,{id,body}]);
       record={...record,status:'resolved_requires_fidelity_review',resolution_sha256:'f'.repeat(64)};return record;
-    }} as unknown as SylphApi;
+    }} as unknown as SylphApi<ClarificationRecord>;
   return <main style={{maxWidth:850,margin:'32px auto',padding:20}}>
     <p>独立交互测试 · 固定响应 · 无真实模型和后端</p>
     <label><input type="checkbox" checked={fail} onChange={e=>setFail(e.target.checked)}/>模拟保存失败</label>

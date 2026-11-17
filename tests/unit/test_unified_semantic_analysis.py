@@ -18,6 +18,17 @@ def operation(result, step, kind):
     return next(r for r in result["records"] if r["location"]["source_step_id"] == step and r["kind"] == kind)
 
 
+def test_received_key_integrity_check_is_analyzed_without_identity_authentication():
+    from unit.test_semantic_action_plan import received_signature_fixture
+    env, plan = received_signature_fixture()
+    row = operation(analysis(env, plan), 'BobAccept', 'verify_received_signature')
+    assert row['result'] == 'satisfied'
+    assert {item['ref'] for item in row['inputs']} == {'auth_transcript', 'alice_signature', 'advertised_key'}
+    assert row['facts']['verification']['applicable'] is True
+    assert row['facts']['capability']['declared_key']['trust_source'] == 'network'
+    assert row['event_obligation'] is None
+
+
 def test_actual_checked_bindings_distinguish_same_ref_in_two_roles():
     result = analysis()
     signer = operation(result, "AliceResponse", "sign_registered")

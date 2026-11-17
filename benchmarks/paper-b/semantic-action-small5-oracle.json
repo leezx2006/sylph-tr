@@ -1,0 +1,51 @@
+{
+  "schema_version": "sylph-tr.semantic-action-small5-oracle/1.0",
+  "status": "exploratory_hidden_contracts_frozen_20260901",
+  "tasks": [
+    {
+      "task_id": "novel-rotating-payment-authorization-03",
+      "hidden_contract": {
+        "required_roles": ["Customer", "Merchant", "PaymentAuthority"],
+        "minimum_message_steps": 5,
+        "required_property_kinds": ["exists_trace", "injective_agreement", "secrecy", "session_key_consistency"],
+        "required_concepts": ["one-time payment authorization", "amount and currency binding", "device holder binding", "key confirmation"]
+      }
+    },
+    {
+      "task_id": "novel-federated-sensor-handover-04",
+      "hidden_contract": {
+        "required_roles": ["Sensor", "OldController", "NewController"],
+        "minimum_message_steps": 5,
+        "required_property_kinds": ["exists_trace", "injective_agreement", "secrecy", "session_key_consistency"],
+        "required_concepts": ["two ephemeral shares", "one-time transfer ticket", "domain and capability binding", "key confirmation"]
+      }
+    },
+    {
+      "task_id": "novel-threshold-admin-approval-05",
+      "hidden_contract": {
+        "required_roles": ["Requester", "ApproverA", "ApproverB", "ResourceServer"],
+        "minimum_message_steps": 5,
+        "required_property_kinds": ["exists_trace", "injective_agreement", "secrecy"],
+        "required_concepts": ["two independent approvals", "shared operation transcript", "atomic single consumption", "approval ordering"]
+      }
+    },
+    {
+      "task_id": "novel-wallet-holder-rebind-06",
+      "hidden_contract": {
+        "required_roles": ["Wallet", "RecoveryAuthority", "CredentialIssuer"],
+        "minimum_message_steps": 5,
+        "required_property_kinds": ["exists_trace", "injective_agreement", "secrecy"],
+        "required_concepts": ["old-to-new key binding", "new-key proof of possession", "one-time recovery assertion", "issuer commit ordering"]
+      }
+    },
+    {
+      "task_id": "novel-confidential-group-rejoin-07",
+      "hidden_contract": {
+        "required_roles": ["ReturningMember", "GroupController", "DeliveryService"],
+        "minimum_message_steps": 5,
+        "required_property_kinds": ["exists_trace", "injective_agreement", "secrecy", "session_key_consistency"],
+        "required_concepts": ["untrusted relay", "epoch transition", "two ephemeral shares", "rejoin authorization consumption"]
+      }
+    }
+  ]
+}

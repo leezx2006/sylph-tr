@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 import tempfile
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -15,6 +16,27 @@ INCLUDE_RE = re.compile(r'(?m)^[ \t]*#include[ \t]+"([^"\r\n]+)"[ \t]*$')
 ENTRY_END_RE = re.compile(r"(?m)^[ \t]*end[ \t]*(?://[^\r\n]*)?$")
 ACTION_BLOCK_RE = re.compile(r"--\[(.*?)\]->", re.DOTALL)
 FACT_START_RE = re.compile(r"\b([A-Z][A-Za-z0-9_]*)\s*\(")
+
+
+@contextmanager
+def _temporary_case_directory() -> Iterator[str]:
+    """Allow WSL a bounded interval to release its completed process cwd."""
+    temporary = tempfile.TemporaryDirectory(prefix="sylph-tr-case-")
+    owned = Path(temporary.name).resolve()
+    if owned.parent != Path(tempfile.gettempdir()).resolve() or not owned.name.startswith("sylph-tr-case-"):
+        raise RuntimeError("unexpected temporary case directory")
+    try:
+        yield temporary.name
+    finally:
+        for delay in (0, 0.1, 0.25, 0.5, 1, 2):
+            if delay:
+                time.sleep(delay)
+            try:
+                temporary.cleanup()
+                break
+            except PermissionError:
+                if delay == 2:
+                    raise
 
 
 class CandidatePreparationError(ValueError):
@@ -260,7 +282,7 @@ def prepare_candidate(
     project_hash = _project_sha256(files, root)
     action_arities = collect_action_arities(files)
 
-    with tempfile.TemporaryDirectory(prefix="sylph-tr-case-") as temp:
+    with _temporary_case_directory() as temp:
         workdir = Path(temp).resolve()
         for original, text in files.items():
             relative = _relative_to_root(original, root)

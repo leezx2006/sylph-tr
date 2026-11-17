@@ -6,6 +6,7 @@ import json
 import threading
 from typing import Any, Callable, Protocol
 from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
+from sylph_tr.requirements.layer1_alignment import check_layer1_environment_facts
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import GenerationHost
 
@@ -30,6 +31,27 @@ class RequirementStage:
     design_retrieval: dict[str, Any]
     direct_signature_goal: bool
     requirement_prompt: dict[str, Any] | None
+
+
+def _reviewed_environment_facts(job: CanonicalWorkflowJob, environment: RequirementEnvironment,
+                                *, error_type: type[Exception]) -> dict[str, Any] | None:
+    bundle = getattr(job, "layer1_output", None)
+    if bundle is None:
+        return None
+    report = check_layer1_environment_facts(bundle, requirement_environment=environment.normalized)
+    if report["has_definite_conflicts"]:
+        first = report["diagnostics"][0]
+        locations = first.get("output_locations", [])
+        path = ("requirement_environment" + locations[0]["pointer"] if locations
+                else "requirement_environment." + first["output_collection"]
+                if "output_collection" in first else "requirement_environment")
+        detail = {"source_fact_ids": first["fact_ids"], "source": first["source"],
+                  "reason": first["reason"], "expected": first.get("expected"),
+                  "actual": first.get("actual"), "field": first.get("field")}
+        if first["code"] == "layer1.output_object_unmapped":
+            detail.update(expected_object_id=first["expected"], object_kind=first["object_kind"])
+        raise error_type(first["code"], path, json.dumps(detail, ensure_ascii=False))
+    return report
 
 
 def prepare_requirements(host: GenerationHost, job: CanonicalWorkflowJob, workflow_id: str, cancel_event: threading.Event, *, _ports: Dependencies) -> RequirementStage:
@@ -321,6 +343,8 @@ def prepare_requirements(host: GenerationHost, job: CanonicalWorkflowJob, workfl
                     requirement_semantic_plan,
                     source_text=job.natural_language,
                 )
+                _reviewed_environment_facts(job, _ports.validate_requirement_environment(
+                    requirement_elaboration["requirement_environment"]), error_type=_ports.SemanticActionError)
             except _ports.SemanticActionError as exc:
                 requirement_diagnostic = exc.to_data()
                 previous_requirement_candidate = deepcopy(requirement_semantic_plan)
@@ -391,4 +415,7 @@ def prepare_requirements(host: GenerationHost, job: CanonicalWorkflowJob, workfl
             },
         )
 
+    # Imported environments, retries and signature-goal-derived environments
+    # must obey the same reviewed identity boundary as fresh model candidates.
+    _reviewed_environment_facts(job, environment, error_type=_ports.SemanticActionError)
     return RequirementStage(environment, requirement_stage, requirement_semantic_plan, requirement_elaboration, requirement_semantic_plan_attempts, atomic_only_retrieval, design_retrieval, direct_signature_goal, requirement_prompt)

@@ -5,12 +5,52 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadSource } from "./helpers/render-source.mjs";
 
+test("located clarification outcomes display the question, field and source quotation", () => {
+  const { WorkflowWorkspace } = loadSource(path.resolve("app/components/WorkflowWorkspace.tsx"));
+  const html = renderToStaticMarkup(createElement(WorkflowWorkspace, {workflow: {workflow_id: "clarify", state: "rejected",
+    requirement_outcome: "needs_clarification", current_node: "requirement_review", input: {natural_language: "Alice signs."},
+    clarification_items: [{target: {kind: "field", id: "key_a", field: "trust_basis"}, reason: "How does Bob trust the key?",
+      source: {spans: [{quote: "Alice signs."}]}}]}}));
+  assert.match(html, /How does Bob trust the key/);
+  assert.match(html, /key_a/);
+  assert.match(html, /Alice signs/);
+  assert.match(html, /需要补充需求/);
+});
+
 async function model() {
   const implementation = await import("../app/lib/workflowWorkspace.ts").catch(() => null);
   assert.ok(implementation, "workflow evidence must be projected into a navigable workspace");
   return implementation;
 }
 const base = { workflow_id: "test-run", workflow_kind: "semantic_action", state: "running", current_node: "host_elaboration_and_tamarin", input: { natural_language: "Alice signs a nonce", requirement_environment: {} }, options: { executable_operator_mode: true }, model_call_records: [] };
+
+test("source alignment exposes pending, unmapped and conflicting requirements without claiming fidelity", async () => {
+  const { buildWorkspace } = await model();
+  const { WorkflowWorkspace } = loadSource(path.resolve("app/components/WorkflowWorkspace.tsx"));
+  const alignment = {status: "conflict", semantic_fidelity_passed: false, security_verified: false,
+    diagnostics: [{fact_ids: ["signed_fields"], field: "binds", source: {spans: [{quote: "Sign the complete transcript."}]}}],
+    coverage: {statements: [
+      {id: "st1", source_status: "mapped", output_status: "pending", fact_ids: ["key_trust"], source: {spans: [{quote: "Bob trusts Alice's key."}]}, output_locations: []},
+      {id: "st2", source_status: "unmapped", output_status: "unmapped", fact_ids: [], source: {spans: [{quote: "The ticket is used once."}]}, output_locations: []},
+      {id: "st3", source_status: "mapped", output_status: "mismatch", fact_ids: ["signed_fields"], source: {spans: [{quote: "Sign the complete transcript."}]}, output_locations: [{artifact: "semantic_action_plan", pointer: "/steps/1/operations/2"}]},
+    ], unclassified_spans: [{document_id: "original", start: 50, end: 60}]}};
+  const workflow = {...base, state: "rejected", current_node: "layer1_output_rejected", layer1_output_alignment: alignment};
+  const projected = buildWorkspace(workflow);
+  assert.equal(projected.current, "requirements");
+  assert.deepEqual(projected.artifacts.find(a => a.key === "layer1_output_alignment")?.value, alignment);
+  const html = renderToStaticMarkup(createElement(WorkflowWorkspace, {workflow}));
+  for (const value of ["需求与输出对照", "待审核", "未映射", "存在冲突", "The ticket is used once.", "Sign the complete transcript.", "key_trust", "/steps/1/operations/2", "尚有 1 处原文未归类", "不能据此认定语义保真或协议安全"]) assert.ok(html.includes(value), value);
+  assert.match(html, /download="layer1_output_alignment.json"/);
+});
+
+test("matching explicit fields remains a limited check and legacy runs have no invented alignment", () => {
+  const { WorkflowWorkspace } = loadSource(path.resolve("app/components/WorkflowWorkspace.tsx"));
+  const render = extra => renderToStaticMarkup(createElement(WorkflowWorkspace, {workflow: {...base, ...extra}}));
+  const html = render({layer1_output_alignment: {status: "explicit_fields_match", coverage: {statements: [], unclassified_spans: []}}});
+  assert.match(html, /已检查的显式字段相符/);
+  assert.match(html, /不能据此认定语义保真或协议安全/);
+  assert.doesNotMatch(render({}), /需求与输出对照/);
+});
 
 test("a coarse backend node does not fabricate completed proof stages", async () => {
   const { buildWorkspace } = await model();

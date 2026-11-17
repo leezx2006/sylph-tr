@@ -1,8 +1,8 @@
 "use client";
 
 import {useEffect, useRef, useState} from 'react';
-import {assertImportedReview, reviewImportRequest, ReviewRequestGate} from '../lib/requirementClarification';
-import type {ClarificationRecord} from '../lib/requirementClarification';
+import {assertImportedReview, reviewImportRequest, ReviewRequestGate} from '../lib/structuredRequirementClarification';
+import type {ClarificationRecord} from '../lib/structuredRequirementClarification';
 
 type Props = {
   api: {getRequirementClarification(id: string): Promise<ClarificationRecord>;

@@ -294,6 +294,8 @@ def test_blended_generation_and_repair_arrive_at_actual_provider_boundary(tmp_pa
                 if payload["retrieval_search_binding"]["phase"] == "repair":
                     expected.add("pilot:verification-input-repair")
             assert {r["document_id"] for r in delivered} == (expected if enabled else set())
+            assert set(payload['knowledge_applicability']) == {r['document_id'] for r in delivered}
+            assert all(a['execution_authorized'] is False for a in payload['knowledge_applicability'].values())
             audit = next(r for r in done.result["retrieval_search_audit"] if r.get("binding", {}).get("candidate_id") == payload["retrieval_search_binding"]["candidate_id"])
             assert delivered == audit["prompt_context"]["retrieved_cross_family_semantics"]
             assert canonical_sha256(audit["prompt_context"]) == payload["retrieval_search_binding"]["prompt_context_sha256"]

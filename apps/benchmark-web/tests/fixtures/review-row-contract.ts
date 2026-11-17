@@ -1,4 +1,4 @@
-import type {ClarificationRecord} from '../../app/lib/requirementClarification';
+import type {ClarificationRecord} from '../../app/lib/structuredRequirementClarification';
 
 type Row = NonNullable<NonNullable<ClarificationRecord['sections']>[string]['rows']>[number];
 

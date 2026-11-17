@@ -1,0 +1,94 @@
+theory FirstTimeUser_Error1
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: fst/1, pair/2, sdec/2, senc/2, snd/1
+equations:
+    fst(<x.1, x.2>) = x.1,
+    sdec(senc(x.1, x.2), x.2) = x.1,
+    snd(<x.1, x.2>) = x.2
+
+rule (modulo E) setup:
+   [ Fr( ~k ), Fr( ~m ) ] --> [ AgSt( $I, <~k, ~m> ), AgSt( $R, ~k ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) I_1:
+   [ AgSt( $I, <~k, ~m> ) ]
+  --[ Send( $I, $R, ~m ) ]->
+   [ Out( senc(~m, ~k) ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) R_1:
+   [ AgSt( $R, ~k ), In( senc(m, ~k) ) ]
+  --[ Receive( $R, $I, m ), Secret( $R, m ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+lemma nonce_secret:
+  all-traces "∀ R m #i #j. ((Secret( R, m ) @ #i) ∧ (K( m ) @ #j)) ⇒ (⊥)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ R m #i #j. (Secret( R, m ) @ #i) ∧ (K( m ) @ #j)"
+*/
+simplify
+solve( AgSt( $R, ~k ) ▶₀ #i )
+  case setup
+  solve( !KU( senc(m, ~k) ) @ #vk )
+    case I_1
+    solve( !KU( ~m ) @ #vk.1 )
+      case I_1
+      by solve( !KU( ~k ) @ #vk.2 )
+    qed
+  next
+    case c_senc
+    by solve( !KU( ~k ) @ #vk.2 )
+  qed
+qed
+
+lemma functional:
+  exists-trace
+  "∃ I R m #i #j. (Send( I, R, m ) @ #i) ∧ (Receive( R, I, m ) @ #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ I R m #i #j. (Send( I, R, m ) @ #i) ∧ (Receive( R, I, m ) @ #j)"
+*/
+simplify
+solve( AgSt( $I, <~k, ~m> ) ▶₀ #i )
+  case setup
+  solve( AgSt( $R, ~k.1 ) ▶₀ #j )
+    case setup
+    solve( !KU( senc(~m, ~k.1) ) @ #vk )
+      case I_1
+      SOLVED // trace found
+    qed
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.2.1
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: /mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/vacuity-repaired.spthy
+
+  processing time: 0.18s
+  
+  nonce_secret (all-traces): verified (6 steps)
+  functional (exists-trace): verified (5 steps)
+
+==============================================================================

@@ -1,0 +1,115 @@
+theory MLS04
+begin
+
+builtins: hashing, signing, asymm-encrypt
+
+functions: mac/2
+
+/* ===== PKI Infrastructure ===== */
+
+rule RegisterPK:
+    [ Fr(~ltk) ]
+  --[ Register($A, ~ltk) ]->
+    [ !LTK($A, ~ltk), !PK($A, pk(~ltk)), Out(pk(~ltk)) ]
+
+rule RevealLTK:
+    [ !LTK($A, ltk) ]
+  --[ RevealLTK($A) ]->
+    [ Out(ltk) ]
+
+/* ===== Protocol Rules ===== */
+
+rule Client_Init:
+    let 
+        gx = pk(~x)
+        uik = sign(<'client_init', $C, gx>, ~ltk_C)
+    in
+    [ Fr(~x),
+      !LTK($C, ~ltk_C) ]
+  --[ Client_Init($C, gx) ]->
+    [ Out(<$C, gx, uik>),
+      St_C_1($C, ~ltk_C, ~x, gx) ]
+
+rule Server_Init:
+    let 
+        uik = sign(<'client_init', C, gx>, ltk_C)
+        k = ~new_key
+        add_req = <'add', C, gx>
+        welcome = <'welcome', k, add_req>
+        mac_val = mac(add_req, k)
+    in
+    [ In(<C, gx, uik>),
+      !PK(C, pk(ltk_C)),
+      Fr(~new_key) ]
+  --[ Eq(verify(uik, <'client_init', C, gx>, pk(ltk_C)), true),
+      Server_Init(C, gx, k) ]->
+    [ Out(<welcome, mac_val>),
+      St_S_1($S, C, gx, k) ]
+
+rule Client_Finish:
+    let 
+        welcome = <'welcome', k, add_req>
+        add_req = <'add', $C, gx>
+        mac_val = mac(add_req, k)
+    in
+    [ In(<welcome, mac_val>),
+      St_C_1($C, ~ltk_C, ~x, gx) ]
+  --[ Eq(mac(add_req, k), mac_val),
+      Client_Finish($C, $S, k) ]->
+    [ St_C_2($C, $S, k) ]
+
+rule Server_Finish:
+    [ St_S_1($S, C, gx, k) ]
+  --[ Server_Finish($S, C, k) ]->
+    [ St_S_2($S, C, k) ]
+
+/* ===== Restrictions ===== */
+
+restriction Equality:
+    "All x y #i. Eq(x,y) @i ==> x = y"
+
+restriction Inequality:
+    "All x y #i. NEq(x,y) @i ==> not(x = y)"
+
+/* ===== Security Properties ===== */
+
+lemma HonestServerTrace:
+    exists-trace
+    "Ex S C k #i.
+        Server_Finish(S, C, k) @i &
+        not(Ex A #j. RevealLTK(A) @j)"
+
+lemma HonestTrace:
+    exists-trace
+    "Ex C S k #i #j.
+        Client_Finish(C, S, k) @i &
+        Server_Finish(S, C, k) @j &
+        not(Ex A #r. RevealLTK(A) @r)"
+
+lemma KeySecrecy:
+    "All C S k #i.
+        Client_Finish(C, S, k) @i ==>
+        (not(Ex #j. K(k) @j)) |
+        (Ex A #r. RevealLTK(A) @r & (A = C | A = S))"
+
+lemma ServerLiveness:
+    "All C S k #i.
+        Client_Finish(C, S, k) @i ==>
+        (Ex #j. Server_Init(C, gx, k) @j) |
+        (Ex A #r. RevealLTK(A) @r)"
+
+lemma ClientLiveness:
+    "All S C k #i.
+        Server_Finish(S, C, k) @i ==>
+        (Ex gx #j. Client_Init(C, gx) @j) |
+        (Ex A #r. RevealLTK(A) @r)"
+
+lemma InjectiveAgreement:
+    "All C S k #i.
+        Client_Finish(C, S, k) @i ==>
+        (Ex #j. Server_Init(C, gx, k) @j &
+            j < i &
+            not(Ex C2 S2 #i2. Client_Finish(C2, S2, k) @i2 & not(#i = #i2))) |
+        (Ex A #r. RevealLTK(A) @r & (A = C | A = S))"
+
+end

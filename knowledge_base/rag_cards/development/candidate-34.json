@@ -1,0 +1,2297 @@
+{
+  "schema_version": "sylph-tr.rag-development-catalog/1.0",
+  "status": "analyst_development_pending_independent_review",
+  "runtime_admission_granted": false,
+  "source_ledger_sha256": "4c72d23b64f6dd7fb19fbe335e175f20fa63a83898717ce0dc3f4a158c7d9678",
+  "documents": [
+    {
+      "document_id": "knowledge-jws-key-trust",
+      "pilot_id": "knowledge-jws-key-trust",
+      "family_id": "generic-jws-key-trust",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc7515.html#section-6",
+        "https://www.rfc-editor.org/rfc/rfc7515.html#section-10.3"
+      ],
+      "semantic_intent": "JWS key identification, cryptographic validation, and authenticated public-key origin are distinct considerations when attributing a signature to a party.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "verify_signature",
+          "check_equality"
+        ],
+        "retrieval_anchors": [
+          "JWS",
+          "JWT",
+          "signature",
+          "jwk"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc7515.html",
+          "section": "6; 10.3",
+          "interpretation_status": "analyst_development_pending_independent_review",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification",
+            "rfc7515-section-10-3-key-origin"
+          ]
+        },
+        "inputs": [
+          "JWS",
+          "candidate public key",
+          "application trust criterion"
+        ],
+        "outputs": [],
+        "preconditions": [
+          "The key used for signature verification is identified.",
+          "Attributing a signature to a party requires authenticated origin of the public key."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "A JWK supplied with a JWS identifies a candidate key, not by itself the signer identity.",
+          "Without authenticated public-key origin, the party that signed remains unknown."
+        ],
+        "abstractions": [
+          "JWS byte encoding and key policy are outside a symbolic signature check."
+        ],
+        "reference_fragment": "RFC 7515 Section 6 describes validation-key identification and when key-identifying header parameters need integrity protection. Section 10.3 requires the technique used to obtain public keys to authenticate their origin before the signing party can be identified.",
+        "ir_operations": [],
+        "usage_notes": "The actual application trust association must be supplied by the reviewed task requirements; this card is advisory and must be checked against the current host contract."
+      },
+      "development_module_mapping": [
+        "participants",
+        "cryptography",
+        "initial_trust",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-state-resources",
+      "pilot_id": "knowledge-tamarin-state-resources",
+      "family_id": "generic-tamarin-state",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/005_protocol-specification-rules.md"
+      ],
+      "semantic_intent": "Tamarin linear facts can be consumed; persistent facts remain available after introduction.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "create_state",
+          "consume_state",
+          "load_state"
+        ],
+        "retrieval_anchors": [
+          "OTP",
+          "replay",
+          "state",
+          "consume",
+          "one-time"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/005_protocol-specification-rules.md",
+          "section": "Linear versus persistent facts",
+          "interpretation_status": "analyst_development_pending_independent_review",
+          "source_passage_ids": [
+            "tamarin-manual-005-linear-persistent-facts"
+          ]
+        },
+        "inputs": [
+          "declared state resource",
+          "owner or access role",
+          "candidate acceptance"
+        ],
+        "outputs": [],
+        "preconditions": [
+          "State identity and lifetime are explicit.",
+          "A claimed once-only transition checks and updates the same scoped resource."
+        ],
+        "state_effects": [
+          "Consume or replace the linear resource on acceptance."
+        ],
+        "negative_conditions": [
+          "A persistent fact alone cannot record one-use consumption.",
+          "Creating a fresh permission for every attempt does not enforce once-only acceptance."
+        ],
+        "abstractions": [
+          "This fact-level pattern does not by itself prove uniqueness, replay resistance, or liveness."
+        ],
+        "reference_fragment": "The Tamarin manual distinguishes consumable linear facts from persistent facts that are never removed from the state.",
+        "ir_operations": [],
+        "usage_notes": "A once-only acceptance ledger needs its scope and initialization choices reviewed. A linear transition may model consumption, but its syntax alone does not prove uniqueness, replay resistance, or liveness."
+      },
+      "development_module_mapping": [
+        "state_and_threat",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-hotp-attempt-window",
+      "pilot_id": "knowledge-hotp-attempt-window",
+      "family_id": "otp-family",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc4226.html#section-7.2",
+        "https://www.rfc-editor.org/rfc/rfc4226.html#section-7.3",
+        "https://www.rfc-editor.org/rfc/rfc6238.html#section-4.2"
+      ],
+      "semantic_intent": "HOTP server validation advances a counter and throttling spans login sessions; TOTP instead derives its HOTP input from a time-step factor.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "create_state",
+          "consume_state"
+        ],
+        "retrieval_anchors": [
+          "HOTP",
+          "OTP"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc4226.html",
+          "section": "7.2-7.3",
+          "interpretation_status": "analyst_development_pending_independent_review",
+          "source_passage_ids": [
+            "rfc4226-section-7-2-validation",
+            "rfc4226-section-7-3-throttling",
+            "rfc6238-section-4-2-time-step"
+          ]
+        },
+        "inputs": [
+          "HOTP device",
+          "server validation state",
+          "attempt count"
+        ],
+        "outputs": [],
+        "preconditions": [
+          "The modeled protocol is counter-based HOTP or the counter semantics were independently confirmed."
+        ],
+        "state_effects": [
+          "Server-side counter or attempt state changes according to the selected HOTP validation policy."
+        ],
+        "negative_conditions": [
+          "Do not transfer HOTP counter advancement to a TOTP time-step model without a separate source contract.",
+          "A per-session attempt counter does not implement a cross-session throttling rule."
+        ],
+        "abstractions": [
+          "Numeric OTP guessing probability is not captured by an ideal symbolic term."
+        ],
+        "reference_fragment": "RFC 4226 Section 7.2 describes server counter advancement after successful HOTP validation, and Section 7.3 requires a delay or lockout scheme to apply across login sessions. RFC 6238 Section 4.2 defines TOTP using a time-step factor as HOTP input.",
+        "ir_operations": [],
+        "usage_notes": "The HOTP/TOTP transfer warning is an analyst inference from the two cited RFCs, not an additional normative statement in either source. Advisory only."
+      },
+      "development_module_mapping": [
+        "state_and_threat",
+        "interaction",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-proof-claims",
+      "pilot_id": "knowledge-dpop-proof-claims",
+      "family_id": "oauth-dpop",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc9449.html#section-4.2"
+      ],
+      "semantic_intent": "DPoP proof validation depends on the signed proof claims and the request context, including method, URI, creation time and unique proof identity.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "verify_signature",
+          "check_equality"
+        ],
+        "retrieval_anchors": [
+          "DPoP",
+          "htm",
+          "htu",
+          "jti"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc9449.html",
+          "section": "rfc9449-section-4-2-proof-claims; rfc9449-section-4-3-proof-validation",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "DPoP proof",
+          "request method",
+          "request URI",
+          "verification key"
+        ],
+        "outputs": [
+          "validated proof evidence only after all required checks"
+        ],
+        "preconditions": [
+          "The task identifies the protected request and the key to validate."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "A signature check alone does not establish that htm and htu match the request.",
+          "A JWK in the proof alone does not establish an application identity."
+        ],
+        "abstractions": [
+          "HTTP URI comparison and time-window policy need application-specific modeling."
+        ],
+        "reference_fragment": "RFC 9449 Sections 4.2 and 4.3 define proof claims and validation steps, including request-method/URI binding and proof replay considerations.",
+        "ir_operations": [],
+        "usage_notes": "Bind every comparison to the current request and actor; unsupported HTTP normalization remains an explicit abstraction."
+      },
+      "development_module_mapping": [
+        "participants",
+        "cryptography",
+        "interaction",
+        "initial_trust",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-nonce-downgrade",
+      "pilot_id": "knowledge-dpop-nonce-downgrade",
+      "family_id": "oauth-dpop",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc9449.html#section-11.3"
+      ],
+      "semantic_intent": "After a server supplies a DPoP nonce, accepting a proof without the nonce claim is a downgrade.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "receive",
+          "check_equality",
+          "terminate"
+        ],
+        "retrieval_anchors": [
+          "DPoP",
+          "nonce",
+          "downgrade"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc9449.html",
+          "section": "rfc9449-section-11-3-nonce-downgrade",
+          "source_passage_ids": [
+            "rfc9449-section-11-3-nonce-downgrade"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "server nonce-issued state",
+          "received DPoP proof"
+        ],
+        "outputs": [
+          "accept or reject branch"
+        ],
+        "preconditions": [
+          "The current server and session are bound to a previously supplied nonce."
+        ],
+        "state_effects": [
+          "Track whether nonce use is required for the relevant server/session scope."
+        ],
+        "negative_conditions": [
+          "Do not accept a missing nonce claim once a nonce has been provided to the client."
+        ],
+        "abstractions": [
+          "Nonce issuance, expiry and persistence policy are not fixed by this isolated sentence."
+        ],
+        "reference_fragment": "RFC 9449 Section 11.3 states that a server must not accept DPoP proofs without the nonce claim when it has provided a DPoP nonce to the client.",
+        "ir_operations": [],
+        "usage_notes": "A current-task state fact must witness nonce issuance; this card cannot invent one."
+      },
+      "development_module_mapping": [
+        "interaction",
+        "state_and_threat",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-ordered-transcript",
+      "pilot_id": "knowledge-tls13-ordered-transcript",
+      "family_id": "tls13",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.1"
+      ],
+      "semantic_intent": "The TLS 1.3 transcript hash covers an ordered concatenation of handshake messages at defined points.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "construct_transcript",
+          "bind_context"
+        ],
+        "retrieval_anchors": [
+          "TLS 1.3",
+          "transcript",
+          "handshake"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc8446.html",
+          "section": "rfc8446-section-4-4-1-transcript",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-1-transcript"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "ordered handshake messages",
+          "negotiated hash context"
+        ],
+        "outputs": [
+          "transcript term"
+        ],
+        "preconditions": [
+          "Only messages actually present in the current handshake stage enter the transcript."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not sort, deduplicate or silently omit handshake messages from a transcript binding."
+        ],
+        "abstractions": [
+          "Symbolic concatenation abstracts byte encoding and HelloRetryRequest transcript transformations unless explicitly modeled."
+        ],
+        "reference_fragment": "RFC 8446 Section 4.4.1 defines transcript hashes over the concatenation of handshake messages and identifies the handshake stages at which the hash is taken.",
+        "ir_operations": [],
+        "usage_notes": "Use declared ordered message references; a generic transcript card cannot supply missing task messages."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "interaction",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-certificate-verify",
+      "pilot_id": "knowledge-tls13-certificate-verify",
+      "family_id": "tls13",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc8446.html#section-4.4.3"
+      ],
+      "semantic_intent": "TLS 1.3 CertificateVerify authenticates the handshake transcript using the signing key associated with the certificate chain.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "sign",
+          "verify_signature",
+          "bind_identity"
+        ],
+        "retrieval_anchors": [
+          "TLS 1.3",
+          "CertificateVerify",
+          "transcript"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc8446.html",
+          "section": "rfc8446-section-4-4-3-certificate-verify",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "transcript hash",
+          "certificate public key",
+          "signature"
+        ],
+        "outputs": [
+          "signature verification result"
+        ],
+        "preconditions": [
+          "The current role, certificate validation and transcript stage are identified."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Signature validity alone does not establish trust in the certificate identity."
+        ],
+        "abstractions": [
+          "Certificate path validation and concrete signature encoding are outside a bare symbolic signature operator."
+        ],
+        "reference_fragment": "RFC 8446 Section 4.4.3 specifies the CertificateVerify signature input and its role in proving possession of the certificate private key.",
+        "ir_operations": [],
+        "usage_notes": "Check actual key possession and trust source separately; do not equate a candidate certificate with authenticated identity."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "initial_trust",
+        "interaction",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-hotp-counter-transition",
+      "pilot_id": "knowledge-hotp-counter-transition",
+      "family_id": "hotp",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc4226.html#section-7.2"
+      ],
+      "semantic_intent": "A server-side HOTP counter advances after acceptance and remains unchanged after rejection in the analyzed counter-window model.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "load_state",
+          "consume_state",
+          "create_state"
+        ],
+        "retrieval_anchors": [
+          "HOTP",
+          "counter",
+          "resynchronization"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc4226.html",
+          "section": "rfc4226-section-7-2-validation; rfc4226-appendix-counter-state",
+          "source_passage_ids": [
+            "rfc4226-section-7-2-validation",
+            "rfc4226-appendix-counter-state"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "shared HOTP key",
+          "server counter",
+          "candidate authenticator"
+        ],
+        "outputs": [
+          "updated server counter on acceptance"
+        ],
+        "preconditions": [
+          "The task really uses counter-based HOTP and identifies server state scope."
+        ],
+        "state_effects": [
+          "Consume or replace the previous counter resource on accepted validation."
+        ],
+        "negative_conditions": [
+          "Do not advance the server counter on a failed validation.",
+          "Do not apply the HOTP counter transition to TOTP without a separate source rule."
+        ],
+        "abstractions": [
+          "The symbolic transition abstracts concrete HMAC and decimal truncation."
+        ],
+        "reference_fragment": "RFC 4226 describes server validation and its security analysis models counter advancement on acceptance, not rejection.",
+        "ir_operations": [],
+        "usage_notes": "A task-specific resource owner and initialization path are required; no counter is invented by retrieval."
+      },
+      "development_module_mapping": [
+        "interaction",
+        "state_and_threat",
+        "initial_trust"
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-one-use",
+      "pilot_id": "knowledge-totp-one-use",
+      "family_id": "totp",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc6238.html#section-5.2"
+      ],
+      "semantic_intent": "A verifier must reject a second use of the same TOTP after successful validation within the time-step window.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "load_state",
+          "consume_state",
+          "check_equality"
+        ],
+        "retrieval_anchors": [
+          "TOTP",
+          "OTP",
+          "one-time"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc6238.html",
+          "section": "rfc6238-section-5-2-one-use; rfc6238-section-5-2-validation",
+          "source_passage_ids": [
+            "rfc6238-section-5-2-one-use",
+            "rfc6238-section-5-2-validation"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "received OTP",
+          "time-step window",
+          "acceptance ledger"
+        ],
+        "outputs": [
+          "first acceptance or rejection"
+        ],
+        "preconditions": [
+          "The current verifier and OTP/time-step identity are explicit."
+        ],
+        "state_effects": [
+          "Record a successful acceptance in a scoped state resource."
+        ],
+        "negative_conditions": [
+          "A persistent permission alone cannot enforce one-use consumption.",
+          "A matching OTP value alone does not justify a second acceptance."
+        ],
+        "abstractions": [
+          "The host must separately model time drift, acceptable window and concrete HOTP generation."
+        ],
+        "reference_fragment": "RFC 6238 Section 5.2 says the verifier must not accept the second attempt after the first successful validation of an OTP.",
+        "ir_operations": [],
+        "usage_notes": "Only a task-approved state scope and producer path can support this recommendation; current atomic operators do not implement HMAC/TOTP generation."
+      },
+      "development_module_mapping": [
+        "interaction",
+        "state_and_threat",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-existence-vacuity",
+      "pilot_id": "knowledge-tamarin-existence-vacuity",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/010_modeling-issues.md",
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A security lemma can be vacuous if its triggering event is unreachable; an executability or exist-trace check is separate evidence.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "emit_running",
+          "emit_commit"
+        ],
+        "retrieval_anchors": [
+          "Tamarin",
+          "exist-trace",
+          "lemma"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/010_modeling-issues.md",
+          "section": "tamarin-manual-010-exist-trace-lemmas; tamarin-manual-007-lemma-guarded-property",
+          "source_passage_ids": [
+            "tamarin-manual-010-exist-trace-lemmas",
+            "tamarin-manual-007-lemma-guarded-property"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "security event",
+          "candidate model",
+          "reachability question"
+        ],
+        "outputs": [
+          "separate reachability and property results"
+        ],
+        "preconditions": [
+          "The event and property come from the reviewed current task, not a hidden benchmark answer."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not report a universal lemma as meaningful security evidence without checking event reachability when vacuity is possible."
+        ],
+        "abstractions": [
+          "Exist-trace success does not itself prove secrecy or authentication."
+        ],
+        "reference_fragment": "The Tamarin manual discusses exist-trace lemmas as a modeling check; property specification defines lemmas over protocol traces.",
+        "ir_operations": [],
+        "usage_notes": "The host prover must separately record verified, falsified, unknown, timeout or tool error; this card is advisory."
+      },
+      "development_module_mapping": [
+        "goals",
+        "state_and_threat",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-unique-prover-secret",
+      "pilot_id": "knowledge-totp-unique-prover-secret",
+      "family_id": "totp",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc6238.txt"
+      ],
+      "semantic_intent": "TOTP prover and verifier use a shared secret or derivable shared secret, with a unique key per prover.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "create_state",
+          "load_state"
+        ],
+        "retrieval_anchors": [
+          "TOTP",
+          "prover",
+          "verifier",
+          "unique secret"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc6238.txt",
+          "section": "rfc6238-section-3-shared-secret",
+          "source_passage_ids": [
+            "rfc6238-section-3-shared-secret"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "prover identity",
+          "verifier identity",
+          "shared secret association"
+        ],
+        "outputs": [
+          "scoped key relation"
+        ],
+        "preconditions": [
+          "The reviewed task identifies which prover and verifier share the key."
+        ],
+        "state_effects": [
+          "Provisioning establishes a distinct secret association for each prover."
+        ],
+        "negative_conditions": [
+          "Do not treat one generic key shared by all provers as the RFC per-prover secret."
+        ],
+        "abstractions": [
+          "The provisioning channel and key-distribution trust are not defined by this requirement excerpt."
+        ],
+        "reference_fragment": "RFC 6238 Section 3 requires a shared or derivable secret and a unique key for each prover.",
+        "ir_operations": [],
+        "usage_notes": "Model key possession only when the current requirement supplies its origin and scope."
+      },
+      "development_module_mapping": [
+        "participants",
+        "cryptography",
+        "initial_trust"
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-time-step-parameters",
+      "pilot_id": "knowledge-totp-time-step-parameters",
+      "family_id": "totp",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc6238.txt"
+      ],
+      "semantic_intent": "TOTP uses the integer time-step factor T=floor((current Unix time-T0)/X); X and T0 are pre-established system parameters.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "load_state",
+          "check_equality"
+        ],
+        "retrieval_anchors": [
+          "TOTP",
+          "time step",
+          "T0",
+          "X"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc6238.txt",
+          "section": "rfc6238-section-3-shared-secret; rfc6238-section-4-2-time-step",
+          "source_passage_ids": [
+            "rfc6238-section-3-shared-secret",
+            "rfc6238-section-4-2-time-step"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "current time",
+          "T0",
+          "time-step size X",
+          "shared key K"
+        ],
+        "outputs": [
+          "HOTP(K,T) input factor"
+        ],
+        "preconditions": [
+          "The reviewed task establishes how both parties obtain the same X and T0."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not substitute an advancing login-attempt counter for the TOTP time-step factor.",
+          "Do not silently replace task-provided X or T0 with an example default."
+        ],
+        "abstractions": [
+          "Clock-drift and provisioning transport require separate task policies."
+        ],
+        "reference_fragment": "RFC 6238 Sections 3 and 4.2 define common X, T0 and the floor time-step computation.",
+        "ir_operations": [],
+        "usage_notes": "Use symbolic time only within the host's supported abstraction and keep explicit parameters."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "initial_trust",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-delay-window",
+      "pilot_id": "knowledge-totp-delay-window",
+      "family_id": "totp",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc6238.txt"
+      ],
+      "semantic_intent": "TOTP validation may compare a received OTP against nearby past time steps under an explicit transmission-delay policy; a wider window increases attack exposure.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "load_state",
+          "check_equality"
+        ],
+        "retrieval_anchors": [
+          "TOTP",
+          "delay window",
+          "clock drift",
+          "validation"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc6238.txt",
+          "section": "rfc6238-section-5-2-validation",
+          "source_passage_ids": [
+            "rfc6238-section-5-2-validation"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "received OTP",
+          "receive time",
+          "allowed delay steps"
+        ],
+        "outputs": [
+          "accept or reject comparison"
+        ],
+        "preconditions": [
+          "The current verifier has an explicit acceptable-delay policy and task-supported time representation."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not treat every past time step as valid by default.",
+          "Do not infer a universal fixed window from an RFC recommendation alone."
+        ],
+        "abstractions": [
+          "The source recommends at most one step for network delay and a default 30-second step, but application policy remains a choice."
+        ],
+        "reference_fragment": "RFC 6238 Section 5.2 explains latency windows and warns that larger accepted windows increase attack exposure.",
+        "ir_operations": [],
+        "usage_notes": "The reviewed current task must supply the chosen acceptance window."
+      },
+      "development_module_mapping": [
+        "interaction",
+        "state_and_threat",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-public-constants",
+      "pilot_id": "knowledge-tamarin-public-constants",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/004_cryptographic-messages.md"
+      ],
+      "semantic_intent": "Tamarin public constants can represent public identities or labels and are always known by the adversary.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "bind_identity",
+          "send"
+        ],
+        "retrieval_anchors": [
+          "Tamarin",
+          "public constant",
+          "adversary",
+          "identity"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/004_cryptographic-messages.md",
+          "section": "tamarin-manual-004-cryptographic-messages-intro",
+          "source_passage_ids": [
+            "tamarin-manual-004-cryptographic-messages-intro"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "public identity or protocol label"
+        ],
+        "outputs": [
+          "public term"
+        ],
+        "preconditions": [
+          "The modeled value is intentionally public."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not model a required secret as a public constant."
+        ],
+        "abstractions": [
+          "Public knowledge of an identifier does not establish control of its private key or actor authenticity."
+        ],
+        "reference_fragment": "The Tamarin manual defines public constants as public identities/labels and says they are always known by the adversary.",
+        "ir_operations": [],
+        "usage_notes": "Preserve the task's separate trust and key-possession facts."
+      },
+      "development_module_mapping": [
+        "participants",
+        "state_and_threat"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-fresh-values",
+      "pilot_id": "knowledge-tamarin-fresh-values",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/004_cryptographic-messages.md"
+      ],
+      "semantic_intent": "A fresh value is usually a more appropriate Tamarin model for a newly generated secret than a private nullary function.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "fresh",
+          "create_state"
+        ],
+        "retrieval_anchors": [
+          "Tamarin",
+          "fresh value",
+          "private function",
+          "secret"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/004_cryptographic-messages.md",
+          "section": "tamarin-manual-004-cryptographic-messages-intro",
+          "source_passage_ids": [
+            "tamarin-manual-004-cryptographic-messages-intro"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "secret-generation event",
+          "intended scope"
+        ],
+        "outputs": [
+          "fresh scoped value"
+        ],
+        "preconditions": [
+          "The current task actually generates a new secret at this point."
+        ],
+        "state_effects": [
+          "Bind the generated value to the correct role and session scope."
+        ],
+        "negative_conditions": [
+          "Do not use a public nullary function as a secret value."
+        ],
+        "abstractions": [
+          "Freshness, secrecy and storage are different claims; generation alone does not prove secrecy."
+        ],
+        "reference_fragment": "The Tamarin manual says nullary functions are public by default and that fresh values are usually more appropriate for secrets.",
+        "ir_operations": [],
+        "usage_notes": "The host must still validate permission and state use for the actual task."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "initial_trust",
+        "state_and_threat"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-universal-lemma-guard",
+      "pilot_id": "knowledge-tamarin-universal-lemma-guard",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A guarded universal Tamarin lemma places each quantified variable in an action constraint and uses an implication at the outermost body level.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "emit_running",
+          "emit_commit"
+        ],
+        "retrieval_anchors": [
+          "Tamarin",
+          "lemma",
+          "universal",
+          "guardedness"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-lemma-guarded-property",
+          "source_passage_ids": [
+            "tamarin-manual-007-lemma-guarded-property"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "current task action fact",
+          "quantified variables"
+        ],
+        "outputs": [
+          "guarded all-traces formula"
+        ],
+        "preconditions": [
+          "The action facts refer to the reviewed current property, not a hidden answer."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not write an unguarded universal property and interpret parser acceptance as proof."
+        ],
+        "abstractions": [
+          "Guarded syntax alone says nothing about event reachability or whether the property is true."
+        ],
+        "reference_fragment": "The Tamarin manual's guardedness section specifies action constraints and outer implication for universal variables.",
+        "ir_operations": [],
+        "usage_notes": "An independent exist-trace check may still be needed for vacuity."
+      },
+      "development_module_mapping": [
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-existential-lemma-guard",
+      "pilot_id": "knowledge-tamarin-existential-lemma-guard",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A guarded existential Tamarin lemma places each quantified variable in an action constraint and uses conjunction at the outermost body level.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "emit_running",
+          "emit_commit"
+        ],
+        "retrieval_anchors": [
+          "Tamarin",
+          "lemma",
+          "existential",
+          "guardedness"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-lemma-guarded-property",
+          "source_passage_ids": [
+            "tamarin-manual-007-lemma-guarded-property"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "current task action fact",
+          "quantified variables"
+        ],
+        "outputs": [
+          "guarded exists-trace formula"
+        ],
+        "preconditions": [
+          "The target event and variables are taken from the reviewed current requirement."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not reuse the universal implication shape as the existential guard rule."
+        ],
+        "abstractions": [
+          "A witness of execution does not by itself establish secrecy or authentication."
+        ],
+        "reference_fragment": "The Tamarin manual's guardedness section specifies action constraints and outer conjunction for existential variables.",
+        "ir_operations": [],
+        "usage_notes": "Treat this as syntax guidance for the current goal, not a proven result."
+      },
+      "development_module_mapping": [
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-certificate-verify-position",
+      "pilot_id": "knowledge-tls13-certificate-verify-position",
+      "family_id": "tls13",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc8446.txt"
+      ],
+      "semantic_intent": "In certificate-authenticated TLS 1.3, CertificateVerify immediately follows Certificate and immediately precedes Finished.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "verify_signature",
+          "bind_context"
+        ],
+        "retrieval_anchors": [
+          "TLS 1.3",
+          "CertificateVerify",
+          "Certificate",
+          "Finished",
+          "order"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+          "section": "rfc8446-section-4-4-3-certificate-verify",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "certificate-authenticated handshake",
+          "current role and transcript"
+        ],
+        "outputs": [
+          "ordered handshake-stage constraint"
+        ],
+        "preconditions": [
+          "The current handshake uses certificate authentication and includes CertificateVerify."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not place CertificateVerify after Finished or before Certificate in this flow."
+        ],
+        "abstractions": [
+          "The exact transcript contents still depend on current handshake context; this order is not a full protocol model."
+        ],
+        "reference_fragment": "RFC 8446 Section 4.4.3 specifies the immediate Certificate → CertificateVerify → Finished ordering when sent.",
+        "ir_operations": [],
+        "usage_notes": "Check the current role and supported handshake variant before emitting action order."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-jws-trust-header-integrity",
+      "pilot_id": "knowledge-jws-trust-header-integrity",
+      "family_id": "jws",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc7515.txt"
+      ],
+      "semantic_intent": "A JWS key-identification header that contributes information to a trust decision must be integrity protected, subject to the RFC's key-only exception.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "verify_signature",
+          "check_equality"
+        ],
+        "retrieval_anchors": [
+          "JWS",
+          "key identification",
+          "header integrity",
+          "trust decision"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc7515.txt",
+          "section": "rfc7515-section-6-key-identification",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "JWS header parameters",
+          "key-selection policy"
+        ],
+        "outputs": [
+          "qualified key-identification check"
+        ],
+        "preconditions": [
+          "The current verifier actually uses header information to make a trust decision."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not trust an unprotected header value that supplies a trust-relevant identity or key assertion.",
+          "Do not turn the RFC's key-only exception into permission to trust arbitrary unprotected metadata."
+        ],
+        "abstractions": [
+          "This passage does not authenticate the public-key origin or prescribe the application's trust store."
+        ],
+        "reference_fragment": "RFC 7515 Section 6 conditions integrity protection of key-identification header parameters on their use in a trust decision, with a key-only exception.",
+        "ir_operations": [],
+        "usage_notes": "Separate key selection, cryptographic validation, and authenticated key origin."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "initial_trust",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-asymmetric-alg-policy",
+      "pilot_id": "knowledge-dpop-asymmetric-alg-policy",
+      "family_id": "oauth-dpop",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc9449.txt"
+      ],
+      "semantic_intent": "A DPoP proof uses an allowed registered asymmetric signature algorithm, not none or a symmetric MAC algorithm.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "verify_signature"
+        ],
+        "retrieval_anchors": [
+          "DPoP",
+          "alg",
+          "asymmetric",
+          "none",
+          "local policy"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc9449.txt",
+          "section": "rfc9449-section-4-2-proof-claims; rfc9449-section-4-3-proof-validation",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "DPoP JOSE alg",
+          "local acceptable-algorithm policy",
+          "proof signature"
+        ],
+        "outputs": [
+          "algorithm admission decision before proof acceptance"
+        ],
+        "preconditions": [
+          "The current request is a DPoP proof and the server has an explicit acceptable-algorithm policy."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Reject alg=none and a symmetric MAC algorithm for a DPoP proof."
+        ],
+        "abstractions": [
+          "The source does not select a concrete algorithm for the current deployment."
+        ],
+        "reference_fragment": "RFC 9449 Sections 4.2 and 4.3 require an asymmetric JWS algorithm that is registered, supported, and acceptable under local policy.",
+        "ir_operations": [],
+        "usage_notes": "Do not infer a deployment-specific allowlist from the reference source."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-public-jwk-only",
+      "pilot_id": "knowledge-dpop-public-jwk-only",
+      "family_id": "oauth-dpop",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc9449.txt"
+      ],
+      "semantic_intent": "The JWK embedded in a DPoP proof is the public verification key and must not contain a private key.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "verify_signature",
+          "bind_identity"
+        ],
+        "retrieval_anchors": [
+          "DPoP",
+          "jwk",
+          "public key",
+          "private key"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc9449.txt",
+          "section": "rfc9449-section-4-2-proof-claims; rfc9449-section-4-3-proof-validation",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "DPoP JOSE jwk header",
+          "proof signature"
+        ],
+        "outputs": [
+          "candidate proof verification key"
+        ],
+        "preconditions": [
+          "The current proof carries the JWK JOSE header parameter."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Reject a proof JWK that contains private key material.",
+          "Do not infer an application user identity solely from the public JWK."
+        ],
+        "abstractions": [
+          "How a resource server associates the key with an access token or account requires separate task evidence."
+        ],
+        "reference_fragment": "RFC 9449 Sections 4.2 and 4.3 state that the DPoP proof's jwk is public and cannot contain a private key.",
+        "ir_operations": [],
+        "usage_notes": "Key presentation, signature validity, and actor attribution remain separate checks."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "initial_trust",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-jti-uniqueness",
+      "pilot_id": "knowledge-dpop-jti-uniqueness",
+      "family_id": "oauth-dpop",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc9449.txt"
+      ],
+      "semantic_intent": "The DPoP jti is a proof-unique identifier within its validity context and can support replay detection.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "load_state",
+          "create_state",
+          "check_equality"
+        ],
+        "retrieval_anchors": [
+          "DPoP",
+          "jti",
+          "replay",
+          "proof identifier"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc9449.txt",
+          "section": "rfc9449-section-4-2-proof-claims",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "proof jti",
+          "validity context",
+          "optional replay state"
+        ],
+        "outputs": [
+          "proof identity for replay policy"
+        ],
+        "preconditions": [
+          "The current task specifies a proof-validity window and any server replay-state policy."
+        ],
+        "state_effects": [
+          "If the task enforces one-use proofs, scope replay state to the relevant validity context."
+        ],
+        "negative_conditions": [
+          "Do not treat the presence of a jti as proof that the server stores and rejects repeats."
+        ],
+        "abstractions": [
+          "The RFC excerpt allows jti use for replay detection but does not itself fix a concrete storage scheme."
+        ],
+        "reference_fragment": "RFC 9449 Section 4.2 requires a jti with negligible collision probability within its validity context and says it can be used for replay detection.",
+        "ir_operations": [],
+        "usage_notes": "Only create replay state when the current deployment policy supplies a production path."
+      },
+      "development_module_mapping": [
+        "interaction",
+        "state_and_threat",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-access-token-binding",
+      "pilot_id": "knowledge-dpop-access-token-binding",
+      "family_id": "oauth-dpop",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc9449.txt"
+      ],
+      "semantic_intent": "For a DPoP proof presented with a protected-resource access token, validate ath against that token and match its bound public key to the proof JWK.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "check_equality",
+          "bind_context",
+          "verify_signature"
+        ],
+        "retrieval_anchors": [
+          "DPoP",
+          "ath",
+          "access token",
+          "bound key"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc9449.txt",
+          "section": "rfc9449-section-4-3-proof-validation",
+          "source_passage_ids": [
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "access token",
+          "ath claim",
+          "token-bound public key",
+          "proof JWK"
+        ],
+        "outputs": [
+          "token-to-proof binding decision"
+        ],
+        "preconditions": [
+          "The current server is validating a protected resource request with an access token."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not accept a valid proof signature as token binding if ath or the bound key differs."
+        ],
+        "abstractions": [
+          "The source excerpt does not provide the current token bytes or establish a token-introspection path."
+        ],
+        "reference_fragment": "RFC 9449 Section 4.3 requires ath to equal the hash of the presented access token and the token-bound public key to match the proof key in this context.",
+        "ir_operations": [],
+        "usage_notes": "Bind these comparisons to the actual token and proof in the same current request."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "initial_trust",
+        "interaction",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-hello-retry-transcript",
+      "pilot_id": "knowledge-tls13-hello-retry-transcript",
+      "family_id": "tls13",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc8446.txt"
+      ],
+      "semantic_intent": "After a TLS 1.3 HelloRetryRequest, the transcript substitutes a synthetic message_hash containing Hash(ClientHello1) for the first ClientHello.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "construct_transcript",
+          "bind_context"
+        ],
+        "retrieval_anchors": [
+          "TLS 1.3",
+          "HelloRetryRequest",
+          "message_hash",
+          "ClientHello1"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+          "section": "rfc8446-section-4-4-1-transcript",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-1-transcript"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "first ClientHello",
+          "HelloRetryRequest",
+          "subsequent handshake messages"
+        ],
+        "outputs": [
+          "retry-branch transcript hash input"
+        ],
+        "preconditions": [
+          "The current handshake actually took the HelloRetryRequest branch."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not hash the first ClientHello unchanged in place of the synthetic message_hash on this branch."
+        ],
+        "abstractions": [
+          "A symbolic message_hash term must preserve the specified structure; it is not byte-level encoding by itself."
+        ],
+        "reference_fragment": "RFC 8446 Section 4.4.1 replaces ClientHello1 with a synthetic message_hash containing Hash(ClientHello1) for HelloRetryRequest transcripts.",
+        "ir_operations": [],
+        "usage_notes": "Keep the normal-handshake and retry transcript branches distinct."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-transcript-header-boundary",
+      "pilot_id": "knowledge-tls13-transcript-header-boundary",
+      "family_id": "tls13",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc8446.txt"
+      ],
+      "semantic_intent": "A TLS 1.3 transcript hash includes handshake message type/length headers but excludes record-layer headers.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "construct_transcript"
+        ],
+        "retrieval_anchors": [
+          "TLS 1.3",
+          "transcript",
+          "handshake header",
+          "record header"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+          "section": "rfc8446-section-4-4-1-transcript",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-1-transcript"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "ordered handshake messages with message headers"
+        ],
+        "outputs": [
+          "transcript input sequence"
+        ],
+        "preconditions": [
+          "The current task models transcript byte boundaries or an equivalent symbolic distinction."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not include record-layer headers in the transcript hash input.",
+          "Do not omit the handshake type and length header when modeling exact transcript bytes."
+        ],
+        "abstractions": [
+          "A high-level symbolic transcript may abstract concrete byte encodings but must declare that abstraction."
+        ],
+        "reference_fragment": "RFC 8446 Section 4.4.1 includes handshake type and length fields in transcript hashing and excludes record-layer headers.",
+        "ir_operations": [],
+        "usage_notes": "Use only handshake messages sent in the current stage and keep their order."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-certverify-role-context",
+      "pilot_id": "knowledge-tls13-certverify-role-context",
+      "family_id": "tls13",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc8446.txt"
+      ],
+      "semantic_intent": "TLS 1.3 CertificateVerify signs a role-separated context string and separator with the transcript hash, preventing cross-context substitution.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "sign",
+          "verify_signature",
+          "bind_context"
+        ],
+        "retrieval_anchors": [
+          "TLS 1.3",
+          "CertificateVerify",
+          "server context",
+          "client context"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+          "section": "rfc8446-section-4-4-3-certificate-verify",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "endpoint role",
+          "transcript hash",
+          "certificate signing key"
+        ],
+        "outputs": [
+          "role-bound CertificateVerify signature input"
+        ],
+        "preconditions": [
+          "The current role sends or verifies CertificateVerify in a certificate-authenticated handshake."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not use the server context string for a client signature or vice versa.",
+          "Do not sign only the raw transcript hash when modeling exact CertificateVerify input."
+        ],
+        "abstractions": [
+          "The 64-space prefix, zero separator and exact signature bytes may be abstracted only with a stated model boundary."
+        ],
+        "reference_fragment": "RFC 8446 Section 4.4.3 prefixes CertificateVerify's transcript hash with padding, a server/client-specific context string and a separator.",
+        "ir_operations": [],
+        "usage_notes": "Preserve endpoint role separation and keep certificate trust as a separate check."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "participants",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-htu-normalization",
+      "pilot_id": "knowledge-dpop-htu-normalization",
+      "family_id": "oauth-dpop",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc9449.txt"
+      ],
+      "semantic_intent": "DPoP htu comparison uses the current request's target URI without query or fragment; servers should normalize URI syntax and scheme before comparison.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "check_equality",
+          "bind_context"
+        ],
+        "retrieval_anchors": [
+          "DPoP",
+          "htu",
+          "URI normalization",
+          "query",
+          "fragment"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc9449.txt",
+          "section": "rfc9449-section-4-2-proof-claims; rfc9449-section-4-3-proof-validation",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "htu claim",
+          "current request target URI"
+        ],
+        "outputs": [
+          "qualified URI equality decision"
+        ],
+        "preconditions": [
+          "The current task supplies the actual target URI and URI-comparison policy."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not bind htu to a different request's URI.",
+          "Do not compare query and fragment as part of the RFC htu target."
+        ],
+        "abstractions": [
+          "Full syntax- and scheme-based URI normalization may be outside the symbolic host's supported operators."
+        ],
+        "reference_fragment": "RFC 9449 Sections 4.2 and 4.3 exclude query/fragment from htu and recommend URI normalization before comparison.",
+        "ir_operations": [],
+        "usage_notes": "Represent unsupported normalization as a declared limitation, not a proven equality."
+      },
+      "development_module_mapping": [
+        "cryptography",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-current-time-source",
+      "pilot_id": "knowledge-totp-current-time-source",
+      "family_id": "totp",
+      "source_ids": [
+        "https://www.rfc-editor.org/rfc/rfc6238.txt"
+      ],
+      "semantic_intent": "Both TOTP prover and verifier need the current Unix time or a derivation of it; time precision affects clock-synchronization needs.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "load_state",
+          "check_equality"
+        ],
+        "retrieval_anchors": [
+          "TOTP",
+          "Unix time",
+          "clock synchronization",
+          "prover",
+          "verifier"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://www.rfc-editor.org/rfc/rfc6238.txt",
+          "section": "rfc6238-section-3-shared-secret; rfc6238-section-4-2-time-step",
+          "source_passage_ids": [
+            "rfc6238-section-3-shared-secret",
+            "rfc6238-section-4-2-time-step"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "prover time source",
+          "verifier time source",
+          "time precision"
+        ],
+        "outputs": [
+          "time availability assumption for TOTP computation"
+        ],
+        "preconditions": [
+          "The current task defines or explicitly abstracts both parties' time sources."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not invent synchronized clocks merely because both parties use TOTP."
+        ],
+        "abstractions": [
+          "Clock drift, synchronization protocol and precision must be supplied or bounded by the current task."
+        ],
+        "reference_fragment": "RFC 6238 Section 3 requires both parties to know or derive Unix time and notes that precision affects synchronization frequency.",
+        "ir_operations": [],
+        "usage_notes": "Keep timing trust distinct from shared-secret provisioning and time-step formula."
+      },
+      "development_module_mapping": [
+        "participants",
+        "initial_trust",
+        "cryptography"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-fact-name-consistency",
+      "pilot_id": "knowledge-tamarin-fact-name-consistency",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/005_protocol-specification-rules.md"
+      ],
+      "semantic_intent": "A Tamarin fact name must be used consistently with the same arity, case, persistence and multiplicity throughout a theory.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "create_state",
+          "load_state",
+          "consume_state"
+        ],
+        "retrieval_anchors": [
+          "Tamarin",
+          "fact name",
+          "arity",
+          "persistence",
+          "well-formed"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/005_protocol-specification-rules.md",
+          "section": "tamarin-manual-005-linear-persistent-facts",
+          "source_passage_ids": [
+            "tamarin-manual-005-linear-persistent-facts"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "fact declarations and rule occurrences"
+        ],
+        "outputs": [
+          "consistent fact usage check"
+        ],
+        "preconditions": [
+          "The current theory uses a fact name in more than one rule or stage."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not use the same fact name as linear in one rule and persistent in another.",
+          "Do not vary arity or case while treating occurrences as one state fact."
+        ],
+        "abstractions": [
+          "Well-formed fact syntax alone does not prove intended state lifecycle or security."
+        ],
+        "reference_fragment": "The Tamarin manual's linear/persistent fact section requires consistent fact name arity, case, persistence and multiplicity.",
+        "ir_operations": [],
+        "usage_notes": "Validate the whole current theory; choose lifecycle separately from syntax consistency."
+      },
+      "development_module_mapping": [
+        "state_and_threat",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-secrecy-action",
+      "pilot_id": "knowledge-tamarin-secrecy-action",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A Tamarin secrecy property needs a protocol action marking the claimed secret and a lemma excluding adversary knowledge of that same value.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "explanation"
+        ],
+        "operator_ids": [],
+        "retrieval_anchors": [
+          "Tamarin",
+          "secrecy",
+          "Secret",
+          "K",
+          "adversary knowledge"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-secrecy-action",
+          "source_passage_ids": [
+            "tamarin-manual-007-secrecy-action"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "task-specific secret term",
+          "claim-point Secret action",
+          "adversary K action"
+        ],
+        "outputs": [
+          "candidate secrecy trace property"
+        ],
+        "preconditions": [
+          "The task identifies the secret value, claim point and active adversary model."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not infer secrecy merely because no reachable rule emits a Secret action.",
+          "Do not substitute a different value in the K event for the claimed secret."
+        ],
+        "abstractions": [
+          "This is symbolic trace advice, not a computational secrecy proof or an implemented host operator."
+        ],
+        "reference_fragment": "The Tamarin manual places Secret(x) on a suitable rule and gives a guarded lemma excluding adversary K(x) when that action occurs.",
+        "ir_operations": [],
+        "usage_notes": "Reachability must be checked separately; no Secret-event operator is presumed in the current host."
+      },
+      "development_module_mapping": [
+        "goals",
+        "state_and_threat"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-message-authentication",
+      "pilot_id": "knowledge-tamarin-message-authentication",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A message-authentication claim can require an Authentic(b,m) event to correspond to an earlier Send(b,m) event for the same sender and message.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "emit_commit",
+          "emit_running"
+        ],
+        "retrieval_anchors": [
+          "Tamarin",
+          "message authentication",
+          "Authentic",
+          "Send",
+          "ordering"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-message-authentication",
+          "source_passage_ids": [
+            "tamarin-manual-007-message-authentication"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "claimed sender b",
+          "claimed message m",
+          "claiming role a",
+          "send/claim action events"
+        ],
+        "outputs": [
+          "candidate ordered event-correspondence property"
+        ],
+        "preconditions": [
+          "The task binds b and m to the same protocol session and supplies the intended claim event."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not accept a Send event for a different sender or message as the witness.",
+          "Do not omit the prior-event ordering requirement when the property calls for it."
+        ],
+        "abstractions": [
+          "Current emit_commit/emit_running operators are only candidate analogues; their exact event mapping needs host validation."
+        ],
+        "reference_fragment": "The Tamarin manual gives Authentic(b,m)@j implying an earlier Send(b,m)@i with i<j as a message-authentication example.",
+        "ir_operations": [],
+        "usage_notes": "Keep actor, message and temporal binding explicit; this example is not a universal authentication guarantee."
+      },
+      "development_module_mapping": [
+        "participants",
+        "interaction",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-restriction-trace-filter",
+      "pilot_id": "knowledge-tamarin-restriction-trace-filter",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A Tamarin restriction narrows the traces considered for analysis; an equality restriction can model a signature-validation assumption but is not itself an executable local check.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "explanation"
+        ],
+        "operator_ids": [],
+        "retrieval_anchors": [
+          "Tamarin",
+          "restriction",
+          "trace filter",
+          "equality",
+          "signature verification"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-restrictions-trace-filter",
+          "source_passage_ids": [
+            "tamarin-manual-007-restrictions-trace-filter"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "proposed restriction",
+          "protocol rule/action carrying the intended check"
+        ],
+        "outputs": [
+          "declared trace-assumption boundary"
+        ],
+        "preconditions": [
+          "The task explicitly permits this modeling restriction and identifies the affected verification step."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not equate a global trace restriction with a modeled success/failure branch.",
+          "Do not use a restriction to silently erase an attack trace that the task intended to include."
+        ],
+        "abstractions": [
+          "No direct current host operator implements Tamarin trace restrictions; compiler support must be checked separately."
+        ],
+        "reference_fragment": "The Tamarin manual states that restrictions restrict protocol traces and illustrates signature verification by keeping traces where verify equals true.",
+        "ir_operations": [],
+        "usage_notes": "Record the restriction as an analysis assumption and test whether the current host can compile it."
+      },
+      "development_module_mapping": [
+        "interaction",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-only-once-rule-restriction",
+      "pilot_id": "knowledge-tamarin-only-once-rule-restriction",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A Tamarin OnlyOnce action plus its restriction bounds rule execution to one occurrence; sharing that action among rules couples their total execution count.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "explanation"
+        ],
+        "operator_ids": [],
+        "retrieval_anchors": [
+          "Tamarin",
+          "OnlyOnce",
+          "rule execution",
+          "restriction",
+          "global scope"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-only-once-restriction",
+          "source_passage_ids": [
+            "tamarin-manual-007-only-once-restriction"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "rules with OnlyOnce action fact",
+          "OnlyOnce restriction"
+        ],
+        "outputs": [
+          "candidate rule-execution constraint"
+        ],
+        "preconditions": [
+          "The task states the intended one-execution scope and includes the companion restriction."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "An OnlyOnce action fact without its restriction does not by itself enforce the one-execution condition.",
+          "Do not reuse one global OnlyOnce action across several rules if each rule should be independently once-only."
+        ],
+        "abstractions": [
+          "This is a Tamarin trace restriction, not an implementation of one-time verifier state in the current host."
+        ],
+        "reference_fragment": "The Tamarin manual pairs OnlyOnce() on a rule with a restriction equating any two occurrence timepoints and notes that several rules sharing the action are jointly bounded.",
+        "ir_operations": [],
+        "usage_notes": "Do not confuse this global trace condition with scoped HOTP/TOTP acceptance state."
+      },
+      "development_module_mapping": [
+        "state_and_threat",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-sources-lemma-precomputation",
+      "pilot_id": "knowledge-tamarin-sources-lemma-precomputation",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A Tamarin sources lemma is proved using induction over raw sources and generates refined sources used when proving later non-sources lemmas.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "explanation"
+        ],
+        "operator_ids": [],
+        "retrieval_anchors": [
+          "Tamarin",
+          "sources lemma",
+          "raw sources",
+          "partial deconstructions",
+          "induction"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-sources-lemma",
+          "source_passage_ids": [
+            "tamarin-manual-007-sources-lemma"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "raw-source precomputation report",
+          "candidate sources lemma"
+        ],
+        "outputs": [
+          "refined-source proof preparation, if verified by Tamarin"
+        ],
+        "preconditions": [
+          "The actual prover reports partial deconstructions or the proof workflow calls for a sources lemma."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not report a sources lemma as proof that a protocol secrecy or authentication goal holds.",
+          "Do not invent a sources lemma without inspecting the actual open chains or prover report."
+        ],
+        "abstractions": [
+          "No host action operator or proof result is implied by this advisory card."
+        ],
+        "reference_fragment": "The Tamarin manual says sources lemmas use induction and raw sources, generate refined sources for non-sources lemmas, and are needed when partial deconstructions remain.",
+        "ir_operations": [],
+        "usage_notes": "Treat this as a verifier workflow diagnostic, separate from protocol requirement facts."
+      },
+      "development_module_mapping": [
+        "goals"
+      ]
+    }
+  ]
+}

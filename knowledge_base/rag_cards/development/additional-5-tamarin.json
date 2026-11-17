@@ -1,0 +1,326 @@
+{
+  "schema_version": "sylph-tr.rag-development-catalog/1.0",
+  "status": "analyst_development_pending_independent_review",
+  "runtime_admission_granted": false,
+  "source_ledger_sha256": "4c72d23b64f6dd7fb19fbe335e175f20fa63a83898717ce0dc3f4a158c7d9678",
+  "documents": [
+    {
+      "document_id": "knowledge-tamarin-secrecy-action",
+      "pilot_id": "knowledge-tamarin-secrecy-action",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A Tamarin secrecy property needs a protocol action marking the claimed secret and a lemma excluding adversary knowledge of that same value.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "explanation"
+        ],
+        "operator_ids": [],
+        "retrieval_anchors": [
+          "Tamarin",
+          "secrecy",
+          "Secret",
+          "K",
+          "adversary knowledge"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-secrecy-action",
+          "source_passage_ids": [
+            "tamarin-manual-007-secrecy-action"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "task-specific secret term",
+          "claim-point Secret action",
+          "adversary K action"
+        ],
+        "outputs": [
+          "candidate secrecy trace property"
+        ],
+        "preconditions": [
+          "The task identifies the secret value, claim point and active adversary model."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not infer secrecy merely because no reachable rule emits a Secret action.",
+          "Do not substitute a different value in the K event for the claimed secret."
+        ],
+        "abstractions": [
+          "This is symbolic trace advice, not a computational secrecy proof or an implemented host operator."
+        ],
+        "reference_fragment": "The Tamarin manual places Secret(x) on a suitable rule and gives a guarded lemma excluding adversary K(x) when that action occurs.",
+        "ir_operations": [],
+        "usage_notes": "Reachability must be checked separately; no Secret-event operator is presumed in the current host."
+      },
+      "development_module_mapping": [
+        "goals",
+        "state_and_threat"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-message-authentication",
+      "pilot_id": "knowledge-tamarin-message-authentication",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A message-authentication claim can require an Authentic(b,m) event to correspond to an earlier Send(b,m) event for the same sender and message.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "generation",
+          "repair",
+          "explanation"
+        ],
+        "operator_ids": [
+          "emit_commit",
+          "emit_running"
+        ],
+        "retrieval_anchors": [
+          "Tamarin",
+          "message authentication",
+          "Authentic",
+          "Send",
+          "ordering"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-message-authentication",
+          "source_passage_ids": [
+            "tamarin-manual-007-message-authentication"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "claimed sender b",
+          "claimed message m",
+          "claiming role a",
+          "send/claim action events"
+        ],
+        "outputs": [
+          "candidate ordered event-correspondence property"
+        ],
+        "preconditions": [
+          "The task binds b and m to the same protocol session and supplies the intended claim event."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not accept a Send event for a different sender or message as the witness.",
+          "Do not omit the prior-event ordering requirement when the property calls for it."
+        ],
+        "abstractions": [
+          "Current emit_commit/emit_running operators are only candidate analogues; their exact event mapping needs host validation."
+        ],
+        "reference_fragment": "The Tamarin manual gives Authentic(b,m)@j implying an earlier Send(b,m)@i with i<j as a message-authentication example.",
+        "ir_operations": [],
+        "usage_notes": "Keep actor, message and temporal binding explicit; this example is not a universal authentication guarantee."
+      },
+      "development_module_mapping": [
+        "participants",
+        "interaction",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-restriction-trace-filter",
+      "pilot_id": "knowledge-tamarin-restriction-trace-filter",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A Tamarin restriction narrows the traces considered for analysis; an equality restriction can model a signature-validation assumption but is not itself an executable local check.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "explanation"
+        ],
+        "operator_ids": [],
+        "retrieval_anchors": [
+          "Tamarin",
+          "restriction",
+          "trace filter",
+          "equality",
+          "signature verification"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-restrictions-trace-filter",
+          "source_passage_ids": [
+            "tamarin-manual-007-restrictions-trace-filter"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "proposed restriction",
+          "protocol rule/action carrying the intended check"
+        ],
+        "outputs": [
+          "declared trace-assumption boundary"
+        ],
+        "preconditions": [
+          "The task explicitly permits this modeling restriction and identifies the affected verification step."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not equate a global trace restriction with a modeled success/failure branch.",
+          "Do not use a restriction to silently erase an attack trace that the task intended to include."
+        ],
+        "abstractions": [
+          "No direct current host operator implements Tamarin trace restrictions; compiler support must be checked separately."
+        ],
+        "reference_fragment": "The Tamarin manual states that restrictions restrict protocol traces and illustrates signature verification by keeping traces where verify equals true.",
+        "ir_operations": [],
+        "usage_notes": "Record the restriction as an analysis assumption and test whether the current host can compile it."
+      },
+      "development_module_mapping": [
+        "interaction",
+        "goals"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-only-once-rule-restriction",
+      "pilot_id": "knowledge-tamarin-only-once-rule-restriction",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A Tamarin OnlyOnce action plus its restriction bounds rule execution to one occurrence; sharing that action among rules couples their total execution count.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "explanation"
+        ],
+        "operator_ids": [],
+        "retrieval_anchors": [
+          "Tamarin",
+          "OnlyOnce",
+          "rule execution",
+          "restriction",
+          "global scope"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-only-once-restriction",
+          "source_passage_ids": [
+            "tamarin-manual-007-only-once-restriction"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "rules with OnlyOnce action fact",
+          "OnlyOnce restriction"
+        ],
+        "outputs": [
+          "candidate rule-execution constraint"
+        ],
+        "preconditions": [
+          "The task states the intended one-execution scope and includes the companion restriction."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "An OnlyOnce action fact without its restriction does not by itself enforce the one-execution condition.",
+          "Do not reuse one global OnlyOnce action across several rules if each rule should be independently once-only."
+        ],
+        "abstractions": [
+          "This is a Tamarin trace restriction, not an implementation of one-time verifier state in the current host."
+        ],
+        "reference_fragment": "The Tamarin manual pairs OnlyOnce() on a rule with a restriction equating any two occurrence timepoints and notes that several rules sharing the action are jointly bounded.",
+        "ir_operations": [],
+        "usage_notes": "Do not confuse this global trace condition with scoped HOTP/TOTP acceptance state."
+      },
+      "development_module_mapping": [
+        "state_and_threat",
+        "interaction"
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-sources-lemma-precomputation",
+      "pilot_id": "knowledge-tamarin-sources-lemma-precomputation",
+      "family_id": "generic-tamarin",
+      "source_ids": [
+        "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md"
+      ],
+      "semantic_intent": "A Tamarin sources lemma is proved using induction over raw sources and generates refined sources used when proving later non-sources lemmas.",
+      "forbidden_oracle_material_present": false,
+      "proof_authority": "none",
+      "knowledge": {
+        "schema_version": "sylph-tr.public-knowledge/1.0",
+        "kind": "modeling_fragment",
+        "evidence_level": "reference_only",
+        "proof_scope": "none",
+        "allowed_uses": [
+          "explanation"
+        ],
+        "operator_ids": [],
+        "retrieval_anchors": [
+          "Tamarin",
+          "sources lemma",
+          "raw sources",
+          "partial deconstructions",
+          "induction"
+        ],
+        "assumptions": {},
+        "provenance": {
+          "source_url": "https://github.com/tamarin-prover/tamarin-prover/blob/ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59/manual/src/007_property-specification.md",
+          "section": "tamarin-manual-007-sources-lemma",
+          "source_passage_ids": [
+            "tamarin-manual-007-sources-lemma"
+          ],
+          "interpretation_status": "analyst_development_pending_independent_review"
+        },
+        "inputs": [
+          "raw-source precomputation report",
+          "candidate sources lemma"
+        ],
+        "outputs": [
+          "refined-source proof preparation, if verified by Tamarin"
+        ],
+        "preconditions": [
+          "The actual prover reports partial deconstructions or the proof workflow calls for a sources lemma."
+        ],
+        "state_effects": [],
+        "negative_conditions": [
+          "Do not report a sources lemma as proof that a protocol secrecy or authentication goal holds.",
+          "Do not invent a sources lemma without inspecting the actual open chains or prover report."
+        ],
+        "abstractions": [
+          "No host action operator or proof result is implied by this advisory card."
+        ],
+        "reference_fragment": "The Tamarin manual says sources lemmas use induction and raw sources, generate refined sources for non-sources lemmas, and are needed when partial deconstructions remain.",
+        "ir_operations": [],
+        "usage_notes": "Treat this as a verifier workflow diagnostic, separate from protocol requirement facts."
+      },
+      "development_module_mapping": [
+        "goals"
+      ]
+    }
+  ]
+}

@@ -26,10 +26,44 @@ _RESERVED_TASK_KEYS = {"workflow_id", "task_id", "schema_version", "acceptance_p
                        "benchmark_rag_manifest"}
 
 
+def _clarification_stage(stage):
+    return stage in {'draft', 'draft-prepared', 'resolution', 'object-registry', 'manual-revision-1',
+                     'language-revision-1',
+                     'registry-manual-revision-1', 'registry-lineage',
+                     'source-revision-1', 'source-lineage', 'source-version', 'source-manifest-2',
+                     'screen-recovery-1', 'extraction-raw', 'format-probe', 'shape-probe',
+                     'shape-adoption', 'async-submission', 'async-started', 'async-result',
+                     'source-screen-request', 'source-screen-result',
+                     'registry-proposal-request', 'registry-proposal-result',
+                     'extraction-request', 'extraction-result',
+                     'language-relations-source', 'rag-evaluation-arm', 'rag-evaluation-slot',
+                     'rag-evaluation-slot-claim', 'rag-evaluation-layer1-slot'} or bool(
+        re.fullmatch(r'source-review-[1-9][0-9]{0,2}|working-review-[1-9][0-9]{0,2}|source-repair-[12]|repair-budget-[12]|'
+                     r'language-alignment-[0-2]|'
+                     r'language-review-[1-9][0-9]{0,2}|'
+                     r'language-review-[0-9a-f]{24}-[1-9][0-9]{0,2}|'
+                     r'language-(?:handoff|task-review)-[0-9a-f]{24}|'
+                     r'object-registry-repair-[12]|'
+                     r'repair-op-[0-9a-f]{24}-(?:intent|prepared|failed|ready|committed|generation-(?:request|result)|screen-[12]-(?:request|result))', stage))
+
+
 def _identifier(value: str) -> str:
     if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", value):
         raise ValueError("invalid host task identifier")
     return value
+
+
+def _clarification_io_path(root: Path, identity: str, filename: str) -> Path:
+    """Use Windows extended paths for Layer 1 records, without changing names or bodies."""
+    path = root / 'clarifications' / identity / filename
+    if os.name != 'nt':
+        return path
+    absolute = str(path.absolute())
+    if absolute.startswith('\\\\?\\'):
+        return path
+    if absolute.startswith('\\\\'):
+        return Path('\\\\?\\UNC\\' + absolute[2:])
+    return Path('\\\\?\\' + absolute)
 
 
 def _write_new(path: Path, value: Mapping) -> None:
@@ -38,6 +72,39 @@ def _write_new(path: Path, value: Mapping) -> None:
         json.dump(value, handle, ensure_ascii=False, indent=2)
         handle.flush()
         os.fsync(handle.fileno())
+
+
+def _publish_new_record(path: Path, value: Mapping) -> None:
+    """Publish complete bytes exclusively; never expose a partial final file."""
+    # Keep the temporary in the same directory for atomic publication, but do
+    # not repeat a long stage name: the final record may fit Windows MAX_PATH
+    # while an expanded temporary filename does not.
+    temporary = path.with_name('.tmp-' + secrets.token_hex(12))
+    try:
+        _write_new(temporary, value)
+        # Linking is an atomic, no-replace publish on the local NTFS/POSIX
+        # store. Unlike replace(), a competing immutable record cannot be lost.
+        os.link(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _publish_host_key(path: Path) -> None:
+    """Expose the first host key only after its complete bytes are durable."""
+    temporary = path.with_name('.' + path.name + '.' + secrets.token_hex(12) + '.tmp')
+    try:
+        with temporary.open('xb') as handle:
+            handle.write(secrets.token_bytes(32))
+            handle.flush()
+            os.fsync(handle.fileno())
+        temporary.chmod(0o600)
+        try:
+            os.link(temporary, path)
+        except FileExistsError:
+            # Another initializer published its complete key first.
+            pass
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def required_targets(properties: Any) -> list[dict[str, str]]:
@@ -128,12 +195,7 @@ class HostContractStore:
         if not key_file.exists():
             if (self.root / "contracts").exists():
                 raise ValueError("host evidence key missing; do not regenerate over existing contracts")
-            try:
-                with key_file.open("xb") as handle:
-                    handle.write(secrets.token_bytes(32))
-                key_file.chmod(0o600)
-            except FileExistsError:
-                pass
+            _publish_host_key(key_file)
         self._key = key_file.read_bytes()
         if len(self._key) != 32 or key_file.is_symlink():
             raise ValueError("invalid host evidence key")
@@ -145,19 +207,18 @@ class HostContractStore:
         """Authenticate an immutable console record, never expert approval.
 
         Existing host key and local-account trust boundary; no new trust root.
-        Exclusive creation also prevents cross-process overwriting. A partial
-        interrupted write fails closed on read, it is not auto-repaired.
+        Exclusive publication prevents overwrites and hides interrupted writes.
         """
-        if stage not in {"draft", "resolution"}:
+        if not _clarification_stage(stage):
             raise ValueError("invalid clarification stage")
         body = {"clarification_id": _identifier(identity), "stage": stage, "record": deepcopy(dict(record))}
-        path = self.root / "clarifications" / identity / f"{stage}.json"
-        _write_new(path, {**body, "authentication": self._tag(body)})
+        path = _clarification_io_path(self.root, identity, f"{stage}.json")
+        _publish_new_record(path, {**body, "authentication": self._tag(body)})
 
     def load_clarification(self, identity: str, stage: str) -> dict | None:
-        if stage not in {"draft", "resolution"}:
+        if not _clarification_stage(stage):
             raise ValueError("invalid clarification stage")
-        path = self.root / "clarifications" / _identifier(identity) / f"{stage}.json"
+        path = _clarification_io_path(self.root, _identifier(identity), f"{stage}.json")
         if not path.exists():
             return None
         try:
@@ -171,6 +232,58 @@ class HostContractStore:
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             raise ValueError("clarification.authentication: invalid host record; create a new review draft") from exc
         return deepcopy(body["record"])
+
+    def save_extraction_attempt(self, identity: str, round_index: int, record: Mapping) -> None:
+        """Save a first-pass or bounded repair record before a draft can exist."""
+        if type(round_index) is not int or not 0 <= round_index <= 2 or not isinstance(record, Mapping):
+            raise ValueError("extraction.attempt: invalid round or record")
+        if ("attempt_sha256" in record and record["attempt_sha256"] != canonical_sha256(
+                {key: value for key, value in record.items() if key != "attempt_sha256"})):
+            raise ValueError("extraction.attempt: self hash differs from immutable record")
+        identity = _identifier(identity)
+        body = {"clarification_id": identity, "round_index": round_index,
+                "record": deepcopy(dict(record))}
+        path = _clarification_io_path(self.root, identity, f"extraction-{round_index}.json")
+        _publish_new_record(path, {**body, "authentication": self._tag(body)})
+
+    def load_extraction_attempt(self, identity: str, round_index: int) -> dict | None:
+        if type(round_index) is not int or not 0 <= round_index <= 2:
+            raise ValueError("extraction.attempt: invalid round")
+        identity = _identifier(identity)
+        path = _clarification_io_path(self.root, identity, f"extraction-{round_index}.json")
+        if not path.exists():
+            return None
+        try:
+            envelope = json.loads(path.read_text(encoding="utf-8"))
+            body = {k: v for k, v in envelope.items() if k != "authentication"}
+            if (path.is_symlink() or path.parent.is_symlink() or set(body) !=
+                    {"clarification_id", "round_index", "record"}
+                    or body["clarification_id"] != identity or body["round_index"] != round_index
+                    or not isinstance(body["record"], dict)
+                    or ("attempt_sha256" in body["record"] and body["record"]["attempt_sha256"] !=
+                        canonical_sha256({key: value for key, value in body["record"].items()
+                                          if key != "attempt_sha256"}))
+                    or not hmac.compare_digest(str(envelope.get("authentication", "")), self._tag(body))):
+                raise ValueError("invalid record")
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("extraction.authentication: invalid immutable attempt") from exc
+        record = deepcopy(body["record"])
+        if round_index == 0:
+            raw = self.load_clarification(identity, "extraction-raw")
+            if (raw is not None and (record.get("original_response_sha256") != raw.get("original_response_sha256")
+                    or record.get("source_sha256") != raw.get("source_sha256")
+                    or record.get("original_response") != raw.get("original_response"))):
+                raise ValueError("extraction.binding: first attempt differs from preserved raw response")
+        if record.get("schema_version") == "sylph-tr.layer1-extraction-attempt/1.0" and round_index > 0:
+            parent = self.load_extraction_attempt(identity, round_index - 1)
+            context = record.get("context")
+            if (parent is None or not isinstance(context, dict)
+                    or record.get("parent_attempt_sha256") != parent.get("attempt_sha256")
+                    or context.get("parent_attempt_sha256") != parent.get("attempt_sha256")
+                    or context.get("parent_candidate_sha256") != parent.get("candidate_sha256")
+                    or context.get("original_response_sha256") != parent.get("original_response_sha256")):
+                raise ValueError("extraction.binding: immutable repair ancestry differs")
+        return record
 
     def resolve_input(self, task_id: str, source: Mapping, *, parent_workflow_id: str | None = None) -> dict:
         """Project public requirements only; never return targets, review data or answers.

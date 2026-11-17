@@ -1,0 +1,52 @@
+theory SourcesDestructorsInteraction
+begin
+
+builtins: symmetric-encryption, hashing
+
+functions: h/1
+
+rules:
+    Setup_key:
+        [ Fr(~k) ]
+        --[ Key(~k) ]->
+        [ !Key(~k) ]
+
+    Reveal_key:
+        [ !Key(k) ]
+        --[ Revealed(k) ]->
+        [ Out(k) ]
+
+    Initiator:
+        [ !Key(k), Fr(~secret), Fr(~public) ]
+        --[ Initiator_sent(k, ~secret, ~public) ]->
+        [ Out(senc(~secret, k)), Out(~public) ]
+
+    Responder:
+        [ !Key(k), In(m), In(pub) ]
+        --[ Responder_received(k, m, pub), Responder_checked(k, m, pub) ]->
+        [ Out(pub) ]
+
+restriction No_failure_terms:
+    "All k m pub #i. Responder_checked(k, m, pub) @ i ==> m != fail"
+
+lemma type_assertion:
+    "All k m pub #i. Responder_received(k, m, pub) @ i
+     ==> (Ex #j. Initiator_sent(k, m, pub) @ j & j < i)
+         | (Ex #j. K(m) @ j)"
+
+lemma Responder_secrecy:
+    "All k m pub #i. Responder_received(k, m, pub) @ i
+     ==> not (Ex #j. K(m) @ j)"
+
+lemma Public_part_public:
+    "All k m pub #i. Responder_received(k, m, pub) @ i
+     ==> (Ex #j. K(pub) @ j)"
+
+lemma executable:
+    exists-trace
+    "Ex k m pub #i #j.
+        Initiator_sent(k, m, pub) @ i
+        & Responder_received(k, m, pub) @ j
+        & i < j"
+
+end

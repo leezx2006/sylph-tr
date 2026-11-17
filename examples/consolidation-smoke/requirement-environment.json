@@ -1,0 +1,154 @@
+{
+  "schema_version": "sylph-tr.requirement-environment/1.0",
+  "protocol_id": "SignedChallenge",
+  "roles": [
+    {
+      "id": "Alice",
+      "initial_values": []
+    },
+    {
+      "id": "Bob",
+      "initial_values": []
+    }
+  ],
+  "values": [
+    {
+      "id": "alice_id",
+      "type": {
+        "kind": "Agent"
+      },
+      "creator": null,
+      "public": true
+    },
+    {
+      "id": "bob_id",
+      "type": {
+        "kind": "Agent"
+      },
+      "creator": null,
+      "public": true
+    },
+    {
+      "id": "challenge",
+      "type": {
+        "kind": "Challenge"
+      },
+      "creator": "Bob",
+      "public": false
+    },
+    {
+      "id": "auth_transcript",
+      "type": {
+        "kind": "Transcript"
+      },
+      "creator": null,
+      "public": false
+    },
+    {
+      "id": "alice_signature",
+      "type": {
+        "kind": "Signature",
+        "signer": "Alice",
+        "message_type": {
+          "kind": "Transcript"
+        }
+      },
+      "creator": null,
+      "public": false
+    },
+    {
+      "id": "verified_auth",
+      "type": {
+        "kind": "Verified",
+        "message_type": {
+          "kind": "Transcript"
+        }
+      },
+      "creator": null,
+      "public": false
+    }
+  ],
+  "keys": [
+    {
+      "id": "alice_sk",
+      "kind": "signing_private",
+      "owner": "Alice",
+      "owners": [],
+      "trust_source": "initial"
+    },
+    {
+      "id": "alice_pk",
+      "kind": "verification_public",
+      "owner": "Alice",
+      "owners": [],
+      "trust_source": "registered"
+    }
+  ],
+  "messages": [
+    {
+      "id": "ChallengeMessage",
+      "sender": "Bob",
+      "receiver": "Alice",
+      "fields": [
+        "challenge"
+      ]
+    },
+    {
+      "id": "AuthenticationMessage",
+      "sender": "Alice",
+      "receiver": "Bob",
+      "fields": [
+        "alice_signature"
+      ]
+    }
+  ],
+  "states": [
+    {
+      "id": "PendingChallenge",
+      "owner": "Bob",
+      "access_roles": [
+        "Bob"
+      ],
+      "persistent": false,
+      "initial": false,
+      "fields": [
+        "challenge"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "AliceRunning",
+      "kind": "running",
+      "arguments": [
+        "alice_id",
+        "bob_id",
+        "challenge",
+        "auth_transcript"
+      ],
+      "guard_verified": []
+    },
+    {
+      "id": "BobCommit",
+      "kind": "commit",
+      "arguments": [
+        "alice_id",
+        "bob_id",
+        "challenge",
+        "auth_transcript"
+      ],
+      "guard_verified": [
+        "verified_auth"
+      ]
+    }
+  ],
+  "security_goals": [
+    {
+      "id": "InjectiveAgreement",
+      "kind": "injective_agreement",
+      "running_event": "AliceRunning",
+      "commit_event": "BobCommit",
+      "secret_ref": null
+    }
+  ]
+}

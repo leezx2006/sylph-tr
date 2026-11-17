@@ -149,6 +149,7 @@ def _environment(
                 "evidence_ref": evidence,
                 "verified_ref": verified,
                 "verification_trust_source": "registered",
+                "key_initialization": "repeatable",
             }
         ],
         "dh_exchanges": [],

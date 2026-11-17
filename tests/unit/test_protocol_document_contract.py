@@ -150,7 +150,7 @@ def test_pipeline_refuses_document_mismatch_before_prover(tmp_path):
 
 
 @pytest.mark.parametrize("bind_document", [False, True])
-def test_legacy_fidelity_signature_cannot_authorize_a_different_document(tmp_path, bind_document):
+def test_legacy_fidelity_signature_cannot_authorize_a_different_document(tmp_path, bind_document, monkeypatch):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from cryptography.hazmat.primitives import serialization
     from sylph_tr.hashing import canonical_sha256
@@ -161,6 +161,12 @@ def test_legacy_fidelity_signature_cannot_authorize_a_different_document(tmp_pat
     )
     from integration.test_semantic_action_pipeline import adapter
     from unit.test_semantic_action_plan import base_environment, base_plan
+    # Importing adapter() does not activate the other module's autouse fixture.
+    # This test uses the same isolated fake toolchain; production identity gates
+    # must still reject an unknown executable before any fidelity decision.
+    monkeypatch.setattr("sylph_tr.verification.resumable_proofs.collect_proof_toolchain_fingerprint",
+                        lambda _: {"verified_identity": True, "runtime": {
+                            "tamarin_version": "1.12.0", "maude_version": "3.2.1"}})
     key = Ed25519PrivateKey.generate()
     doc = document_contract()
     def reviewer(environment, projection):
@@ -178,7 +184,11 @@ def test_legacy_fidelity_signature_cannot_authorize_a_different_document(tmp_pat
             trusted_fidelity_evaluators={"test-only": key.public_key().public_bytes(
                 serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)}))
     assert result["document_contract_check"]["constraints_satisfied"] is True
-    assert result["accepted"] is bind_document
+    # This fixture supplies no host-frozen properties. Matching document
+    # fidelity alone cannot grant full workflow acceptance.
+    assert result["accepted"] is False
     assert result["semantic_fidelity_passed"] is bind_document
+    assert result["executability_proved"] is True
+    assert result["security_goal_proved"] is True
     if not bind_document:
         assert any(row["code"] == "fidelity.binding" for row in result["semantic_fidelity"]["violations"])

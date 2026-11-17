@@ -90,7 +90,19 @@ def _selected_context_rows(context: Any) -> list[Mapping[str, Any]]:
     rows = context.get("design_context")
     if not isinstance(rows, list):
         rows = context.get("hits")
-    return [row for row in (rows or []) if isinstance(row, Mapping)]
+    selected = [row for row in (rows or []) if isinstance(row, Mapping)]
+    for key in ("retrieved_cross_family_semantics", "retrieved_executable_operators"):
+        values = context.get(key)
+        if isinstance(values, list):
+            selected.extend(row for row in values if isinstance(row, Mapping))
+    atomic = context.get("atomic_guidance")
+    if isinstance(atomic, Mapping) and isinstance(atomic.get("operators"), list):
+        selected.extend(row for row in atomic["operators"] if isinstance(row, Mapping))
+    return selected
+
+
+def _retrieval_identity(row):
+    return row.get("id", row.get("document_id", row.get("chunk_id", row.get("operator_id"))))
 
 
 def _retrieval_rows(retrieval: Any) -> list[Mapping[str, Any]]:
@@ -98,7 +110,7 @@ def _retrieval_rows(retrieval: Any) -> list[Mapping[str, Any]]:
     for value in _json_values(retrieval):
         if not isinstance(value, Mapping):
             continue
-        identifier = value.get("id", value.get("document_id", value.get("chunk_id")))
+        identifier = _retrieval_identity(value)
         if identifier is not None:
             rows.append(value)
     return rows
@@ -109,9 +121,21 @@ def retrieval_context_binding(context: Any, retrieval: Any) -> tuple[bool, list[
     if not selected:
         return True, []
     available = _retrieval_rows(retrieval)
+    canonical = isinstance(context, Mapping) and any(key in context for key in (
+        "retrieved_cross_family_semantics", "retrieved_executable_operators", "atomic_guidance"))
+    if canonical:
+        # Atomic prompt contracts have deliberate, code-owned clarifications.
+        # Compare with that exact projection, not an arbitrary same-ID source row.
+        from sylph_tr.rag.semantic_action_rag import atomic_prompt_guidance
+        try:
+            for value in _json_values(retrieval):
+                if isinstance(value, Mapping) and "retrieved_atomic_operators" in value:
+                    available.extend(atomic_prompt_guidance(value, enabled=True)["operators"])
+        except ValueError:
+            return False, []
     selected_ids: list[str] = []
     for row in selected:
-        identifier = row.get("id", row.get("document_id", row.get("chunk_id")))
+        identifier = _retrieval_identity(row)
         if identifier is None:
             return False, selected_ids
         identifier = str(identifier)
@@ -120,10 +144,13 @@ def retrieval_context_binding(context: Any, retrieval: Any) -> tuple[bool, list[
         source_hash = row.get("source_sha256")
         matched = False
         for candidate in available:
-            candidate_id = candidate.get(
-                "id", candidate.get("document_id", candidate.get("chunk_id"))
-            )
+            candidate_id = _retrieval_identity(candidate)
             if str(candidate_id) != identifier:
+                continue
+            if canonical:
+                if dict(row) == dict(candidate):
+                    matched = True
+                    break
                 continue
             candidate_text = candidate.get("text")
             candidate_hash = candidate.get("source_sha256")
@@ -341,7 +368,9 @@ def persist_model_call_evidence(
     return stored
 
 
-def verify_model_call_directory(directory: Path) -> dict[str, Any]:
+def verify_model_call_directory(
+    directory: Path, *, expected_record: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
     directory = directory.resolve()
     names = ("request.json", "context.json", "retrieval.json", "response.json", "source.json", "evidence.json")
     missing = [name for name in names if not (directory / name).is_file()]
@@ -360,20 +389,42 @@ def verify_model_call_directory(directory: Path) -> dict[str, Any]:
     messages = request.get("messages", []) if isinstance(request, Mapping) else []
     prompt_messages = [row for row in messages if isinstance(row, Mapping)] if isinstance(messages, list) else []
     selected_rows = _selected_context_rows(context)
+    prompt_hash = canonical_sha256(prompt_messages)
+    context_hash = canonical_sha256(context)
+    retrieval_hash = canonical_sha256(retrieval)
+    source_hash = text_sha256(str(source))
+    context_in_prompt = _contains_value(prompt_messages, context)
+    context_hash_in_prompt = _contains_hash(prompt_messages, context_hash)
+    retrieval_bound, selected_ids = retrieval_context_binding(context, retrieval)
+    specific = bool(selected_ids) and context_in_prompt and context_hash_in_prompt and retrieval_bound
     checks = {
+        "record_schema": record.get("schema_version") == MODEL_CALL_EVIDENCE_SCHEMA,
         "record_chain": verify_model_call_record(record),
-        "prompt_sha256": record.get("prompt_sha256") == canonical_sha256(prompt_messages),
+        "ledger_record": expected_record is None or record == dict(expected_record),
+        "prompt_context_derived": derive_prompt_context(prompt_messages) == context,
+        "prompt_sha256": record.get("prompt_sha256") == prompt_hash,
         "request_sha256": record.get("request_sha256") == canonical_sha256(request),
-        "context_sha256": record.get("context_sha256") == canonical_sha256(context),
-        "retrieval_sha256": record.get("retrieval_sha256") == canonical_sha256(retrieval),
+        "context_sha256": record.get("context_sha256") == context_hash,
+        "retrieval_sha256": record.get("retrieval_sha256") == retrieval_hash,
         "response_sha256": record.get("response_sha256") == canonical_sha256(response),
-        "source_sha256": record.get("source_sha256") == text_sha256(str(source)),
-        "context_in_prompt": _contains_value(prompt_messages, context),
+        "source_sha256": record.get("source_sha256") == source_hash,
+        "prompt_context_binding_sha256": record.get("prompt_context_binding_sha256") == canonical_sha256({
+            "prompt_sha256": prompt_hash,
+            "context_sha256": context_hash,
+            "retrieval_sha256": retrieval_hash,
+            "source_sha256": source_hash,
+        }),
+        "context_in_prompt": context_in_prompt or (context == {} and not selected_ids),
+        "context_in_prompt_claim": record.get("context_in_prompt") is context_in_prompt,
         "context_hash_in_prompt": (
             not selected_rows
-            or _contains_hash(prompt_messages, canonical_sha256(context))
+            or context_hash_in_prompt
         ),
-        "retrieval_context_bound": retrieval_context_binding(context, retrieval)[0],
+        "context_hash_in_prompt_claim": record.get("context_hash_in_prompt") is context_hash_in_prompt,
+        "retrieval_context_bound": retrieval_bound,
+        "retrieval_context_bound_claim": record.get("retrieval_context_bound") is retrieval_bound,
+        "selected_retrieval_ids_claim": record.get("selected_retrieval_ids") == selected_ids,
+        "specific_retrieval_in_prompt_claim": record.get("specific_retrieval_in_prompt") is specific,
     }
     return {
         "schema_version": MODEL_CALL_EVIDENCE_SCHEMA,
@@ -383,4 +434,91 @@ def verify_model_call_directory(directory: Path) -> dict[str, Any]:
         "checks": checks,
         "evidence_chain_sha256": record.get("evidence_chain_sha256"),
         "directory": str(directory),
+    }
+
+
+def verify_native_retrieval_message(
+    native_context: Mapping[str, Any],
+    request_payload: Mapping[str, Any],
+    retrieval_payload: Any,
+) -> dict[str, Any]:
+    """Compare one saved host receipt with the structured Layer2 wire packet.
+
+    The caller must separately bind these files to a real service workflow and
+    verify host policy/release admission. This function checks their exact
+    delivery projection; it does not certify provider receipt or knowledge.
+    """
+
+    from sylph_tr.requirements.layer2_input import validate_layer2_input
+
+    messages = request_payload.get("messages")
+    packets: list[Mapping[str, Any]] = []
+    if isinstance(messages, list):
+        for message in messages:
+            if not isinstance(message, Mapping) or message.get("role") != "user":
+                continue
+            content = message.get("content")
+            if not isinstance(content, str):
+                continue
+            try:
+                value = json.loads(content)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(value, Mapping) and str(value.get("schema_version", "")).startswith(
+                "sylph-tr.layer2-input/"
+            ):
+                packets.append(value)
+    packet = packets[0] if len(packets) == 1 else {}
+    wire_context = packet.get("retrieval_context") if isinstance(packet, Mapping) else None
+    layer1 = packet.get("layer1_output") if isinstance(packet, Mapping) else None
+    binding = native_context.get("binding") if isinstance(native_context, Mapping) else None
+    native_prompt = native_context.get("prompt_context") if isinstance(native_context, Mapping) else None
+    delivery = native_context.get("delivery") if isinstance(native_context, Mapping) else None
+    native_retrieval = native_context.get("retrieval") if isinstance(native_context, Mapping) else None
+    expected_wire = None
+    if isinstance(binding, Mapping) and isinstance(native_prompt, Mapping) and isinstance(delivery, Mapping):
+        expected_wire = {
+            **dict(native_prompt),
+            "retrieval_search_binding": {
+                "prompt_context_sha256": delivery.get("prompt_context_sha256"),
+                "phase": binding.get("phase"),
+                "candidate_id": binding.get("candidate_id"),
+                "proof_authority": "none",
+            },
+            "authority": "advisory_knowledge_cannot_override_reviewed_requirements",
+        }
+    try:
+        layer2_valid = bool(packet) and validate_layer2_input(dict(packet)) is not None
+    except (ValueError, KeyError, TypeError):
+        layer2_valid = False
+    checks = {
+        "one_structured_layer2_packet": len(packets) == 1,
+        "layer2_input_valid": layer2_valid,
+        "native_context_schema": native_context.get("schema_version") == "sylph-tr.retrieval-search-context/1.0",
+        "native_context_sha256": native_context.get("context_sha256") == canonical_sha256({
+            key: value for key, value in native_context.items() if key != "context_sha256"
+        }),
+        "retrieval_packet": native_retrieval == retrieval_payload,
+        "retrieval_packet_sha256": isinstance(native_retrieval, Mapping) and (
+            native_retrieval.get("retrieval_sha256") == canonical_sha256({
+                key: value for key, value in native_retrieval.items() if key != "retrieval_sha256"
+            })
+        ),
+        "native_delivery_sha256": isinstance(delivery, Mapping) and isinstance(native_prompt, Mapping) and (
+            delivery.get("prompt_context_sha256") == canonical_sha256(native_prompt)
+        ),
+        "wire_retrieval_context": wire_context == expected_wire,
+        "wire_retrieval_context_sha256": isinstance(wire_context, Mapping) and (
+            packet.get("retrieval_context_sha256") == canonical_sha256(wire_context)
+        ),
+        "layer1_handoff_sha256": isinstance(binding, Mapping) and (
+            binding.get("layer1_output_sha256") ==
+            (layer1.get("content_sha256") if isinstance(layer1, Mapping) else None)
+        ),
+    }
+    return {
+        "schema_version": "sylph-tr.native-retrieval-message-verification/1.0",
+        "passed": all(checks.values()),
+        "candidate_id": binding.get("candidate_id") if isinstance(binding, Mapping) else None,
+        "checks": checks,
     }

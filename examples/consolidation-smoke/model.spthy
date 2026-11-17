@@ -1,0 +1,44 @@
+theory SylphTR_SignedChallenge
+begin
+
+builtins: signing
+
+rule SetupLtk_alice_sk:
+  [ Fr(~ltk_alice_sk) ]
+  --[ Registered_alice_sk('Alice') ]->
+  [ !Ltk_alice_sk('Alice', ~ltk_alice_sk), !Pk_alice_sk('Alice', pk(~ltk_alice_sk)), Out(pk(~ltk_alice_sk)) ]
+
+rule Step_BobChallenge:
+  [ Fr(~challenge) ]
+  --[ Event_HostStepReached_BobChallenge(~challenge) ]->
+  [ Out(~challenge), State_PendingChallenge('Bob', ~challenge) ]
+
+rule Step_AliceResponse:
+  let
+    auth_transcript = <'alice_id', 'bob_id', challenge>
+    alice_signature = sign(auth_transcript, ltk_alice_sk)
+  in
+  [ !Ltk_alice_sk('Alice', ltk_alice_sk), In(challenge) ]
+  --[ Event_AliceRunning('alice_id', 'bob_id', challenge, auth_transcript), Event_HostStepReached_AliceResponse(alice_signature, challenge) ]->
+  [ Out(alice_signature) ]
+
+rule Step_BobAccept:
+  let
+    auth_transcript = <'alice_id', 'bob_id', challenge>
+    verified_auth = verify(alice_signature, auth_transcript, pk_alice_sk)
+  in
+  [ !Pk_alice_sk('Alice', pk_alice_sk), State_PendingChallenge('Bob', challenge), In(alice_signature) ]
+  --[ Event_BobCommit('alice_id', 'bob_id', challenge, auth_transcript), Event_HostStepReached_BobAccept(alice_signature, challenge), Eq(verified_auth, true) ]->
+  [  ]
+
+restriction Equality:
+  "All x y #i. (Eq(x, y) @ #i) ==> (x = y)"
+
+lemma HostDerivedExecutability:
+  exists-trace
+  "Ex challenge alice_signature #i #j #k. (Event_HostStepReached_BobChallenge(challenge) @ #i & Event_HostStepReached_AliceResponse(alice_signature, challenge) @ #j & Event_HostStepReached_BobAccept(alice_signature, challenge) @ #k & #i < #j & #j < #k)"
+
+lemma InjectiveAgreement:
+  "All challenge auth_transcript #j. (Event_BobCommit('alice_id', 'bob_id', challenge, auth_transcript) @ #j) ==> (Ex #i. (Event_AliceRunning('alice_id', 'bob_id', challenge, auth_transcript) @ #i & #i < #j & not (Ex #i2. (Event_BobCommit('alice_id', 'bob_id', challenge, auth_transcript) @ #i2 & not (#j = #i2)))))"
+
+end

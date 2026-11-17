@@ -1,0 +1,231 @@
+{
+  "schema_version": "sylph-tr.rag-experiment-task-drafts/0.1",
+  "status": "machine_proposed_pending_independent_review",
+  "author_id": "current Codex assistant",
+  "reviewer_id": "",
+  "intended_task_mode": "synthesize_new",
+  "task_authority": "new_protocol_design_proposals_informed_by_fixed_primary_sources",
+  "exposure_status": "exposed_development_material_not_unseen_gold",
+  "runtime_admitted": false,
+  "model_calls_authorized": false,
+  "source_ledger_path": "knowledge_base/rag_sources/source_ledger_candidate-56-local-cases-20261001.json",
+  "source_ledger_sha256": "bba4d67766663229597b444de99b095cbb006de19079b775795bac6c35d211c8",
+  "tasks": [
+    {
+      "task_id": "pinned_key_signed_envelope",
+      "protocol_id": "PinnedKeySignedEnvelope",
+      "title_zh": "固定可信密钥的签名信封",
+      "family_group": "jose_dpop_related",
+      "source_passage_ids": ["rfc7515-section-6-key-identification", "rfc7515-section-10-3-key-origin"],
+      "module_requirements": {
+        "participants": "Alice produces signed application messages. Bob validates them and records acceptance attributed to Alice.",
+        "cryptography": "Alice signs the ordered tuple of sender, receiver, application context and payload with her private signing key. Bob verifies that exact tuple.",
+        "initial_trust": "Bob initially has an authenticated association between Alice and her public verification key, provisioned by a trusted administrator. A key identifier received in a message is only a lookup hint.",
+        "interaction": "Alice sends the tuple, a key identifier and signature on the public network. Bob accepts only after the identifier resolves to the provisioned Alice key and verification succeeds.",
+        "state_and_threat": "The trusted key association persists. The attacker controls public messages and may substitute identifiers or supply its own public key. This design has no duplicate-message state.",
+        "goals": "Request message-origin correspondence for accepted payloads and an honest acceptance trace. Duplicate acceptance is outside this task's requested guarantee. Missing key provenance must remain unresolved."
+      },
+      "design_choices": ["Alice, Bob, the administrator and tuple layout are proposed experiment choices.", "A persistent out-of-band key association is the declared trust assumption; RFC 7515 does not select that deployment for the user."],
+      "abstraction_gaps": ["Symbolic signature authenticity does not establish real-world key enrollment correctness.", "A complete JWS parser, serialization and certificate-chain validation are outside this proposed protocol."],
+      "review_checks": ["A valid signature under an unassociated attacker key cannot establish Alice's identity.", "Acceptance must retain receiver and context binding, and the absence of a replay guarantee must stay visible."]
+    },
+    {
+      "task_id": "algorithm_bound_signed_envelope",
+      "protocol_id": "AlgorithmBoundSignedEnvelope",
+      "title_zh": "算法政策与受保护头共同约束验签",
+      "family_group": "jose_dpop_related",
+      "source_passage_ids": ["rfc7515-section-5-1-protected-signing-input", "rfc7515-section-5-2-alg-acceptance"],
+      "module_requirements": {
+        "participants": "A producer sends a signed envelope to an application verifier.",
+        "cryptography": "The signature covers the ordered pair of protected header and payload. The protected header includes an algorithm identifier. Verification must use the algorithm identified by that header.",
+        "initial_trust": "The verifier initially trusts the producer's verification key and has a fixed application policy allowing exactly the declared algorithm ApprovedSig.",
+        "interaction": "The verifier receives header, payload and signature; it checks signature validity and membership in its algorithm policy before acceptance. Failed checks terminate that attempt.",
+        "state_and_threat": "The key and algorithm policy persist across sessions. The attacker can alter unprotected transport data and submit envelopes with other algorithm identifiers.",
+        "goals": "Request that every acceptance has a valid signature over the same protected header and payload and uses an application-allowed algorithm. Include an honest acceptance trace."
+      },
+      "design_choices": ["ApprovedSig and the one-algorithm policy are explicit scenario choices.", "The experiment represents the signing input as a symbolic ordered structure."],
+      "abstraction_gaps": ["The symbolic encoding must not be reported as verification of base64url, UTF-8 or JSON byte canonicalization.", "The host mapping from the declared algorithm identifier to a concrete supported signature primitive remains to be checked."],
+      "review_checks": ["Cryptographic validity alone cannot satisfy application algorithm acceptance.", "A changed protected header must change the signed input."]
+    },
+    {
+      "task_id": "method_uri_bound_proof",
+      "protocol_id": "MethodUriBoundProof",
+      "title_zh": "请求方法与目标地址绑定",
+      "family_group": "jose_dpop_related",
+      "source_passage_ids": ["rfc9449-section-4-2-request-binding-scope", "rfc9449-section-4-3-proof-validation"],
+      "module_requirements": {
+        "participants": "A client presents a signed possession proof to a resource server for an HTTP-style application request.",
+        "cryptography": "The proof signs an explicit proof type, unique proof identifier, issue-time field, method and normalized target URI. The request body is transmitted separately.",
+        "initial_trust": "The server has an authenticated client-to-public-key association supplied before this task. It checks possession with the associated key.",
+        "interaction": "The server checks proof type, signature and exact equality of the proof's method and URI with the received request. The issue-time acceptance policy must also be represented or reported as unresolved.",
+        "state_and_threat": "The attacker can move proofs between methods or URIs and can modify the separate request body. This task declares no shared proof-identifier replay ledger.",
+        "goals": "Request correspondence for accepted method and URI. Preserve the limited integrity scope: proof acceptance does not establish integrity of the separately transmitted body. Include an honest acceptance trace."
+      },
+      "design_choices": ["Pre-established client identity binding is a scenario assumption beyond possession of a key.", "This is a new bounded possession-proof protocol; token issuance and OAuth authorization are not supplied as task facts."],
+      "abstraction_gaps": ["Concrete URI normalization, issue-time arithmetic and JWT parsing require separate support checks.", "The source's full validation checklist must be reviewed before any DPoP conformance claim."],
+      "review_checks": ["A proof for another method or URI must fail the declared checks.", "The output must not claim that unsigned body data is authenticated or that replay prevention is complete."]
+    },
+    {
+      "task_id": "issued_nonce_retry",
+      "protocol_id": "IssuedNonceRetry",
+      "title_zh": "服务器 nonce 挑战与重试分支",
+      "family_group": "jose_dpop_related",
+      "source_passage_ids": ["rfc9449-section-8-2-nonce-challenge-retry", "rfc9449-section-11-3-nonce-downgrade"],
+      "module_requirements": {
+        "participants": "A client requests a protected operation from a server that requires a server-issued nonce.",
+        "cryptography": "The server generates an unpredictable nonce. The client's signed retry binds that nonce together with client identity, server identity and operation identifier.",
+        "initial_trust": "The server has the client's authenticated verification key. The client owns the corresponding signing key.",
+        "interaction": "A request without the required nonce receives a challenge response. The client retries with a signed nonce-bearing request. After issuance, missing or mismatching nonce values cannot lead to acceptance.",
+        "state_and_threat": "The server records the current nonce for this client and operation. The attacker controls the network and can replay earlier requests or strip nonce fields. The scenario permits reusing the current nonce for different operation attempts.",
+        "goals": "Request that accepted operations contain the currently required nonce and follow its issuance. Preserve the distinction between nonce matching and complete duplicate-proof prevention. Include a challenge-then-accept trace."
+      },
+      "design_choices": ["Client/operation-scoped current-nonce state and the signed tuple are proposed deployment choices.", "This experiment does not treat a server nonce as an automatically single-use token."],
+      "abstraction_gaps": ["Nonce rollover, expiry and distributed server synchronization remain outside the supplied facts.", "Host support for challenge, failed-attempt and retry branches must be verified without deleting a branch."],
+      "review_checks": ["A nonce-less downgrade after issuance cannot be accepted.", "A challenge response is not itself a successful protected operation."]
+    },
+    {
+      "task_id": "proof_id_replay_ledger",
+      "protocol_id": "ProofIdReplayLedger",
+      "title_zh": "按目标地址维护的证明标识防重放状态",
+      "family_group": "jose_dpop_related",
+      "source_passage_ids": ["rfc9449-section-11-1-jti-replay-ledger"],
+      "module_requirements": {
+        "participants": "A proof-producing client and one logical resource server handle repeated requests to a target URI.",
+        "cryptography": "Each proof signs its identifier, target URI, method and server nonce. Distinct valid proofs may use the same current server nonce.",
+        "initial_trust": "The server has an authenticated verification key for the client. Its accepted-identifier ledger begins empty for the declared acceptance window.",
+        "interaction": "After signature, target and nonce checks, the server atomically tests and records the proof identifier in the URI's ledger. It declines an identifier already accepted for that URI.",
+        "state_and_threat": "All concurrent handlers use the same logical ledger for the full proof-acceptance window. The attacker may send the same proof concurrently to different handlers.",
+        "goals": "Request at most one acceptance per URI and proof identifier, plus an honest acceptance trace. Separate identifier freshness from reuse of a server-provided nonce."
+      },
+      "design_choices": ["Shared atomic state across handlers is a stated deployment assumption, not a guarantee supplied by RFC 9449.", "The experiment uses one declared acceptance window and preserves URI scope."],
+      "abstraction_gaps": ["Atomic absence testing, ledger insertion and expiry need actual host capability validation.", "Memory exhaustion and concrete identifier-size limits are not established by a symbolic uniqueness result."],
+      "review_checks": ["Two concurrent copies cannot both pass an atomic test-and-record step.", "Distinct identifiers sharing a nonce must not be rejected solely because that nonce was previously seen."]
+    },
+    {
+      "task_id": "ordered_transcript_authentication",
+      "protocol_id": "OrderedTranscriptAuthentication",
+      "title_zh": "有序握手转录的完整性绑定",
+      "family_group": "tls13_related",
+      "source_passage_ids": ["rfc8446-section-4-4-1-transcript", "rfc8446-section-4-4-3-certificate-verify"],
+      "module_requirements": {
+        "participants": "An initiator and responder exchange two handshake messages and a responder authentication message.",
+        "cryptography": "The responder signs a context value and a hash of the ordered first and second handshake messages. Each modeled handshake message includes its type and length fields; record-layer headers are excluded.",
+        "initial_trust": "The initiator initially has an authenticated responder verification key. Certificate-path processing is not supplied by this task.",
+        "interaction": "The initiator sends the first message. The responder sends the second and then the transcript signature. The initiator reconstructs the same ordered transcript and verifies it before acceptance.",
+        "state_and_threat": "Each endpoint retains its session's message history. The network attacker may reorder, substitute or combine messages from different sessions.",
+        "goals": "Request agreement on the ordered authenticated transcript and an honest completion trace. A transcript from another session or different order cannot satisfy the declared comparison."
+      },
+      "design_choices": ["The two-message handshake is a proposed bounded design, inspired by the TLS transcript mechanism.", "The protocol has no HelloRetryRequest transition; the RFC's special retry transcript rule is therefore not modeled here."],
+      "abstraction_gaps": ["Full TLS handshake, key schedule, certificate validation and record protection remain outside this design.", "Concrete message encoding and hash assumptions require separate review."],
+      "review_checks": ["Message order and handshake headers must remain inside the authenticated input.", "The result must be scoped to this bounded design, including the absence of a retry transition."]
+    },
+    {
+      "task_id": "role_separated_transcript_signature",
+      "protocol_id": "RoleSeparatedTranscriptSignature",
+      "title_zh": "方向不同的认证签名上下文隔离",
+      "family_group": "tls13_related",
+      "source_passage_ids": ["rfc8446-section-4-4-3-certificate-verify"],
+      "module_requirements": {
+        "participants": "Two principals can each act as an initiator in one session and a responder in another.",
+        "cryptography": "Each signature covers an explicit role-specific context tag, a separator and the session transcript hash. InitiatorProof and ResponderProof are distinct tags.",
+        "initial_trust": "Each principal knows the other's authenticated verification key. A principal may use its signing key across the two declared roles.",
+        "interaction": "After exchanging handshake data, each side sends its role-specific signed proof. The receiver reconstructs the expected peer-role tag before verification and acceptance.",
+        "state_and_threat": "Role, peer and transcript state belong to the current session. The network attacker can reflect a proof into another direction or interleave two sessions.",
+        "goals": "Request peer-role agreement on accepted transcript proofs and an honest mutual-completion trace. A valid signature under the wrong role tag must not satisfy the expected proof."
+      },
+      "design_choices": ["InitiatorProof, ResponderProof, the separator and mutual exchange are proposed protocol choices.", "The experiment isolates directional context separation from the broader TLS protocol."],
+      "abstraction_gaps": ["Literal TLS padding, context strings and byte encoding are not reproduced by these experiment tags.", "Cross-protocol isolation against protocols outside the declared tag space remains unverified."],
+      "review_checks": ["The expected role is derived from local session state, not accepted from an attacker-supplied tag.", "The proof request must retain the transcript and both directions of the honest trace."]
+    },
+    {
+      "task_id": "bounded_counter_resynchronization",
+      "protocol_id": "BoundedCounterResynchronization",
+      "title_zh": "有界计数器前看与重同步",
+      "family_group": "hotp_totp_related",
+      "source_passage_ids": ["rfc4226-section-7-4-bounded-lookahead", "rfc4226-appendix-counter-state"],
+      "module_requirements": {
+        "participants": "A hardware-style token and validation server maintain separate counters for one enrolled device.",
+        "cryptography": "The token produces an OTP from its shared secret and current counter. Verification must preserve the binding between secret, device and matched counter.",
+        "initial_trust": "The token and server initially share the enrolled device secret and synchronized starting counters. The server's search-window size is three candidates in this experiment.",
+        "interaction": "Token generation advances the token counter. The server tests a bounded set of three successive counter values; on a match it accepts and advances beyond the matched value. Failure must not cause unbounded searching.",
+        "state_and_threat": "Counters are persistent per-device state updated by their respective owners. The attacker can suppress token submissions and replay an earlier OTP.",
+        "goals": "Request bounded resynchronization, rejection of a previously consumed counter value and an honest acceptance after one skipped token generation."
+      },
+      "design_choices": ["Three candidates, synchronized enrollment and advancing beyond the matched counter are explicit experiment decisions requiring review.", "This bounded design does not add an optional multi-OTP resynchronization sequence."],
+      "abstraction_gaps": ["Decimal truncation, HMAC computation, counter arithmetic and bounded iteration require actual host support checks.", "An uninterpreted OTP term cannot establish numeric collision probabilities or full HOTP conformance."],
+      "review_checks": ["A failure cannot expand the search window until some OTP happens to match.", "The accepted counter must be the counter actually matched, and advancement cannot be replaced by a new unrelated counter."]
+    },
+    {
+      "task_id": "device_scoped_attempt_limit",
+      "protocol_id": "DeviceScopedAttemptLimit",
+      "title_zh": "设备级失败次数限制",
+      "family_group": "hotp_totp_related",
+      "source_passage_ids": ["rfc4226-section-7-2-validation", "rfc4226-section-7-3-throttling"],
+      "module_requirements": {
+        "participants": "Two enrolled token devices authenticate to one validation service, which keeps their records separate.",
+        "cryptography": "Each device uses its own shared secret for OTP generation. An OTP must be validated against the targeted device's secret and current counter state.",
+        "initial_trust": "The service and each device initially share only that device's enrolled secret. Both failure counters start at zero; the attempt threshold is three.",
+        "interaction": "Before accepting an OTP, the service checks the device's remaining attempts and the OTP. A failed verification increments that device's failure count. Reaching three failures blocks subsequent attempts until an administrator reset.",
+        "state_and_threat": "Failure counters and reset authority are device-scoped. Network reconnects and new request identifiers do not reset the counter. The attacker may alternate attempts between devices.",
+        "goals": "Request enforcement of the per-device threshold and an honest success before the threshold is exhausted. Retain failure transitions and prevent an unprivileged reset."
+      },
+      "design_choices": ["Threshold three, administrator-only reset and retention across reconnects are declared deployment choices.", "A successful authentication does not automatically reset the failure counter in this scenario."],
+      "abstraction_gaps": ["The source recommends a throttling policy; it does not prescribe this experiment's exact reset semantics.", "Symbolic attempt bounds do not establish a concrete brute-force success probability or service availability."],
+      "review_checks": ["Starting another session must not restore exhausted device attempts.", "Failures on one device must not silently consume or reset another device's counter."]
+    },
+    {
+      "task_id": "single_use_time_step_otp",
+      "protocol_id": "SingleUseTimeStepOtp",
+      "title_zh": "时间步口令成功后的单次使用",
+      "family_group": "hotp_totp_related",
+      "source_passage_ids": ["rfc6238-section-3-shared-secret", "rfc6238-section-4-2-time-step", "rfc6238-section-5-2-one-use"],
+      "module_requirements": {
+        "participants": "An enrolled prover and one logical verifier authenticate using a time-step OTP.",
+        "cryptography": "The OTP depends on the enrolled shared secret and current time-step value. The verifier evaluates it for the explicitly allowed current step.",
+        "initial_trust": "Prover and verifier share the enrolled secret. A trusted clock abstraction supplies their aligned step identifiers; this scenario permits only the current step.",
+        "interaction": "The prover may submit the same OTP repeatedly during a step. The verifier atomically records a successful device-and-step acceptance and rejects a second successful use in that step.",
+        "state_and_threat": "Accepted-use state persists across sessions for the same device and step. The attacker can replay a captured OTP and race two copies of it.",
+        "goals": "Request one successful acceptance per device and step and an honest acceptance trace. A failed verification must not be mistaken for a successful use."
+      },
+      "design_choices": ["Aligned clocks, a current-step-only window and the device-and-step state key are explicit experiment assumptions.", "Time-step transitions are supplied by the declared clock abstraction."],
+      "abstraction_gaps": ["Real clock accuracy, arithmetic, OTP truncation and collisions require separate validation.", "Atomic use tracking cannot be inferred merely from a time-window check."],
+      "review_checks": ["Repeated OTP submission remains possible, while repeated successful acceptance is prohibited.", "Concurrent handlers must share the same use state for the device and step."]
+    },
+    {
+      "task_id": "recorded_clock_drift_otp",
+      "protocol_id": "RecordedClockDriftOtp",
+      "title_zh": "有限漂移窗口与成功后漂移记录",
+      "family_group": "hotp_totp_related",
+      "source_passage_ids": ["rfc6238-section-6-recorded-clock-drift", "rfc6238-section-5-2-one-use"],
+      "module_requirements": {
+        "participants": "A prover whose clock may drift authenticates to a verifier that maintains per-device drift information.",
+        "cryptography": "The OTP is bound to the enrolled device secret and prover time step. Verification compares only the declared finite window around the drift-adjusted server step.",
+        "initial_trust": "The device secret is enrolled securely. The recorded drift starts at zero. The experiment accepts at most one step before or after the adjusted server step.",
+        "interaction": "The verifier tests the three allowed step candidates. After a successful unused OTP match, it records the matched drift for that device. Failed or out-of-window requests cannot update drift.",
+        "state_and_threat": "Drift and successful-use records persist per device. The attacker can delay, replay and reorder submissions, but cannot directly set the trusted server clock or administrator state.",
+        "goals": "Request bounded drift handling, success-dependent drift updates and rejection of an already successfully used OTP. Preserve an honest trace with a one-step drift."
+      },
+      "design_choices": ["A symmetric one-step window and zero initial drift are explicit experiment choices.", "Drift beyond that window requires a separate administrator-assisted procedure and is not automatically accepted."],
+      "abstraction_gaps": ["Finite arithmetic, ordered clocks and drift-update expressions need verified host representations.", "The automatic mechanism does not prove safe recovery after arbitrary accumulated drift."],
+      "review_checks": ["An attacker-controlled invalid OTP cannot train the stored drift value.", "A remembered drift must not erase the one-use constraint or turn the finite window into an unbounded search."]
+    },
+    {
+      "task_id": "one_shot_session_receipt",
+      "protocol_id": "OneShotSessionReceipt",
+      "title_zh": "单次会话状态与可复用信任的组合",
+      "family_group": "generic_tamarin_design",
+      "source_passage_ids": ["tamarin-manual-005-linear-persistent-facts", "tamarin-manual-007-injective-agreement"],
+      "module_requirements": {
+        "participants": "A requester and responder may have multiple concurrent sessions. Each session is identified by a fresh requester nonce.",
+        "cryptography": "The responder signs a receipt containing requester identity, responder identity, session nonce and requested operation.",
+        "initial_trust": "The requester initially has the responder's authenticated public key, retained for use across sessions. The responder owns the matching private key.",
+        "interaction": "The requester creates a pending-session record and sends its nonce and operation. It accepts a returned receipt only after verifying the matching signature and consuming that session's pending record.",
+        "state_and_threat": "Pending-session records are single-use resources; trusted key knowledge is persistent. The attacker can replay a receipt or deliver one session's receipt to another pending session.",
+        "goals": "Request a unique matching responder action for every requester completion and a reachable honest completion. One completion must consume only its own pending session and preserve trust needed by other sessions."
+      },
+      "design_choices": ["The receipt exchange, chosen roles and fresh nonce are proposed new-protocol choices.", "Tamarin fact semantics and injective-agreement guidance inform the modeling obligations; they are not a published specification of this protocol."],
+      "abstraction_gaps": ["The uniqueness request requires actual event, freshness and state-consumption checks, not a restriction that assumes the desired property.", "Reachability and each correspondence property remain unproved until the actual generated model is reviewed and run."],
+      "review_checks": ["Persistent trust cannot substitute for a consumable pending-session record.", "A session-specific replay rejection must preserve the ability of another session to finish."]
+    }
+  ]
+}

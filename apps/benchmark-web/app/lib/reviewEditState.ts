@@ -1,4 +1,4 @@
-import type {ClarificationRecord} from './requirementClarification';
+import type {ClarificationRecord} from './structuredRequirementClarification';
 
 export type ReviewEdits = {buffers: Record<string, string>; edits: Record<string, unknown>};
 export const emptyReviewEdits = (): ReviewEdits => ({buffers: {}, edits: {}});

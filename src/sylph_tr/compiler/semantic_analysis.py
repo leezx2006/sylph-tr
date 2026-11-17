@@ -48,6 +48,7 @@ OPERATION_INPUT_FIELDS = {
     "bind_identity": ("transcript_ref", "identity_ref"), "bind_context": ("transcript_ref", "context_ref"),
     "sign_registered": ("message_ref",), "derive_public_key": (),
     "verify_registered_signature": ("message_ref", "signature_ref", "public_key_ref"),
+    "verify_received_signature": ("message_ref", "signature_ref", "public_key_ref"),
     "compute_mac": ("message_ref",), "verify_mac": ("message_ref", "mac_ref"),
     "encrypt_registered": ("message_ref",), "decrypt_owned": ("ciphertext_ref",),
     "build_pair": ("left_ref", "right_ref"), "project_pair": ("pair_ref",),
@@ -173,7 +174,7 @@ def build_semantic_analysis(env, source_plan, observations, error, *, candidate_
             key = env.keys.get(key_id) if isinstance(key_id, str) else None
             state = env.states.get(state_id) if isinstance(state_id, str) else None
             event = env.events.get(event_id) if isinstance(event_id, str) else None
-            verification_applicable = (kind in {"verify_registered_signature", "verify_mac"}
+            verification_applicable = (kind in {"verify_registered_signature", "verify_received_signature", "verify_mac"}
                 or bool(event and event["guard_verified"])
                 or bool(state and any(env.values[r].kind == "Verified" for r in state["fields"])))
             def fact_result(prefixes):

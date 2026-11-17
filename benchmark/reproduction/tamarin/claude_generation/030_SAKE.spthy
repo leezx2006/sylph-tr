@@ -1,0 +1,152 @@
+theory SAKE
+begin
+
+builtins: diffie-hellman, hashing, symmetric-encryption, signing
+
+// Function for MAC generation
+functions: mac/2, cksum/1
+
+// Public channel
+channel: pub
+
+// Rules
+
+// Key registration for long-term keys
+rule Register_Device:
+  [ Fr(~ltkD) ]
+  -->
+  [ !LtkD($D, ~ltkD), !Pk($D, pk(~ltkD)), Out(pub, pk(~ltkD)) ]
+
+rule Register_Verifier:
+  [ Fr(~ltkV) ]
+  -->
+  [ !LtkV($V, ~ltkV), !Pk($V, pk(~ltkV)), Out(pub, pk(~ltkV)) ]
+
+// Protocol steps
+
+// Step 1: Verifier Initialization
+rule Verifier_Init:
+  let
+    v0 = 'g'^~a
+    v1 = h(v0)
+    v2 = h(v1)
+    c = cksum(v2)
+  in
+  [ Fr(~a), Fr(~sid) ]
+  -->
+  [ Out(pub, v2),
+    Verifier_1($V, $D, ~a, ~sid, v0, v1, v2, c) ]
+
+// Step 2: Device Response
+rule Device_Response:
+  let
+    c = cksum(v2)
+    w0 = h(<c, ~r>)
+    w1 = h(w0)
+    w2 = h(w1)
+    k = 'g'^~b
+    mac_w2 = mac(c, w2)
+  in
+  [ In(pub, v2),
+    Fr(~r),
+    Fr(~b),
+    Fr(~sid) ]
+  -->
+  [ Out(pub, <w2, mac_w2>),
+    Device_1($D, $V, ~sid, v2, c, ~r, ~b, w0, w1, w2, k) ]
+
+// Step 3: Verifier Verification
+rule Verifier_Verification:
+  let
+    mac_w2 = mac(c, w2)
+  in
+  [ Verifier_1($V, $D, a, sid, v0, v1, v2, c),
+    In(pub, <w2, mac_w2>) ]
+  -->
+  [ Out(pub, v1),
+    Verifier_2($V, $D, a, sid, v0, v1, v2, c, w2) ]
+
+// Step 4: Device Verification
+rule Device_Verification:
+  let
+    mac_k = mac(w2, k)
+  in
+  [ Device_1($D, $V, sid, v2, c, r, b, w0, w1, w2, k),
+    In(pub, v1) ]
+  --[ Eq(h(v1), v2) ]->
+  [ Out(pub, <w1, k, mac_k>),
+    Device_2($D, $V, sid, v1, v2, c, r, b, w0, w1, w2, k) ]
+
+// Step 5: Final Verification by Verifier
+rule Verifier_Final_Verification:
+  let
+    mac_k = mac(w2, k)
+  in
+  [ Verifier_2($V, $D, a, sid, v0, v1, v2, c, w2),
+    In(pub, <w1, k, mac_k>) ]
+  --[ Eq(h(w1), w2) ]->
+  [ Out(pub, v0),
+    Verifier_3($V, $D, a, sid, v0, v1, v2, c, w1, w2, k) ]
+
+// Step 6: Final Device Verification
+rule Device_Final_Verification:
+  let
+    sk_VD = v0^b
+  in
+  [ Device_2($D, $V, sid, v1, v2, c, r, b, w0, w1, w2, k),
+    In(pub, v0) ]
+  --[ Eq(h(v0), v1),
+      Secret($D, sk_VD),
+      DeviceAuthenticated($D, $V, sk_VD),
+      ProtocolCompleted($D, $V, sk_VD) ]->
+  [ Out(pub, w0),
+    !SessionKey($D, $V, sid, sk_VD) ]
+
+// Step 7: Final Verification by Verifier
+rule Verifier_Final_Key_Computation:
+  let
+    sk_VD = k^a
+  in
+  [ Verifier_3($V, $D, a, sid, v0, v1, v2, c, w1, w2, k),
+    In(pub, w0) ]
+  --[ Eq(h(w0), w1),
+      Secret($V, sk_VD),
+      VerifierAuthenticated($V, $D, sk_VD),
+      ProtocolCompleted($V, $D, sk_VD) ]->
+  [ !SessionKey($V, $D, sid, sk_VD) ]
+
+// Adversary capability to compromise a party
+rule Reveal_SessionKey:
+  [ !SessionKey(A, B, sid, sk) ]
+  --[ Reveal(A) ]->
+  [ Out(pub, sk) ]
+
+// Equality check restriction
+restriction Equality:
+  "All x y #i. Eq(x,y) @i ==> x = y"
+
+// Security lemmas
+
+// Secrecy lemma: If neither party is compromised, the session key remains secret
+lemma key_secrecy:
+  "All A B k #i. 
+    Secret(A, k) @i ==> 
+    (Ex #r. Reveal(A) @r) | (Ex #r. Reveal(B) @r) | not (Ex #j. K(k) @j)"
+
+// Authentication lemma: If the Verifier believes it has completed the protocol with Device,
+// then Device has actually participated in the protocol (and vice versa)
+lemma mutual_authentication:
+  "All A B k #i.
+    ProtocolCompleted(A, B, k) @i ==>
+    (Ex #j. DeviceAuthenticated(B, A, k) @j) |
+    (Ex #j. VerifierAuthenticated(B, A, k) @j) |
+    (Ex #r. Reveal(A) @r) | (Ex #r. Reveal(B) @r)"
+
+// Perfect Forward Secrecy: Even if long-term keys are compromised after the protocol execution,
+// the session key remains secure
+lemma perfect_forward_secrecy:
+  "All A B k #i #j.
+    ProtocolCompleted(A, B, k) @i & K(k) @j ==>
+    (Ex #r. Reveal(A) @r & r < i) | (Ex #r. Reveal(B) @r & r < i)"
+
+end

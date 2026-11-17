@@ -1,0 +1,498 @@
+{
+  "schema_version": "sylph-tr.development-repair-case-run-spec/1.0",
+  "source_revision": "ef3f0468f6f12b81f43289aa64f5d1b9e53eaf59",
+  "author_id": "codex-machine-development-author",
+  "recorded_at_utc": "2026-10-01T12:56:30.666352+00:00",
+  "purpose": "Public manual diagnostics; target protocols, hidden goals and attack traces are not imported",
+  "capture_contract": "sylph-tr bounded_process 1.0; UTF-8 text with errors replaced; complete captured text retained",
+  "case_groups": {
+    "vacuity": [
+      "vacuity-original-prove",
+      "vacuity-repaired-prove"
+    ],
+    "fact-signature": [
+      "fact-arity-original-load",
+      "fact-arity-repaired-load",
+      "fact-case-original-load",
+      "fact-case-repaired-load",
+      "fact-multiplicity-original-load",
+      "fact-multiplicity-repaired-load"
+    ],
+    "unbound-variable": [
+      "unbound-variable-original-load",
+      "unbound-variable-repaired-load"
+    ],
+    "undefined-action": [
+      "undefined-action-original-load",
+      "undefined-action-repaired-load"
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "baseline-original-load",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/FirstTimeUser.spthy",
+      "source_sha256": "6165584d99ec71ecea0626e21a8197d6a0dba7b642ce0ecfcf9cbfb9bb5e56d3",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/baseline-original.spthy",
+      "variant": "original",
+      "repair": null,
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/baseline-original.spthy",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "load",
+      "expected_observation": {
+        "diagnostics": [],
+        "wellformedness_warning_expected": false
+      },
+      "limits": {
+        "timeout_seconds": 45,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "vacuity-original-load",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error1.spthy",
+      "source_sha256": "b74f51479e0de976972abecf314322c3acbd6c779573bae3ecd8fe2be1cfebb0",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/vacuity-original.spthy",
+      "variant": "original",
+      "repair": null,
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/vacuity-original.spthy",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "load",
+      "expected_observation": {
+        "diagnostics": [],
+        "wellformedness_warning_expected": false
+      },
+      "limits": {
+        "timeout_seconds": 45,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "vacuity-repaired-load",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error1.spthy",
+      "source_sha256": "b74f51479e0de976972abecf314322c3acbd6c779573bae3ecd8fe2be1cfebb0",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/vacuity-repaired.spthy",
+      "variant": "repaired",
+      "repair": {
+        "before": "\t--[]->\r\n\t[ AgSt($I,<~k,~m>) ]",
+        "after": "\t--[]->\r\n\t[ AgSt($I,<~k,~m>), AgSt($R,~k) ]"
+      },
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/vacuity-repaired.spthy",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "load",
+      "expected_observation": {
+        "diagnostics": [],
+        "wellformedness_warning_expected": false
+      },
+      "limits": {
+        "timeout_seconds": 45,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "fact-arity-original-load",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error2.spthy",
+      "source_sha256": "6f84c4ef5731f114bb31ee761706ed059679962954609e34458dcde85329ddf1",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/fact-arity-original.spthy",
+      "variant": "original",
+      "repair": null,
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/fact-arity-original.spthy",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "load",
+      "expected_observation": {
+        "diagnostics": [
+          "fact_arity"
+        ],
+        "wellformedness_warning_expected": true
+      },
+      "limits": {
+        "timeout_seconds": 45,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "fact-arity-repaired-load",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error2.spthy",
+      "source_sha256": "6f84c4ef5731f114bb31ee761706ed059679962954609e34458dcde85329ddf1",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/fact-arity-repaired.spthy",
+      "variant": "repaired",
+      "repair": {
+        "before": "AgSt($I,~k,~m)",
+        "after": "AgSt($I,<~k,~m>)"
+      },
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/fact-arity-repaired.spthy",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "load",
+      "expected_observation": {
+        "diagnostics": [],
+        "wellformedness_warning_expected": false
+      },
+      "limits": {
+        "timeout_seconds": 45,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "fact-case-original-load",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error2_Caps.spthy",
+      "source_sha256": "7aa602ec5b71ca0126dd9bf0cff0d22205faf8c591ae57de27981ed4d998ea67",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/fact-case-original.spthy",
+      "variant": "original",
+      "repair": null,
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/fact-case-original.spthy",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "load",
+      "expected_observation": {
+        "diagnostics": [
+          "fact_capitalization"
+        ],
+        "wellformedness_warning_expected": true
+      },
+      "limits": {
+        "timeout_seconds": 45,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "fact-case-repaired-load",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error2_Caps.spthy",
+      "source_sha256": "7aa602ec5b71ca0126dd9bf0cff0d22205faf8c591ae57de27981ed4d998ea67",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/fact-case-repaired.spthy",
+      "variant": "repaired",
+      "repair": {
+        "before": "AGSt($R,~k)",
+        "after": "AgSt($R,~k)"
+      },
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/fact-case-repaired.spthy",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "load",
+      "expected_observation": {
+        "diagnostics": [],
+        "wellformedness_warning_expected": false
+      },
+      "limits": {
+        "timeout_seconds": 45,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "fact-multiplicity-original-load",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error2_Multip.spthy",
+      "source_sha256": "152d488eb407f5fd6622dadb475e60419b0983842eca3caf3c54bf3cca885fd6",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/fact-multiplicity-original.spthy",
+      "variant": "original",
+      "repair": null,
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/fact-multiplicity-original.spthy",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "load",
+      "expected_observation": {
+        "diagnostics": [
+          "fact_multiplicity"
+        ],
+        "wellformedness_warning_expected": true
+      },
+      "limits": {
+        "timeout_seconds": 45,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "fact-multiplicity-repaired-load",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error2_Multip.spthy",
+      "source_sha256": "152d488eb407f5fd6622dadb475e60419b0983842eca3caf3c54bf3cca885fd6",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/fact-multiplicity-repaired.spthy",
+      "variant": "repaired",
+      "repair": {
+        "before": "!AgSt($R,~k)",
+        "after": "AgSt($R,~k)"
+      },
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/fact-multiplicity-repaired.spthy",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "load",
+      "expected_observation": {
+        "diagnostics": [],
+        "wellformedness_warning_expected": false
+      },
+      "limits": {
+        "timeout_seconds": 45,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "unbound-variable-original-load",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error3.spthy",
+      "source_sha256": "641ad02c79837a22cf2bcb8ad9910ebbb12ebb5ffde71f430e5c67d7fd349885",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/unbound-variable-original.spthy",
+      "variant": "original",
+      "repair": null,
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/unbound-variable-original.spthy",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "load",
+      "expected_observation": {
+        "diagnostics": [
+          "unbound_variables"
+        ],
+        "wellformedness_warning_expected": true
+      },
+      "limits": {
+        "timeout_seconds": 45,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "unbound-variable-repaired-load",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error3.spthy",
+      "source_sha256": "641ad02c79837a22cf2bcb8ad9910ebbb12ebb5ffde71f430e5c67d7fd349885",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/unbound-variable-repaired.spthy",
+      "variant": "repaired",
+      "repair": {
+        "before": "Secret($R,~n)",
+        "after": "Secret($R,~m)"
+      },
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/unbound-variable-repaired.spthy",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "load",
+      "expected_observation": {
+        "diagnostics": [],
+        "wellformedness_warning_expected": false
+      },
+      "limits": {
+        "timeout_seconds": 45,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "undefined-action-original-load",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error5.spthy",
+      "source_sha256": "42e7af65f453f8fd8d05851f5d200f073ee621bf9f783de03649dcb14139ad11",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/undefined-action-original.spthy",
+      "variant": "original",
+      "repair": null,
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/undefined-action-original.spthy",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "load",
+      "expected_observation": {
+        "diagnostics": [
+          "undefined_action"
+        ],
+        "wellformedness_warning_expected": true
+      },
+      "limits": {
+        "timeout_seconds": 45,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "undefined-action-repaired-load",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error5.spthy",
+      "source_sha256": "42e7af65f453f8fd8d05851f5d200f073ee621bf9f783de03649dcb14139ad11",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/undefined-action-repaired.spthy",
+      "variant": "repaired",
+      "repair": {
+        "before": "Secr(R,m)",
+        "after": "Secret(R,m)"
+      },
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/undefined-action-repaired.spthy",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "load",
+      "expected_observation": {
+        "diagnostics": [],
+        "wellformedness_warning_expected": false
+      },
+      "limits": {
+        "timeout_seconds": 45,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "baseline-original-prove",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/FirstTimeUser.spthy",
+      "source_sha256": "6165584d99ec71ecea0626e21a8197d6a0dba7b642ce0ecfcf9cbfb9bb5e56d3",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/baseline-original.spthy",
+      "variant": "original",
+      "repair": null,
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/baseline-original.spthy",
+        "--prove",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "prove",
+      "expected_observation": {
+        "diagnostics": [],
+        "wellformedness_warning_expected": false,
+        "lemmas": {
+          "nonce_secret": {
+            "quantifier": "all-traces",
+            "result": "verified"
+          },
+          "functional": {
+            "quantifier": "exists-trace",
+            "result": "verified"
+          }
+        }
+      },
+      "limits": {
+        "timeout_seconds": 90,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "vacuity-original-prove",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error1.spthy",
+      "source_sha256": "b74f51479e0de976972abecf314322c3acbd6c779573bae3ecd8fe2be1cfebb0",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/vacuity-original.spthy",
+      "variant": "original",
+      "repair": null,
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/vacuity-original.spthy",
+        "--prove",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "prove",
+      "expected_observation": {
+        "diagnostics": [],
+        "wellformedness_warning_expected": false,
+        "lemmas": {
+          "nonce_secret": {
+            "quantifier": "all-traces",
+            "result": "verified"
+          },
+          "functional": {
+            "quantifier": "exists-trace",
+            "result": "falsified"
+          }
+        }
+      },
+      "limits": {
+        "timeout_seconds": 90,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    },
+    {
+      "run_id": "vacuity-repaired-prove",
+      "source_path": "knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code_ERRORexamples/FirstTimeUser_Error1.spthy",
+      "source_sha256": "b74f51479e0de976972abecf314322c3acbd6c779573bae3ecd8fe2be1cfebb0",
+      "input_path": "knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/vacuity-repaired.spthy",
+      "variant": "repaired",
+      "repair": {
+        "before": "\t--[]->\r\n\t[ AgSt($I,<~k,~m>) ]",
+        "after": "\t--[]->\r\n\t[ AgSt($I,<~k,~m>), AgSt($R,~k) ]"
+      },
+      "command": [
+        "D:\\论文B\\sylph-tr-paper-b\\tools\\environment\\tamarin-wsl.cmd",
+        "/mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/vacuity-repaired.spthy",
+        "--prove",
+        "+RTS",
+        "-N1",
+        "-RTS"
+      ],
+      "mode": "prove",
+      "expected_observation": {
+        "diagnostics": [],
+        "wellformedness_warning_expected": false,
+        "lemmas": {
+          "nonce_secret": {
+            "quantifier": "all-traces",
+            "result": "verified"
+          },
+          "functional": {
+            "quantifier": "exists-trace",
+            "result": "verified"
+          }
+        }
+      },
+      "limits": {
+        "timeout_seconds": 90,
+        "max_output_bytes": 2097152,
+        "max_memory_bytes": 2147483648
+      }
+    }
+  ],
+  "formal_release_activated": false,
+  "goal_complete": false
+}

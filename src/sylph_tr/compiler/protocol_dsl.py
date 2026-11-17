@@ -26,6 +26,8 @@ from sylph_tr.compiler.tamarin_ast import render_tamarin_unit
 from sylph_tr.compiler.property_ast import compile_event_relation_formula
 from sylph_tr.compiler.scoped_protocol_ir import elaborate_scoped_protocol_ir
 from sylph_tr.hashing import canonical_sha256, text_sha256
+from sylph_tr.compiler.typed_term_walk import walk_terms as _walk_terms
+from sylph_tr.compiler.typed_term_walk import protocol_term_roots, crypto_dependencies
 
 
 SCHEMA_VERSION = "1.0"
@@ -277,8 +279,12 @@ def protocol_dsl_contract() -> dict[str, Any]:
     secrecy_property["properties"]["kind"] = {"const": "secrecy"}
     secrecy_property["properties"]["events"]["maxItems"] = 1
     secrecy_property["description"] = "One trigger per secrecy property. Declare separate properties explicitly for independent claims; multiple triggers are not implicitly combined."
-    old_property["properties"]["kind"]["enum"] = sorted(PROPERTY_KINDS - {"authentication_evidence", "secrecy"})
-    schema["properties"]["security_properties"]["items"] = {"oneOf": [old_property, secrecy_property,
+    binary_property = deepcopy(old_property)
+    binary_property["properties"]["kind"] = {"enum": ["aliveness", "weak_agreement"]}
+    binary_property["properties"]["events"].update(minItems=2, maxItems=2)
+    binary_property["description"] = "Exactly two event entries: witness then trigger. No implicit truncation, deduplication or multi-event interpretation."
+    old_property["properties"]["kind"]["enum"] = sorted(PROPERTY_KINDS - {"authentication_evidence", "secrecy", "aliveness", "weak_agreement"})
+    schema["properties"]["security_properties"]["items"] = {"oneOf": [old_property, secrecy_property, binary_property,
         object_schema({"id": identifier, "kind": {"const": "authentication_evidence"}, "evidence": {"type": "object"}}, ["id", "kind", "evidence"])]}
     return schema
 
@@ -436,23 +442,6 @@ def normalize_protocol_dsl_representation(raw: Any) -> tuple[Any, list[dict[str,
                     "path": f"transitions[{transition_index}].let_bindings[{binding_index}]",
                 })
     return candidate, normalizations
-
-
-def _walk_terms(value: Any, path: str = "term") -> Iterable[tuple[str, Mapping[str, Any]]]:
-    if value is None:
-        return
-    if not isinstance(value, Mapping):
-        return
-    yield path, value
-    for key in ("term", "message", "key", "base", "signature", "share", "exponent"):
-        child = value.get(key)
-        if isinstance(child, Mapping):
-            yield from _walk_terms(child, f"{path}.{key}")
-    items = value.get("items")
-    if isinstance(items, list):
-        for index, child in enumerate(items):
-            if isinstance(child, Mapping):
-                yield from _walk_terms(child, f"{path}.items[{index}]")
 
 
 def _secrecy_secret(prop, action_signatures, *, path, issues):
@@ -1610,6 +1599,10 @@ def validate_protocol_dsl(raw: Any) -> dict[str, Any]:
         if prop.get("kind") not in PROPERTY_KINDS:
             issues.append(_issue("dsl.property.kind", f"security_properties[{index}].kind", "unsupported property kind", observed=prop.get("kind")))
         events = prop.get("events")
+        if prop.get("kind") in {"aliveness", "weak_agreement"} and (not isinstance(events, list) or len(events) != 2):
+            issues.append(_issue("dsl.property.binary_auth_event_count", f"security_properties[{index}].events",
+                "legacy binary authentication requires exactly two entries (witness, trigger); use an explicit supported evidence property for multi-event requirements",
+                expected=2, observed=len(events) if isinstance(events, list) else None))
         if prop.get("kind") == "secrecy":
             _secrecy_secret(prop, action_signatures, path=f"security_properties[{index}]", issues=issues)
         if prop.get("kind") in {"noninjective_agreement", "injective_agreement"} and (not isinstance(events, list) or len(events) != 2):
@@ -1932,21 +1925,15 @@ def validate_protocol_dsl(raw: Any) -> dict[str, Any]:
         issues.append(_issue("dsl.property.duplicate", "security_properties", "property ids must be unique"))
     signature_modes = {
         str(term.get("kind"))
-        for transition in transitions
-        if isinstance(transition, Mapping)
-        for value in (
-            transition.get("receive"),
-            transition.get("send"),
-            *(binding.get("term") for binding in transition.get("let_bindings", []) if isinstance(binding, Mapping)),
-        )
-        for _, term in _walk_terms(value)
+        for path, value in protocol_term_roots(dsl)
+        for _, term in _walk_terms(value, path)
         if term.get("kind") in {"signature", "revealing_signature"}
     }
     if signature_modes == {"signature", "revealing_signature"}:
         issues.append(
             _issue(
                 "dsl.signature.mode_conflict",
-                "transitions",
+                "protocol_dsl",
                 "ordinary signing and revealing-signing cannot be mixed in one Tamarin theory",
                 observed=sorted(signature_modes),
             )
@@ -2148,6 +2135,8 @@ def _compile_protocol_properties(dsl: Mapping[str, Any], action_signatures: Mapp
             continue
         if prop.get("kind") in {"noninjective_agreement", "injective_agreement"} and (not isinstance(prop.get("events"), list) or len(prop["events"]) != 2):
             raise ValueError("binary agreement requires exactly two events; no implicit event truncation")
+        if prop.get("kind") in {"aliveness", "weak_agreement"} and (not isinstance(prop.get("events"), list) or len(prop["events"]) != 2):
+            raise ValueError(f"dsl.property.binary_auth_event_count at security_properties.{prop.get('id')}.events: expected exactly two entries; no implicit multi-event semantics")
         if prop.get("kind") == "secrecy":
             secrecy_issues = []
             secret_term = _secrecy_secret(prop, action_signatures, path=f"security_properties.{prop.get('id')}", issues=secrecy_issues)
@@ -2366,49 +2355,7 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
             term_id = str(item)
             if term_id in declared_terms and role_id not in initial_roles_by_term[term_id]:
                 initial_roles_by_term[term_id].append(role_id)
-    builtins: set[str] = set()
-    functions: set[tuple[str, int]] = set()
-    signature_term_kinds = {
-        str(term.get("kind"))
-        for transition in dsl["transitions"]
-        for value in (
-            transition.get("receive"),
-            transition.get("send"),
-            *(binding.get("term") for binding in transition.get("let_bindings", []) if isinstance(binding, Mapping)),
-        )
-        for _, term in _walk_terms(value)
-        if term.get("kind") in {"signature", "revealing_signature"}
-    }
-    signing_builtin = (
-        "revealing-signing"
-        if "revealing_signature" in signature_term_kinds
-        else "signing"
-    )
-    for transition in dsl["transitions"]:
-        term_roots = [transition.get("receive"), transition.get("send")]
-        term_roots.extend(
-            binding.get("term")
-            for binding in transition.get("let_bindings", [])
-            if isinstance(binding, Mapping)
-        )
-        for root in term_roots:
-            for _, term in _walk_terms(root):
-                kind = term.get("kind")
-                builtins |= {
-                    "hash": {"hashing"},
-                    "symmetric_encrypt": {"symmetric-encryption"},
-                    "symmetric_decrypt": {"symmetric-encryption"},
-                    "asymmetric_encrypt": {"asymmetric-encryption"},
-                    "asymmetric_decrypt": {"asymmetric-encryption"},
-                    "signature": {signing_builtin},
-                    "revealing_signature": {signing_builtin},
-                    "signature_verify": {signing_builtin},
-                    "dh_exponent": {"diffie-hellman"},
-                    "dh_share": {"diffie-hellman"},
-                    "dh_shared": {"diffie-hellman"},
-                }.get(str(kind), set())
-                if kind == "mac":
-                    functions.add(("mac", 2))
+    builtins, functions = crypto_dependencies(dsl)
     units: list[dict[str, Any]] = []
     plan_rules: list[dict[str, Any]] = []
     # Non-key private initial knowledge needs a real Tamarin source.  The

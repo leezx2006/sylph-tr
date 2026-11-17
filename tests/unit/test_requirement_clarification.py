@@ -11,13 +11,34 @@ from sylph_tr.hashing import canonical_sha256, text_sha256
 from unit.test_protocol_document_contract import document_contract, SOURCE
 
 
+_ORACLE_GUARD_ACTIVE = False
+
+
 def _deny_oracle(event, args):
+    if not _ORACLE_GUARD_ACTIVE:
+        return
     if event == "open" and args and isinstance(args[0], (str, bytes, os.PathLike)):
         if os.fsdecode(args[0]).replace("\\", "/").rsplit("/", 1)[-1].lower() == "blind-oracle.json":
+            mode = args[1] if len(args) > 1 else None
+            flags = args[2] if len(args) > 2 else None
+            if isinstance(mode, str) and any(char in mode for char in "wax") and "+" not in mode:
+                return
+            if mode is None and isinstance(flags, int) and flags & os.O_ACCMODE == os.O_WRONLY:
+                return
             raise AssertionError("clarification tests cannot read hidden answers")
 
 
 sys.addaudithook(_deny_oracle)
+
+
+@pytest.fixture(autouse=True)
+def _scoped_oracle_guard():
+    global _ORACLE_GUARD_ACTIVE
+    _ORACLE_GUARD_ACTIVE = True
+    try:
+        yield
+    finally:
+        _ORACLE_GUARD_ACTIVE = False
 
 
 def api():

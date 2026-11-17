@@ -1,5 +1,5 @@
 "use client";
-import {outlineLabels, type ClarificationRecord, type ReviewField, type ReviewRelation, type ReviewIssue} from '../lib/requirementClarification';
+import {outlineLabels, type ClarificationRecord, type ReviewField, type ReviewRelation, type ReviewIssue} from '../lib/structuredRequirementClarification';
 
 function currentRelations(draft: ClarificationRecord, issue: ReviewIssue) {
   const context = issue.relation_context;

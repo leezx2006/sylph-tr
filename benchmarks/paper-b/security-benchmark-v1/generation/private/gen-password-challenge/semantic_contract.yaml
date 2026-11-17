@@ -1,0 +1,23 @@
+schema_version: "2.0"
+summary: A fresh password and challenge are combined by hashing without publishing the password.
+vocabulary:
+  roles: [client, server]
+  fresh_values: [password, challenge]
+  primitives: [hashing]
+constraints:
+  - id: hashing_declared
+    type: required_builtin
+    description: The protocol declares the hashing builtin.
+    parameters: {name: hashing}
+  - id: password_is_fresh
+    type: action_arg_fresh
+    description: PasswordSecret identifies a value created with Fr.
+    parameters: {action: PasswordSecret, arg: 0}
+  - id: challenge_is_fresh
+    type: action_arg_fresh
+    description: ChallengeIssued identifies a value created with Fr.
+    parameters: {action: ChallengeIssued, arg: 1}
+  - id: password_not_public
+    type: action_arg_not_directly_output
+    description: The password is never emitted as a direct Out value.
+    parameters: {action: PasswordSecret, arg: 0}

@@ -124,7 +124,7 @@ def capture_external(tmp_path, monkeypatch, responses):
         assert index < len(responses), "unexpected external dispatch"
         captures.append({
             "schema": json.loads(Path(command[command.index("--output-schema") + 1]).read_text(encoding="utf-8")),
-            "prompt": json.loads(kwargs["input"].split("\n", 1)[1]),
+            "prompt": json.loads(kwargs["input"].decode("utf-8").split("\n", 1)[1]),
             "cwd": command[command.index("-C") + 1],
         })
         response = responses[index]

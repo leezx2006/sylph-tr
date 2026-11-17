@@ -111,9 +111,22 @@ def build_cross_protocol_graph(
     governance_root = governance_root.resolve()
     repository_root = governance_root.parent.parent
     output = (output_path or governance_root / "cross_protocol_graph.sqlite3").resolve()
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(f"cross-protocol graph output already exists: {output}")
+    graph_manifest_path = governance_root / "cross_protocol_graph_manifest.json"
+    if graph_manifest_path.exists() or graph_manifest_path.is_symlink():
+        raise FileExistsError(f"cross-protocol graph manifest already exists: {graph_manifest_path}")
     documents_path = governance_root / "documents.jsonl"
     clusters_path = governance_root / "duplicate_clusters.json"
     model_catalog_path = repository_root / "knowledge_base/active/model_catalog.sqlite3"
+    governance_manifest_path = governance_root / "manifest.json"
+    input_paths = {
+        "documents": documents_path,
+        "duplicate_clusters": clusters_path,
+        "model_catalog": model_catalog_path,
+        "governance_manifest": governance_manifest_path,
+    }
+    input_hashes = {name: sha256_file(path) for name, path in input_paths.items()}
     documents = [json.loads(line) for line in documents_path.read_text(encoding="utf-8").splitlines() if line]
     clusters = json.loads(clusters_path.read_text(encoding="utf-8"))
     by_source = {str(row["source_path"]).replace("\\", "/"): row for row in documents}
@@ -573,8 +586,6 @@ def build_cross_protocol_graph(
     graph_hash = sha256_text(canonical_json({
         "version": GRAPH_VERSION, "nodes": ordered_nodes, "edges": ordered_edges,
     }))
-    if output.exists():
-        output.unlink()
     with closing(sqlite3.connect(output)) as connection:
         connection.executescript("""
             CREATE TABLE nodes (
@@ -643,17 +654,16 @@ def build_cross_protocol_graph(
         degree[row["source"]] += 1
         degree[row["target"]] += 1
     component_sizes = Counter(union.find(row["node_id"]) for row in ordered_nodes)
+    for name, path in input_paths.items():
+        if sha256_file(path) != input_hashes[name]:
+            raise ValueError(f"cross-protocol graph input changed during build: {name}")
     manifest = {
         "schema_version": SCHEMA_VERSION, "graph_version": GRAPH_VERSION,
         "graph_hash": graph_hash,
         "governance_corpus_hash": json.loads(
             (governance_root / "manifest.json").read_text(encoding="utf-8")
         )["corpus_hash"],
-        "input_sha256": {
-            "documents": sha256_file(documents_path),
-            "duplicate_clusters": sha256_file(clusters_path),
-            "model_catalog": sha256_file(model_catalog_path),
-        },
+        "input_sha256": input_hashes,
         "nodes": len(ordered_nodes), "edges": len(ordered_edges),
         "node_kinds": dict(sorted(Counter(row["kind"] for row in ordered_nodes).items())),
         "relation_types": dict(sorted(Counter(row["relation"] for row in ordered_edges).items())),
@@ -677,7 +687,7 @@ def build_cross_protocol_graph(
         "deterministic_content": True,
     }
     manifest["manifest_contract_sha256"] = _manifest_contract(manifest)
-    (governance_root / "cross_protocol_graph_manifest.json").write_text(
+    graph_manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
         encoding="utf-8",
         newline="\n",
@@ -700,6 +710,19 @@ class CrossProtocolGraphRag:
         self.manifest = json.loads(graph_manifest.read_text(encoding="utf-8"))
         if self.manifest.get("manifest_contract_sha256") != _manifest_contract(self.manifest):
             raise ValueError("cross-protocol graph manifest contract mismatch")
+        input_paths = {
+            "documents": governance.root / "documents.jsonl",
+            "duplicate_clusters": governance.root / "duplicate_clusters.json",
+            "model_catalog": governance.root.parent.parent / "knowledge_base/active/model_catalog.sqlite3",
+            "governance_manifest": governance.root / "manifest.json",
+        }
+        expected_inputs = self.manifest.get("input_sha256", {})
+        if not {"documents", "duplicate_clusters", "model_catalog"}.issubset(expected_inputs):
+            raise ValueError("graph manifest missing required input hashes")
+        for name, expected_hash in expected_inputs.items():
+            path = input_paths.get(name)
+            if path is None or not path.is_file() or sha256_file(path) != expected_hash:
+                raise ValueError(f"cross-protocol graph input hash mismatch: {name}")
         if sha256_file(self.graph_path) != self.manifest["sqlite_sha256"]:
             raise ValueError("cross-protocol graph hash does not match manifest")
         if self.manifest["governance_corpus_hash"] != governance.corpus_hash:

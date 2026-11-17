@@ -59,7 +59,7 @@ def test_source_requirements_cannot_be_erased_by_signature_only_goal(tmp_path, s
 def test_existing_model_task_must_not_enter_design_search(tmp_path):
     runtime = _runtime(tmp_path)
     try:
-        with patch("sylph_tr.benchmark.server.synthesize_signature_operator_graph", side_effect=AssertionError("must not redesign")):
+        with patch("sylph_tr.generation.search.retrieval_search.synthesize_signature_operator_graph", side_effect=AssertionError("must not redesign")):
             job = _queue(runtime, task_mode="model_existing")
             runtime._execute_semantic_action_workflow(job.workflow_id, threading.Event())
         result = runtime.get_generation_workflow(job.workflow_id).public_dict()

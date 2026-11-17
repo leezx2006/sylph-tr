@@ -49,7 +49,7 @@ def _signed_login_plan() -> dict:
         ],
         "hash_bindings": [],
         "authentications": [
-            {
+            {"key_initialization": "repeatable", 
                 "authentication_id": "client_login_signature",
                 "kind": "signature",
                 "producer_role": "Client",

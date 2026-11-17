@@ -1,0 +1,88 @@
+\section{Lean Formalization}
+
+The Lean development defines the same finite constructors using numeric IDs and
+closed inductive datatypes. The results are kernel checked without project
+axioms, \texttt{sorry}, or \texttt{admit}.
+
+\subsection{Executable reflection}
+Each static condition has a Boolean checker over finite lists. Component proofs
+convert \texttt{List.all = true} into the corresponding universal property and
+back. Their conjunction gives
+\[
+ \mathsf{staticGoodB}(T)=\mathsf{true}
+ \quad\Longleftrightarrow\quad \StaticGood(T).
+\]
+Finish additionally requires zero holes, no open obligations, sealed ownership
+of committed occurrences, and linear-premise producer coverage. We prove
+\[
+ \mathsf{readyToFinishB}(S)=\mathsf{true}
+ \quad\Longleftrightarrow\quad \mathsf{ReadyToFinish}(S).
+\]
+These reflection theorems connect executable boundary decisions to the logical
+statements used below.
+
+\begin{theorem}[Atomic preservation]
+If a partial state satisfies the invariant and a rule fragment passes the
+executable commit predicate, committing the fragment preserves the invariant.
+\end{theorem}
+The concrete boundary exposes a single atomic commit of a checked rule
+fragment. Generic induction over the reflexive--transitive run relation then
+specializes preservation to every accepted direct-generation trace starting
+from the empty partial theory.
+
+\subsection{Stable pruning}
+\begin{theorem}[Stable rejection soundness]
+If a stable error certificate verifies for $S$, every complete theory extending
+$S$ violates \StaticGood.
+\end{theorem}
+The proof is by cases on the certificate. Arity and persistence conflicts
+contradict uniform-signature fields of any good extension. Occurrence-local
+shape witnesses contradict the corresponding local wellformedness fields.
+For the remaining three cases, goodness would supply a binder, fresh origin, or
+premise provider in the extension; sealed membership transports that witness
+back to $S$, contradicting the certificate. Thus certificates are sound but
+not claimed complete for all Tamarin errors.
+
+\begin{corollary}[Relative prefix tolerance]
+$\mathsf{ViableFor}(g,S)$ implies that $S$ is not stably rejected, for any
+additional finite goal $g$ over complete theories.
+\end{corollary}
+This is the precise prefix-tolerance claim used by the generator: certified
+stable pruning cannot remove a statically viable completion, even after adding
+an arbitrary goal predicate. It does not guarantee that the model will select
+a viable action. A stronger finite-progress result in the development requires
+an explicit natural-valued rank that strictly decreases at every viable step;
+without that assumption an infinite unfinished chain is possible.
+
+\subsection{Finish and external acceptance}
+\begin{theorem}[Checked completion]
+If the executable completion function returns $T$, then $\StaticGood(T)$.
+Every state satisfying the executable readiness predicate is accepted by that
+function.
+\end{theorem}
+
+\begin{theorem}[Contract-bound final acceptance]
+Under the explicit soundness field of a bound external verifier, final
+acceptance implies static goodness, finite required-action coverage, matching
+state and contract digests, and the verifier's declared predicate.
+\end{theorem}
+The external result is intentionally conditional. A \emph{bound verifier}
+supplies theory and contract digest functions, an evidence predicate, and a
+soundness field relating accepted evidence to its declared security goal. Lean
+proves the composition and rejection incompatibility; it does not prove the
+Tamarin implementation, concrete SHA-256 collision resistance, or the Python
+serialization layer.
+
+\subsection{Search safety and mechanization lessons}
+Any beam or backtracking strategy that traverses only the same checked
+transition relation inherits completion safety. This statement does not make a
+finite search complete. The Python-to-Lean projection remains in the trusted
+computing base; closed projection, differential tests, and boundary rechecks
+reduce but do not eliminate this refinement obligation.
+
+Mechanization changed six informal claims: environment recovery needs inverse
+renaming; finite pruning needs explicit decidability; progress needs a
+decreasing rank; stable sealed-rule errors must freeze facts as well as binders;
+action and conclusion variables need same-rule premise providers; and missing
+future producers can block Finish but cannot soundly prune. These corrections
+rule out plausible but false stronger theorems.

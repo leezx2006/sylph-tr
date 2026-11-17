@@ -5,7 +5,7 @@ import {writeFileSync} from 'node:fs';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {loadSource} from './helpers/render-source.mjs';
-import * as review from '../app/lib/requirementClarification.ts';
+import * as review from '../app/lib/structuredRequirementClarification.ts';
 
 const target = 'security_intents/Goal/kind';
 const question = {target, kind:'needs_clarification', question:'Which strength?', code:'review.model_question', issue_id:'q1', authority:'model_proposal', blocking:true};
@@ -48,7 +48,7 @@ test('explicit choice serializes a single bound patch plus answer, no model auth
 });
 
 test('actual decision controls show semantic labels and no preselected strength',()=>{
-  const mod=loadSource(fileURLToPath(new URL('../app/components/ProtocolRequirementReview.tsx',import.meta.url)));
+  const mod=loadSource(fileURLToPath(new URL('../app/components/SemanticPlanRequirementReview.tsx',import.meta.url)));
   assert.equal(typeof mod.RequirementDecisionControls,'function');
   const html=renderToStaticMarkup(createElement(mod.RequirementDecisionControls,{draft:draft(),disabled:false,onSubmit(){}}));
   assert.match(html,/参与对应/); assert.match(html,/一一对应/);

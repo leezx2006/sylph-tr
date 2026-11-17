@@ -90,7 +90,7 @@ def test_legacy_text_record_stays_readable_but_cannot_execute(tmp_path):
     runtime = _runtime(tmp_path)
     identity = 'abc123' * 4
     try:
-        draft = build_outline(review_request(), {'sections': {key: {'text': SOURCE, 'quotes': [SOURCE], 'question': ''} for key in SECTIONS}})
+        draft = build_outline({**review_request(), 'outline_format': 'legacy_v1'}, {'sections': {key: {'text': SOURCE, 'quotes': [SOURCE], 'question': ''} for key in SECTIONS}})
         draft['clarification_id'] = identity
         result = resolve_outline(draft, {'draft_sha256': draft['draft_sha256'], 'confirmed': True,
             'sections': {key: {'text': SOURCE, 'retain_unknown': False} for key in SECTIONS}})
@@ -234,7 +234,7 @@ def test_local_correction_requires_authority_and_cannot_escape_scope(tmp_path):
 def test_host_failure_is_not_mislabelled_as_user_missing_information(tmp_path):
     runtime = _runtime(tmp_path)
     try:
-        with patch('sylph_tr.runtime.api.runtime_clarification.build_review', side_effect=RuntimeError('broken host')):
+        with patch('sylph_tr.runtime.api.runtime_structured_review.build_review', side_effect=RuntimeError('broken host')):
             draft = extract(runtime)
         assert draft['status'] == 'internal_error'
         assert not draft['ready_to_resolve']

@@ -14,6 +14,16 @@ from typing import Any, Mapping, Sequence
 from sylph_tr.constraints import make_verifier_constraint
 
 
+_SUPPORTED_SCHEMA_KEYWORDS = {
+    '$defs', '$id', '$ref', '$schema', '$comment', 'title', 'description',
+    'x-sylph-tr-structured-output', 'x-sylph-tr-constraints-sha256', 'x-sylph-tr-host-owned-contract',
+    'x-sylph-tr-recommended-operation', 'x-sylph-tr-schema-sha256', 'x-sylph-tr-state-sha256',
+    'type', 'const', 'enum', 'properties', 'required', 'additionalProperties',
+    'items', 'minItems', 'maxItems', 'uniqueItems', 'pattern', 'minLength',
+    'maxLength', 'minimum', 'maximum', 'allOf', 'anyOf', 'oneOf',
+}
+
+
 def _constraint(
     code: str,
     path: str,
@@ -68,6 +78,7 @@ def validate_json_schema(
     schema: Mapping[str, Any],
     *,
     target: str = "$",
+    explain_any_of: bool = False,
 ) -> dict[str, Any]:
     """Validate an instance and return stable machine-readable constraints."""
 
@@ -76,6 +87,9 @@ def validate_json_schema(
 
     def visit(value: Any, current: Mapping[str, Any], path: str) -> None:
         current = _resolve_ref(current, root)
+        unsupported = sorted(set(current) - _SUPPORTED_SCHEMA_KEYWORDS)
+        if unsupported:
+            raise ValueError(f"unsupported JSON Schema keyword: {unsupported[0]}")
         if "allOf" in current:
             for branch in current["allOf"]:
                 if isinstance(branch, Mapping):
@@ -85,6 +99,7 @@ def validate_json_schema(
             if not isinstance(branches, list):
                 continue
             matches = 0
+            branch_failures: list[list[dict[str, Any]]] = []
             for branch in branches:
                 if not isinstance(branch, Mapping):
                     continue
@@ -92,6 +107,11 @@ def validate_json_schema(
                 visit(value, branch, path)
                 if len(violations) == before:
                     matches += 1
+                elif explain_any_of and keyword == "anyOf":
+                    # Branch rows are append-only while validating. Retain the
+                    # slice only when diagnostics are requested; recursively
+                    # copying every failed branch can multiply large schemas.
+                    branch_failures.append(violations[before:])
                 del violations[before:]
             valid = matches == 1 if keyword == "oneOf" else matches >= 1
             if not valid:
@@ -103,6 +123,21 @@ def validate_json_schema(
                         actual=matches,
                     )
                 )
+                if explain_any_of and keyword == "anyOf" and branch_failures:
+                    # The closest branch is diagnostic only. It does not make
+                    # an invalid value satisfy that branch or authorize repair.
+                    closest = min(
+                        branch_failures,
+                        key=lambda failures: (
+                            any(item["constraint_id"] == "schema.type" for item in failures),
+                            len(failures),
+                        ),
+                    )
+                    for detail in closest:
+                        candidate = deepcopy(detail)
+                        candidate["facts"] = {**candidate.get("facts", {}),
+                                              "closest_branch_diagnostic_only": True}
+                        violations.append(candidate)
             return
 
         if "const" in current and value != current["const"]:
@@ -188,11 +223,17 @@ def validate_json_schema(
             minimum = current.get("minLength")
             if isinstance(minimum, int) and len(value) < minimum:
                 violations.append(_constraint("schema.min_length", path, "string is too short", expected=minimum, actual=len(value)))
+            maximum = current.get("maxLength")
+            if isinstance(maximum, int) and len(value) > maximum:
+                violations.append(_constraint("schema.max_length", path, "string is too long", expected=maximum, actual=len(value)))
 
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             minimum = current.get("minimum")
             if isinstance(minimum, (int, float)) and value < minimum:
                 violations.append(_constraint("schema.minimum", path, "number is below the minimum", expected=minimum, actual=value))
+            maximum = current.get("maximum")
+            if isinstance(maximum, (int, float)) and value > maximum:
+                violations.append(_constraint("schema.maximum", path, "number exceeds the maximum", expected=maximum, actual=value))
 
     visit(instance, schema, target)
     return {

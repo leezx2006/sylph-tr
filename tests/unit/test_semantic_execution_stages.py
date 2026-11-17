@@ -66,7 +66,7 @@ def test_action_generation_delivers_filtered_public_context_and_checkpoint():
         _update_workflow_job=lambda *a, **k: updates.append(k),
         _workflow_prompt_guidance=lambda *a: {"public_guidance": "fixture"},
         _call_generation_chat=generate)
-    job = SimpleNamespace(result={}, signature_goal=None, executable_operator_mode=False,
+    job = SimpleNamespace(result={}, task_mode='synthesize_new', signature_goal=None, executable_operator_mode=False, clarification_id=None,
         natural_language="Public fixture", excluded_family_ids=[], synthesis_constraints={},
         benchmark_mode=False, text_rag_enabled=False, semantic_action_checkpoint=None,
         model="fixture", model_timeout_seconds=30)

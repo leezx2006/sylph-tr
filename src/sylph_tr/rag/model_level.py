@@ -114,13 +114,32 @@ def _search_text(model: Mapping[str, Any], governance: Mapping[str, Any]) -> str
     ])
 
 
-def build_model_level_index(repository_root: Path, output_path: Path | None = None) -> dict[str, Any]:
+def build_model_level_index(
+    repository_root: Path,
+    output_path: Path | None = None,
+    *,
+    governance_root: Path | None = None,
+    template_library_root: Path | None = None,
+) -> dict[str, Any]:
     root = repository_root.resolve()
     active = root / "knowledge_base/active"
-    governance_root = root / "knowledge_base/governance"
-    governance = KnowledgeGovernanceIndex(governance_root)
+    governance_root = (governance_root or root / "knowledge_base/governance").resolve()
     output = (output_path or governance_root / "model_level.sqlite3").resolve()
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(f"model-level index output already exists: {output}")
     manifest_path = output.with_name("model_level_manifest.json")
+    if manifest_path.exists() or manifest_path.is_symlink():
+        raise FileExistsError(f"model-level manifest already exists: {manifest_path}")
+    governance = KnowledgeGovernanceIndex(
+        governance_root, template_library_root=template_library_root,
+    )
+    input_paths = {
+        "models_jsonl": active / "models.jsonl",
+        "chunks_sqlite3": active / "tamarin_rag.sqlite3",
+        "governance_manifest": governance_root / "manifest.json",
+        "governance_documents": governance_root / "documents.jsonl",
+    }
+    input_hashes = {name: sha256_file(path) for name, path in input_paths.items()}
     models = [json.loads(line) for line in (active / "models.jsonl").read_text(encoding="utf-8").splitlines() if line]
     chunk_by_source: dict[str, list[dict[str, Any]]] = {}
     with sqlite3.connect(active / "tamarin_rag.sqlite3") as source_db:
@@ -129,8 +148,6 @@ def build_model_level_index(repository_root: Path, output_path: Path | None = No
             item = json.loads(row["metadata_json"])
             chunk_by_source.setdefault(str(item["source_path"]).replace("\\", "/"), []).append(item)
 
-    if output.exists():
-        output.unlink()
     connection = sqlite3.connect(output)
     try:
         connection.executescript("""
@@ -196,6 +213,9 @@ def build_model_level_index(repository_root: Path, output_path: Path | None = No
         connection.execute("VACUUM")
     finally:
         connection.close()
+    for name, path in input_paths.items():
+        if sha256_file(path) != input_hashes[name]:
+            raise ValueError(f"model-level input changed during build: {name}")
     index_sha = sha256_file(output)
     manifest = {
         "schema_version": SCHEMA_VERSION,
@@ -203,12 +223,7 @@ def build_model_level_index(repository_root: Path, output_path: Path | None = No
         "model_count": authorized,
         "model_chunk_link_count": chunk_links,
         "governance_corpus_hash": governance.corpus_hash,
-        "input_sha256": {
-            "models_jsonl": sha256_file(active / "models.jsonl"),
-            "chunks_sqlite3": sha256_file(active / "tamarin_rag.sqlite3"),
-            "governance_manifest": sha256_file(governance_root / "manifest.json"),
-            "governance_documents": sha256_file(governance_root / "documents.jsonl"),
-        },
+        "input_sha256": input_hashes,
         "index_sha256": index_sha,
     }
     manifest["manifest_sha256"] = sha256_text(canonical_json(manifest))
@@ -243,11 +258,17 @@ def _overlap(query: set[str], values: Iterable[Any]) -> float:
 class ModelLevelIndex:
     """Runtime model-first index with deterministic counterfactual controls."""
 
-    def __init__(self, repository_root: Path) -> None:
+    def __init__(
+        self, repository_root: Path, *, governance_root: Path | None = None,
+        template_library_root: Path | None = None,
+    ) -> None:
         self.root = repository_root.resolve()
-        self.governance = KnowledgeGovernanceIndex(self.root / "knowledge_base/governance")
-        self.path = self.root / "knowledge_base/governance/model_level.sqlite3"
-        manifest_path = self.root / "knowledge_base/governance/model_level_manifest.json"
+        self.governance_root = (governance_root or self.root / "knowledge_base/governance").resolve()
+        self.governance = KnowledgeGovernanceIndex(
+            self.governance_root, template_library_root=template_library_root,
+        )
+        self.path = self.governance_root / "model_level.sqlite3"
+        manifest_path = self.governance_root / "model_level_manifest.json"
         self.manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest_hash = self.manifest.get("manifest_sha256")
         payload = {key: value for key, value in self.manifest.items() if key != "manifest_sha256"}
@@ -261,8 +282,8 @@ class ModelLevelIndex:
         actual_paths = {
             "models_jsonl": self.root / "knowledge_base/active/models.jsonl",
             "chunks_sqlite3": self.root / "knowledge_base/active/tamarin_rag.sqlite3",
-            "governance_manifest": self.root / "knowledge_base/governance/manifest.json",
-            "governance_documents": self.root / "knowledge_base/governance/documents.jsonl",
+            "governance_manifest": self.governance_root / "manifest.json",
+            "governance_documents": self.governance_root / "documents.jsonl",
         }
         for name, digest in expected.items():
             if name not in actual_paths or sha256_file(actual_paths[name]) != digest:

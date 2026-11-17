@@ -1,0 +1,83 @@
+theory Protocol3
+begin
+
+builtins: asymmetric-encryption, symmetric-encryption
+
+// Public key infrastructure
+rule Register_pk:
+  [ Fr(~ltkA) ]
+  -->
+  [ !Ltk($A, ~ltkA), !Pk($A, pk(~ltkA)), Out(pk(~ltkA)) ]
+
+rule Get_pk:
+  [ !Pk($A, pkA) ]
+  -->
+  [ Out(pkA) ]
+
+// Protocol rules
+rule A_1:
+  let msg = senc{ $A, ~m }~k
+  in
+    [ Fr(~k)
+    , Fr(~m)
+    , !Pk($B, pkB)
+    ]
+  --[ Sends($A, $B, ~m)
+    ]->
+    [ Out( aenc{ msg }pkB )
+    , St_A_1($A, $B, ~k, ~m)
+    ]
+
+rule B_1:
+  [ !Ltk($B, ltkB)
+  , In( aenc{ senc{ A, m }k }pk(ltkB) )
+  , Fr(~n)
+  ]
+  --[ Receives($B, A, m)
+    , Running($B, A, m)
+    ]->
+    [ Out( ~n )
+    , St_B_1($B, A, m, ~n)
+    ]
+
+rule A_2:
+  [ St_A_1(A, $B, k, m)
+  , In( n )
+  , !Pk($B, pkB)
+  ]
+  --[ Sends_Nonce(A, $B, n)
+    ]->
+    [ Out( aenc{ n, k }pkB )
+    , St_A_2(A, $B, k, m, n)
+    ]
+
+rule B_2:
+  [ St_B_1($B, A, m, n)
+  , !Ltk($B, ltkB)
+  , In( aenc{ n, k }pk(ltkB) )
+  ]
+  --[ Commit($B, A, m)
+    ]->
+    [ State_Authenticated($B, A, m)
+    ]
+
+// Security properties
+lemma executable:
+  exists-trace
+  "Ex A B m #i #j.
+    Sends(A, B, m) @ i
+    & Commit(B, A, m) @ j
+    & #i < #j"
+
+lemma message_authentication:
+  "All B A m #i.
+    Commit(B, A, m) @ i
+    ==> (Ex #j. Sends(A, B, m) @ j & #j < #i)
+        | (Ex #r. Reveal_ltk(A) @ r)"
+
+rule Reveal_ltk:
+  [ !Ltk(A, ltkA) ]
+  --[ Reveal_ltk(A) ]->
+  [ Out(ltkA) ]
+
+end

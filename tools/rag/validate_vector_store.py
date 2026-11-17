@@ -16,7 +16,7 @@ import faiss
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from sylph_tr.rag.neural_vector import faiss_readable_index_path  # noqa: E402
+from sylph_tr.rag.neural_vector import faiss_readable_index_path, _vector_id_mapping_hash  # noqa: E402
 
 
 def sha256_file(path: Path) -> str:
@@ -45,6 +45,12 @@ def main() -> int:
         type_counts = dict(connection.execute(
             "SELECT document_type, COUNT(*) FROM documents GROUP BY document_type"
         ).fetchall())
+        id_rows = list(connection.execute("SELECT vector_id, doc_id FROM documents"))
+    mapping_valid = (
+        {int(vector_id) for vector_id, _ in id_rows} == set(range(index.ntotal))
+        and (manifest.get("schema_version") == "1.0"
+             or manifest.get("vector_id_doc_id_sha256") == _vector_id_mapping_hash(id_rows))
+    )
     artifact_hashes = {
         name: sha256_file(root / name) for name in manifest["artifacts_sha256"]
     }
@@ -54,13 +60,15 @@ def main() -> int:
             and index.ntotal == row_count == manifest["document_count"]
             and index.d == manifest["dimensions"]
             and type_counts == manifest["document_types"]
-            and trusted_count == manifest["access_policy"]["trusted"]
+            and (trusted_count or 0) == manifest["access_policy"].get("trusted", 0)
             and artifact_hashes == manifest["artifacts_sha256"]
+            and mapping_valid
         ),
         "faiss": {"vectors": index.ntotal, "dimensions": index.d},
         "sqlite": {
             "integrity": integrity, "rows": row_count,
             "trusted": trusted_count, "document_types": type_counts,
+            "id_mapping_valid": mapping_valid,
         },
         "artifact_sha256": artifact_hashes,
     }

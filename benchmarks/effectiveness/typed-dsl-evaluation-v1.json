@@ -1,0 +1,1380 @@
+{
+  "schema_version": "1.0",
+  "name": "Sylph-TR Typed DSL Effectiveness v1",
+  "status": "frozen_not_yet_executed",
+  "case_count": 40,
+  "conditions": [
+    "direct_base",
+    "legacy_two_stage",
+    "legacy_rag",
+    "typed_dsl",
+    "typed_dsl_design_rag",
+    "typed_dsl_cegis",
+    "typed_dsl_adapter",
+    "complete_system"
+  ],
+  "order_randomization_seed": 20260815,
+  "cases": [
+    {
+      "id": "tdsl-01-01",
+      "protocol_family": "symmetric_transport",
+      "split": "dev",
+      "variant": 1,
+      "input": {
+        "natural_language": "Alice and Bob share Kab. Alice sends a fresh secret encrypted under Kab and Bob accepts only after decryption. Variant 1 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "e233eb73da9857a25ef7066f6b140d22b755568dca69c06374a104c05e1e8352"
+    },
+    {
+      "id": "tdsl-01-02",
+      "protocol_family": "symmetric_transport",
+      "split": "dev",
+      "variant": 2,
+      "input": {
+        "natural_language": "Alice and Bob share Kab. Alice sends a fresh secret encrypted under Kab and Bob accepts only after decryption. Variant 2 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "d7042a908cf549b36e43509c075cc533f1974d8f808dd2b6131c2190878b0570"
+    },
+    {
+      "id": "tdsl-01-03",
+      "protocol_family": "symmetric_transport",
+      "split": "dev",
+      "variant": 3,
+      "input": {
+        "natural_language": "Alice and Bob share Kab. Alice sends a fresh secret encrypted under Kab and Bob accepts only after decryption. Variant 3 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "479af2296370b87bfce9f00c9c2378139182acd17b447b88ecc2d2bc6fda6535"
+    },
+    {
+      "id": "tdsl-01-04",
+      "protocol_family": "symmetric_transport",
+      "split": "dev",
+      "variant": 4,
+      "input": {
+        "natural_language": "Alice and Bob share Kab. Alice sends a fresh secret encrypted under Kab and Bob accepts only after decryption. Variant 4 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "2fd9259fdd61d9365a11a79ada40bd7d809f456704982f89baaf127df109b893"
+    },
+    {
+      "id": "tdsl-01-05",
+      "protocol_family": "symmetric_transport",
+      "split": "dev",
+      "variant": 5,
+      "input": {
+        "natural_language": "Alice and Bob share Kab. Alice sends a fresh secret encrypted under Kab and Bob accepts only after decryption. Variant 5 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "42da7cad7195b432c04c4baf90b95651434751b3da234254c015f64929088107"
+    },
+    {
+      "id": "tdsl-02-01",
+      "protocol_family": "signature_auth",
+      "split": "dev",
+      "variant": 1,
+      "input": {
+        "natural_language": "Alice sends a fresh challenge. Bob signs the challenge and both identities; Alice verifies before accepting. Variant 1 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "f2aa36072d6b222739ceb83b3e6f954000de57b9a77dd770a003c3d5574d4e06"
+    },
+    {
+      "id": "tdsl-02-02",
+      "protocol_family": "signature_auth",
+      "split": "dev",
+      "variant": 2,
+      "input": {
+        "natural_language": "Alice sends a fresh challenge. Bob signs the challenge and both identities; Alice verifies before accepting. Variant 2 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "105ad3b6cac4b30910ae27acc327e2f33183b0d3f3f53a29e44ba157628ddfd8"
+    },
+    {
+      "id": "tdsl-02-03",
+      "protocol_family": "signature_auth",
+      "split": "dev",
+      "variant": 3,
+      "input": {
+        "natural_language": "Alice sends a fresh challenge. Bob signs the challenge and both identities; Alice verifies before accepting. Variant 3 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "5054cce6cc7ced87e0b5fe2a9fddcba9ca875731a7026883b1bfdf155bea0304"
+    },
+    {
+      "id": "tdsl-02-04",
+      "protocol_family": "signature_auth",
+      "split": "dev",
+      "variant": 4,
+      "input": {
+        "natural_language": "Alice sends a fresh challenge. Bob signs the challenge and both identities; Alice verifies before accepting. Variant 4 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "8242b0780b9831feb4566f6715392c4806c3d715b0941f99f109c1c18078eacf"
+    },
+    {
+      "id": "tdsl-02-05",
+      "protocol_family": "signature_auth",
+      "split": "dev",
+      "variant": 5,
+      "input": {
+        "natural_language": "Alice sends a fresh challenge. Bob signs the challenge and both identities; Alice verifies before accepting. Variant 5 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "8cea111540c4fc3f09779c420e46172aa813074f9c654fec869ea9c6de2744b2"
+    },
+    {
+      "id": "tdsl-03-01",
+      "protocol_family": "challenge_response",
+      "split": "test",
+      "variant": 1,
+      "input": {
+        "natural_language": "Alice and Bob execute a three-message mutual challenge-response protocol with fresh nonces. Variant 1 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "b5d15d3d938facb6f61986234437db8365ee725bc393cef76512adb57c79eee2"
+    },
+    {
+      "id": "tdsl-03-02",
+      "protocol_family": "challenge_response",
+      "split": "test",
+      "variant": 2,
+      "input": {
+        "natural_language": "Alice and Bob execute a three-message mutual challenge-response protocol with fresh nonces. Variant 2 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "6c1d173b5cc09d7242604bdaabaf0ab98fec632da21035dd691400c272776b8d"
+    },
+    {
+      "id": "tdsl-03-03",
+      "protocol_family": "challenge_response",
+      "split": "test",
+      "variant": 3,
+      "input": {
+        "natural_language": "Alice and Bob execute a three-message mutual challenge-response protocol with fresh nonces. Variant 3 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "8f26ae7872f13975a39c952ef17ec992f3a6e3f59257916595eca09aeead8507"
+    },
+    {
+      "id": "tdsl-03-04",
+      "protocol_family": "challenge_response",
+      "split": "test",
+      "variant": 4,
+      "input": {
+        "natural_language": "Alice and Bob execute a three-message mutual challenge-response protocol with fresh nonces. Variant 4 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "d41a6428a6b553324eca4d0365ba3bfd472a4cb5e5af12230c28c9cde04233c1"
+    },
+    {
+      "id": "tdsl-03-05",
+      "protocol_family": "challenge_response",
+      "split": "test",
+      "variant": 5,
+      "input": {
+        "natural_language": "Alice and Bob execute a three-message mutual challenge-response protocol with fresh nonces. Variant 5 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "fc216f9fc15c4e52a35364a03523b93f6b08d3575d3da62596efc5200e2050e2"
+    },
+    {
+      "id": "tdsl-04-01",
+      "protocol_family": "public_key_transport",
+      "split": "test",
+      "variant": 1,
+      "input": {
+        "natural_language": "Alice encrypts a fresh session secret to Bob's registered public key; Bob decrypts with his private key. Variant 1 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "2bc40a429119176e8dacc9cefec91680cb6da7182dc4cae05b92de2d7fd16f40"
+    },
+    {
+      "id": "tdsl-04-02",
+      "protocol_family": "public_key_transport",
+      "split": "test",
+      "variant": 2,
+      "input": {
+        "natural_language": "Alice encrypts a fresh session secret to Bob's registered public key; Bob decrypts with his private key. Variant 2 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "77a8e29a2bb09a3187da0c1ae96c3412f2001d636c6b74e46d962bba6d7ec189"
+    },
+    {
+      "id": "tdsl-04-03",
+      "protocol_family": "public_key_transport",
+      "split": "test",
+      "variant": 3,
+      "input": {
+        "natural_language": "Alice encrypts a fresh session secret to Bob's registered public key; Bob decrypts with his private key. Variant 3 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "8eda39ad474d4259f0644a440b0be83490a0f078198ab70e238cd4497e47b285"
+    },
+    {
+      "id": "tdsl-04-04",
+      "protocol_family": "public_key_transport",
+      "split": "test",
+      "variant": 4,
+      "input": {
+        "natural_language": "Alice encrypts a fresh session secret to Bob's registered public key; Bob decrypts with his private key. Variant 4 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "c39d082aab359143859e22562deea2870e8e02f2d0fa30a40bed0af84ef1204f"
+    },
+    {
+      "id": "tdsl-04-05",
+      "protocol_family": "public_key_transport",
+      "split": "test",
+      "variant": 5,
+      "input": {
+        "natural_language": "Alice encrypts a fresh session secret to Bob's registered public key; Bob decrypts with his private key. Variant 5 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "5a8f8a72a1635425793ae173f663b9f37d8e85ee3e57288c39482a877dd6a1ff"
+    },
+    {
+      "id": "tdsl-05-01",
+      "protocol_family": "stateful_ticket",
+      "split": "test",
+      "variant": 1,
+      "input": {
+        "natural_language": "A client obtains a stateful ticket and later redeems it once; linear state prevents replay. Variant 1 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "0bb931645d2b0df0a773108b2b2a962d27e2dcb4d2fd5362373dee7fefc5253c"
+    },
+    {
+      "id": "tdsl-05-02",
+      "protocol_family": "stateful_ticket",
+      "split": "test",
+      "variant": 2,
+      "input": {
+        "natural_language": "A client obtains a stateful ticket and later redeems it once; linear state prevents replay. Variant 2 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "e9c681e29658dff24b8cc400192b65c1b513b6ae1a1705a359ecf8aab330d6cf"
+    },
+    {
+      "id": "tdsl-05-03",
+      "protocol_family": "stateful_ticket",
+      "split": "test",
+      "variant": 3,
+      "input": {
+        "natural_language": "A client obtains a stateful ticket and later redeems it once; linear state prevents replay. Variant 3 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "615521fbdcdc9f238f4854a7225fa521ed7e6034682f87eb86ad7039eaeb0228"
+    },
+    {
+      "id": "tdsl-05-04",
+      "protocol_family": "stateful_ticket",
+      "split": "test",
+      "variant": 4,
+      "input": {
+        "natural_language": "A client obtains a stateful ticket and later redeems it once; linear state prevents replay. Variant 4 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "879e3dd9259e1ade07f4cf696e42e13151c5c026f22dcc77f957e1aaa118746b"
+    },
+    {
+      "id": "tdsl-05-05",
+      "protocol_family": "stateful_ticket",
+      "split": "test",
+      "variant": 5,
+      "input": {
+        "natural_language": "A client obtains a stateful ticket and later redeems it once; linear state prevents replay. Variant 5 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "79e6673b35c1ea35f28b219e9f70b0809d8b328674de598872b431b82e807a9f"
+    },
+    {
+      "id": "tdsl-06-01",
+      "protocol_family": "compromise_boundary",
+      "split": "test",
+      "variant": 1,
+      "input": {
+        "natural_language": "Two roles authenticate with a long-term key and the property has an explicit long-term-key compromise exception. Variant 1 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "38621b58e16a9e4afba72a922c55609e30eb376cdc3fd63ad3529b7d5f29921e"
+    },
+    {
+      "id": "tdsl-06-02",
+      "protocol_family": "compromise_boundary",
+      "split": "test",
+      "variant": 2,
+      "input": {
+        "natural_language": "Two roles authenticate with a long-term key and the property has an explicit long-term-key compromise exception. Variant 2 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "fa891a1c13fbe8423afc70d9cbfa444bc60b4a432687d6ac6878b5c4b027d7e9"
+    },
+    {
+      "id": "tdsl-06-03",
+      "protocol_family": "compromise_boundary",
+      "split": "test",
+      "variant": 3,
+      "input": {
+        "natural_language": "Two roles authenticate with a long-term key and the property has an explicit long-term-key compromise exception. Variant 3 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "7b7e5323dfdfbfb44c9fb50f9b54739a429f8aaaf461547660bcee61ce743122"
+    },
+    {
+      "id": "tdsl-06-04",
+      "protocol_family": "compromise_boundary",
+      "split": "test",
+      "variant": 4,
+      "input": {
+        "natural_language": "Two roles authenticate with a long-term key and the property has an explicit long-term-key compromise exception. Variant 4 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "d5883f4c5bfea4583604d44f9d75404ecc680518afb071d2f82504da422b8c59"
+    },
+    {
+      "id": "tdsl-06-05",
+      "protocol_family": "compromise_boundary",
+      "split": "test",
+      "variant": 5,
+      "input": {
+        "natural_language": "Two roles authenticate with a long-term key and the property has an explicit long-term-key compromise exception. Variant 5 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "The receiver's completion agrees with the sender on the protected session data.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "3a6570d09337c12b6b43fa228df490b1ced9613018e59aaae443f8e2a154a618"
+    },
+    {
+      "id": "tdsl-07-01",
+      "protocol_family": "diffie_hellman",
+      "split": "ood",
+      "variant": 1,
+      "input": {
+        "natural_language": "Two roles exchange Diffie-Hellman shares, bind identities to the exchange, and derive a session key. Variant 1 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "Every completed session agrees on peer identities and the derived session key.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "985c4ca0b7debab80b3d27c57eb639e3881120af1bca77f40f59baa9e65f0097"
+    },
+    {
+      "id": "tdsl-07-02",
+      "protocol_family": "diffie_hellman",
+      "split": "ood",
+      "variant": 2,
+      "input": {
+        "natural_language": "Two roles exchange Diffie-Hellman shares, bind identities to the exchange, and derive a session key. Variant 2 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "Every completed session agrees on peer identities and the derived session key.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "199f9a6c556a931e7ec405b22f827c5c0ab472e583fdece91f7f94ff7b54a687"
+    },
+    {
+      "id": "tdsl-07-03",
+      "protocol_family": "diffie_hellman",
+      "split": "ood",
+      "variant": 3,
+      "input": {
+        "natural_language": "Two roles exchange Diffie-Hellman shares, bind identities to the exchange, and derive a session key. Variant 3 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "Every completed session agrees on peer identities and the derived session key.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "1f5ff56456b033edbe2911fa8dbe5baf88e59f41a34a5c6ccc830ab0d1cb3c81"
+    },
+    {
+      "id": "tdsl-07-04",
+      "protocol_family": "diffie_hellman",
+      "split": "ood",
+      "variant": 4,
+      "input": {
+        "natural_language": "Two roles exchange Diffie-Hellman shares, bind identities to the exchange, and derive a session key. Variant 4 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "Every completed session agrees on peer identities and the derived session key.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "731d0d92896b476dfcbfbadcd7139b9c34b4c5905ee5f7e39c1d007da79f7c8e"
+    },
+    {
+      "id": "tdsl-07-05",
+      "protocol_family": "diffie_hellman",
+      "split": "ood",
+      "variant": 5,
+      "input": {
+        "natural_language": "Two roles exchange Diffie-Hellman shares, bind identities to the exchange, and derive a session key. Variant 5 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "Every completed session agrees on peer identities and the derived session key.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "a12a0e82d83db610d807589b7beeedba754973ca1378b841379f2fa559f106ae"
+    },
+    {
+      "id": "tdsl-08-01",
+      "protocol_family": "three_party",
+      "split": "ood",
+      "variant": 1,
+      "input": {
+        "natural_language": "A client and service use a trusted server to distribute a fresh session key with explicit role and key ownership. Variant 1 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "Every completed session agrees on peer identities and the derived session key.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "5003fa73b21eda47ab3dc48cd390cd8748af78290bffa9a955ca6e7bd3a0a8a2"
+    },
+    {
+      "id": "tdsl-08-02",
+      "protocol_family": "three_party",
+      "split": "ood",
+      "variant": 2,
+      "input": {
+        "natural_language": "A client and service use a trusted server to distribute a fresh session key with explicit role and key ownership. Variant 2 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "Every completed session agrees on peer identities and the derived session key.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "263e8fa7c2b96f0b9c47f4fde017ffb502c367465a16453f983d3c218b1ea78c"
+    },
+    {
+      "id": "tdsl-08-03",
+      "protocol_family": "three_party",
+      "split": "ood",
+      "variant": 3,
+      "input": {
+        "natural_language": "A client and service use a trusted server to distribute a fresh session key with explicit role and key ownership. Variant 3 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "Every completed session agrees on peer identities and the derived session key.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "e2192d4327aa9344dd7c7b835ca1576ad212409c48a5665d3d7927a853da8253"
+    },
+    {
+      "id": "tdsl-08-04",
+      "protocol_family": "three_party",
+      "split": "ood",
+      "variant": 4,
+      "input": {
+        "natural_language": "A client and service use a trusted server to distribute a fresh session key with explicit role and key ownership. Variant 4 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "Every completed session agrees on peer identities and the derived session key.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "77d98ea9c08275b1fedba3a892c10f998d013aaf5eae2158c09eb5baebdefe16"
+    },
+    {
+      "id": "tdsl-08-05",
+      "protocol_family": "three_party",
+      "split": "ood",
+      "variant": 5,
+      "input": {
+        "natural_language": "A client and service use a trusted server to distribute a fresh session key with explicit role and key ownership. Variant 5 changes names and session context but not the intended security semantics.",
+        "threat_model": "Dolev-Yao active network attacker; only explicitly listed compromise capabilities are allowed.",
+        "security_goals": [
+          "A complete honest trace exists.",
+          "Every completed session agrees on peer identities and the derived session key.",
+          "Fresh session secrets remain unknown to the network attacker unless an explicitly modeled compromise occurs."
+        ],
+        "modeling_notes": "Use typed terms, explicit state liveness, exact action bindings, and no plaintext secret output."
+      },
+      "budgets": {
+        "model_calls": 3,
+        "tamarin_calls": 12,
+        "wall_time_seconds": 600,
+        "temperature": 0.0,
+        "max_output_tokens": 12000,
+        "seeds": [
+          17,
+          29,
+          43
+        ]
+      },
+      "isolation": {
+        "train_allowed": false,
+        "rag_allowed": false,
+        "benchmark_oracle_allowed": false
+      },
+      "case_sha256": "9b12b967eedcc7189016cdfc3910ab50aa685312a696fb383627c1b8d357b3ef"
+    }
+  ],
+  "dataset_sha256": "e33f647887f58069f16ca0a46c49ce5cda328f4408066758f256eb1e06ce6a53"
+}

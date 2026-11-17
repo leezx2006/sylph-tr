@@ -1,0 +1,97 @@
+theory FirstTimeUser_Error2
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: fst/1, pair/2, sdec/2, senc/2, snd/1
+equations:
+    fst(<x.1, x.2>) = x.1,
+    sdec(senc(x.1, x.2), x.2) = x.1,
+    snd(<x.1, x.2>) = x.2
+
+rule (modulo E) setup:
+   [ Fr( ~k ), Fr( ~m ) ] --> [ AgSt( $I, ~k, ~m ), AgSt( $R, ~k ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) I_1:
+   [ AgSt( $I, <~k, ~m> ) ]
+  --[ Send( $I, $R, ~m ) ]->
+   [ Out( senc(~m, ~k) ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) R_1:
+   [ AgSt( $R, ~k ), In( senc(m, ~k) ) ]
+  --[ Receive( $R, $I, m ), Secret( $R, m ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+lemma nonce_secret:
+  all-traces "∀ R m #i #j. ((Secret( R, m ) @ #i) ∧ (K( m ) @ #j)) ⇒ (⊥)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ R m #i #j. (Secret( R, m ) @ #i) ∧ (K( m ) @ #j)"
+*/
+by sorry
+
+lemma functional:
+  exists-trace
+  "∃ I R m #i #j. (Send( I, R, m ) @ #i) ∧ (Receive( R, I, m ) @ #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ I R m #i #j. (Send( I, R, m ) @ #i) ∧ (Receive( R, I, m ) @ #j)"
+*/
+by sorry
+
+/*
+WARNING: the following wellformedness checks failed!
+
+Fact arity issues
+=================
+
+Same fact is used with different arities, i.e., Fact('A','B') is different from Fact('A'). 
+Check the arguments of your facts.
+  
+
+  Fact `agst':
+
+    1. Rule `setup', arity 3
+         AgSt( $I, ~k, ~m )
+    
+    2. Rule `setup', arity 2
+         AgSt( $R, ~k )
+    
+    3. Rule `I_1', arity 2
+         AgSt( $I, <~k, ~m> )
+    
+    4. Rule `R_1', arity 2
+         AgSt( $R, ~k )
+  
+*/
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.2.1
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: /mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/fact-arity-original.spthy
+
+  processing time: 0.15s
+  
+  WARNING: 1 wellformedness check failed!
+  
+  nonce_secret (all-traces): analysis incomplete (1 steps)
+  functional (exists-trace): analysis incomplete (1 steps)
+
+==============================================================================

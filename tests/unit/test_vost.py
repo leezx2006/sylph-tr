@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 
 from sylph_tr.benchmark.server import (
@@ -20,8 +21,8 @@ from sylph_tr.generation.vost import (
     validate_typed_patch,
 )
 from sylph_tr.generation.vost_store import VostSearchStore
-from tests.test_deterministic_codegen import codegen_units
-from tests.test_structured_cot import GOAL, PACKET, valid_analysis, valid_ir, valid_plan
+from unit.test_deterministic_codegen import codegen_units
+from unit.test_structured_cot import GOAL, PACKET, valid_analysis, valid_ir, valid_plan
 
 
 BASE = """theory Demo
@@ -504,6 +505,7 @@ class VostTests(unittest.TestCase):
 
     def test_backend_builds_one_shared_plan_and_a_three_candidate_beam(self) -> None:
         runtime = object.__new__(BenchmarkApiRuntime)
+        runtime._model_call_context = SimpleNamespace()
         analysis = valid_analysis()
         ir = valid_ir()
         plan = valid_plan()

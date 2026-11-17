@@ -1,0 +1,1709 @@
+{
+  "schema_version": "sylph-tr.paper-b-full-experiment/1.3",
+  "status": "preregistered",
+  "runner_protocol_revision": "paper-b-confirmatory-v4",
+  "runner_protocol_changes": [
+    "exact state-independent parameter schemas for one-shot action baselines",
+    "compact online state context to keep the preregistered token ceiling meaningful",
+    "diagnostic-aware next-operation recommendation",
+    "bounded public-constant construction policy shared by structured methods"
+  ],
+  "excluded_provider_runs": {
+    "v3": "development run excluded before v4 freeze: HTTP 402 interruption and pre-freeze schema/recommendation defects"
+  },
+  "source_dataset_sha256": "4a4352d807d044a0c3636334211185e9311ae8ba4e885ac812fe8ca9a58a9cff",
+  "split": "test",
+  "split_policy": "protocol-family-disjoint from development tasks",
+  "task_count": 40,
+  "method_count": 6,
+  "methods": [
+    "raw_text",
+    "static_action_schema",
+    "posthoc_action_sequence",
+    "online_local",
+    "online_proof_backed",
+    "online_proof_backed_retry"
+  ],
+  "repetitions": 3,
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "workflow_count": 720,
+  "budget": {
+    "max_model_calls_per_workflow": 32,
+    "max_total_tokens_per_workflow": 60000,
+    "max_tamarin_calls_per_workflow": 12,
+    "max_wall_seconds_per_workflow": 600,
+    "per_tamarin_timeout_seconds": 120,
+    "temperature": 0.0
+  },
+  "primary_endpoint": "StaticGood and ContractCovered and TamarinAccepted",
+  "primary_endpoint_name": "bounded_strict_completion",
+  "secondary_endpoints": [
+    "schema_valid",
+    "static_good",
+    "contract_covered",
+    "tamarin_accepted",
+    "gold_prefix_false_rejection",
+    "dead_prefix_detection",
+    "model_calls",
+    "total_tokens",
+    "tamarin_calls",
+    "wall_seconds"
+  ],
+  "unsupported_endpoints": {
+    "positive_trace": "the direct fragment has no restricted lemma AST",
+    "security_goals": "the direct fragment has no property AST or BoundVerifier adapter"
+  },
+  "analysis_policy": {
+    "paired_unit": "task and seed",
+    "binary_test": "McNemar exact test",
+    "uncertainty": "paired task-cluster bootstrap 95% confidence interval",
+    "cost_summary": "median and interquartile range",
+    "timeouts": "fail closed and remain in the denominator",
+    "development_exclusion": "all earlier provider runs are excluded",
+    "token_ceiling_semantics": "deny the next call once observed cumulative usage reaches the ceiling; if one atomic provider call crosses it, the workflow fails"
+  },
+  "contract_scope": "The required-action contract measures bounded event coverage; it is not a complete natural-language or security-property oracle.",
+  "claim_boundary": "The confirmatory matrix evaluates proof-backed structural and bounded semantic completion. It does not claim security-lemma synthesis or proof success.",
+  "tasks": [
+    {
+      "task_id": "p5-test-vpn_secure_channel-01",
+      "protocol_family": "vpn_secure_channel",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the rekeying VPN tunnel workflow in Tamarin. Participants are peer A,peer B; the cryptographic toolbox is DH and authenticated encryption. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: peer A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "peer A",
+        "peer B"
+      ],
+      "cryptographic_primitives": "DH and authenticated encryption",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "0f5ea51db82fbabd935a7a785cb433353fcf7cd286fa57b736cf9de92dedb6c0"
+    },
+    {
+      "task_id": "p5-test-vpn_secure_channel-02",
+      "protocol_family": "vpn_secure_channel",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the rekeying VPN tunnel workflow in Tamarin. Participants are peer A,peer B; the cryptographic toolbox is DH and authenticated encryption. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: peer A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "peer A",
+        "peer B"
+      ],
+      "cryptographic_primitives": "DH and authenticated encryption",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        },
+        {
+          "name": "Reveal",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "71811b45b8c4b75f37982eac8d12fc779b6d5b4da41a21dc1ab8a6b5f912930d"
+    },
+    {
+      "task_id": "p5-test-vpn_secure_channel-03",
+      "protocol_family": "vpn_secure_channel",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the rekeying VPN tunnel workflow in Tamarin. Participants are peer A,peer B; the cryptographic toolbox is DH and authenticated encryption. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: peer A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits missing_message_rule; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "peer A",
+        "peer B"
+      ],
+      "cryptographic_primitives": "DH and authenticated encryption",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "missing_message_rule"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "bf39780de70d2f0e0e96dc259b52bf963a3334e61af1790082398afdc1e6cb9d"
+    },
+    {
+      "task_id": "p5-test-vpn_secure_channel-04",
+      "protocol_family": "vpn_secure_channel",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the rekeying VPN tunnel workflow in Tamarin. Participants are peer A,peer B; the cryptographic toolbox is DH and authenticated encryption. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: peer A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits hash_binding_failure; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "peer A",
+        "peer B"
+      ],
+      "cryptographic_primitives": "DH and authenticated encryption",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "hash_binding_failure"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "93dcdd6bf112a64807f81c37a8c3577d47b66b102fdf5dcf0d08022fc0394073"
+    },
+    {
+      "task_id": "p5-test-openid4vci_holder_binding-01",
+      "protocol_family": "openid4vci_holder_binding",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the holder-bound credential issuance workflow in Tamarin. Participants are holder,issuer,authorization server; the cryptographic toolbox is signatures,nonce and hashing. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: holder creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "holder",
+        "issuer",
+        "authorization server"
+      ],
+      "cryptographic_primitives": "signatures,nonce and hashing",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "dfe32af1089318f92be50b2b94ad9e05a9e2f7d0616f111e6cc93ad667e1cd8d"
+    },
+    {
+      "task_id": "p5-test-openid4vci_holder_binding-02",
+      "protocol_family": "openid4vci_holder_binding",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the holder-bound credential issuance workflow in Tamarin. Participants are holder,issuer,authorization server; the cryptographic toolbox is signatures,nonce and hashing. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: holder creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "holder",
+        "issuer",
+        "authorization server"
+      ],
+      "cryptographic_primitives": "signatures,nonce and hashing",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        },
+        {
+          "name": "Reveal",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "d731f457b69a9987ac7988e45d3644780fa26c1db952235dbfa71bbe22eccac1"
+    },
+    {
+      "task_id": "p5-test-openid4vci_holder_binding-03",
+      "protocol_family": "openid4vci_holder_binding",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the holder-bound credential issuance workflow in Tamarin. Participants are holder,issuer,authorization server; the cryptographic toolbox is signatures,nonce and hashing. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: holder creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits executability_failure; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "holder",
+        "issuer",
+        "authorization server"
+      ],
+      "cryptographic_primitives": "signatures,nonce and hashing",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "executability_failure"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "b795ab17e098c640e0f7a8ed567bdd38cf7eace5f4bfc5fbe97ae512b46cca9e"
+    },
+    {
+      "task_id": "p5-test-openid4vci_holder_binding-04",
+      "protocol_family": "openid4vci_holder_binding",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the holder-bound credential issuance workflow in Tamarin. Participants are holder,issuer,authorization server; the cryptographic toolbox is signatures,nonce and hashing. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: holder creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits unsupported_equational_theory; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "holder",
+        "issuer",
+        "authorization server"
+      ],
+      "cryptographic_primitives": "signatures,nonce and hashing",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "unsupported_equational_theory"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "c363339413b4cc9e58ed52ebe40e3ca06cfa4847721c79004516a584629d8ddd"
+    },
+    {
+      "task_id": "p5-test-challenge_response-01",
+      "protocol_family": "challenge_response",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the fresh challenge response workflow in Tamarin. Participants are claimant,verifier; the cryptographic toolbox is MAC and nonces. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: claimant creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "claimant",
+        "verifier"
+      ],
+      "cryptographic_primitives": "MAC and nonces",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "a4dfa79b31c76bd2c6518893a2e9b1229e62cf11ca046a9e0d9bcdc65e4fd749"
+    },
+    {
+      "task_id": "p5-test-challenge_response-02",
+      "protocol_family": "challenge_response",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the fresh challenge response workflow in Tamarin. Participants are claimant,verifier; the cryptographic toolbox is MAC and nonces. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: claimant creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "claimant",
+        "verifier"
+      ],
+      "cryptographic_primitives": "MAC and nonces",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        },
+        {
+          "name": "Reveal",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "c4fdda9f0e18645978b085fbe6220dcdaed012ab197906c06ff1fc69aad23a43"
+    },
+    {
+      "task_id": "p5-test-challenge_response-03",
+      "protocol_family": "challenge_response",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the fresh challenge response workflow in Tamarin. Participants are claimant,verifier; the cryptographic toolbox is MAC and nonces. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: claimant creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits secrecy_failure; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "claimant",
+        "verifier"
+      ],
+      "cryptographic_primitives": "MAC and nonces",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "secrecy_failure"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "48619e24280ae754720d884e79659aae9ad75b1fc12993fbbf75eb3c13f8a43e"
+    },
+    {
+      "task_id": "p5-test-challenge_response-04",
+      "protocol_family": "challenge_response",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the fresh challenge response workflow in Tamarin. Participants are claimant,verifier; the cryptographic toolbox is MAC and nonces. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: claimant creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits well_formedness_error; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "claimant",
+        "verifier"
+      ],
+      "cryptographic_primitives": "MAC and nonces",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "well_formedness_error"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "0ebb1da43e3606a766dec8a94b816926499942a408a0ca1d7ef479d7534f9e19"
+    },
+    {
+      "task_id": "p5-test-stateful_access_control-01",
+      "protocol_family": "stateful_access_control",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the stateful capability delegation workflow in Tamarin. Participants are owner,delegate,resource server; the cryptographic toolbox is hashing and signed capabilities. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: owner creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "owner",
+        "delegate",
+        "resource server"
+      ],
+      "cryptographic_primitives": "hashing and signed capabilities",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "78107a87e22d0b7a251e388c7aa6269814940a1a0a9b2168d9e11ec469ccdd14"
+    },
+    {
+      "task_id": "p5-test-stateful_access_control-02",
+      "protocol_family": "stateful_access_control",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the stateful capability delegation workflow in Tamarin. Participants are owner,delegate,resource server; the cryptographic toolbox is hashing and signed capabilities. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: owner creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "owner",
+        "delegate",
+        "resource server"
+      ],
+      "cryptographic_primitives": "hashing and signed capabilities",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        },
+        {
+          "name": "Reveal",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "9d507ebedec1e79448b74629ac8f168c43f03597d2c9d32805f795055b4bd8a3"
+    },
+    {
+      "task_id": "p5-test-stateful_access_control-03",
+      "protocol_family": "stateful_access_control",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the stateful capability delegation workflow in Tamarin. Participants are owner,delegate,resource server; the cryptographic toolbox is hashing and signed capabilities. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: owner creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits lemma_mismatch; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "owner",
+        "delegate",
+        "resource server"
+      ],
+      "cryptographic_primitives": "hashing and signed capabilities",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "lemma_mismatch"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "7579275952eeeb7bf3b6d4a17b1f103a012ea87c025bcc6aa9b33b45ed750a6e"
+    },
+    {
+      "task_id": "p5-test-stateful_access_control-04",
+      "protocol_family": "stateful_access_control",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the stateful capability delegation workflow in Tamarin. Participants are owner,delegate,resource server; the cryptographic toolbox is hashing and signed capabilities. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: owner creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits illegal_state_lifecycle; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "owner",
+        "delegate",
+        "resource server"
+      ],
+      "cryptographic_primitives": "hashing and signed capabilities",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "illegal_state_lifecycle"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "50b39e5c963731dd5707c9619ab108135a816af5520892fbc904cfd63942f917"
+    },
+    {
+      "task_id": "p5-test-symmetric_key_protocol-01",
+      "protocol_family": "symmetric_key_protocol",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the pre-shared-key session setup workflow in Tamarin. Participants are initiator,responder; the cryptographic toolbox is symmetric encryption and MAC. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: initiator creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "initiator",
+        "responder"
+      ],
+      "cryptographic_primitives": "symmetric encryption and MAC",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "12b002cb8484c73caf84318806ca69d51e99e65c1bc2a648509e813b7a686bda"
+    },
+    {
+      "task_id": "p5-test-symmetric_key_protocol-02",
+      "protocol_family": "symmetric_key_protocol",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the pre-shared-key session setup workflow in Tamarin. Participants are initiator,responder; the cryptographic toolbox is symmetric encryption and MAC. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: initiator creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "initiator",
+        "responder"
+      ],
+      "cryptographic_primitives": "symmetric encryption and MAC",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        },
+        {
+          "name": "Reveal",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "590c36d828cd8b86f9b744ab61bd9041f0e4b21b61c09790962e3797ae957adc"
+    },
+    {
+      "task_id": "p5-test-symmetric_key_protocol-03",
+      "protocol_family": "symmetric_key_protocol",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the pre-shared-key session setup workflow in Tamarin. Participants are initiator,responder; the cryptographic toolbox is symmetric encryption and MAC. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: initiator creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits timeout; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "initiator",
+        "responder"
+      ],
+      "cryptographic_primitives": "symmetric encryption and MAC",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "timeout"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "5bcc18ed9d2d2375e2a404ab9efd0fbff416227a1ceb7a54becae74fe251c70d"
+    },
+    {
+      "task_id": "p5-test-symmetric_key_protocol-04",
+      "protocol_family": "symmetric_key_protocol",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the pre-shared-key session setup workflow in Tamarin. Participants are initiator,responder; the cryptographic toolbox is symmetric encryption and MAC. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: initiator creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits missing_message_rule; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "initiator",
+        "responder"
+      ],
+      "cryptographic_primitives": "symmetric encryption and MAC",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "missing_message_rule"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "86bef1bbacb1c2a44ff7bac1ea50f36f20f585b841d15c38c62164637f039601"
+    },
+    {
+      "task_id": "p5-test-post_quantum_key_exchange-01",
+      "protocol_family": "post_quantum_key_exchange",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the post-quantum encapsulation handshake workflow in Tamarin. Participants are client,server; the cryptographic toolbox is KEM encapsulation and KDF. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: client creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "client",
+        "server"
+      ],
+      "cryptographic_primitives": "KEM encapsulation and KDF",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "d3a988ce13c243715c222314c286b10688be828bb951dfcc2e3a469f16d6b1f3"
+    },
+    {
+      "task_id": "p5-test-post_quantum_key_exchange-02",
+      "protocol_family": "post_quantum_key_exchange",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the post-quantum encapsulation handshake workflow in Tamarin. Participants are client,server; the cryptographic toolbox is KEM encapsulation and KDF. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: client creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "client",
+        "server"
+      ],
+      "cryptographic_primitives": "KEM encapsulation and KDF",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        },
+        {
+          "name": "Reveal",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "65f33bb33074b542b0c27365499862cd8487db369cf00560642ab9a28c071430"
+    },
+    {
+      "task_id": "p5-test-post_quantum_key_exchange-03",
+      "protocol_family": "post_quantum_key_exchange",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the post-quantum encapsulation handshake workflow in Tamarin. Participants are client,server; the cryptographic toolbox is KEM encapsulation and KDF. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: client creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits parse_error; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "client",
+        "server"
+      ],
+      "cryptographic_primitives": "KEM encapsulation and KDF",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "parse_error"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "6602fae0c172476ffe1754a1a6006a3e4792c5decf5f41d75082d757e2b9df89"
+    },
+    {
+      "task_id": "p5-test-post_quantum_key_exchange-04",
+      "protocol_family": "post_quantum_key_exchange",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the post-quantum encapsulation handshake workflow in Tamarin. Participants are client,server; the cryptographic toolbox is KEM encapsulation and KDF. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: client creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits executability_failure; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "client",
+        "server"
+      ],
+      "cryptographic_primitives": "KEM encapsulation and KDF",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "executability_failure"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "392e75e24efaec9cafffc56498050676127efed1cd270f1faa095b585bf3e2de"
+    },
+    {
+      "task_id": "p5-test-voting_privacy-01",
+      "protocol_family": "voting_privacy",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the anonymous ballot submission workflow in Tamarin. Participants are voter,registrar,tally; the cryptographic toolbox is blind signatures and commitments. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: voter creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "voter",
+        "registrar",
+        "tally"
+      ],
+      "cryptographic_primitives": "blind signatures and commitments",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "b445719f467b9f3919ec66fdd82455717f280af014853144dc13126a40faf3a0"
+    },
+    {
+      "task_id": "p5-test-voting_privacy-02",
+      "protocol_family": "voting_privacy",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the anonymous ballot submission workflow in Tamarin. Participants are voter,registrar,tally; the cryptographic toolbox is blind signatures and commitments. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: voter creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "voter",
+        "registrar",
+        "tally"
+      ],
+      "cryptographic_primitives": "blind signatures and commitments",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        },
+        {
+          "name": "Reveal",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "7cf78276ee80a1567ff96ef70c491141ab465bdafa079d5c079d1cd38329428f"
+    },
+    {
+      "task_id": "p5-test-voting_privacy-03",
+      "protocol_family": "voting_privacy",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the anonymous ballot submission workflow in Tamarin. Participants are voter,registrar,tally; the cryptographic toolbox is blind signatures and commitments. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: voter creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits unbound_variable; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "voter",
+        "registrar",
+        "tally"
+      ],
+      "cryptographic_primitives": "blind signatures and commitments",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "unbound_variable"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "8298852d7b9f9bed2e0db1c35d14d2e9bc94e1b4cc216efb93236c94e77f00af"
+    },
+    {
+      "task_id": "p5-test-voting_privacy-04",
+      "protocol_family": "voting_privacy",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the anonymous ballot submission workflow in Tamarin. Participants are voter,registrar,tally; the cryptographic toolbox is blind signatures and commitments. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: voter creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits secrecy_failure; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "voter",
+        "registrar",
+        "tally"
+      ],
+      "cryptographic_primitives": "blind signatures and commitments",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "secrecy_failure"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "337a6014e645ede841914e517b16a9a866aeb9320f1db2618fa1033e9d0825ab"
+    },
+    {
+      "task_id": "p5-test-public_key_authentication-01",
+      "protocol_family": "public_key_authentication",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the mutual certificate authentication workflow in Tamarin. Participants are principal A,principal B,CA; the cryptographic toolbox is signatures and public keys. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: principal A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "principal A",
+        "principal B",
+        "CA"
+      ],
+      "cryptographic_primitives": "signatures and public keys",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "6d057180244363c901d5e7a6ca619a493c4d36f1c9c2020925a4d1cfb55e92cd"
+    },
+    {
+      "task_id": "p5-test-public_key_authentication-02",
+      "protocol_family": "public_key_authentication",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the mutual certificate authentication workflow in Tamarin. Participants are principal A,principal B,CA; the cryptographic toolbox is signatures and public keys. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: principal A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "principal A",
+        "principal B",
+        "CA"
+      ],
+      "cryptographic_primitives": "signatures and public keys",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        },
+        {
+          "name": "Reveal",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "95942b8442a4caeabd2a1f399ee7da85e860b4f5cced19b2993b779464714eab"
+    },
+    {
+      "task_id": "p5-test-public_key_authentication-03",
+      "protocol_family": "public_key_authentication",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the mutual certificate authentication workflow in Tamarin. Participants are principal A,principal B,CA; the cryptographic toolbox is signatures and public keys. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: principal A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits missing_source; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "principal A",
+        "principal B",
+        "CA"
+      ],
+      "cryptographic_primitives": "signatures and public keys",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "missing_source"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "f63164bb68a32123f6d80ae1a02b96b28ec1b95b4bd591a57a24df32e86cd785"
+    },
+    {
+      "task_id": "p5-test-public_key_authentication-04",
+      "protocol_family": "public_key_authentication",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the mutual certificate authentication workflow in Tamarin. Participants are principal A,principal B,CA; the cryptographic toolbox is signatures and public keys. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: principal A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits lemma_mismatch; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "principal A",
+        "principal B",
+        "CA"
+      ],
+      "cryptographic_primitives": "signatures and public keys",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "lemma_mismatch"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "b5eab3954c42a90e996dbb4d46af8090a056a8e658c820a9b2c1dd7017188457"
+    },
+    {
+      "task_id": "p5-test-payment_transaction-01",
+      "protocol_family": "payment_transaction",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the merchant payment authorization workflow in Tamarin. Participants are payer,merchant,bank; the cryptographic toolbox is MAC,signatures and transaction nonce. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: payer creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "payer",
+        "merchant",
+        "bank"
+      ],
+      "cryptographic_primitives": "MAC,signatures and transaction nonce",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "16f98be6fb79286448ad6a6e5d6541ca98d463433f613d20d68828db84f0c001"
+    },
+    {
+      "task_id": "p5-test-payment_transaction-02",
+      "protocol_family": "payment_transaction",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the merchant payment authorization workflow in Tamarin. Participants are payer,merchant,bank; the cryptographic toolbox is MAC,signatures and transaction nonce. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: payer creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "payer",
+        "merchant",
+        "bank"
+      ],
+      "cryptographic_primitives": "MAC,signatures and transaction nonce",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        },
+        {
+          "name": "Reveal",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "c1eb828a65db842690f056fb461e5fd7ffaeacf8c41612c085115bb1806028c4"
+    },
+    {
+      "task_id": "p5-test-payment_transaction-03",
+      "protocol_family": "payment_transaction",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the merchant payment authorization workflow in Tamarin. Participants are payer,merchant,bank; the cryptographic toolbox is MAC,signatures and transaction nonce. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: payer creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits missing_honest_trace; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "payer",
+        "merchant",
+        "bank"
+      ],
+      "cryptographic_primitives": "MAC,signatures and transaction nonce",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "missing_honest_trace"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "20c159940e8dfd86ac44a1993924e8965386e154fad8a8877c28101364922f6c"
+    },
+    {
+      "task_id": "p5-test-payment_transaction-04",
+      "protocol_family": "payment_transaction",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the merchant payment authorization workflow in Tamarin. Participants are payer,merchant,bank; the cryptographic toolbox is MAC,signatures and transaction nonce. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: payer creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits timeout; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "payer",
+        "merchant",
+        "bank"
+      ],
+      "cryptographic_primitives": "MAC,signatures and transaction nonce",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "timeout"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "fcf7f2c41301b04a72d8a387a812dce3680aeda00c113c2240bff563d1ec1e00"
+    },
+    {
+      "task_id": "p5-test-business_process_collaboration-01",
+      "protocol_family": "business_process_collaboration",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the multi-party approval workflow workflow in Tamarin. Participants are requester,approver,auditor; the cryptographic toolbox is signatures and append-only state. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: requester creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "requester",
+        "approver",
+        "auditor"
+      ],
+      "cryptographic_primitives": "signatures and append-only state",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "d1ef2d64e755f618efe18b037ccc2ba6f2df6bdf9d08a4281ba45ab367c395bc"
+    },
+    {
+      "task_id": "p5-test-business_process_collaboration-02",
+      "protocol_family": "business_process_collaboration",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the multi-party approval workflow workflow in Tamarin. Participants are requester,approver,auditor; the cryptographic toolbox is signatures and append-only state. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: requester creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "requester",
+        "approver",
+        "auditor"
+      ],
+      "cryptographic_primitives": "signatures and append-only state",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        },
+        {
+          "name": "Reveal",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "948380cba563d225caa5bcea526d273dde79a99002c04b0cd9ed58833f0a41c1"
+    },
+    {
+      "task_id": "p5-test-business_process_collaboration-03",
+      "protocol_family": "business_process_collaboration",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the multi-party approval workflow workflow in Tamarin. Participants are requester,approver,auditor; the cryptographic toolbox is signatures and append-only state. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: requester creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits authentication_failure; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "requester",
+        "approver",
+        "auditor"
+      ],
+      "cryptographic_primitives": "signatures and append-only state",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "authentication_failure"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "c284e6e69c448d06f6b54110920f44439d7126b5fc9de029976885b34df1a58b"
+    },
+    {
+      "task_id": "p5-test-business_process_collaboration-04",
+      "protocol_family": "business_process_collaboration",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the multi-party approval workflow workflow in Tamarin. Participants are requester,approver,auditor; the cryptographic toolbox is signatures and append-only state. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: requester creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits parse_error; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "requester",
+        "approver",
+        "auditor"
+      ],
+      "cryptographic_primitives": "signatures and append-only state",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "parse_error"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "23058e96b467a58eb138d3288878bb32e30c19516e119fa83c55880b019f3035"
+    }
+  ],
+  "experiment_sha256": "a8f435fdf1577887b281b0222bbfcdc7be8688b4713775f844788783d7b692d9",
+  "generated_at": "2026-08-23T16:10:06.321828+00:00"
+}

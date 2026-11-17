@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {loadSource} from './helpers/render-source.mjs';
-import * as review from '../app/lib/requirementClarification.ts';
+import * as review from '../app/lib/structuredRequirementClarification.ts';
 
 const source = 'Bob signs Payload.';
 const draft = {schema_version:'sylph-tr.requirement-clarification/1.0', review_kind:'protocol_requirement_outline',
@@ -31,7 +31,7 @@ test('invalid draft can save a bound evidence-backed local patch without model a
 });
 
 test('status shows factual partial counts instead of discarding usable content',()=>{
-  const mod=loadSource(fileURLToPath(new URL('../app/components/ProtocolRequirementReview.tsx',import.meta.url)));
+  const mod=loadSource(fileURLToPath(new URL('../app/components/SemanticPlanRequirementReview.tsx',import.meta.url)));
   const html=renderToStaticMarkup(createElement(mod.RequirementReviewStatus,{draft}));
   assert.match(html,/12 个对象/);
   assert.match(html,/1 个直接错误/);

@@ -1,0 +1,125 @@
+theory tesla_scheme1
+begin
+
+builtins: hashing, symmetric-encryption, asymmetric-encryption, signing
+
+// Facts
+// !LTK($S, ltkS) - long-term signing key of sender
+// !LTKR($R, ltkR) - long-term signing key of receiver (for completeness)
+// !K(k) - key known to attacker
+// Out(m) - message sent on network
+// In(m) - message received from network
+// SenderSent($S, $R, m, k) - sender sent message m with key k
+// ReceiverReceived($R, $S, m, k) - receiver received message m with key k
+// ReceiverVerified($R, $S, m, k) - receiver verified message m with key k
+// Compromised($S) - sender's long-term key compromised
+
+// Key generation rule
+rule Generate_key:
+    [ Fr(~k) ]
+    --[ KeyGen(~k) ]->
+    [ !K(~k) ]
+
+// Sender long-term key setup
+rule Setup_sender:
+    [ Fr(~ltkS) ]
+    --[ SenderSetup($S, ~ltkS) ]->
+    [ !LTK($S, ~ltkS) ]
+
+// Receiver long-term key setup
+rule Setup_receiver:
+    [ Fr(~ltkR) ]
+    --[ ReceiverSetup($R, ~ltkR) ]->
+    [ !LTKR($R, ~ltkR) ]
+
+// Compromise sender's long-term key
+rule Compromise_sender:
+    [ !LTK($S, ltkS) ]
+    --[ Compromised($S) ]->
+    [ Out(ltkS) ]
+
+// Message 0a: Receiver sends nonce to sender
+rule R_sends_nonce:
+    [ Fr(~nR), !LTKR($R, ~ltkR) ]
+    --[ ReceiverNonce($R, $S, ~nR) ]->
+    [ Out(~nR) ]
+
+// Message 0b: Sender responds with commitment
+rule S_sends_commitment:
+    [ !LTK($S, ltkS), In(nR), Fr(~k1) ]
+    --[ SenderCommit($S, $R, nR, ~k1) ]->
+    [ Out(sign(<f(~k1), nR>, ltkS)), !Key(~k1) ]
+
+// Message 1: Sender broadcasts first data message
+rule S_sends_msg1:
+    [ !Key(k1), Fr(~m1), Fr(~k2) ]
+    --[ SenderSent($S, $R, <~m1, f(~k2)>, k1) ]->
+    [ Out(<~m1, f(~k2), mac(<~m1, f(~k2)>, k1)>), !Key(~k2) ]
+
+// Message 2: Sender sends second data message with previous key
+rule S_sends_msg2:
+    [ !Key(k2), !Key(k1), Fr(~m2), Fr(~k3) ]
+    --[ SenderSent($S, $R, <~m2, f(~k3), k1>, k2) ]->
+    [ Out(<~m2, f(~k3), k1, mac(<~m2, f(~k3), k1>, k2)>), !Key(~k3) ]
+
+// Subsequent messages (n > 1)
+rule S_sends_msgN:
+    [ !Key(kn), !Key(kn-1), Fr(~mn), Fr(~kn+1) ]
+    --[ SenderSent($S, $R, <~mn, f(~kn+1), kn-1>, kn) ]->
+    [ Out(<~mn, f(~kn+1), kn-1, mac(<~mn, f(~kn+1), kn-1>, kn)>), !Key(~kn+1) ]
+
+// Receiver processes commitment
+rule R_receives_commitment:
+    [ !LTKR($R, ltkR), In(sign(<f(k1), nR>, ltkS)), !Pk($S, ltkS) ]
+    --[ ReceiverCommit($R, $S, nR, k1) ]->
+    [ !CommitKey($R, $S, k1) ]
+
+// Receiver verifies message 1
+rule R_verifies_msg1:
+    [ !CommitKey($R, $S, k1), In(<m1, f(k2), mac(<m1, f(k2)>, k1)>) ]
+    --[ ReceiverReceived($R, $S, <m1, f(k2)>, k1), ReceiverVerified($R, $S, <m1, f(k2)>, k1) ]->
+    [ !VerifiedKey($R, $S, k2) ]
+
+// Receiver verifies message 2
+rule R_verifies_msg2:
+    [ !VerifiedKey($R, $S, k1), In(<m2, f(k3), k1, mac(<m2, f(k3), k1>, k2)>) ]
+    --[ ReceiverReceived($R, $S, <m2, f(k3), k1>, k2), ReceiverVerified($R, $S, <m2, f(k3), k1>, k2) ]->
+    [ !VerifiedKey($R, $S, k3) ]
+
+// Receiver verifies subsequent messages
+rule R_verifies_msgN:
+    [ !VerifiedKey($R, $S, kn-1), In(<mn, f(kn+1), kn-1, mac(<mn, f(kn+1), kn-1>, kn)>) ]
+    --[ ReceiverReceived($R, $S, <mn, f(kn+1), kn-1>, kn), ReceiverVerified($R, $S, <mn, f(kn+1), kn-1>, kn) ]->
+    [ !VerifiedKey($R, $S, kn+1) ]
+
+// Public key registration
+rule Register_pk:
+    [ !LTK($S, ltkS) ]
+    --[ PkReg($S, ltkS) ]->
+    [ !Pk($S, ltkS) ]
+
+// Executability lemma: There exists a trace where the protocol runs
+lemma executable:
+    exists-trace
+    "Ex S R m k #i #j.
+        SenderSent(S, R, m, k) @ #i
+        & ReceiverVerified(R, S, m, k) @ #j
+        & #i < #j"
+
+// Authenticity property
+lemma authenticity:
+    all-traces
+    "All R S m k #j.
+        ReceiverVerified(R, S, m, k) @ #j
+        ==> (Ex #i. SenderSent(S, R, m, k) @ #i & #i < #j)
+            | (Ex #i. Compromised(S) @ #i & #i < #j)"
+
+// Non-injective agreement
+lemma non_injective_agreement:
+    all-traces
+    "All R S m k #j.
+        ReceiverVerified(R, S, m, k) @ #j
+        ==> (Ex #i. SenderSent(S, R, m, k) @ #i)
+            | (Ex #i. Compromised(S) @ #i)"
+
+end

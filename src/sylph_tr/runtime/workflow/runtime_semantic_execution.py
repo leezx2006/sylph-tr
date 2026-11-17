@@ -14,6 +14,7 @@ from copy import deepcopy
 from typing import Any, Mapping
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
 from sylph_tr.runtime.api.runtime_clarification import validate_workflow_clarification, reviewed_existing_admission
+from sylph_tr.requirements.layer2_outcome import RequirementInformationNeeded, require_consistent_input
 from sylph_tr.runtime.workflow.runtime_repair_policy import RepairPolicySession
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import GenerationHost
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import VerificationHost
@@ -97,9 +98,16 @@ def _execute_semantic_action_workflow(
         self._model_call_context.workflow_id = workflow_id
         self._model_call_context.provider = job.provider
         self._model_call_context.reasoning_effort = job.reasoning_effort
-        self._model_call_context.model_call_budget = min(
-            7, self.security.max_model_calls_per_workflow
+        effective_model_budget = min(
+            job.model_call_budget or 7, self.security.max_model_calls_per_workflow
         )
+        if job.model_call_budget != effective_model_budget:
+            self._update_workflow_job(
+                workflow_id, model_call_budget=effective_model_budget
+            )
+        self._model_call_context.model_call_budget = effective_model_budget
+        self._model_call_context.tamarin_call_budget = job.tamarin_call_budget or 12
+        self._model_call_context.tamarin_call_usage = 0
         self._model_call_context.round_index = 0
         self._model_call_context.node = "semantic_action_plan"
         self._model_call_context.purpose = "high_level_semantic_actions_only"
@@ -109,6 +117,7 @@ def _execute_semantic_action_workflow(
         repair_policy = None
         try:
             validate_workflow_clarification(self, job)
+            require_consistent_input(getattr(job, 'layer1_output', None))
             host_contract = self._contract_store.load(workflow_id)
             if host_contract is not None:
                 self._contract_store.resolve_input(host_contract["task_id"], {
@@ -388,6 +397,14 @@ def _execute_semantic_action_workflow(
                 operator_cegis=operator_cegis,
                 operator_repair_decision=operator_repair_decision,
                 _ports=_ports)
+        except RequirementInformationNeeded as exc:
+            if repair_policy is not None:
+                repair_policy.interrupt()
+            self._update_workflow_job(workflow_id, state="rejected", error=None,
+                result={**dict(job.result or {}), **self._model_ledger_snapshot(workflow_id),
+                        "status": exc.status, "current_node": "requirement_review", "accepted": False,
+                        "clarification_items": exc.items, "semantic_fidelity_passed": False,
+                        "terminal_reason": "需要补充或核对需求字段；请根据定位创建新的审核版本。"})
         except _ports.SearchStopped as exc:
             if repair_policy is not None:
                 repair_policy.interrupt(cancelled=True)

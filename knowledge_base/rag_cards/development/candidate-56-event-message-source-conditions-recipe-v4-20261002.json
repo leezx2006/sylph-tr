@@ -1,0 +1,207 @@
+{
+  "schema_version": "sylph-tr.development-card-premise-migration/4.0",
+  "base_catalog_sha256": "7efd6ff21dd0cdd406485d523e0fc926df5e1900627b1a9f7ec50d5764f4c240",
+  "base_hierarchy_sha256": "fbb71fda44ee91bce4911b1e7b10379ca4f615f9c804610f1bf48816d8fe3f16",
+  "source_ledger_sha256": "bba4d67766663229597b444de99b095cbb006de19079b775795bac6c35d211c8",
+  "base_claim_proposals_sha256": "d4460462e6459ee15d0187b0da5ca64523c6aa696376b8e255e88b0ff540f1d1",
+  "machine_author_id": "machine:codex-current-assistant-h9-source-conditions",
+  "entries": [
+    {
+      "document_id": "knowledge-tamarin-secrecy-action",
+      "base_content_sha256": "d2b6510db70b424b72c494bd4450be033d717c28d373bd0ba7dee4ccca7dc858",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "emit_secret"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/preconditions/2",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/negative_conditions/2",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Machine proposal bound to the current selected step; unmatched source conditions remain unknown.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/1",
+          "source_passage_ids": [
+            "tamarin-manual-007-secrecy-action"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Machine proposal: current declared event/message host checks only; no source review, authentication or proof."
+        }
+      ],
+      "source_condition_checks": [
+        {
+          "field_path": "preconditions[0]",
+          "condition_sha256": "06350d9ac0786453ffe0cd363b85c45f7ad8f66695986774c49f8f02e4a2d96a",
+          "check": null
+        },
+        {
+          "field_path": "preconditions[1]",
+          "condition_sha256": "c8d5923997995a664dc8def6e21942b95c380842f3406aadb60172266af26035",
+          "check": {
+            "kind": "secret_event_local_scope"
+          }
+        },
+        {
+          "field_path": "preconditions[2]",
+          "condition_sha256": "fc5e66acafcd10405caf3ff73c42c87bcbcd3ee20ca41d39c86438f8a0b5ec29",
+          "check": {
+            "kind": "secret_session_key_guards"
+          }
+        },
+        {
+          "field_path": "negative_conditions[0]",
+          "condition_sha256": "f668d09ee03085d2882f55102625c2a498b558c27b3fecc9bbee46e17da30ef9",
+          "check": null
+        },
+        {
+          "field_path": "negative_conditions[1]",
+          "condition_sha256": "86c290a98c6077757056fbb1b193578bd067e689cffc8f411d2042cf3317a689",
+          "check": null
+        },
+        {
+          "field_path": "negative_conditions[2]",
+          "condition_sha256": "fe562b32f70a1de37647e1f4557b6696da3acebb5f2784ced3b7d57b5dacbb6d",
+          "check": null
+        },
+        {
+          "field_path": "abstractions[0]",
+          "condition_sha256": "97ce03077628300c3f405eb0810b2fb915b3d3c3c3e71ed55f1ef348fa3daf82",
+          "check": null
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-authentication-event-role-tuple",
+      "base_content_sha256": "2ad09eb89de3b681d9f31dbc1d2509c1eb5d3036903c1d36bcb29fd81866e102",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "emit_commit"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Machine proposal bound to the current selected step; unmatched source conditions remain unknown.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/1",
+          "source_passage_ids": [
+            "tamarin-manual-007-authentication-event-role-tuple"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Machine proposal: current declared event/message host checks only; no source review, authentication or proof."
+        }
+      ],
+      "source_condition_checks": [
+        {
+          "field_path": "preconditions[0]",
+          "condition_sha256": "60bc1a32f4190eabfd67fa06951e7509a24cb8957f8bf550ffbc8df5a81db00f",
+          "check": null
+        },
+        {
+          "field_path": "preconditions[1]",
+          "condition_sha256": "4fe48e26272fa57bca0f9d138aa1be546587ce061b8554192eee042f86a976c6",
+          "check": {
+            "kind": "commit_declared_verification_guards"
+          }
+        },
+        {
+          "field_path": "negative_conditions[0]",
+          "condition_sha256": "ac25da57aac03573f7a282fb4cfb4679a4a47258ddf4c54bd98f3706b3678ae3",
+          "check": null
+        },
+        {
+          "field_path": "negative_conditions[1]",
+          "condition_sha256": "ed35f79681c08011d61b1c4854f9c327e4302e4e0e101c5cf91aa4758b0f9f69",
+          "check": null
+        },
+        {
+          "field_path": "abstractions[0]",
+          "condition_sha256": "47e2965eb29d6f40814074ceffd1979c1edfd5ab23369db584e22029f8ccebad",
+          "check": null
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-untrusted-network-io",
+      "base_content_sha256": "2e8f63cea6a38c69ce792b33c0c9fb77c9936e9f1201bef4d85221bb0f01282a",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "receive_message"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Machine proposal bound to the current selected step; unmatched source conditions remain unknown.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/1",
+          "source_passage_ids": [
+            "tamarin-manual-005-untrusted-network-io"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Machine proposal: current declared event/message host checks only; no source review, authentication or proof."
+        }
+      ],
+      "source_condition_checks": [
+        {
+          "field_path": "preconditions[0]",
+          "condition_sha256": "e2b7c58ee906c11406cc5770160c388d75160e2077b2f32a144b7904e33c13a5",
+          "check": null
+        },
+        {
+          "field_path": "preconditions[1]",
+          "condition_sha256": "6fa6c9b47297f5dfeddad59b9b6a29cf401719637b41fbfb992b768d24291854",
+          "check": {
+            "kind": "receive_declared_sent_message"
+          }
+        },
+        {
+          "field_path": "negative_conditions[0]",
+          "condition_sha256": "b5d6fe90cabbc4d4ba467a37e6f96383c3ba3daa85611544adcad427d57c3353",
+          "check": null
+        },
+        {
+          "field_path": "negative_conditions[1]",
+          "condition_sha256": "87af7f411eac8e16879507e6aa87d2fd8df91bdc277e9c4ea8fd34cd006c0c50",
+          "check": null
+        },
+        {
+          "field_path": "abstractions[0]",
+          "condition_sha256": "850a2658d6f86d126bc23174a837ef6253f4009c10b1cd9c742d3231274be889",
+          "check": null
+        }
+      ]
+    }
+  ]
+}

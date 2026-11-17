@@ -5,6 +5,7 @@ import { buildWorkspace, record, text } from "../lib/workflowWorkspace";
 import { workflowResultDisplay } from "../lib/strictVerdict";
 import { EmptyState, ErrorNotice, JsonViewer } from "./Primitives";
 import { WorkflowWorkspace } from "./WorkflowWorkspace";
+import { EvidenceShelf } from "./WorkflowJourney";
 
 type StudioPanel = "setup" | "run" | "audit";
 type Selection = { key: string; panel: StudioPanel } | null;
@@ -20,11 +21,12 @@ export function resolveStudioPanel(selection: Selection, key: string, hasRun: bo
   return hasRun || ["submitting", "queued", "running", "cancelling"].includes(state) ? "run" : "setup";
 }
 
-export function TaskStudio({ workflow, lane, state, setup, audit, onCancel, onDownload, error }: {
+export function TaskStudio({ workflow, lane, state, setup, audit, onCancel, onDownload, onRetry, error, taskId, progress, result, setupTitle }: {
   workflow?: unknown; lane: string; state: string; setup: ReactNode; audit?: ReactNode;
-  onCancel?: () => void; onDownload?: () => void; error?: string;
+  onCancel?: () => void; onDownload?: () => void; onRetry?: () => void; error?: string;
+  taskId?: string; progress?: ReactNode; result?: ReactNode; setupTitle?: string;
 }) {
-  const id = text(record(workflow).workflow_id);
+  const id = taskId || text(record(workflow).workflow_id);
   const key = `${lane}:${id || "draft"}`;
   const [selection, setSelection] = useState<Selection>(null);
   const [evidence, setEvidence] = useState<{ key: string; panel: string } | null>(null);
@@ -48,7 +50,7 @@ export function TaskStudio({ workflow, lane, state, setup, audit, onCancel, onDo
     <div className="studio-toolbar">
       <div className="studio-tabs" role="tablist" aria-label="任务工作区">
         {panels.map((item, index) => <button key={item.id} type="button" role="tab" id={`studio-tab-${item.id}`} aria-controls="studio-panel" aria-selected={panel === item.id} tabIndex={panel === item.id ? 0 : -1} onClick={() => choose(item.id)} onKeyDown={event => moveTab(event, index)}>
-          <span>{String(index + 1).padStart(2, "0")}</span><div><strong>{item.title}</strong><small>{item.detail}</small></div>
+          <span>{String(index + 1).padStart(2, "0")}</span><div><strong>{item.id === "setup" ? setupTitle || item.title : item.title}</strong><small>{item.id === "setup" && setupTitle ? "准备本次任务的输入" : item.detail}</small></div>
         </button>)}
       </div>
       {canCancel ? <button className="studio-stop" type="button" onClick={onCancel}>停止运行</button> : state === "cancelling" ? <span className="studio-cancelling" role="status">正在停止…</span> : null}
@@ -56,15 +58,12 @@ export function TaskStudio({ workflow, lane, state, setup, audit, onCancel, onDo
     <ErrorNotice message={error || ""} />
     <div id="studio-panel" role="tabpanel" aria-labelledby={`studio-tab-${panel}`}>
       <div className="studio-setup" hidden={panel !== "setup"}>{id ? <p className="studio-draft-note">这里保留任务配置。编辑草稿不会改变正在查看的运行记录；再次提交会创建新任务。</p> : null}{setup}</div>
-      <div className="studio-run" hidden={panel !== "run"}>{id ? <WorkflowWorkspace key={`${key}:${evidence?.key === key ? evidence.panel : "follow"}`} initialPanel={evidence?.key === key ? evidence.panel : undefined} workflow={workflow} lane={lane} /> : <div className="studio-run-empty"><EmptyState title={state === "submitting" ? "正在提交任务" : "等待本次运行"} detail={state === "submitting" ? "任务创建后，这里会自动显示进度，无需重复提交。" : "先填写协议需求，再点击开始生成并验证。"} /><button type="button" onClick={() => choose("setup")}>返回填写需求</button></div>}</div>
-      {panel === "audit" ? id ? <div className="studio-audit">
+      <div className="studio-run" hidden={panel !== "run"}>{id ? progress ?? <WorkflowWorkspace key={`${key}:${evidence?.key === key ? evidence.panel : "follow"}`} initialPanel={evidence?.key === key ? evidence.panel : undefined} workflow={workflow} lane={lane} /> : <div className="studio-run-empty"><EmptyState title={state === "submitting" ? "正在提交任务" : "等待本次运行"} detail={state === "submitting" ? "任务创建后，这里会自动显示进度，无需重复提交。" : setupTitle ? "先准备本次任务的输入，再开始运行。" : "先填写协议需求，再点击开始生成并验证。"} /><button type="button" onClick={() => choose("setup")}>返回{setupTitle || "填写需求"}</button></div>}</div>
+      {panel === "audit" ? id ? result ?? <div className="studio-audit">
         <article className="studio-review-summary"><div><span>本次任务结果</span><h2>{verdict.modeling_accepted ? verdict.modeling_label : verdict.label}</h2><p>{verdict.reason}</p><div className="studio-next-step"><strong>下一步</strong><p>{nextStep}</p></div></div>{verdict.accepted && onDownload ? <button type="button" className="primary" onClick={onDownload}>下载已验收模型</button> : <button type="button" onClick={() => inspect("verification")}>查看验证记录</button>}</article>
-        <div className="result-evidence-links" aria-label="本次任务的生成与证据">
-          <button type="button" onClick={() => inspect("requirements")}><strong>模型生成了什么</strong><small>需求理解与生成内容</small></button>
-          <button type="button" onClick={() => inspect("retrieval")}><strong>参考了哪些知识</strong><small>{data.knowledge.length} 条检索记录 · 查看来源与使用情况</small></button>
-          <button type="button" onClick={() => inspect("sketch")}><strong>协议草图</strong><small>角色、消息和动作步骤</small></button>
-          {repaired ? <button type="button" onClick={() => inspect("repairs")}><strong>查看修复记录</strong><small>修改原因、过程与重新验证</small></button> : null}
-        </div>
+        {onRetry && ["failed", "rejected", "cancelled", "interrupted"].includes(state) ? <div className="button-row"><button type="button" onClick={() => { choose("run"); onRetry(); }}>重试本次任务</button><span className="studio-scope-note">沿用本次任务的原始输入和绑定。</span></div> : null}
+        <EvidenceShelf workflow={workflow} onInspect={inspect} />
+        {repaired ? <button className="studio-repair-link" type="button" onClick={() => inspect("repairs")}>查看修复记录 <span>修改原因、过程与重新验证 ↗</span></button> : null}
         <details className="studio-review-details" open={awaitingReview}><summary>{awaitingReview ? "完成独立审核" : "高级验证详情与审核操作"}</summary>{audit}</details>
         <details className="studio-review-details"><summary>完整任务记录与原始数据</summary><JsonViewer value={workflow} label="本次任务完整响应" /></details>
       </div> : <EmptyState title="尚无可审核的任务" detail="任务创建后，这里集中保留严格判定、审核操作与完整响应。" /> : null}

@@ -13,7 +13,7 @@ def draft_and_response():
     draft = build_outline({
         'intent': 'extract_protocol_requirements', 'natural_language': SOURCE,
         'protocol_id': 'ReviewFixture', 'task_mode': 'synthesize_new',
-        'provider': 'deepseek', 'confirm_model_calls': True,
+        'provider': 'deepseek', 'confirm_model_calls': True, 'outline_format': 'legacy_v1',
     }, {'sections': {key: {
         'text': '' if key == 'initial_trust' else SOURCE,
         'quotes': [] if key == 'initial_trust' else [SOURCE],

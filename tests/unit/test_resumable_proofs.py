@@ -75,6 +75,60 @@ def test_unknown_retry_is_bounded_across_repeated_resume(tmp_path, monkeypatch):
     assert max(row["attempt_count"] for row in manifest["lemmas"]) <= 2
 
 
+def test_proof_attempt_budget_is_shared_across_candidate_queues(tmp_path, monkeypatch):
+    calls: list[str] = []
+
+    def prover(path, lemma, quantifier, config):
+        calls.append(lemma)
+        return _result(lemma, quantifier, "verified", path, config)
+
+    monkeypatch.setattr("sylph_tr.verification.resumable_proofs.run_proof", prover)
+    queue = ResumableProofQueue(ResumableProofConfig(
+        tamarin=sys.executable, store_dir=tmp_path))
+    queue.create_or_load(run_id="task-evaluation-001", model_source="theory A begin end",
+                         properties=PROPERTIES, attempt_budget_group="task",
+                         max_group_attempts=1)
+    first = queue.resume("task-evaluation-001", attempt_budget_group="task",
+                         max_group_attempts=1)
+    assert first["state"] == "budget_exhausted"
+    assert calls == ["executability"]
+    assert [row["attempt_count"] for row in first["lemmas"]] == [1, 0]
+
+    queue.create_or_load(run_id="task-evaluation-002", model_source="theory B begin end",
+                         properties=PROPERTIES, attempt_budget_group="task",
+                         max_group_attempts=1)
+    second = queue.resume("task-evaluation-002", attempt_budget_group="task",
+                          max_group_attempts=1)
+    assert second["state"] == "budget_exhausted"
+    assert [row["attempt_count"] for row in second["lemmas"]] == [0, 0]
+    assert calls == ["executability"]
+
+
+def test_proof_attempt_budget_is_pinned_in_authenticated_queue(tmp_path):
+    queue = ResumableProofQueue(ResumableProofConfig(
+        tamarin=sys.executable, store_dir=tmp_path))
+    manifest = queue.create_or_load(
+        run_id="task-evaluation-001", model_source="theory A begin end",
+        properties=PROPERTIES, attempt_budget_group="task", max_group_attempts=1)
+    assert manifest["attempt_budget"] == {
+        "policy": "workflow_proof_attempts/1", "group": "task", "limit": 1}
+    with pytest.raises(ValueError, match="proof attempt budget"):
+        queue.resume("task-evaluation-001", attempt_budget_group="task",
+                     max_group_attempts=2)
+
+
+def test_authenticated_queue_rejects_negative_attempt_count(tmp_path):
+    queue = ResumableProofQueue(ResumableProofConfig(
+        tamarin=sys.executable, store_dir=tmp_path))
+    manifest = queue.create_or_load(
+        run_id="task-evaluation-001", model_source="theory A begin end",
+        properties=PROPERTIES, attempt_budget_group="task", max_group_attempts=1)
+    manifest["lemmas"][0]["attempt_count"] = -1
+    queue._persist(queue._job_dir("task-evaluation-001") / "queue.json", manifest)
+    with pytest.raises(ValueError, match="proof attempt count"):
+        queue._read("task-evaluation-001")
+
+
 def test_queue_persists_each_lemma_and_reuses_only_verified_cache(tmp_path, monkeypatch) -> None:
     calls: list[str] = []
 

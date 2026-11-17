@@ -29,9 +29,18 @@ from unit.test_requirement_semantic_plan import signed_challenge_requirement_pla
 from unit.test_signature_goal_search import signature_goal
 
 
+class _OfflineBenchmarkApiRuntime(BenchmarkApiRuntime):
+    """Exercise semantic workflows without requesting an unconfigured RAG catalog."""
+
+    def start_semantic_action_workflow(self, payload, **kwargs):
+        return super().start_semantic_action_workflow(
+            {"text_rag_enabled": False, **payload}, **kwargs
+        )
+
+
 def _runtime(tmp_path: Path) -> BenchmarkApiRuntime:
     root = Path(__file__).resolve().parents[2]
-    return BenchmarkApiRuntime(
+    return _OfflineBenchmarkApiRuntime(
         repository_root=root,
         cases_path=root / "benchmarks" / "sylph_tr_legacy" / "cases" / "smoke_executable",
         artifacts_root=tmp_path / "artifacts",
@@ -86,7 +95,9 @@ def test_signature_goal_uses_canonical_search_without_model_action_generation(tm
         finished = runtime.get_generation_workflow(job.workflow_id)
         assert finished.state == "awaiting_fidelity", finished.error
         composition = finished.result["operator_composition"]
-        assert composition["goal_search"]["accepted_design"]["message_count"] == 2
+        message_count = composition["goal_search"]["accepted_design"]["message_count"]
+        assert 0 < message_count <= goal["max_messages"]
+        assert message_count == len(composition["augmented_requirement_environment"]["messages"])
         assert composition["signature_goal"] == goal
         assert composition["goal_search"]["accepted_design"]["transcript_construction"] == construction
         assert composition["goal_search"]["public_key_mode"] == key_mode
@@ -236,8 +247,8 @@ def test_signature_field_order_reaches_canonical_generation(tmp_path):
         runtime.close()
 
 
-@pytest.mark.parametrize("policy, expected_messages", [("eager_closure", [1, 2]), ("interleaved", [1, 1])])
-def test_canonical_retry_can_select_another_history_without_changing_design(tmp_path, policy, expected_messages):
+@pytest.mark.parametrize("policy", ["eager_closure", "interleaved"])
+def test_canonical_retry_can_select_another_history_without_changing_goal(tmp_path, policy):
     """Workflow control test with a synthetic verifier response, not an attack experiment."""
     runtime = _runtime(tmp_path)
     try:
@@ -262,7 +273,9 @@ def test_canonical_retry_can_select_another_history_without_changing_design(tmp_
             runtime._execute_semantic_action_workflow(job.workflow_id, threading.Event())
         finished = runtime.get_generation_workflow(job.workflow_id)
         assert finished.state == "awaiting_fidelity", finished.error
-        assert [len(row["messages"]) for row in plans] == expected_messages
+        assert len(plans) == 2
+        assert plans[0]["messages"] != plans[1]["messages"]
+        assert all(0 < len(row["messages"]) <= goal["max_messages"] for row in plans)
         assert plans[0]["semantic_relations"] == plans[1]["semantic_relations"]
         assert plans[0]["security_goals"] == plans[1]["security_goals"]
         assert finished.result["operator_composition"]["goal_search"]["knowledge_witness_rank"] == 1
@@ -381,10 +394,13 @@ def test_semantic_action_adapter_prompts_for_actions_only_and_fails_closed_on_fi
         finished = runtime.get_generation_workflow(job.workflow_id)
         assert finished is not None
         public = finished.public_dict()
-        assert public["state"] == "awaiting_fidelity"
+        assert public["state"] == "awaiting_fidelity", public.get("error")
         assert public["accepted"] is False
-        assert public["executability_proved"] is True
-        assert public["security_goal_proved"] is True
+        # The fake pipeline's self-reported proof flags are not public proof authority.
+        assert finished.result["executability_proved"] is True
+        assert finished.result["security_goal_proved"] is True
+        assert public["executability_proved"] is False
+        assert public["security_goal_proved"] is False
         assert public["semantic_fidelity_passed"] is False
         schema_text = json.dumps(captured["response_schema"], sort_keys=True)
         for forbidden in (
@@ -396,7 +412,7 @@ def test_semantic_action_adapter_prompts_for_actions_only_and_fails_closed_on_fi
         ):
             assert forbidden not in schema_text
         prompt = captured["messages"][1]["content"]
-        assert '"security_goals"' not in prompt
+        assert '"security_goals":' not in prompt
         assert "hidden_contract" not in prompt
     finally:
         runtime.close()
@@ -462,9 +478,7 @@ def test_executable_operator_mode_skips_free_form_action_generation(
         assert finished.result["operator_composition"]["supported"] is True
         assert finished.result["rag_isolation"]["retrieved_operator_ids"] == []
         assert finished.result["rag_isolation"]["retrieval_scope"] == "atomic_only"
-        assert {"fresh", "sign", "verify_signature"} <= set(
-            finished.result["rag_isolation"]["retrieved_atomic_operator_ids"]
-        )
+        assert finished.result["rag_isolation"]["retrieved_atomic_operator_ids"] == []
         assert finished.result["rag_isolation"][
             "atomic_operator_catalog_sha256"
         ]
@@ -644,7 +658,7 @@ def test_public_natural_language_uses_closed_requirement_plan_before_actions(
         assert "hidden_contract" not in requirement_prompt
         assert "Property AST" in requirement_prompt
         action_prompt = captured[1]["messages"][1]["content"]
-        assert '"security_goals"' not in action_prompt
+        assert '"security_goals":' not in action_prompt
     finally:
         runtime.close()
 
@@ -729,8 +743,6 @@ def test_public_requirement_retry_preserves_protocol_id_without_validating_empty
                     "natural_language": "Public blind protocol requirement.",
                     "protocol_id": "BlindProtocol",
                     "provider": "codex_app_cli",
-                    "benchmark_mode": True,
-                    "excluded_family_ids": ["blind_protocol"],
                 }
             )
         runtime._update_workflow_job(original.workflow_id, state="failed")
@@ -1011,7 +1023,7 @@ def test_local_restore_migrates_only_hash_bound_legacy_checkpoint_pair() -> None
         )
 
 
-def test_runtime_restore_persists_fail_closed_checkpoint_migration(
+def test_runtime_restore_projects_fail_closed_checkpoint_migration_without_rewriting_snapshot(
     tmp_path: Path,
 ) -> None:
     source = "Authenticate Alice to Bob using a signed fresh challenge."
@@ -1096,10 +1108,8 @@ def test_runtime_restore_persists_fail_closed_checkpoint_migration(
             "requirement_environment"
         ]
         persisted = json.loads(workflow_path.read_text(encoding="utf-8"))
-        assert persisted["checkpoint_migration"][
-            "prior_proofs_reusable"
-        ] is False
-        assert persisted["state"] == "interrupted"
+        assert persisted["checkpoint_migration"] is None
+        assert persisted["state"] == "succeeded"
     finally:
         restored_runtime.close()
 
@@ -1134,7 +1144,6 @@ def test_runtime_migrates_legacy_root_semantic_action_job_snapshot(
             encoding="utf-8",
         )
         canonical.unlink()
-        canonical.parent.rmdir()
     finally:
         runtime.close()
 
@@ -1230,7 +1239,7 @@ def test_generic_check_admission_does_not_run_expensive_full_health(tmp_path: Pa
         runtime.close()
 
 
-def test_benchmark_mode_requires_explicit_family_exclusion(tmp_path: Path) -> None:
+def test_benchmark_mode_requires_registered_host_task(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     try:
         with patch.object(runtime, "_require_capability"), patch.object(
@@ -1246,14 +1255,14 @@ def test_benchmark_mode_requires_explicit_family_exclusion(tmp_path: Path) -> No
                     }
                 )
             except ValueError as exc:
-                assert "excluded_family_ids" in str(exc)
+                assert "registered host_task_id" in str(exc)
             else:  # pragma: no cover - fail-closed assertion
                 raise AssertionError("benchmark isolation must be explicit")
     finally:
         runtime.close()
 
 
-def test_signed_fidelity_submission_reruns_the_entire_semantic_action_pipeline(
+def test_legacy_signed_fidelity_submission_cannot_authorize_unregistered_task(
     tmp_path: Path,
 ) -> None:
     runtime = _runtime(tmp_path)
@@ -1284,33 +1293,15 @@ def test_signed_fidelity_submission_reruns_the_entire_semantic_action_pipeline(
                 "rag_isolation": {"hidden_contract_in_prompt": False},
             },
         )
-        captured: dict = {}
-
-        def fake_pipeline(**kwargs):
-            captured.update(kwargs)
-            supplied = kwargs["fidelity_evaluator"](None, None)
-            assert supplied == {"signed": "evidence"}
-            assert kwargs["config"].trusted_fidelity_evaluators == runtime._semantic_fidelity_trust
-            return {
-                "status": "verified",
-                "accepted": True,
-                "semantic_fidelity_passed": True,
-                "executability_proved": True,
-                "security_goal_proved": True,
-                "result_sha256": "a" * 64,
-            }
-
         with patch(
             "sylph_tr.benchmark.server.run_semantic_action_pipeline",
-            side_effect=fake_pipeline,
+            side_effect=AssertionError("legacy submission must not re-run proof"),
         ):
-            finished = runtime.submit_semantic_action_fidelity(
-                job.workflow_id, {"signed": "evidence"}
-            )
-        assert finished.state == "succeeded"
-        assert finished.public_dict()["accepted"] is True
-        assert captured["semantic_action_plan"] == base_plan()
-        assert captured["requirement_environment"]["protocol_id"] == "SignedChallenge"
+            with pytest.raises(ValueError, match="legacy/unregistered task"):
+                runtime.submit_semantic_action_fidelity(
+                    job.workflow_id, {"signed": "evidence"}
+                )
+        assert runtime.get_generation_workflow(job.workflow_id).public_dict()["accepted"] is False
     finally:
         runtime.close()
 

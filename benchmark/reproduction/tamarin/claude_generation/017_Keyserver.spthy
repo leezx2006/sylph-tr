@@ -1,0 +1,114 @@
+theory Keyserver
+begin
+
+builtins: signing
+
+/* Types */
+functions: valid/0, revoked/0
+
+/* Sets */
+// U = {a, b, c} - Users
+// S = {s} - Server
+// H = {a, b} - Honest agents
+// D = {c, i} - Dishonest agents
+
+/* Rules */
+
+/* Setup rules */
+rule Setup_Server:
+  [ Fr(~ltk) ]
+  -->
+  [ !LTK($s, ~ltk)
+  , !PK($s, pk(~ltk))
+  , Out(pk(~ltk)) ]
+
+rule Setup_Honest_Client:
+  [ Fr(~ltk) ]
+  -->
+  [ !LTK($A, ~ltk)
+  , !Honest($A)
+  , Out(pk(~ltk)) ]
+  
+rule Setup_Dishonest_Client:
+  [ Fr(~ltk) ]
+  -->
+  [ !LTK($C, ~ltk)
+  , !Dishonest($C)
+  , Out(~ltk)
+  , Out(pk(~ltk)) ]
+
+/* Key registration */
+rule Register_Key:
+  let 
+    pubkey = pk(~ltk)
+    sig = sign(pubkey, ~ltkS)
+  in
+  [ !LTK($A, ~ltk)
+  , !LTK($s, ~ltkS)
+  , Fr(~id) ]
+  -->
+  [ !DB($s, $A, pubkey, valid, ~id)
+  , Out(<$A, pubkey, sig>) ]
+
+/* Key renewal for honest clients */
+rule Request_Renewal_Honest:
+  let
+    oldkey = pk(~ltk)
+    newkey = pk(~newltk)
+    req = <'renew', $A, oldkey, newkey>
+    sig = sign(req, ~ltk)
+  in
+  [ !LTK($A, ~ltk)
+  , !Honest($A)
+  , Fr(~newltk)
+  , !DB($s, $A, oldkey, valid, ~id) ]
+  -->
+  [ Out(<req, sig>)
+  , RenewRequest($A, ~ltk, ~newltk, ~id) ]
+
+rule Server_Process_Renewal:
+  let
+    oldkey = pk(ltk)
+    newkey = pk(~newltk)
+    req = <'renew', A, oldkey, newkey>
+    sig = sign(req, ltk)
+    response = <'confirm', A, oldkey, newkey>
+    serverSig = sign(response, ~ltkS)
+  in
+  [ In(<req, sig>)
+  , !LTK($s, ~ltkS)
+  , !DB($s, A, oldkey, valid, ~id)
+  , Fr(~newid) ]
+  --[ Eq(verify(sig, req, oldkey), true)
+    , Revoke(A, oldkey)
+    , NewKey(A, newkey) ]->
+  [ !DB($s, A, oldkey, revoked, ~id)
+  , !DB($s, A, newkey, valid, ~newid)
+  , Out(<response, serverSig>) ]
+
+/* Key leak */
+rule Leak_Client_Key:
+  [ !LTK(A, ltk)
+  , !Honest(A) ]
+  --[ LeakLTK(A, ltk) ]->
+  [ Out(ltk) ]
+
+/* Security properties */
+
+/* If an honest agent's key is leaked, it should be revoked */
+lemma knows_honest_key_imp_revoked:
+  "All A ltk #i #j.
+    LeakLTK(A, ltk) @ #i &
+    !Honest(A) @ #j
+    ==> (Ex #k. Revoke(A, pk(ltk)) @ #k & #i < #k)"
+
+/* There exists a trace where an honest key is revoked after being leaked */
+lemma honest_revoked_known_reachable:
+  exists-trace
+  "Ex A ltk #i #j #k.
+    !Honest(A) @ #i &
+    LeakLTK(A, ltk) @ #j &
+    Revoke(A, pk(ltk)) @ #k &
+    #j < #k"
+
+end

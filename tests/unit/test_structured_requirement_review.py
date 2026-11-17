@@ -14,7 +14,7 @@ REVIEW_VERSION = "sylph-tr.structured-requirement-review/1.0"
 def review_request():
     return dict(intent="extract_protocol_requirements", natural_language=SOURCE,
                 protocol_id="SignedChallenge", task_mode="synthesize_new", provider="codex_app_cli",
-                confirm_model_calls=True)
+                outline_format="semantic_plan_review", confirm_model_calls=True)
 
 
 def semantic_proposal():

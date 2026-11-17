@@ -28,7 +28,7 @@ def test_terminal_completion_revalidates_and_returns_current_candidate():
     host = SimpleNamespace(_call_generation_chat=generate, _model_call_context=SimpleNamespace(),
         _model_ledger_snapshot=lambda _: {}, _update_workflow_job=lambda *a, **k: checkpoints.append(k),
         _build_workflow_retrieval=lambda *a, **k: {}, _workflow_prompt_guidance=lambda *a: {})
-    job = SimpleNamespace(result={}, natural_language='Authenticate Alice to Bob.', excluded_family_ids=[],
+    job = SimpleNamespace(result={}, task_mode='synthesize_new', natural_language='Authenticate Alice to Bob.', excluded_family_ids=[],
         model='fixture', model_timeout_seconds=10)
     composition = {'status': 'not_requested'}
     result = run_global_repair(host, action_diagnostic=diagnostic, action_retrieval={},

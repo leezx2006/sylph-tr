@@ -19,6 +19,7 @@ from copy import deepcopy
 from typing import Any, Iterable, Mapping
 
 from sylph_tr.hashing import canonical_sha256
+from sylph_tr.compiler.typed_term_walk import walk_terms
 
 
 SCOPED_PROTOCOL_IR_VERSION = "sylph-tr.scoped-protocol-ir/1.0"
@@ -26,22 +27,14 @@ LOCAL_DERIVABILITY_VERSION = "sylph-tr.local-derivability/1.0"
 
 
 def _walk_terms(value: Any, path: str) -> Iterable[tuple[str, Mapping[str, Any]]]:
+    # Fact/state envelopes contain argument terms, not term constructors.
     if not isinstance(value, Mapping):
         return
-    yield path, value
-    for key in ("term", "message", "key", "base", "signature"):
-        child = value.get(key)
-        if isinstance(child, Mapping):
-            yield from _walk_terms(child, f"{path}.{key}")
-    for collection_name in ("items", "arguments"):
-        items = value.get(collection_name)
-        if not isinstance(items, list):
-            continue
-        for index, child in enumerate(items):
-            if isinstance(child, Mapping):
-                yield from _walk_terms(
-                    child, f"{path}.{collection_name}[{index}]"
-                )
+    if "kind" not in value and ("state" in value or "name" in value):
+        for index, child in enumerate(value.get("arguments", [])):
+            yield from walk_terms(child, f"{path}.arguments[{index}]", strict=True)
+    else:
+        yield from walk_terms(value, path, strict=True)
 
 
 def _variables(value: Any, path: str) -> list[tuple[str, str | None, str]]:
@@ -432,10 +425,19 @@ def elaborate_scoped_protocol_ir(
             if not isinstance(binding, Mapping) or not isinstance(binding.get("name"), str):
                 continue
             binding_name = str(binding["name"])
-            dependencies = [name for name, _, _ in _variables(
+            dependency_rows = _variables(
                 binding.get("term"),
                 f"transitions[{transition_index}].let_bindings[{binding_index}].term",
-            )]
+            )
+            dependencies = [name for name, _, _ in dependency_rows]
+            type_conflicts = False
+            for name, claimed, use_path in dependency_rows:
+                if name in context and claimed and claimed != context[name]["type"]:
+                    type_conflicts = True
+                    rule_violations.append(_violation(
+                        "derivability.type_mismatch", use_path,
+                        "derived term operand conflicts with its rule-local reference type",
+                        variable=name, expected=context[name]["type"], actual=claimed))
             missing = sorted(set(dependencies) - set(context))
             missing_keys = sorted(
                 _secret_key_ids(binding.get("term")) - available_keys
@@ -452,7 +454,7 @@ def elaborate_scoped_protocol_ir(
                         missing_keys=missing_keys,
                     )
                 )
-            else:
+            elif not type_conflicts:
                 bind(
                     binding_name,
                     origin="derived",

@@ -23,13 +23,15 @@ def main() -> int:
     parser.add_argument("--obligation", action="append", default=[])
     parser.add_argument("--property-family", action="append", default=[])
     parser.add_argument("--top-k", type=int, default=8)
+    parser.add_argument("--channel-mode", choices=("hybrid", "bm25_only"), default="hybrid")
     args = parser.parse_args()
-    retriever = HybridTamarinRetriever.from_repository(ROOT)
+    retriever = HybridTamarinRetriever.from_repository(ROOT, channel_mode=args.channel_mode)
     result = retriever.retrieve(
         query=args.query,
         obligation_ids=args.obligation or ["O_proof"],
         property_families=args.property_family,
         max_total_hits=args.top_k,
+        channel_mode=args.channel_mode,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
