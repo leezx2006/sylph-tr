@@ -1,0 +1,100 @@
+theory JKL_TS2_2008
+begin
+
+builtins: diffie-hellman, hashing
+
+// Public key infrastructure
+rule Register_pk:
+    [ Fr(~lk) ]
+  --[ Register($A, ~lk) ]->
+    [ !LongTermKey($A, ~lk), !Pk($A, 'g'^~lk), Out('g'^~lk) ]
+
+// Initiator role - starts the protocol
+rule Initiator_1:
+    [ Fr(~sid), Fr(~eskI), !LongTermKey(I, ~lkI), !Pk(R, pkR) ]
+  --[ Init(I, R, ~sid), Ephemeral(~eskI) ]->
+    [ Initiator_1(I, R, ~sid, ~lkI, ~eskI, pkR),
+      Out(<I, R, ~sid, 'g'^~eskI>) ]
+
+// Responder role - responds to the initiator
+rule Responder_1:
+    [ In(<I, R, sid, X>), Fr(~eskR), !LongTermKey(R, ~lkR), !Pk(I, pkI) ]
+  --[ Resp(R, I, sid), Ephemeral(~eskR) ]->
+    [ Responder_1(R, I, sid, ~lkR, ~eskR, pkI, X),
+      Out(<R, I, sid, 'g'^~eskR>),
+      Session(R, I, sid, h(X^~lkR || X^~eskR || pkI^~eskR)) ]
+
+// Initiator completes the protocol
+rule Initiator_2:
+    [ Initiator_1(I, R, sid, lkI, eskI, pkR),
+      In(<R, I, sid, Y>) ]
+  --[ SessionKey(I, R, sid, h(pkR^eskI || Y^lkI || Y^eskI)),
+      Finish(I, R, sid) ]->
+    [ Session(I, R, sid, h(pkR^eskI || Y^lkI || Y^eskI)) ]
+
+// Key Reveal for session keys
+rule Reveal_Session_Key:
+    [ Session(A, B, sid, k) ]
+  --[ RevealSessionKey(A, B, sid) ]->
+    [ Out(k) ]
+
+// Key Reveal for long-term keys
+rule Reveal_Long_Term_Key:
+    [ !LongTermKey(A, lk) ]
+  --[ RevealLongTermKey(A) ]->
+    [ Out(lk) ]
+
+// Security properties
+
+// Key Agreement - both parties compute the same key
+lemma key_agreement:
+    "All I R sid kI kR #i #j.
+        SessionKey(I, R, sid, kI) @ i &
+        Session(R, I, sid, kR) @ j
+        ==> kI = kR"
+
+// Key secrecy - an adversary cannot learn the session key unless they reveal it
+lemma key_secrecy:
+    "All I R sid k #i.
+        SessionKey(I, R, sid, k) @ i &
+        not (Ex #r. RevealSessionKey(I, R, sid) @ r) &
+        not (Ex #r. RevealSessionKey(R, I, sid) @ r) &
+        not (Ex #r. RevealLongTermKey(I) @ r) &
+        not (Ex #r. RevealLongTermKey(R) @ r)
+        ==> not (Ex #k. K(k) @ k)"
+
+// Weak Perfect Forward Secrecy (wPFS)
+// If long-term keys are compromised after the session is complete,
+// the adversary should not be able to compute past session keys
+lemma weak_pfs:
+    "All I R sid k #i #j.
+        SessionKey(I, R, sid, k) @ i &
+        Finish(I, R, sid) @ j &
+        not (Ex #r. RevealSessionKey(I, R, sid) @ r) &
+        not (Ex #r. RevealSessionKey(R, I, sid) @ r) &
+        // Allow reveal of long-term keys, but only after session completion
+        (All #r1 #r2. RevealLongTermKey(I) @ r1 & Finish(I, R, sid) @ r2 ==> r2 < r1) &
+        (All #r1 #r2. RevealLongTermKey(R) @ r1 & Finish(I, R, sid) @ r2 ==> r2 < r1)
+        ==> not (Ex #k. K(k) @ k)"
+
+// Key Independence - compromise of one session key should not compromise others
+lemma key_independence:
+    "All I R sid1 sid2 k1 k2 #i #j.
+        SessionKey(I, R, sid1, k1) @ i &
+        SessionKey(I, R, sid2, k2) @ j &
+        not (sid1 = sid2) &
+        not (Ex #r. RevealSessionKey(I, R, sid1) @ r) &
+        not (Ex #r. RevealSessionKey(R, I, sid1) @ r) &
+        not (Ex #r. RevealLongTermKey(I) @ r) &
+        not (Ex #r. RevealLongTermKey(R) @ r)
+        ==> not (k1 = k2)"
+
+// Entity authentication - ensures that if the initiator believes they are
+// communicating with the responder, the responder has indeed participated
+lemma entity_authentication:
+    "All I R sid #i.
+        Finish(I, R, sid) @ i
+        ==> (Ex #j. Resp(R, I, sid) @ j & j < i) |
+            (Ex #r. RevealLongTermKey(R) @ r & r < i)"
+
+end

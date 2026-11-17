@@ -1,0 +1,32 @@
+{
+  "schema_version": "sylph-tr.mutation-ground-truth/1.0",
+  "mutation_id": "repair-signed-identity-binding-identity-not-cryptographically-bound",
+  "mutation_type": "identity_not_cryptographically_bound",
+  "known_vulnerability": "identity not cryptographically bound",
+  "fault_rule_names": [
+    "Send",
+    "Accept"
+  ],
+  "fault_locations": [
+    {
+      "rule": "Send",
+      "defective_start_line": 10,
+      "defective_end_line": 15
+    },
+    {
+      "rule": "Accept",
+      "defective_start_line": 15,
+      "defective_end_line": 20
+    }
+  ],
+  "reference_fix_path": "reference-fix.spthy",
+  "fix_patch_path": "fix.patch",
+  "causal_evaluation_unit": "Tamarin rule",
+  "earliest_fault_generation_sequence": null,
+  "expected_tamarin_verdicts": {
+    "SylphTR_Reach_Running": "verified",
+    "SylphTR_Reach_Commit": "verified",
+    "SylphTR_IdentityBinding": "falsified"
+  },
+  "attack_evidence_artifact": "artifacts/paper-b-full/v8-security-benchmark-calibration/repair/repair-signed-identity-binding-identity-not-cryptographically-bound.json"
+}

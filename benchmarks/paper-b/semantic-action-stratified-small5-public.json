@@ -1,0 +1,65 @@
+{
+  "schema_version": "sylph-tr.novel-protocol-composition-public/1.0",
+  "source_benchmark": "semantic-action-stratified-small5-private.json",
+  "status": "exploratory_public_split_frozen_20260902",
+  "model": "gpt-5.6-sol",
+  "reasoning_effort": "low",
+  "difficulty_rubric": "semantic-action-difficulty-rubric/1.0",
+  "tasks": [
+    {
+      "task_id": "novel-signed-login-confirmation-08",
+      "protocol_family": "signed_login_confirmation",
+      "protocol_id": "NovelSignedLoginConfirmation08",
+      "difficulty_tier": "L1_basic",
+      "difficulty_score": 2,
+      "difficulty_components": {"roles": 0, "cryptographic_composition": 0, "linear_state_obligations": 1, "trust_domains": 0, "security_goal_kinds": 0, "bound_transcript_fields": 1},
+      "natural_language": "Design a two-party signed login-confirmation protocol between Client and Server. Server creates a fresh one-time challenge for a session. Client signs a transcript binding both identities, the session identifier, the challenge, the requested account, and the selected algorithm. Server verifies the signature, consumes the challenge state exactly once, and only then emits Commit and returns a confirmation. Prove an executable honest run and injective agreement on the complete login transcript.",
+      "security_properties": ["executability", "injective_agreement"],
+      "retrieval_hints": ["signed challenge response", "one-time server nonce", "identity binding", "replay prevention"]
+    },
+    {
+      "task_id": "novel-mac-actuation-confirmation-09",
+      "protocol_family": "mac_actuation_confirmation",
+      "protocol_id": "NovelMacActuationConfirmation09",
+      "difficulty_tier": "L1_basic",
+      "difficulty_score": 2,
+      "difficulty_components": {"roles": 0, "cryptographic_composition": 0, "linear_state_obligations": 1, "trust_domains": 0, "security_goal_kinds": 0, "bound_transcript_fields": 1},
+      "natural_language": "Design a two-party pre-shared-key actuation protocol between Controller and Actuator. Actuator issues a fresh nonce for one pending command. Controller authenticates a command with a MAC binding both identities, device identifier, command, nonce, sequence number, and policy version. Actuator verifies the MAC, consumes the pending-command state once, performs the command, and returns a MAC-authenticated acknowledgement over the same context and result. Emit Commit only after verification and prove executability plus injective agreement.",
+      "security_properties": ["executability", "injective_agreement"],
+      "retrieval_hints": ["MAC challenge response", "linear command state", "sequence binding", "authenticated acknowledgement"]
+    },
+    {
+      "task_id": "novel-delegated-api-capability-10",
+      "protocol_family": "delegated_api_capability",
+      "protocol_id": "NovelDelegatedApiCapability10",
+      "difficulty_tier": "L2_compositional",
+      "difficulty_score": 6,
+      "difficulty_components": {"roles": 1, "cryptographic_composition": 1, "linear_state_obligations": 1, "trust_domains": 1, "security_goal_kinds": 0, "bound_transcript_fields": 2},
+      "natural_language": "Design a three-party delegated API authorization protocol between Client, AuthorizationServer, and ResourceServer. ResourceServer issues a fresh request nonce. AuthorizationServer signs a one-time capability binding all three identities, the resource, action, scope, nonce, client public key, expiration epoch, and capability identifier. Client proves possession of the bound signing key over the same request context. ResourceServer verifies both signatures, consumes the capability exactly once, and only then emits Commit. Prove executability and injective agreement on the complete authorization transcript.",
+      "security_properties": ["executability", "injective_agreement"],
+      "retrieval_hints": ["delegated capability", "proof of possession", "resource nonce", "one-time authorization", "full context binding"]
+    },
+    {
+      "task_id": "novel-signed-dh-pairing-11",
+      "protocol_family": "signed_dh_pairing",
+      "protocol_id": "NovelSignedDhPairing11",
+      "difficulty_tier": "L2_compositional",
+      "difficulty_score": 7,
+      "difficulty_components": {"roles": 0, "cryptographic_composition": 2, "linear_state_obligations": 1, "trust_domains": 0, "security_goal_kinds": 2, "bound_transcript_fields": 2},
+      "natural_language": "Design a two-party authenticated device-pairing protocol between Initiator and Responder. Both parties contribute fresh ephemeral Diffie-Hellman shares. Each party signs the transcript binding both identities, both shares, a fresh Responder nonce, the pairing identifier, device capabilities, and algorithm suite. Both derive the same fresh session key and exchange key confirmation before emitting Commit. The pending pairing state is consumed once. Prove executability, injective agreement, secrecy of the session key unless an explicitly modeled long-term signing key is compromised, and session-key consistency.",
+      "security_properties": ["executability", "injective_agreement", "secrecy", "session_key_consistency"],
+      "retrieval_hints": ["mutually signed ephemeral Diffie-Hellman", "transcript binding", "key confirmation", "pairing state"]
+    },
+    {
+      "task_id": "novel-cross-domain-emergency-delegation-12",
+      "protocol_family": "cross_domain_emergency_delegation",
+      "protocol_id": "NovelCrossDomainEmergencyDelegation12",
+      "difficulty_tier": "L3_stress",
+      "difficulty_score": 11,
+      "difficulty_components": {"roles": 2, "cryptographic_composition": 2, "linear_state_obligations": 2, "trust_domains": 2, "security_goal_kinds": 1, "bound_transcript_fields": 2},
+      "natural_language": "Design a four-party cross-domain emergency-delegation protocol between Operator, HomeAuthority, ForeignAuthority, and ResourceServer. ResourceServer creates a fresh emergency challenge and a linear pending-operation state. HomeAuthority signs a one-time delegation binding all four identities, both domain identifiers, operation, target resource, challenge, policy version, expiration epoch, and Operator public key. Operator proves possession of the bound key. ForeignAuthority verifies the home delegation and issues a second signed local approval over the identical context plus a fresh local authorization identifier. ResourceServer verifies all three signatures, atomically consumes both authorization states, and only then emits Commit. Protect a fresh operation capability as secret unless an explicitly modeled authority signing key is compromised, and prove executability and injective agreement on the complete transcript.",
+      "security_properties": ["executability", "injective_agreement", "secrecy"],
+      "retrieval_hints": ["cross-domain delegation", "nested signed authorization", "proof of possession", "two linear states", "emergency access"]
+    }
+  ]
+}

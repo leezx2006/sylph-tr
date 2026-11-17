@@ -1,0 +1,20 @@
+--- defective.spthy
++++ reference-fix.spthy
+@@ -11,7 +11,7 @@
+ rule Start:
+   [ !SharedKey(A,B,k), Fr(~n) ]
+   --[ ChallengeIssued(A,B,~n) ]->
+-  [ !InitiatorState(A,B,k,~n), Out(<A,B,~n>) ]
++  [ InitiatorState(A,B,k,~n), Out(<A,B,~n>) ]
+ 
+ rule Reply:
+   [ !SharedKey(A,B,k), In(<A,B,n>) ]
+@@ -19,7 +19,7 @@
+   [ Out(senc(<B,A,n>,k)) ]
+ 
+ rule Finish:
+-  [ !InitiatorState(A,B,k,n), In(senc(<B,A,n>,k)) ]
++  [ InitiatorState(A,B,k,n), In(senc(<B,A,n>,k)) ]
+   --[ Commit(A,B,n) ]->
+   [ ]
+ 

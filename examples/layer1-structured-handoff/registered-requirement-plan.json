@@ -1,0 +1,56 @@
+{
+  "schema_version": "sylph-tr.requirement-semantic-plan/1.0",
+  "protocol_id": "SignedChallenge",
+  "roles": [
+    {"role_id": "Alice"},
+    {"role_id": "Bob"}
+  ],
+  "base_values": [
+    {"value_id": "alice_id", "kind": "agent", "source": "public", "source_role": null},
+    {"value_id": "bob_id", "kind": "agent", "source": "public", "source_role": null},
+    {"value_id": "challenge", "kind": "challenge", "source": "fresh", "source_role": "Bob"}
+  ],
+  "transcripts": [
+    {"transcript_id": "auth_transcript", "components": ["alice_id", "bob_id", "challenge"]}
+  ],
+  "authentications": [
+    {
+      "authentication_id": "AliceAuthentication",
+      "kind": "signature",
+      "producer_role": "Alice",
+      "verifier_role": "Bob",
+      "message_ref": "auth_transcript",
+      "evidence_ref": "alice_signature",
+      "verified_ref": "verified_auth",
+      "verification_trust_source": "registered",
+      "key_pair_id": "AliceSigningPair",
+      "signing_key_id": "alice_sk",
+      "verification_key_id": "alice_pk",
+      "key_initialization": "at_most_once"
+    }
+  ],
+  "dh_exchanges": [],
+  "hash_bindings": [],
+  "messages": [
+    {"message_id": "ChallengeMessage", "sender": "Bob", "receiver": "Alice", "fields": ["challenge"]},
+    {"message_id": "AuthenticationMessage", "sender": "Alice", "receiver": "Bob", "fields": ["alice_signature"]}
+  ],
+  "states": [
+    {"state_id": "PendingChallenge", "owner": "Bob", "access_roles": ["Bob"],
+     "lifecycle": "linear", "initial": false, "fields": ["challenge"]}
+  ],
+  "security_intents": [
+    {
+      "goal_id": "PeerAgreement",
+      "kind": "noninjective_agreement",
+      "claimant_role": "Alice",
+      "verifier_role": "Bob",
+      "agreement_fields": ["alice_id", "bob_id", "challenge", "auth_transcript"],
+      "verified_ref": "verified_auth",
+      "running_event_id": "AliceRunning",
+      "commit_event_id": "BobCommit"
+    }
+  ],
+  "threat_assumptions": ["The network attacker may intercept, replay and construct messages; signing keys remain uncompromised."],
+  "modeling_abstractions": ["Bob obtains Alice's authentic alice_pk from trusted registration infrastructure; this is an explicit synthetic model assumption."]
+}

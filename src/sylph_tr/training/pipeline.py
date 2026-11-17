@@ -16,6 +16,10 @@ import random
 import re
 from typing import Any, Iterable, Mapping, Sequence
 
+from sylph_tr.requirements.layer2_input import layer2_instructions
+from sylph_tr.requirements.layer2_input import assert_public_input
+from sylph_tr.training.layer2 import LAYER2_TASKS, group_leakage, validate_layer2_sample
+
 
 TASKS = ("IntentParse", "DSLFill", "DiagnosticClassify", "RepairSelect", "CandidateRank")
 SCHEMA_VERSION = "1.0"
@@ -54,7 +58,7 @@ def validate_dataset(
             violations.append({"code": "data.id", "path": f"rows[{index}].id"})
         else:
             ids.append(sample_id)
-        if task not in TASKS:
+        if task not in TASKS + LAYER2_TASKS:
             violations.append({"code": "data.task", "path": f"rows[{index}].task", "observed": task})
         if split not in {"train", "dev", "test", "ood"}:
             violations.append({"code": "data.split", "path": f"rows[{index}].split", "observed": split})
@@ -72,6 +76,22 @@ def validate_dataset(
         content_hashes.append(content_hash)
         if content_hash in forbidden:
             violations.append({"code": "data.leakage", "path": f"rows[{index}]", "sha256": content_hash})
+        if isinstance(source, Mapping) and source.get("sha256") in forbidden:
+            violations.append({"code": "data.source_leakage", "path": f"rows[{index}].source", "sha256": source["sha256"]})
+        if task in LAYER2_TASKS:
+            try:
+                validate_layer2_sample(row)
+            except (ValueError, TypeError, KeyError) as exc:
+                violations.append({"code": "data.layer2_contract", "path": f"rows[{index}]", "message": str(exc)})
+            rejected = row.get("rejected_output")
+            if rejected is not None:
+                if rejected == row.get("output"):
+                    violations.append({"code": "data.preference_identical", "path": f"rows[{index}].rejected_output"})
+                try:
+                    assert_public_input(rejected)
+                except ValueError as exc:
+                    violations.append({"code": "data.preference_private", "path": f"rows[{index}].rejected_output",
+                                       "message": str(exc)})
     duplicate_ids = sorted(name for name, count in Counter(ids).items() if count > 1)
     duplicate_content = sorted(name for name, count in Counter(content_hashes).items() if count > 1)
     if duplicate_ids:
@@ -81,6 +101,7 @@ def validate_dataset(
     family_leaks = {family: sorted(splits) for family, splits in families.items() if "train" in splits and ({"test", "ood"} & splits)}
     if family_leaks:
         violations.append({"code": "data.family_leakage", "path": "rows", "families": family_leaks})
+    violations.extend(group_leakage(rows))
     return {"schema_version": SCHEMA_VERSION, "passed": not violations, "violations": violations, "sample_count": len(rows), "task_counts": dict(sorted(Counter(str(row.get("task")) for row in rows).items())), "split_counts": dict(sorted(Counter(str(row.get("split")) for row in rows).items())), "content_hashes": content_hashes}
 
 
@@ -90,16 +111,52 @@ def build_manifest(rows: Sequence[Mapping[str, Any]], validation: Mapping[str, A
     return payload
 
 
-def export_sft_rows(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    return [{"id": row["id"], "task": row["task"], "messages": [{"role": "system", "content": f"Sylph-TR task: {row['task']}"}, {"role": "user", "content": _canonical({"instruction": row["instruction"], "input": row["input"]})}, {"role": "assistant", "content": _canonical(row["output"])}], "source_sha256": row["source"]["sha256"]} for row in rows if row.get("split") == "train"]
+def export_sft_rows(
+    rows: Sequence[Mapping[str, Any]], *, benchmark_hashes: Iterable[str] = (),
+    rag_hashes: Iterable[str] = (),
+) -> list[dict[str, Any]]:
+    report = validate_dataset(rows, benchmark_hashes=benchmark_hashes, rag_hashes=rag_hashes)
+    if not report["passed"]:
+        raise ValueError(f"training.export: dataset validation failed: {report['violations'][:5]}")
+    result = []
+    for row in rows:
+        if row.get("split") != "train":
+            continue
+        structured = row["task"] in LAYER2_TASKS
+        system = layer2_instructions(row["input"]) if structured else f"Sylph-TR task: {row['task']}"
+        packet = row["input"] if structured else {"instruction": row["instruction"], "input": row["input"]}
+        item = {"id": row["id"], "task": row["task"], "messages": [{"role": "system", "content": system},
+                {"role": "user", "content": _canonical(packet)}, {"role": "assistant", "content": _canonical(row["output"])}],
+                "source_sha256": row["source"]["sha256"]}
+        if structured:
+            item.update(semantic_fidelity_verified=False, layer1_input_kind=row["audit"]["layer1_input_kind"],
+                        annotation_status=row["audit"]["annotation_status"], lineage=row["lineage"])
+        result.append(item)
+    return result
 
 
-def export_preference_rows(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+def export_preference_rows(
+    rows: Sequence[Mapping[str, Any]], *, benchmark_hashes: Iterable[str] = (),
+    rag_hashes: Iterable[str] = (),
+) -> list[dict[str, Any]]:
+    report = validate_dataset(rows, benchmark_hashes=benchmark_hashes, rag_hashes=rag_hashes)
+    if not report["passed"]:
+        raise ValueError(f"training.export: dataset validation failed: {report['violations'][:5]}")
     result = []
     for row in rows:
         rejected = row.get("rejected_output")
         if row.get("split") == "train" and rejected is not None:
-            result.append({"id": row["id"], "task": row["task"], "prompt": _canonical({"instruction": row["instruction"], "input": row["input"]}), "chosen": _canonical(row["output"]), "rejected": _canonical(rejected), "preference_reason": row.get("preference_reason", "deterministic_constraint_gate")})
+            structured = row["task"] in LAYER2_TASKS
+            prompt = row["input"] if structured else {"instruction": row["instruction"], "input": row["input"]}
+            item = {"id": row["id"], "task": row["task"], "prompt": _canonical(prompt),
+                    "chosen": _canonical(row["output"]), "rejected": _canonical(rejected),
+                    "preference_reason": row.get("preference_reason", "deterministic_constraint_gate")}
+            if structured:
+                item.update(semantic_fidelity_verified=False,
+                            layer1_input_kind=row["audit"]["layer1_input_kind"],
+                            annotation_status=row["audit"]["annotation_status"],
+                            lineage=row["lineage"])
+            result.append(item)
     return result
 
 

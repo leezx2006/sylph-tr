@@ -9,9 +9,9 @@ from sylph_tr.generation.protocol_document_contract import DOCUMENT_CONTRACT_VER
 from sylph_tr.generation.semantic_action_plan import validate_requirement_environment
 from sylph_tr.hashing import text_sha256
 from integration.test_semantic_action_server_adapter import _runtime
-from integration.test_semantic_action_pipeline import adapter
+from integration.test_semantic_action_pipeline import adapter, _fixture_toolchain_identity
 from unit.test_semantic_asymmetric_encryption import encrypted_secret_fixture
-from sylph_tr.verification.proofs import ProofResult
+from unit.test_resumable_proofs import _result as proof_result
 
 
 SOURCE = "Alice freshly generates a secret, encrypts it for Bob, and Bob decrypts the delivery."
@@ -47,8 +47,8 @@ def start(runtime, payload):
 
 def execute(runtime, job):
     # A deterministic model must work even when generation and retrieval are unavailable.
-    with patch.object(runtime, "_call_generation_chat", side_effect=AssertionError("fixed model invoked LLM")), patch(
-        "sylph_tr.benchmark.server.build_semantic_action_retrieval", side_effect=AssertionError("fixed model invoked RAG")
+    with patch.object(runtime, "_call_generation_chat", side_effect=AssertionError("fixed model invoked LLM")), patch.object(
+        runtime, "_build_workflow_retrieval", side_effect=AssertionError("fixed model invoked RAG")
     ):
         runtime._execute_semantic_action_workflow(job.workflow_id, threading.Event())
     return runtime.get_generation_workflow(job.workflow_id)
@@ -92,7 +92,7 @@ def test_existing_model_requires_exact_frozen_source_bound_inputs(tmp_path, chan
         payload["task_mode"] = payload["document_contract"]["task_mode"] = "synthesize_new"
     runtime = _runtime(tmp_path)
     try:
-        with pytest.raises(ValueError, match="frozen_model"):
+        with pytest.raises(ValueError, match="clarification.required" if change == "ambiguous" else "frozen_model"):
             start(runtime, payload)
     finally:
         runtime.close()
@@ -131,14 +131,11 @@ def test_failed_existing_protocol_is_not_automatically_repaired(tmp_path, outcom
 
     def proof(_path, lemma, quantifier, _config):
         status = "verified" if quantifier == "exists-trace" else outcome
-        return ProofResult(lemma=lemma, trace_quantifier=quantifier, status=status,
-            return_code=0 if status in {"verified", "falsified", "unknown"} else None,
-            duration_seconds=0.01, steps=1, command=["test-proof-boundary"],
-            diagnostic=status, stdout="", stderr="", output_truncated=False)
+        return proof_result(lemma, quantifier, status, _path, _config)
 
     try:
         job = start(runtime, payload)
-        with patch("sylph_tr.benchmark.semantic_action_pipeline.run_proof", side_effect=proof):
+        with patch("sylph_tr.verification.resumable_proofs.run_proof", side_effect=proof):
             done = execute(runtime, job)
         assert done.result["security_goal_proved"] is False
         assert done.result["accepted"] is False
@@ -153,7 +150,7 @@ def test_failed_existing_protocol_is_not_automatically_repaired(tmp_path, outcom
         runtime.close()
 
 
-def test_fidelity_review_can_confirm_an_unsafe_model_without_certifying_it(tmp_path):
+def test_unregistered_frozen_model_cannot_use_a_fidelity_signature_to_authorize_strict_acceptance(tmp_path):
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from sylph_tr.benchmark.semantic_action_pipeline import (
@@ -167,10 +164,7 @@ def test_fidelity_review_can_confirm_an_unsafe_model_without_certifying_it(tmp_p
     runtime._semantic_fidelity_trust = {"independent-test-reviewer": private.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)}
 
     def proof(_path, lemma, quantifier, _config):
-        return ProofResult(lemma=lemma, trace_quantifier=quantifier,
-            status="verified" if quantifier == "exists-trace" else "falsified", return_code=0,
-            duration_seconds=0.01, steps=1, command=["test-proof-boundary"],
-            diagnostic="test boundary", stdout="", stderr="", output_truncated=False)
+        return proof_result(lemma, quantifier, "verified" if quantifier == "exists-trace" else "falsified", _path, _config)
 
     try:
         job = start(runtime, payload)
@@ -182,16 +176,17 @@ def test_fidelity_review_can_confirm_an_unsafe_model_without_certifying_it(tmp_p
             checks={name: True for name in REQUIRED_SEMANTIC_FIDELITY_CHECKS}, evaluator="independent-test-reviewer",
             signing_private_key=private.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()),
             evaluation_report_sha256="a" * 64)
-        with patch("sylph_tr.benchmark.semantic_action_pipeline.run_proof", side_effect=proof):
+        with patch("sylph_tr.verification.resumable_proofs.run_proof", side_effect=proof):
             done = execute(runtime, job)
             assert done.public_dict()["fidelity_review_available"] is True
-            reviewed = runtime.submit_semantic_action_fidelity(job.workflow_id, evidence)
-        assert reviewed.result["semantic_fidelity_passed"] is True
-        assert reviewed.result["attack_found"] is True
-        assert reviewed.result["analysis_complete"] is True
-        assert reviewed.result["security_goal_proved"] is False
-        assert reviewed.result["accepted"] is False
-        assert reviewed.result["model_call_records"] == []
-        assert reviewed.result["semantic_action_plan"] == payload["fixed_semantic_action_plan"]
+            with pytest.raises(ValueError, match="legacy/unregistered"):
+                runtime.submit_semantic_action_fidelity(job.workflow_id, evidence)
+        assert done.result["semantic_fidelity_passed"] is False
+        assert done.result["attack_found"] is True
+        assert done.result["analysis_complete"] is True
+        assert done.result["security_goal_proved"] is False
+        assert done.result["accepted"] is False
+        assert done.result["model_call_records"] == []
+        assert done.result["semantic_action_plan"] == payload["fixed_semantic_action_plan"]
     finally:
         runtime.close()

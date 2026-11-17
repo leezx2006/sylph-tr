@@ -1,0 +1,136 @@
+theory OTYT06
+begin
+
+builtins: hashing, xor
+
+// Public channel for communication
+functions: h/1
+
+// Reader and Tag states
+functions: 
+    sReader/2,      // Reader state with key and session ID
+    sTag/2          // Tag state with key and session ID
+
+/* 
+ * Protocol Rules
+ */
+
+// Setup Phase: Initialize the Reader with a fresh key
+rule Setup_Reader:
+  let 
+      k = ~k        // Fresh key
+  in
+  [ Fr(~k),         // Fresh key generation
+    Fr(~sid)        // Fresh session ID
+  ]
+  --[ Setup(~sid, ~k) ]->
+  [ !Reader(~sid, ~k),      // Persistent Reader state
+    Out(<'hello'>)          // Initial hello message
+  ]
+
+// Setup Phase: Initialize the Tag with the same key as the Reader
+rule Setup_Tag:
+  let
+      k = ~k        // Fresh key
+  in
+  [ Fr(~sid),       // Fresh session ID
+    !Reader(~rsid, k)  // Tag uses same key as Reader
+  ]
+  --[ TagSetup(~sid, k) ]->
+  [ !Tag(~sid, k)      // Persistent Tag state
+  ]
+
+// Reader starts a session by sending a challenge nonce
+rule Reader_Challenge:
+  let
+      challenge = ~r1     // Fresh challenge nonce
+  in
+  [ !Reader(~sid, k),     // Reader with key k
+    Fr(~r1)               // Fresh challenge
+  ]
+  --[ ReaderSends(~sid, ~r1) ]->
+  [ ReaderState(~sid, k, ~r1),  // Save state
+    Out(~r1)                    // Send challenge
+  ]
+
+// Tag responds to the challenge
+rule Tag_Response:
+  let
+      response = h(r1 XOR k)    // Compute response
+  in
+  [ !Tag(~sid, k),              // Tag with key k
+    In(r1)                      // Receive challenge
+  ]
+  --[ TagResponds(~sid, r1, response) ]->
+  [ TagState(~sid, k, r1),      // Save state
+    Out(response)               // Send response
+  ]
+
+// Reader verifies and sends key update
+rule Reader_Verify_Update:
+  let
+      expected_response = h(r1 XOR k)    // Expected response
+      new_key = k XOR ~k1                // Generate new key
+  in
+  [ ReaderState(~sid, k, r1),            // Reader state
+    In(expected_response),               // Receive response
+    Fr(~k1)                              // Fresh key update material
+  ]
+  --[ ReaderAccepts(~sid, k),
+      ReaderUpdatesKey(~sid, k, new_key) ]->
+  [ ReaderState2(~sid, new_key),         // Update state
+    Out(new_key)                         // Send key update
+  ]
+
+// Tag receives and applies key update
+rule Tag_Update_Key:
+  let
+      new_key = key_update                // New key from Reader
+  in
+  [ TagState(~sid, k, r1),               // Tag state
+    In(key_update)                       // Receive key update
+  ]
+  --[ TagUpdatesKey(~sid, k, new_key),
+      Eq(key_update, k XOR new_key) ]->  // Verify key update format
+  [ !Tag(~sid, new_key)                  // Update key in persistent state
+  ]
+
+/*
+ * Restrictions
+ */
+
+// Equality restriction
+restriction Equality:
+  "All x y #i. Eq(x,y) @i ==> x = y"
+
+// Uniqueness restriction for setup
+restriction Uniqueness:
+  "All sid k1 k2 #i #j. Setup(sid, k1) @i & Setup(sid, k2) @j ==> #i = #j & k1 = k2"
+
+/*
+ * Security Lemmas
+ */
+
+// Recent aliveness of Tag
+lemma recent_aliveness_tag:
+  "All sid k #i.
+    ReaderAccepts(sid, k) @i ==>
+    (Ex #j. TagResponds(sid, _, _) @j & j < i)"
+
+// Lemma about Tag presence and Setup action
+lemma tag_presence_requires_setup:
+  "All sid k #i.
+    TagUpdatesKey(sid, k, _) @i ==>
+    (Ex #j. TagSetup(sid, k) @j & j < i)"
+
+// Non-injective agreement from Reader to Tag on the key
+lemma non_injective_agreement_reader_to_tag:
+  "All sid k new_k #i.
+    TagUpdatesKey(sid, k, new_k) @i ==>
+    (Ex #j. ReaderUpdatesKey(sid, k, new_k) @j & j < i)"
+
+// Non-traceability is not guaranteed by this protocol
+// This would typically be modeled using observational equivalence
+// which is more complex in Tamarin
+
+end

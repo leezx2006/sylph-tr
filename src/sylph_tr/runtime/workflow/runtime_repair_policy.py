@@ -70,7 +70,6 @@ class RepairPolicySession:
                  "runtime_semantic_admission.py", "runtime_recovery.py", "runtime_workflow_lifecycle.py", "workflow_models.py")]
         files += [source_path("sylph_tr.generation." + name.removesuffix(".py")) for name in ("repair_policy.py", "semantic_action_plan.py",
                   "semantic_action_elaboration.py", "semantic_action_schema.py", "property_ast.py")]
-        files.append(source_path('sylph_tr.compiler.semantic_evidence'))
         tamarin_path = Path(str(runtime.tamarin or ""))
         rag_policy = runtime._rag_policy(job)
         binding = {"lineage": owner, "source_sha256": canonical_sha256(job.natural_language),

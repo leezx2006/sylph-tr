@@ -1634,6 +1634,152 @@ def test_network_supplied_verification_key_is_not_trusted() -> None:
     assert error_code(environment, base_plan()) == "trust.network_key"
 
 
+def received_signature_fixture() -> tuple[dict, dict]:
+    environment, plan = base_environment(), base_plan()
+    environment["keys"][1]["trust_source"] = "network"
+    environment["security_goals"] = []
+    environment["values"].extend([
+        {"id": "advertised_key", "type": {"kind": "VerificationKey", "owner": "Alice", "key_ref": "alice_sk"},
+         "creator": None, "public": False},
+        {"id": "signature_valid", "type": {"kind": "SignatureValid", "message_type": atomic("Transcript")},
+         "creator": None, "public": False},
+    ])
+    environment["messages"][1]["fields"].append("advertised_key")
+    sender = plan["steps"][1]["operations"]
+    sender.insert(next(i for i, op in enumerate(sender) if op["kind"] == "send_message"),
+                  {"kind": "derive_public_key", "key_ref": "alice_sk", "output_ref": "advertised_key"})
+    receiver = plan["steps"][2]["operations"]
+    receiver[:] = [
+        {"kind": "consume_state", "state_id": "PendingChallenge"},
+        {"kind": "receive_message", "message_id": "AuthenticationMessage"},
+        {"kind": "build_transcript", "output_ref": "auth_transcript",
+         "components": ["alice_id", "bob_id", "challenge"]},
+        {"kind": "verify_received_signature", "key_ref": "alice_pk", "public_key_ref": "advertised_key",
+         "message_ref": "auth_transcript", "signature_ref": "alice_signature", "output_ref": "signature_valid"},
+        {"kind": "terminate"},
+    ]
+    return environment, plan
+
+
+def test_received_key_verification_is_integrity_only_and_compiles_without_registered_key_equality() -> None:
+    environment, plan = received_signature_fixture()
+    contract = semantic_action_plan_contract(environment, role="Bob")
+    operations = contract["properties"]["steps"]["items"]["properties"]["operations"]["items"]["oneOf"]
+    assert "verify_received_signature" in {row["properties"]["kind"]["enum"][0] for row in operations}
+    compiled = compile_semantic_action_plan(plan, environment)
+    transition = next(row for row in compiled["protocol_dsl"]["transitions"] if row["id"] == "BobAccept")
+    verification = next(row for row in transition["let_bindings"] if row["name"] == "signature_valid")
+    assert verification["term"]["kind"] == "signature_verify"
+    assert verification["term"]["key"] == {"kind": "variable", "name": "advertised_key", "type": "public_key"}
+    assert not any(row["name"].startswith("registered_key_") for row in transition["let_bindings"])
+
+
+def test_received_key_signature_validity_cannot_guard_identity_commit() -> None:
+    environment, plan = received_signature_fixture()
+    environment["events"][1]["guard_verified"] = ["signature_valid"]
+    assert error_code(environment, plan) == "requirement.event_guard"
+
+
+def test_received_key_check_requires_key_from_proof_not_preloaded_value() -> None:
+    environment, plan = received_signature_fixture()
+    environment["messages"][1]["fields"].remove("advertised_key")
+    next(row for row in environment["values"] if row["id"] == "advertised_key")["public"] = True
+    plan["steps"][1]["operations"] = [op for op in plan["steps"][1]["operations"]
+                                         if op["kind"] != "derive_public_key"]
+    assert error_code(environment, plan) == "capability.received_public_key_required"
+
+
+def test_received_key_check_rejects_signature_and_key_spliced_from_two_messages() -> None:
+    environment, plan = received_signature_fixture()
+    environment["messages"][1]["fields"].remove("advertised_key")
+    environment["messages"].append({"id": "SeparateKeyMessage", "sender": "Alice", "receiver": "Bob",
+                                    "fields": ["advertised_key"]})
+    plan["steps"][1]["operations"].append({"kind": "send_message", "message_id": "SeparateKeyMessage"})
+    receiver = plan["steps"][2]["operations"]
+    receiver.insert(next(i for i, op in enumerate(receiver) if op["kind"] == "verify_received_signature"),
+                    {"kind": "receive_message", "message_id": "SeparateKeyMessage"})
+    assert error_code(environment, plan) == "capability.received_signature_key_binding"
+
+
+def test_received_key_check_keeps_same_proof_binding_through_internal_state() -> None:
+    environment, plan = received_signature_fixture()
+    environment["states"].append({"id": "PendingProof", "owner": "Bob", "access_roles": ["Bob"],
+                                  "persistent": False, "initial": False,
+                                  "fields": ["challenge", "alice_signature", "advertised_key"]})
+    receiver = plan["steps"][2]
+    receiver["operations"] = [
+        {"kind": "consume_state", "state_id": "PendingChallenge"},
+        {"kind": "receive_message", "message_id": "AuthenticationMessage"},
+        {"kind": "create_state", "state_id": "PendingProof"},
+    ]
+    plan["steps"].append({"step_id": "BobVerify", "role": "Bob", "operations": [
+        {"kind": "consume_state", "state_id": "PendingProof"},
+        {"kind": "build_transcript", "output_ref": "auth_transcript",
+         "components": ["alice_id", "bob_id", "challenge"]},
+        {"kind": "verify_received_signature", "key_ref": "alice_pk", "public_key_ref": "advertised_key",
+         "message_ref": "auth_transcript", "signature_ref": "alice_signature", "output_ref": "signature_valid"},
+        {"kind": "terminate"},
+    ]})
+    assert compile_semantic_action_plan(plan, environment)["compiled_protocol"]["local_derivability"]["passed"]
+
+
+def test_internal_state_cannot_launder_signature_and_key_from_separate_receives() -> None:
+    environment, plan = received_signature_fixture()
+    environment["messages"][1]["fields"].remove("advertised_key")
+    environment["messages"].append({"id": "SeparateKeyMessage", "sender": "Alice", "receiver": "Bob",
+                                    "fields": ["advertised_key"]})
+    plan["steps"][1]["operations"].append({"kind": "send_message", "message_id": "SeparateKeyMessage"})
+    environment["states"].append({"id": "PendingProof", "owner": "Bob", "access_roles": ["Bob"],
+                                  "persistent": False, "initial": False,
+                                  "fields": ["challenge", "alice_signature", "advertised_key"]})
+    plan["steps"][2]["operations"] = [
+        {"kind": "consume_state", "state_id": "PendingChallenge"},
+        {"kind": "receive_message", "message_id": "AuthenticationMessage"},
+        {"kind": "receive_message", "message_id": "SeparateKeyMessage"},
+        {"kind": "create_state", "state_id": "PendingProof"},
+    ]
+    plan["steps"].append({"step_id": "BobVerify", "role": "Bob", "operations": [
+        {"kind": "consume_state", "state_id": "PendingProof"},
+        {"kind": "build_transcript", "output_ref": "auth_transcript",
+         "components": ["alice_id", "bob_id", "challenge"]},
+        {"kind": "verify_received_signature", "key_ref": "alice_pk", "public_key_ref": "advertised_key",
+         "message_ref": "auth_transcript", "signature_ref": "alice_signature", "output_ref": "signature_valid"},
+        {"kind": "terminate"},
+    ]})
+    assert error_code(environment, plan) == "capability.received_signature_key_binding"
+
+
+def test_received_key_check_accepts_fields_projected_from_one_received_proof() -> None:
+    environment, plan = received_signature_fixture()
+    signature = next(v for v in environment["values"] if v["id"] == "alice_signature")
+    key = next(v for v in environment["values"] if v["id"] == "advertised_key")
+    environment["values"].append({"id": "proof_pair", "type": {"kind": "Pair", "items": [signature["type"], key["type"]]},
+                                  "creator": None, "public": False})
+    environment["messages"][1]["fields"] = ["proof_pair"]
+    sender = plan["steps"][1]["operations"]
+    sender.insert(-1, {"kind": "build_pair", "left_ref": "alice_signature", "right_ref": "advertised_key",
+                       "output_ref": "proof_pair"})
+    receiver = plan["steps"][2]["operations"]
+    receive_at = next(i for i, op in enumerate(receiver) if op["kind"] == "receive_message")
+    receiver[receive_at + 1:receive_at + 1] = [
+        {"kind": "project_pair", "pair_ref": "proof_pair", "index": 0, "output_ref": "alice_signature"},
+        {"kind": "project_pair", "pair_ref": "proof_pair", "index": 1, "output_ref": "advertised_key"},
+    ]
+    assert compile_semantic_action_plan(plan, environment)["compiled_protocol"]["local_derivability"]["passed"]
+
+
+def test_received_key_check_does_not_accept_registered_key_as_same_operation() -> None:
+    environment, plan = received_signature_fixture()
+    environment["keys"][1]["trust_source"] = "registered"
+    assert error_code(environment, plan) == "trust.received_key_required"
+
+
+def test_received_key_check_result_cannot_be_sent_as_wire_evidence() -> None:
+    environment, plan = received_signature_fixture()
+    environment["messages"][1]["fields"].append("signature_valid")
+    assert error_code(environment, plan) == "requirement.local_evidence_on_wire"
+
+
 def test_signature_does_not_reveal_its_message() -> None:
     plan = base_plan()
     plan["steps"][2]["operations"].pop(2)

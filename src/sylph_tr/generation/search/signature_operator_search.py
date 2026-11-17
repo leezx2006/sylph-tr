@@ -1444,7 +1444,12 @@ def _synthesize_signature_operator_graph(
     try:
         env = validate_requirement_environment(requirement_environment)
     except SemanticActionError as exc:
-        return _failure("search.invalid_requirement_environment", str(exc))
+        return _failure(
+            "search.signature_key_contract_unsatisfied"
+            if exc.code == "requirement.key_pair"
+            else "search.invalid_requirement_environment",
+            str(exc),
+        )
     constraints = dict(synthesis_constraints or {})
     raw_blocked_candidate_ids = constraints.get("blocked_candidate_ids", [])
     if not isinstance(raw_blocked_candidate_ids, list) or any(

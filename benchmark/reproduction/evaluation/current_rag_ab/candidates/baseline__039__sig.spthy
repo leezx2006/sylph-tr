@@ -1,0 +1,57 @@
+theory signatures_protocol
+begin
+
+builtins: hashing, signing, asymmetric-crypto
+
+// Rule to generate long-term keys for agents
+rule LtkGen:
+    [ Fr(~ltk) ]
+    -->
+    [ !Ltk($A, ~ltk)
+    , !Pk($A, pk(~ltk))
+    , Out(pk(~ltk))
+    ]
+
+// Rule for an agent to send a signed message
+rule Send_Signature:
+    let
+        msg = <n, sign{n}ltkA>
+    in
+    [ !Ltk($A, ltkA)
+    , Fr(~n)
+    ]
+    -->
+    [ Out(msg)
+    , Sent($A, ~n)
+    ]
+
+// Rule for an agent to receive and verify a signed message
+rule Recv_Signature:
+    [ In(<n, sig>)
+    , !Pk($A, pkA)
+    ]
+    --[ Recv($A, n) ]->
+    [ Verified($A, n)
+    ] where sig = sign{n}pkA
+
+// Restriction to ensure signature verification is sound
+restriction Signature_Verification:
+    "All n pkA #i #j.
+        (Verified(pkA, n) @ #i & Pk($A, pkA) @ #j) ==> Ex #k. Sent($A, n) @ #k & #k < #i"
+
+// Lemma: The protocol is executable
+lemma executable:
+    exists-trace
+    "Ex n #i #j.
+        Sent($A, n) @ #i
+        & Recv($A, n) @ #j
+        & #i < #j"
+
+// Lemma: If a signature is received, it must have been sent by the agent
+lemma signature_sent_by_agent:
+    all-traces
+    "All n #i.
+        Recv($A, n) @ #i
+        ==> (Ex #j. Sent($A, n) @ #j & #j < #i)"
+
+end

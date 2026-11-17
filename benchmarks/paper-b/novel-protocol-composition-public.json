@@ -1,0 +1,45 @@
+{
+  "schema_version": "sylph-tr.novel-protocol-composition-public/1.0",
+  "source_benchmark": "novel-protocol-composition-pilot.json",
+  "status": "frozen_exploratory_public_split",
+  "model": "gpt-5.6-sol",
+  "reasoning_effort": "low",
+  "tasks": [
+    {
+      "task_id": "novel-delegated-device-recovery-01",
+      "protocol_family": "delegated_device_recovery",
+      "protocol_id": "NovelDelegatedDeviceRecovery01",
+      "natural_language": "Design a three-party delegated account-recovery protocol between Owner, RecoveryDevice, and Service. Owner authorizes RecoveryDevice for exactly one recovery session. RecoveryDevice must prove possession of its signing key. Service issues a fresh challenge and accepts only an authorization that binds Owner identity, RecoveryDevice identity, Service identity, session identifier, challenge, recovery request, and the device public key. The authorization state is linear and must be consumed on success so replay cannot create a second accepted recovery. Establish a fresh recovery session key that remains secret unless an explicitly modeled long-term signing key is compromised. Emit authentication events only after the relevant signature and complete binding have been checked.",
+      "security_properties": [
+        "executability",
+        "injective_agreement",
+        "secrecy"
+      ],
+      "retrieval_hints": [
+        "holder binding proof of possession",
+        "one-time stateful authorization",
+        "transcript-bound signature",
+        "key confirmation"
+      ]
+    },
+    {
+      "task_id": "novel-cross-domain-workload-join-02",
+      "protocol_family": "cross_domain_workload_join",
+      "protocol_id": "NovelCrossDomainWorkloadJoin02",
+      "natural_language": "Design a three-party cross-domain workload-join protocol between Workload, HomeAuthority, and ForeignGateway. Workload and ForeignGateway contribute fresh ephemeral Diffie-Hellman shares. HomeAuthority authorizes this Workload to join the foreign domain using a signed one-time capability. The authenticated transcript must bind all three identities, both domain identifiers, both ephemeral shares, a fresh gateway nonce, the requested service, and the negotiated algorithm suite. ForeignGateway consumes the capability once, confirms possession of the derived session key, and emits Commit only after verifying the authority signature and key confirmation. The session key must be secret unless an explicitly modeled long-term signing key is compromised, and both peers must agree on the same key and transcript.",
+      "security_properties": [
+        "executability",
+        "injective_agreement",
+        "secrecy",
+        "session_key_consistency"
+      ],
+      "retrieval_hints": [
+        "signed ephemeral Diffie-Hellman",
+        "cross-domain capability",
+        "one-time state consumption",
+        "transcript binding",
+        "key confirmation"
+      ]
+    }
+  ]
+}

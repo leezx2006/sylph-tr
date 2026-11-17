@@ -1,0 +1,224 @@
+theory Phoolproof
+begin
+
+builtins: signing, asymmetric-encryption, hashing, symmetric-encryption
+
+/*
+ * Protocol: Phoolproof
+ * Modeler: Lara Schmid
+ * Date: March 2020
+ * Source: "Advancing the Formal Foundations for Voting Protocols", PhD Thesis, ETH Zürich
+ *
+ * This protocol models entity and device authentication in voting systems under 
+ * different human agent assumptions (infallible vs. fallible).
+ */
+
+// Function signature and equation(s)
+functions: verify/2
+equations: verify(sign(m, sk), pk(sk)) = m
+
+// Channel rules
+rule Send_S:
+    [ Out_S($A, $B, m) ]
+  -->
+    [ Out(<$A, $B, m>) ]
+
+rule Recv_S:
+    [ In(<$A, $B, m>) ]
+  -->
+    [ In_S($A, $B, m) ]
+
+rule Send_Sec:
+    [ Out_Sec($A, $B, m) ]
+  -->
+    [ Out(<$A, $B, m>) ]
+
+rule Recv_Sec:
+    [ In(<$A, $B, m>) ]
+  -->
+    [ In_Sec($A, $B, m) ]
+
+// Human agent rules
+rule H_fresh:
+    [ Fr(~x) ]
+  -->
+    [ !H_fresh($H, ~x) ]
+
+rule H_send_S:
+    [ !H_state($H, 'has', m) ]
+  -->
+    [ Out_S($H, $R, m) ]
+
+rule H_receive_S:
+    [ In_S($S, $H, m) ]
+  -->
+    [ !H_state($H, 'knows', m) ]
+
+rule H_send_Sec:
+    [ !H_state($H, 'has', m) ]
+  -->
+    [ Out_Sec($H, $R, m) ]
+
+rule H_receive_Sec:
+    [ In_Sec($S, $H, m) ]
+  -->
+    [ !H_state($H, 'knows', m) ]
+
+// Setup phase
+rule Setup:
+    [ Fr(~skD), Fr(~skH), Fr(~pwd) ]
+  -->
+    [ !LtkD($D, ~skD), !Ltk($H, ~skH), !Pwd($H, $D, ~pwd),
+      !Pk($H, pk(~skH)), !PkD($D, pk(~skD)),
+      Out(pk(~skH)), Out(pk(~skD)) ]
+
+// Role initialization
+rule H_init:
+    [ Fr(~id) ]
+  -->
+    [ !HID($H, ~id), !Role($H, 'Human'), H_state0($H, 'init') ]
+
+rule D_init:
+    [ Fr(~id) ]
+  -->
+    [ !DID($D, ~id), !Role($D, 'Device'), D_state0($D, 'init') ]
+
+rule S_init:
+    [ Fr(~id) ]
+  -->
+    [ !SID($S, ~id), !Role($S, 'Server'), S_state0($S, 'init') ]
+
+// Human starts protocol (infallible)
+rule H_start_infallible:
+    [ H_state0($H, 'init'),
+      !HID($H, ~id),
+      !Pwd($H, $D, ~pwd) ]
+  -->
+    [ H_state1($H, 'started', $D, ~pwd) ]
+
+// Human starts protocol (fallible/untrained)
+rule H_start_fallible:
+    [ H_state0($H, 'init'),
+      !HID($H, ~id),
+      !Pwd($H, $D, ~pwd) ]
+  -->
+    [ H_state1($H, 'started', $D, ~pwd),
+      Out(<$H, 'started'>) ]
+
+// Device authentication
+rule D_auth:
+    [ D_state0($D, 'init'),
+      !DID($D, ~id),
+      !LtkD($D, ~skD),
+      In(<$H, 'auth_req', ~pwd>) ]
+  -->
+    [ D_state1($D, 'auth', $H),
+      Out(<$D, 'auth_resp', sign(<'auth', $H, $D>, ~skD)>) ]
+
+// Human authenticates device (infallible)
+rule H_auth_device_infallible:
+    [ H_state1($H, 'started', $D, ~pwd),
+      !PkD($D, pkD),
+      In(<$D, 'auth_resp', signature>) ]
+    where verify(signature, pkD) = <'auth', $H, $D>
+  -->
+    [ H_state2($H, 'device_auth', $D) ]
+
+// Human authenticates device (fallible)
+rule H_auth_device_fallible:
+    [ H_state1($H, 'started', $D, ~pwd),
+      !PkD($D, pkD),
+      In(<$D, 'auth_resp', signature>) ]
+  -->
+    [ H_state2($H, 'device_auth', $D) ]
+
+// Server initiates voting session
+rule S_init_session:
+    [ S_state0($S, 'init'),
+      !SID($S, ~id),
+      In(<$H, 'start_vote'>) ]
+  -->
+    [ S_state1($S, 'session', $H, ~id),
+      Out(<$S, $H, 'session_started', ~id>) ]
+
+// Human initiates vote through device
+rule H_vote_request:
+    [ H_state2($H, 'device_auth', $D),
+      !HID($H, ~id),
+      !Ltk($H, ~skH) ]
+  -->
+    [ H_state3($H, 'vote_request', $D),
+      Out(<$H, $D, 'cast_vote', sign(<'vote', ~id>, ~skH)>) ]
+
+// Device forwards vote to server
+rule D_forward_vote:
+    [ D_state1($D, 'auth', $H),
+      !DID($D, ~id),
+      !LtkD($D, ~skD),
+      In(<$H, $D, 'cast_vote', signed_vote>) ]
+  -->
+    [ D_state2($D, 'forwarded', $H),
+      Out(<$D, $S, 'vote', $H, sign(<'forward', signed_vote>, ~skD)>) ]
+
+// Server confirms vote
+rule S_confirm_vote:
+    [ S_state1($S, 'session', $H, ~id),
+      !SID($S, ~sid),
+      !Pk($H, pkH),
+      !PkD($D, pkD),
+      In(<$D, $S, 'vote', $H, signed_forward>) ]
+    where verify(signed_forward, pkD) = <'forward', signed_vote> &
+          verify(signed_vote, pkH) = <'vote', vote_id>
+  -->
+    [ S_state2($S, 'confirmed', $H, $D, vote_id),
+      Out(<$S, $H, 'vote_confirmed'>) ]
+
+// Human receives confirmation
+rule H_receive_confirmation:
+    [ H_state3($H, 'vote_request', $D),
+      In(<$S, $H, 'vote_confirmed'>) ]
+  -->
+    [ H_state4($H, 'completed', $D, $S) ]
+
+// Restrictions
+restriction Equality:
+    "All x y #i. Eq(x,y) @i ==> x = y"
+
+restriction OnlyOnce:
+    "All H #i #j. HOnce(H) @i & HOnce(H) @j ==> #i = #j"
+
+restriction Uniqueness:
+    "All H1 H2 id #i #j. Unique(H1, id) @i & Unique(H2, id) @j ==> H1 = H2"
+
+restriction DeviceUniqueness:
+    "All H1 H2 D #i #j. HDeviceMapping(H1, D) @i & HDeviceMapping(H2, D) @j ==> H1 = H2"
+
+// Human agent assumptions
+restriction InfallibleHuman:
+    "All H m1 m2 #i #j. HKnows(H, m1) @i & HKnows(H, m2) @j & i < j ==> m1 = m2 | Ex m3. HKnows(H, m3) @#k & i < k & k < j"
+
+// Lemmas
+lemma functional:
+    exists-trace
+    "Ex H1 H2 D1 D2 S #i #j. 
+        H1 != H2 & D1 != D2 &
+        HCompleted(H1, D1, S) @i & 
+        HCompleted(H2, D2, S) @j"
+
+lemma entity_authentication_infallible:
+    "All H S D #i. 
+        HCompleted(H, D, S) @i ==>
+        (Ex #j. SStarted(S, H) @j & j < i)"
+
+lemma entity_authentication_fallible:
+    "All H S D #i. 
+        HCompleted(H, D, S) @i ==>
+        (Ex #j. SStarted(S, H) @j & j < i) |
+        (Ex #k. HFallible(H) @k & k < i)"
+
+lemma device_authentication:
+    "All S H D voteid #i. 
+        SConfirmed(S, H, D, voteid) @i ==>
+        (Ex #j. DAuth(D, H) @j & j < i)"
+
+end

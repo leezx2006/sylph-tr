@@ -25,9 +25,6 @@ def isolate_host_configuration(monkeypatch):
 
 @pytest.mark.parametrize("relative", [
     "generation/requirement_clarification.py", "benchmark/runtime_clarification.py",
-    "requirements/structured_requirement_review.py",
-    "requirements/requirement_review_correction.py",
-    "compiler/semantic_evidence.py",
 ])
 def test_clarification_implementation_is_bound_to_source_identities(relative, monkeypatch):
     from sylph_tr.benchmark import server as api

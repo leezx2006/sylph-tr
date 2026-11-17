@@ -1,0 +1,21 @@
+theory Public_Key_Encryption
+begin
+
+builtins: asymmetric-encryption
+
+rule Register:
+  [ Fr(~sk) ]
+  -->
+  [ !Ltk($B,~sk), Out(pk(~sk)), Out(~sk) ]
+
+rule Send:
+  [ !Ltk(B,sk), In(A), Fr(~m) ]
+  --[ MessageSecret(~m), Sent(A,B,~m) ]->
+  [ Out(aenc(<A,~m>,pk(sk))) ]
+
+rule Receive:
+  [ !Ltk(B,sk), In(aenc(<A,m>,pk(sk))) ]
+  --[ Received(B,A,m) ]->
+  [ ]
+
+end

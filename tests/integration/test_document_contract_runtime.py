@@ -9,7 +9,7 @@ import pytest
 from integration.test_semantic_action_server_adapter import _runtime
 from unit.test_semantic_action_plan import base_environment, base_plan
 from unit.test_protocol_document_contract import document_contract, SOURCE
-from integration.test_semantic_action_pipeline import adapter
+from integration.test_semantic_action_pipeline import adapter, _fixture_toolchain_identity
 
 
 def queue(runtime, doc, **overrides):
@@ -72,7 +72,7 @@ def test_contract_identity_must_match_workflow(tmp_path, field, value):
         runtime.close()
 
 
-def test_runtime_fidelity_recheck_does_not_drop_document_obligations(tmp_path):
+def test_invalid_fidelity_submission_does_not_drop_document_obligations(tmp_path):
     runtime = _runtime(tmp_path)
     runtime.tamarin = str(adapter(tmp_path))
     try:
@@ -81,9 +81,11 @@ def test_runtime_fidelity_recheck_does_not_drop_document_obligations(tmp_path):
         assert done.state == "awaiting_fidelity"
         assert done.public_dict()["document_contract_check"]["constraints_satisfied"] is True
         runtime._semantic_fidelity_trust = {"test-only": "invalid-key"}
-        reviewed = runtime.submit_semantic_action_fidelity(job.workflow_id, {})
-        assert reviewed.result["document_contract_check"]["constraints_satisfied"] is True
-        assert reviewed.result["accepted"] is False
+        with pytest.raises(ValueError, match="legacy/unregistered"):
+            runtime.submit_semantic_action_fidelity(job.workflow_id, {})
+        retained = runtime.get_generation_workflow(job.workflow_id)
+        assert retained.result["document_contract_check"]["constraints_satisfied"] is True
+        assert retained.result["accepted"] is False
     finally:
         runtime.close()
 
@@ -99,10 +101,9 @@ def test_candidate_signing_binding_includes_document_and_source():
 
 
 @pytest.mark.parametrize("existing_model", [False, True])
-def test_repeated_fidelity_reviews_preserve_prior_proof_files_and_lineage(tmp_path, existing_model):
-    """A second review must not overwrite the first proof or lose its parent."""
+def test_rejected_fidelity_submissions_preserve_prior_proof_files_and_identity(tmp_path, existing_model):
+    """Invalid reviews cannot rerun proofs or mutate the authenticated result."""
     from integration.test_frozen_document_model_workflow import frozen_payload, start, execute as execute_fixed
-    from sylph_tr.hashing import canonical_sha256
 
     runtime = _runtime(tmp_path)
     runtime.tamarin = str(adapter(tmp_path))
@@ -113,33 +114,23 @@ def test_repeated_fidelity_reviews_preserve_prior_proof_files_and_lineage(tmp_pa
             initial = execute(runtime, queue(runtime, document_contract()))
         assert initial.state == "awaiting_fidelity"
         parent = deepcopy(initial.result)
-        previous_ids = {parent["run_id"]}
-        reviews = []
         root = runtime.artifacts_root / "semantic-action-workflows"
         for attempt in range(2):
             files_before = {path: path.read_bytes() for path in root.rglob("*") if path.is_file()}
             # Deliberately invalid review: exercising evidence storage is not
             # an independent source-fidelity review or cryptographic proof.
             runtime._semantic_fidelity_trust = {"test-only": "invalid-key"}
-            reviewed = runtime.submit_semantic_action_fidelity(initial.workflow_id, {"test_attempt": attempt})
+            with pytest.raises(ValueError, match="legacy/unregistered"):
+                runtime.submit_semantic_action_fidelity(initial.workflow_id, {"test_attempt": attempt})
+            reviewed = runtime.get_generation_workflow(initial.workflow_id)
             result = deepcopy(reviewed.result)
-            assert result["run_id"] not in previous_ids, "review reused an existing proof run"
+            assert result == parent, "rejected review changed the existing proof result"
             assert result["accepted"] is False
             assert all(path.read_bytes() == content for path, content in files_before.items()), "review overwrote prior evidence"
-            reviews.append((result, parent, attempt))
-            previous_ids.add(result["run_id"])
-            parent = result
-        for result, parent, attempt in reviews:
-            assert result["evaluation_run_id"] == result["run_id"]
-            review_dir = root / result["run_id"]
-            assert json.loads((review_dir / "parent-workflow-result.json").read_text(encoding="utf-8")) == parent
-            link = result["fidelity_review_lineage"]
-            assert link["parent_run_id"] == parent["run_id"]
-            assert link["parent_result_sha256"] == canonical_sha256(parent)
-            assert link["submitted_evidence_sha256"] == canonical_sha256({"test_attempt": attempt})
+            assert set(files_before) == {path for path in root.rglob("*") if path.is_file()}, "rejected review created a new proof run"
         public = runtime.get_generation_workflow(initial.workflow_id).public_dict()
         assert public["evaluation_run_id"] == result["run_id"]
-        assert public["fidelity_review_lineage"] == result["fidelity_review_lineage"]
+        assert public["document_contract_check"]["constraints_satisfied"] is True
     finally:
         runtime.close()
 

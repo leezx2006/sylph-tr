@@ -17,6 +17,12 @@ import pytest
 def _forbid_hidden_reads(event, arguments):
     if event == "open" and arguments and isinstance(arguments[0], (str, bytes, os.PathLike)):
         if os.fsdecode(arguments[0]).replace("\\", "/").rsplit("/", 1)[-1].lower() == "blind-oracle.json":
+            mode = arguments[1] if len(arguments) > 1 else None
+            flags = arguments[2] if len(arguments) > 2 else None
+            if isinstance(mode, str) and any(char in mode for char in "wax") and "+" not in mode:
+                return
+            if mode is None and isinstance(flags, int) and flags & os.O_ACCMODE == os.O_WRONLY:
+                return
             raise AssertionError("service boundary tests may not read or hash blind-oracle.json")
 
 
@@ -25,6 +31,13 @@ sys.addaudithook(_forbid_hidden_reads)
 from sylph_tr.benchmark.server import BenchmarkApiRuntime
 from sylph_tr.hashing import canonical_sha256
 from unit.test_benchmark_rag_isolation import host_manifest, unit
+
+
+def test_process_guard_allows_fixture_creation_but_blocks_oracle_reads(tmp_path):
+    oracle = tmp_path / "blind-oracle.json"
+    oracle.write_text("fixture only", encoding="utf-8")
+    with pytest.raises(AssertionError, match="may not read"):
+        oracle.read_text(encoding="utf-8")
 
 
 def fixed_fixture():
@@ -152,15 +165,19 @@ def test_benchmark_policy_is_derived_even_when_client_omits_real_target(runtime_
 
 @pytest.mark.parametrize("label,phase", [("design_initial", "initial"), ("action_initial", "initial"),
                                         ("requirement_retry", "retry"), ("local_repair", "repair")])
-def test_service_rag_wrapper_revalidates_each_generation_phase(runtime_factory, label, phase):
+def test_fixed_model_rag_stays_disabled_across_generation_phases(runtime_factory, label, phase):
     runtime, payload = runtime_factory(benchmark=True)
     payload["excluded_family_ids"] = ["irrelevant-family"]
     job = runtime.start_semantic_action_workflow(payload)
     packet = runtime._build_workflow_retrieval(job, phase=phase,
         natural_language="Signature authentication " + label,
         requirement_environment=job.requirement_environment, excluded_family_ids=["irrelevant-family"], atomic_only=False)
-    assert packet["retrieved_pilot_ids"] == ["public-safe"]
-    assert "target-alias-case" in packet["isolation_audit"]["blocked_document_ids"]
+    assert job.task_mode == "model_existing"
+    assert job.text_rag_enabled is False
+    assert packet["retrieved_pilot_ids"] == []
+    assert packet["retrieved_executable_operators"] == []
+    assert packet["isolation_audit"]["blocked_document_ids"] == []
+    assert {"target-family", "target-alias", "target-variant"} <= set(packet["excluded_family_ids"])
     assert packet["retrieved_target_family"] is False
     assert runtime._retrieval_packets[job.workflow_id] == [packet]
     assert runtime._validate_workflow_rag(job, {"retrieval_audit_packets": [packet]})["passed"] is True
@@ -183,12 +200,13 @@ def test_service_does_not_allow_previous_context_to_smuggle_a_reference(runtime_
     assert runtime._retrieval_packets[job.workflow_id] == before
 
 
-def test_explicit_public_catalog_configuration_supports_real_safe_retrieval(runtime_factory):
+def test_explicit_public_catalog_cannot_enable_fixed_model_rag(runtime_factory):
     runtime, payload = runtime_factory(benchmark=True, explicit_catalog=True)
     job = runtime.start_semantic_action_workflow(payload)
     packet = runtime._build_workflow_retrieval(job, phase="initial", natural_language="Signature",
         excluded_family_ids=[], atomic_only=False)
-    assert packet["retrieved_pilot_ids"] == ["public-safe"]
+    assert job.task_mode == "model_existing"
+    assert packet["retrieved_pilot_ids"] == []
 
 
 def test_self_reported_success_has_same_rejected_detail_history_and_export(runtime_factory):

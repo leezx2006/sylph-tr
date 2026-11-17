@@ -1,0 +1,165 @@
+{
+  "schema_version": "sylph-tr.layer1-source-catalog/1.1",
+  "source_sha256": "fe86330a1ae9eff387756321604baae9eb17a1a177dabf5cc8692dbfe2e4b26b",
+  "segments": [
+    {
+      "id": "source_0001",
+      "start": 0,
+      "end": 141,
+      "text": "R2: The prover and verifier MUST either share the same secret or the\n       knowledge of a secret transformation to generate a shared secret."
+    },
+    {
+      "id": "source_0002",
+      "start": 143,
+      "end": 199,
+      "text": "R5: There MUST be a unique secret (key) for each prover."
+    },
+    {
+      "id": "source_0003",
+      "start": 201,
+      "end": 379,
+      "text": "Basically, we define TOTP as TOTP = HOTP(K, T), where T is an integer\n   and represents the number of time steps between the initial counter\n   time T0 and the current Unix time."
+    },
+    {
+      "id": "source_0004",
+      "start": 381,
+      "end": 512,
+      "text": "The implementation of this algorithm MUST support a time value T\n   larger than a 32-bit integer when it is beyond the year 2038.  "
+    },
+    {
+      "id": "source_0005",
+      "start": 512,
+      "end": 699,
+      "text": "The\n   value of the system parameters X and T0 are pre-established during\n   the provisioning process and communicated between a prover and\n   verifier as part of the provisioning step.  "
+    },
+    {
+      "id": "source_0006",
+      "start": 699,
+      "end": 827,
+      "text": "The provisioning flow is\n   out of scope of this document; refer to [RFC6030] for such\n   provisioning container specifications."
+    },
+    {
+      "id": "source_0007",
+      "start": 829,
+      "end": 936,
+      "text": "Note that a prover may send the same OTP inside a given time-step\n   window multiple times to a verifier.  "
+    },
+    {
+      "id": "source_0008",
+      "start": 936,
+      "end": 1113,
+      "text": "The verifier MUST NOT accept\n   the second attempt of the OTP after the successful validation has\n   been issued for the first OTP, which ensures one-time only use of an\n   OTP."
+    },
+    {
+      "id": "source_0009",
+      "start": 1115,
+      "end": 1179,
+      "text": "R4: The prover and verifier MUST use the same time-step value X."
+    },
+    {
+      "id": "source_0010",
+      "start": 1181,
+      "end": 1297,
+      "text": "More specifically, T = (Current Unix time - T0) / X, where the\n   default floor function is used in the computation."
+    },
+    {
+      "id": "source_0011",
+      "start": 1299,
+      "end": 1562,
+      "text": "R1: The prover (e.g., token, soft token) and verifier (authentication\n       or validation server) MUST know or be able to derive the current\n       Unix time (i.e., the number of seconds elapsed since midnight UTC\n       of January 1, 1970) for OTP generation.  "
+    },
+    {
+      "id": "source_0012",
+      "start": 1562,
+      "end": 1645,
+      "text": "See [UT] for a more\n       detailed definition of the commonly known \"Unix time\".  "
+    },
+    {
+      "id": "source_0013",
+      "start": 1645,
+      "end": 1778,
+      "text": "The\n       precision of the time used by the prover affects how often the\n       clock synchronization should be done; see Section 6."
+    },
+    {
+      "id": "source_0014",
+      "start": 1780,
+      "end": 1846,
+      "text": "R3: The algorithm MUST use HOTP [RFC4226] as a key building block."
+    },
+    {
+      "id": "source_0015",
+      "start": 1848,
+      "end": 1910,
+      "text": "An OTP generated within the same time step will be the same.  "
+    },
+    {
+      "id": "source_0016",
+      "start": 1910,
+      "end": 2035,
+      "text": "When an\n   OTP is received at a validation system, it doesn't know a client's\n   exact timestamp when an OTP was generated.  "
+    },
+    {
+      "id": "source_0017",
+      "start": 2035,
+      "end": 2140,
+      "text": "The validation system may\n   typically use the timestamp when an OTP is received for OTP\n   comparison.  "
+    },
+    {
+      "id": "source_0018",
+      "start": 2140,
+      "end": 2361,
+      "text": "Due to network latency, the gap (as measured by T, that\n   is, the number of time steps since T0) between the time that the OTP\n   was generated and the time that the OTP arrives at the receiving\n   system may be large.  "
+    },
+    {
+      "id": "source_0019",
+      "start": 2361,
+      "end": 2516,
+      "text": "The receiving time at the validation system and\n   the actual OTP generation may not fall within the same time-step\n   window that produced the same OTP.  "
+    },
+    {
+      "id": "source_0020",
+      "start": 2516,
+      "end": 2651,
+      "text": "When an OTP is generated at the\n   end of a time-step window, the receiving time most likely falls into\n   the next time-step window.  "
+    },
+    {
+      "id": "source_0021",
+      "start": 2651,
+      "end": 2772,
+      "text": "A validation system SHOULD typically set\n   a policy for an acceptable OTP transmission delay window for\n   validation.  "
+    },
+    {
+      "id": "source_0022",
+      "start": 2772,
+      "end": 2928,
+      "text": "The validation system should compare OTPs not only with\n   the receiving timestamp but also the past timestamps that are within\n   the transmission delay.  "
+    },
+    {
+      "id": "source_0023",
+      "start": 2928,
+      "end": 3007,
+      "text": "A larger acceptable delay window would\n   expose a larger window for attacks.  "
+    },
+    {
+      "id": "source_0024",
+      "start": 3007,
+      "end": 3082,
+      "text": "We RECOMMEND that at most one\n   time step is allowed as the network delay."
+    },
+    {
+      "id": "source_0025",
+      "start": 3084,
+      "end": 3138,
+      "text": "We RECOMMEND a default time-step size of 30 seconds.  "
+    },
+    {
+      "id": "source_0026",
+      "start": 3138,
+      "end": 3233,
+      "text": "This default\n   value of 30 seconds is selected as a balance between security and\n   usability."
+    }
+  ],
+  "authority": "text_locations_not_semantic_statements",
+  "granularity": "sentence_bounded_text_slices",
+  "catalog_sha256": "a5b2b370d345928e4a4105a4b8bec48f0caf3023a35a203f4490c3376573f7db"
+}

@@ -1,11 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ensureLocalSession } from "./lib/local-session";
 import { workflowResultDisplay, executionResultDisplay, invalidateCachedVerdict, type StrictVerdictCarrier } from "./lib/strictVerdict";
 import { fileToBase64, SylphApi, textToBase64 } from "./lib/api";
 import { frozenDocumentModelRequest, parseFrozenDocumentModel, type FrozenDocumentModel } from "./lib/frozenDocumentModel";
-import { clarifiedWorkflowInput, reviewedNaturalLanguageInput, type ClarificationRecord } from "./lib/requirementClarification";
+import { clarifiedWorkflowInput, reviewedNaturalLanguageInput, unselectedSourceAlternatives, type ClarificationRecord } from "./lib/requirementClarification";
 import { RequirementClarification } from "./components/RequirementClarification";
 import { ProtocolRequirementReview } from "./components/ProtocolRequirementReview";
 import {
@@ -20,7 +19,11 @@ import {
 import { GraphPathList, WorkflowPipelineView } from "./components/WorkflowPipeline";
 import { LegacyV3History } from "./components/LegacyV3History";
 import { TaskStudio } from "./components/TaskStudio";
+import { verificationRequest, trackVerificationJob } from "./lib/verificationTask";
+import { VerificationEvidence } from "./components/VerificationEvidence";
 import { NavigationIcon } from "./components/NavigationIcon";
+import { WorkflowJourney } from "./components/WorkflowJourney";
+import { LocalSession } from "./components/LocalSession";
 import type {
   BackendHealth,
   CapabilitySmoke,
@@ -42,14 +45,12 @@ import type {
 } from "./types";
 
 type ViewId =
-  | "overview"
   | "generate"
   | "direct"
   | "search"
   | "rag"
   | "verify"
   | "obligations"
-  | "repair"
   | "history"
   | "diagnostics";
 
@@ -60,12 +61,10 @@ const HISTORY_KEY = "sylph-tr:recent-tasks:v2";
 const API_KEY = "sylph-tr:api-url:v2";
 
 const navigation: Array<{ id: ViewId; index: string; label: string; detail: string }> = [
-  { id: "overview", index: "01", label: "总览", detail: "环境与入口" },
   { id: "generate", index: "02", label: "协议任务", detail: "需求、运行与产物" },
   { id: "rag", index: "03", label: "RAG 证据库", detail: "模板、来源与隔离" },
   { id: "verify", index: "04", label: "Tamarin 验证", detail: "模型与基准" },
   { id: "obligations", index: "05", label: "义务图", detail: "闭包与证据" },
-  { id: "repair", index: "06", label: "修复审计", detail: "因果切片与重验" },
   { id: "history", index: "07", label: "运行历史", detail: "全部真实任务" },
   { id: "diagnostics", index: "08", label: "连接设置", detail: "连接与原始响应" },
 ];
@@ -293,7 +292,7 @@ export function BenchmarkConsole() {
   const [searchError] = useState("");
 
   const [verifyMode, setVerifyMode] = useState<"generic" | "candidate" | "self_test">("generic");
-  const [candidateText, setCandidateText] = useState(smokeTheory);
+  const [candidateText, setCandidateText] = useState("");
   const [candidateFile, setCandidateFile] = useState<File | null>(null);
   const [caseId, setCaseId] = useState("smoke_executable");
   const [verifyTimeout, setVerifyTimeout] = useState(60);
@@ -345,7 +344,6 @@ export function BenchmarkConsole() {
     setConnectionMessage("正在检查 API、Tamarin、RAG 与生成合约...");
     setDiagnosticError("");
     try {
-      await ensureLocalSession();
       const currentHealth = await api.getHealth();
       setHealth(currentHealth);
       const results = await Promise.allSettled([
@@ -379,7 +377,7 @@ export function BenchmarkConsole() {
           generation_workflow: "完整协议工作流",
           direct_generation_workflow: "严格在线工作流",
           generation_request: "生成请求",
-          benchmark_job: "基准验证",
+          benchmark_job: "模型与基准验证",
           obligation_attempt: "义务认证",
           verifier_search: "验证器引导搜索",
           capability_smoke: "能力验收",
@@ -413,12 +411,7 @@ export function BenchmarkConsole() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => void connect(), 0);
-    const onSessionReady = () => void connect();
-    window.addEventListener("sylph-local-session-ready", onSessionReady);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("sylph-local-session-ready", onSessionReady);
-    };
+    return () => window.clearTimeout(timer);
   }, [connect]);
 
   useEffect(() => {
@@ -576,6 +569,7 @@ export function BenchmarkConsole() {
   }
 
   const requiresRequirementReview = !hostTaskId.trim() && ["signature_goal", "derive"].includes(semanticActionRequirementMode);
+  const sourceAlternativesPending = requiresRequirementReview && unselectedSourceAlternatives(clarifiedRequirements, semanticActionRequirementMode);
   let requirementReviewReady = !requiresRequirementReview;
   if (requiresRequirementReview) {
     try {
@@ -583,12 +577,18 @@ export function BenchmarkConsole() {
       requirementReviewReady = true;
     } catch { requirementReviewReady = false; }
   }
+  if (semanticActionRequirementMode === "frozen" && clarifiedRequirements && frozenDocumentModel) {
+    try { frozenDocumentModelRequest(frozenDocumentModel, semanticActionProofTimeout, clarifiedRequirements); }
+    catch { requirementReviewReady = false; }
+  }
 
   async function runSemanticActionWorkflow() {
     let clarifiedInput: Record<string, unknown> = {};
     try {
       clarifiedInput = reviewedNaturalLanguageInput(clarifiedRequirements, naturalLanguage, hostTaskId, semanticActionRequirementMode, semanticActionProtocolId);
-      if (clarifiedRequirements) {
+      if (semanticActionRequirementMode === "frozen" && frozenDocumentModel) {
+        clarifiedInput = frozenDocumentModelRequest(frozenDocumentModel, semanticActionProofTimeout, clarifiedRequirements);
+      } else if (clarifiedRequirements) {
         if (semanticActionRequirementMode !== "derive" && !(clarifiedRequirements.review_kind === "protocol_requirement_outline" && semanticActionRequirementMode === "signature_goal")) throw new Error("已应用澄清的需求须使用完整需求语义入口，或显式取消应用后开始其他任务。");
         clarifiedInput = clarifiedWorkflowInput(clarifiedRequirements, naturalLanguage, hostTaskId);
       }
@@ -951,33 +951,22 @@ export function BenchmarkConsole() {
     pollController.current?.abort();
     pollController.current = new AbortController();
     setVerifyState("submitting");
+    setJob(null);
     setVerifyError("");
     try {
-      let started: Job;
-      if (verifyMode === "self_test") {
-        started = await api.post<Job>("/api/runs", {
-          include_variants: includeVariants,
-          timeout_seconds: verifyTimeout,
-          jobs: 1,
-        });
-      } else {
-        const candidate = await candidatePayload();
-        started = await api.post<Job>(verifyMode === "generic" ? "/api/checks" : "/api/candidate-runs", {
-          candidate,
-          timeout_seconds: verifyTimeout,
-          ...(verifyMode === "candidate" ? { case_id: caseId, jobs: 1 } : {}),
-        });
-      }
+      const request = verificationRequest(verifyMode, {
+        candidate: verifyMode === "self_test" ? undefined : await candidatePayload(),
+        timeout: verifyTimeout, caseId, includeVariants,
+      });
+      const started = await api.post<Job>(request.endpoint, request.body);
       setJob(started);
       setVerifyState(started.state);
-      addTask({ id: started.job_id, kind: verifyMode === "self_test" ? "benchmark" : "check", label: verifyMode, state: started.state, createdAt: started.created_at ?? new Date().toISOString() });
-      const finished = await api.poll(() => api.getJob(started.job_id), {
-        signal: pollController.current.signal,
-        timeoutMs: 930_000,
-      });
+      addTask({ id: started.job_id, kind: verifyMode === "self_test" ? "benchmark" : "check", label: verifyMode === "self_test" ? "基准语料自检" : verifyMode === "candidate" ? "指定案例评测" : "已有模型检查", state: started.state, createdAt: started.created_at ?? new Date().toISOString() });
+      const finished = await trackVerificationJob(api, started, pollController.current.signal,
+        current => { setJob(current); setVerifyState(current.state); });
       setJob(finished);
       setVerifyState(finished.state);
-      addTask({ id: finished.job_id, kind: verifyMode === "self_test" ? "benchmark" : "check", label: verifyMode, state: finished.state, createdAt: finished.created_at ?? new Date().toISOString() });
+      addTask({ id: finished.job_id, kind: verifyMode === "self_test" ? "benchmark" : "check", label: verifyMode === "self_test" ? "基准语料自检" : verifyMode === "candidate" ? "指定案例评测" : "已有模型检查", state: finished.state, createdAt: finished.created_at ?? new Date().toISOString() });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         return;
@@ -996,7 +985,7 @@ export function BenchmarkConsole() {
       pollController.current?.abort();
       setJob(value);
       setVerifyState(value.state);
-      addTask({ id: value.job_id, kind: value.mode === "self_test" ? "benchmark" : "check", label: value.mode ?? "verification", state: value.state, createdAt: value.created_at ?? new Date().toISOString() });
+      addTask({ id: value.job_id, kind: value.mode === "self_test" ? "benchmark" : "check", label: value.mode === "self_test" ? "基准语料自检" : value.mode === "candidate" ? "指定案例评测" : "已有模型检查", state: value.state, createdAt: value.created_at ?? new Date().toISOString() });
     } catch (error) {
       setVerifyError(errorMessage(error));
     }
@@ -1055,10 +1044,23 @@ export function BenchmarkConsole() {
     setDiagnosticError("");
     try {
       if (task.kind === "check" || task.kind === "benchmark") {
+        pollController.current?.abort();
+        pollController.current = new AbortController();
         const value = await api.getJob(task.id);
         setJob(value);
         setVerifyState(value.state);
+        setVerifyMode(value.mode ?? "generic");
+        setVerifyError("");
         setView("verify");
+        if (["queued", "running", "cancelling"].includes(value.state)) {
+          void trackVerificationJob(api, value, pollController.current.signal,
+            current => { setJob(current); setVerifyState(current.state); }).then(finished => {
+              addTask({ ...task, state: finished.state });
+            }).catch(error => {
+              if (error instanceof DOMException && error.name === "AbortError") return;
+              setVerifyError(errorMessage(error));
+            });
+        }
       } else if (task.kind === "workflow" || task.kind === "sketch" || task.kind === "semantic_action" || task.kind === "semantic_v3") {
         const value = await api.getCanonicalWorkflow(task.id);
         setGenerationRequest(null);
@@ -1173,7 +1175,6 @@ export function BenchmarkConsole() {
   const directVerdict = workflowResultDisplay(directWorkflow);
   const selectedRagHit = ragResult?.hits[selectedHit];
   const searchData = generationRequest?.agent_result?.test_time_search ?? workflow?.search_dag ?? null;
-  const repairData = workflow?.cegis ?? workflow?.repair_diagnosis ?? generationRequest?.agent_result?.repair_diagnosis ?? null;
   const generationLaneState = generationLane === "semantic_action"
     ? semanticActionState
     : generationLane === "semantic_v3"
@@ -1189,6 +1190,14 @@ export function BenchmarkConsole() {
   const activeStrictWorkflow = generationLane === "semantic_action" ? semanticActionWorkflow
     : generationLane === "semantic_v3" ? null : generationLane === "sketch" ? sketchWorkflow
     : generationLane === "canonical" ? directWorkflow : workflow;
+  function openModelVerification(source?: string) {
+    if (source !== undefined) {
+      pollController.current?.abort();
+      setCandidateText(source); setCandidateFile(null); setJob(null); setVerifyState("idle"); setVerifyError("");
+    }
+    setVerifyMode("generic");
+    setView("verify");
+  }
   async function downloadStrictModel(workflowId: string) {
     try {
       const response = await fetch(`${api.baseUrl}/api/generation-workflows/${encodeURIComponent(workflowId)}/model`, { cache: "no-store" });
@@ -1200,22 +1209,20 @@ export function BenchmarkConsole() {
     } catch (error) { setSemanticActionError(errorMessage(error)); setDiagnosticError(errorMessage(error)); }
   }
   const generationStudioHeader = <>
-    <SectionTitle eyebrow="PROTOCOL WORKSPACE" title="协议工作台"
-      description="写下协议需求，系统会生成方案并验证。你可以随时查看进度和依据。"
-      actions={generationLane === "semantic_v3" ? <StatusPill state="needs_revalidation">历史记录 · 只读</StatusPill> : activeStrictWorkflow ? <><ExecutionPill state={activeStrictWorkflow.execution_state ?? generationLaneState} /><StrictResultPill value={activeStrictWorkflow} /></> : <span className="studio-draft-label">新任务 · 尚未运行</span>}
+    <SectionTitle eyebrow="协议工作台 / PROTOCOL STUDIO" title="构建协议，看见每一步。"
+      description="从需求到草图，从知识到证据。在一个工作台里，完成协议的构造与验证。"
+      actions={view === "verify" ? <ExecutionPill state={verifyState} /> : generationLane === "semantic_v3" ? <StatusPill state="needs_revalidation">历史记录 · 只读</StatusPill> : activeStrictWorkflow ? <><ExecutionPill state={activeStrictWorkflow.execution_state ?? generationLaneState} /><StrictResultPill value={activeStrictWorkflow} /></> : <span className="studio-draft-label">新任务 · 尚未运行</span>}
     />
     <div className="studio-lane-bar">
       <div className="studio-primary-lanes" role="group" aria-label="任务方式">
-        <button type="button" aria-pressed={generationLane === "semantic_action"} onClick={() => openGenerationLane("semantic_action")}><NavigationIcon name="generate" /><span>描述需求</span></button>
-        <button type="button" aria-pressed={generationLane === "sketch"} onClick={() => openGenerationLane("sketch")}><NavigationIcon name="obligations" /><span>使用协议草图</span></button>
+        <button type="button" aria-pressed={view === "generate" && generationLane === "semantic_action" && semanticActionRequirementMode !== "frozen"} onClick={() => { if (semanticActionRequirementMode === "frozen") { setSemanticActionRequirementMode("signature_goal"); setClarifiedRequirements(null); } openGenerationLane("semantic_action"); }}><NavigationIcon name="generate" /><span>描述需求</span></button>
+        <button type="button" aria-pressed={view === "generate" && generationLane === "sketch"} onClick={() => openGenerationLane("sketch")}><NavigationIcon name="obligations" /><span>使用协议草图</span></button>
+        <button type="button" aria-pressed={view === "verify" || view === "generate" && generationLane === "semantic_action" && semanticActionRequirementMode === "frozen"} onClick={() => openModelVerification()}><NavigationIcon name="verify" /><span>验证已有模型</span></button>
       </div>
-      <button type="button" className="studio-existing-model" onClick={() => setView("verify")}>验证已有模型 ↗</button>
-      <details className="studio-other-lanes" open={["protocol", "canonical", "semantic_v3"].includes(generationLane)}>
-        <summary>{generationLane === "protocol" ? "旧完整协议链" : generationLane === "canonical" ? "旧动作级链" : generationLane === "semantic_v3" ? "v3 历史记录" : "实验与历史路径"}</summary>
-        <div><button type="button" onClick={() => openGenerationLane("protocol")}>旧完整协议链</button><button type="button" onClick={() => openGenerationLane("canonical", generationLane === "protocol")}>旧动作级链</button><button type="button" onClick={() => openGenerationLane("semantic_v3")}>v3 历史记录 · 只读</button></div>
-      </details>
+      {view === "generate" && ["protocol", "canonical", "semantic_v3"].includes(generationLane) ? <span className="studio-legacy-label">正在查看历史路径 · <button type="button" onClick={() => openGenerationLane("semantic_action")}>回到推荐入口</button></span> : null}
     </div>
   </>;
+  const connectionLabel = connection === "succeeded" ? "后端已连接" : connection === "degraded" ? "已连接 · 部分能力待配置" : connection === "checking" ? "正在检测连接" : connection === "failed" ? "连接失败" : "等待连接";
 
   return (
     <div className="app-shell">
@@ -1226,10 +1233,10 @@ export function BenchmarkConsole() {
           <span><strong>sylphtr</strong><small>协议研究工作台</small></span>
         </button>
         <nav aria-label="工作区导航">
-          {navigation.filter(item => ["generate", "history", "diagnostics"].includes(item.id)).map(item => <button type="button" key={item.id} title={item.detail} aria-current={view === item.id ? "page" : undefined} className={view === item.id || item.id === "generate" && ["verify", "rag", "obligations", "repair"].includes(view) ? "active" : ""} onClick={() => setView(item.id)}><span><NavigationIcon name={item.id} /></span><strong>{item.label}</strong></button>)}
+          {navigation.filter(item => ["generate", "history", "diagnostics"].includes(item.id)).map(item => <button type="button" key={item.id} title={item.detail} aria-current={view === item.id ? "page" : undefined} className={view === item.id || item.id === "generate" && ["verify", "rag", "obligations"].includes(view) ? "active" : ""} onClick={() => setView(item.id)}><span><NavigationIcon name={item.id} /></span><strong>{item.label}</strong></button>)}
         </nav>
         <div className="sidebar-runtime">
-          <div><span className={`runtime-dot state-${connection}`} /><strong>{connection === "succeeded" ? "环境在线" : stateLabel(connection)}</strong></div>
+          <div><span className={`runtime-dot state-${connection}`} /><strong>{connectionLabel}</strong></div>
           <p>{connectionMessage}</p>
           <button type="button" onClick={() => void connect()} disabled={connection === "checking"}>重新检测</button>
         </div>
@@ -1237,89 +1244,33 @@ export function BenchmarkConsole() {
 
       <main className="workspace">
         <div className="topbar">
-          <div className="breadcrumb"><span>sylphtr</span><b>/</b><strong>{navigation.find((item) => item.id === view)?.label ?? "统一生成"}</strong></div>
-          <div className="topbar-status"><span><i className={"state-" + connection} />{connection === "succeeded" ? "后端已连接" : stateLabel(connection)}</span><button type="button" onClick={() => setView("diagnostics")}>连接设置</button></div>
+          <div className="breadcrumb"><span>sylphtr</span><b>/</b><strong>{view === "verify" ? "协议任务" : navigation.find((item) => item.id === view)?.label ?? "协议任务"}</strong></div>
+          <div className="topbar-status"><span><i className={"state-" + connection} />{connectionLabel}</span><button type="button" onClick={() => setView("diagnostics")}>连接设置</button></div>
         </div>
 
-        {["verify", "rag", "obligations", "repair", "overview", "search"].includes(view) ? <div className="studio-return"><button type="button" onClick={() => setView("generate")}>← 返回协议任务</button><span>{["rag", "obligations"].includes(view) ? "独立研究工具 · 此处结果不自动绑定当前任务" : ""}</span></div> : null}
-
-        {view === "overview" && (
-          <section className="view">
-            <SectionTitle
-              eyebrow="SYSTEM OVERVIEW"
-              title="从协议需求到可信验证"
-              description="一个工作台串联需求分析、混合检索、模型生成、Tamarin 验证和受约束修复。所有状态直接来自当前 VM 后端。"
-              actions={<><button className="primary" type="button" onClick={() => openGenerationLane("semantic_action")}>语义动作规范主链</button><button type="button" onClick={() => setView("verify")}>验证已有模型</button></>}
-            />
-            <div className="system-banner">
-              <div>
-                <span className={`system-orb state-${connection}`} />
-                <div><strong>{connection === "succeeded" ? "验证环境可用" : stateLabel(connection)}</strong><p>{connectionMessage}</p></div>
-              </div>
-              <dl>
-                <div><dt>API CONTRACT</dt><dd>{health?.schema_version ?? "—"}</dd></div>
-                <div><dt>sylphtr</dt><dd>{health?.checks.sylph_tr?.version ?? "—"}</dd></div>
-                <div><dt>TAMARIN</dt><dd>{health?.checks.tamarin?.version?.match(/\d+\.\d+\.\d+/)?.[0] ?? "—"}</dd></div>
-                <div><dt>RECOVERY</dt><dd>{health?.recovery?.diagnostic_count ?? 0} diagnostics</dd></div>
-              </dl>
-            </div>
-            <div className="metric-grid">
-              <Metric label="参考案例" value={health?.checks.corpus?.reference_cases ?? "—"} note={`${health?.checks.corpus?.total_with_variants ?? "—"} 个含变体模型`} />
-              <Metric label="RAG 模板" value={ragCheck?.property_templates ?? ragStats?.property_template_count ?? "—"} note={ragStats?.retriever ?? "等待检测"} />
-              <Metric label="语料模型" value={(ragCheck?.models ?? ragStats?.source_count)?.toLocaleString?.() ?? "—"} note={`${(ragCheck?.chunks ?? ragStats?.chunk_count ?? 0).toLocaleString()} chunks`} />
-              <Metric label="向量文档" value={(ragCheck?.vectors ?? 0).toLocaleString()} note={ragStats?.probe?.passed ? "实时查询探针通过" : "尚未完成探针"} />
-              <Metric label="生成授权文档" value={(ragStats?.governance?.generation_document_count ?? 0).toLocaleString()} note={`泄漏 ${ragStats?.governance?.benchmark_generation_leakage_count ?? "—"}`} />
-              <Metric label="跨协议图" value={(ragStats?.graphrag?.node_count ?? 0).toLocaleString()} note={`${(ragStats?.graphrag?.edge_count ?? 0).toLocaleString()} edges · ${ragStats?.graphrag?.isolated_nodes ?? "—"} isolates`} />
-            </div>
-            <div className="overview-grid">
-              <article className="panel capability-panel">
-                <div className="panel-heading"><div><span>RUNTIME READINESS</span><h2>核心能力</h2></div><StatusPill state={health?.status ?? "unknown"}>{stateLabel(health?.status ?? "unknown")}</StatusPill></div>
-                <div className="check-list">
-                  {Object.entries(health?.checks ?? {}).map(([name, check]) => (
-                    <div className="check-row" key={name}>
-                      <span className={`check-icon state-${checkState(check)}`} />
-                      <div><strong>{name.replaceAll("_", " ")}</strong><p>{check.message}</p></div>
-                      <StatusPill state={checkState(check)}>{stateLabel(checkState(check))}</StatusPill>
-                    </div>
-                  ))}
-                  {!health && <EmptyState title="等待连接" detail="检测后端后显示真实能力状态。" />}
-                </div>
-              </article>
-              <article className="panel flow-panel">
-                <div className="panel-heading"><div><span>RECOMMENDED FLOW</span><h2>当前下一步</h2></div></div>
-                <ol className="flow-list">
-                  <li className="done"><span>01</span><div><strong>运行环境</strong><p>{connection === "succeeded" ? "后端与验证器已连接" : "先完成环境检测"}</p></div></li>
-                  <li className={ragCheck?.ready ? "done" : ""}><span>02</span><div><strong>检索证据</strong><p>为安全义务选择模板与参考模型</p></div></li>
-                  <li><span>03</span><div><strong>选择生成路径</strong><p>优先使用有限洞协议草图；复杂任务再进入完整 DSL</p></div></li>
-                  <li><span>04</span><div><strong>闭合安全端点</strong><p>可执行性、安全目标与独立语义保真缺一不可</p></div></li>
-                </ol>
-              </article>
-            </div>
-            <article className="panel recent-panel">
-              <div className="panel-heading"><div><span>RECENT ACTIVITY</span><h2>最近真实任务</h2></div><button type="button" onClick={() => setView("history")}>查看全部</button></div>
-              {recentTasks.length ? <div className="task-table compact">
-                {recentTasks.slice(0, 5).map((task) => <button type="button" key={`${task.kind}-${task.id}`} onClick={() => void restoreTask(task)}><code>{task.id.slice(0, 10)}</code><span>{task.label}</span><small>{formatDate(task.createdAt)}</small><span><ExecutionPill state={task.execution_state ?? task.state} /><StrictResultPill value={task} /></span></button>)}
-              </div> : <EmptyState title="还没有任务" detail="RAG 查询不会写入历史；生成、验证和义务任务会出现在这里。" />}
-            </article>
-          </section>
-        )}
+        {["rag", "obligations", "search"].includes(view) ? <div className="studio-return"><button type="button" onClick={() => setView("generate")}>← 返回协议任务</button><span>{["rag", "obligations"].includes(view) ? "独立研究工具 · 此处结果不自动绑定当前任务" : ""}</span></div> : null}
 
         {view === "generate" && generationLane === "semantic_action" && (
           <section className="view task-view">
             {generationStudioHeader}
-            <TaskStudio workflow={semanticActionWorkflow} lane="semantic_action" state={semanticActionState} error={semanticActionError}
+            <TaskStudio workflow={semanticActionWorkflow} lane="semantic_action" state={semanticActionState} error={semanticActionError} setupTitle={semanticActionRequirementMode === "frozen" ? "导入固定模型" : undefined}
               onCancel={() => void cancelSemanticActionWorkflow()} onDownload={() => semanticActionWorkflow && void downloadStrictModel(semanticActionWorkflow.workflow_id)}
               setup={<><div className="two-column wide-left">
               <article className="panel form-panel">
-                <div className="panel-heading"><div><span>01 · REQUIREMENT INPUT</span><h2>你希望协议完成什么？</h2></div></div>
-                <p className="studio-input-hint">说明有哪些参与方、需要交换什么信息，以及希望保护的安全目标。默认适用于签名认证协议。</p>
-                <label>自然语言需求<textarea rows={8} value={semanticActionRequirementMode === "frozen" ? frozenDocumentModel?.natural_language ?? "" : naturalLanguage} readOnly={semanticActionRequirementMode === "frozen"} onChange={(event) => setNaturalLanguage(event.target.value)} maxLength={40000} /><small>例如：设备向服务器发送签名请求，服务器核验身份；请求被篡改或重复发送时应拒绝。请将示例改成你的实际需求。</small></label>
-                <ProtocolRequirementReview key={JSON.stringify([naturalLanguage, semanticActionProtocolId, directProvider, semanticActionRequirementMode, hostTaskId])}
-                  api={api} source={naturalLanguage} protocolId={semanticActionProtocolId} provider={directProvider}
+                <div className="panel-heading"><div><span>01 · REQUIREMENT INPUT</span><h2>{semanticActionRequirementMode === "frozen" ? "导入固定模型，核对协议原文" : "你希望协议完成什么？"}</h2></div></div>
+                <p className="studio-input-hint">{semanticActionRequirementMode === "frozen" ? "按已固定的动作计划构建与验证，原文和来源合同保持绑定。" : "说明有哪些参与方、需要交换什么信息，以及希望保护的安全目标。默认适用于签名认证协议。"}</p>
+                <label className="requirement-input">自然语言需求<textarea rows={5} value={semanticActionRequirementMode === "frozen" ? frozenDocumentModel?.natural_language ?? "" : naturalLanguage} readOnly={semanticActionRequirementMode === "frozen"} onChange={(event) => setNaturalLanguage(event.target.value)} maxLength={40000} /><small>例如：设备向服务器发送签名请求，服务器核验身份；请求被篡改或重复发送时应拒绝。请将示例改成你的实际需求。</small></label>
+                {semanticActionRequirementMode !== "frozen" || frozenDocumentModel ? <ProtocolRequirementReview key={JSON.stringify([naturalLanguage, semanticActionProtocolId, directProvider, semanticActionRequirementMode, hostTaskId, frozenDocumentModel])}
+                  api={api} source={semanticActionRequirementMode === "frozen" ? frozenDocumentModel?.natural_language ?? "" : naturalLanguage}
+                  protocolId={semanticActionRequirementMode === "frozen" ? String(frozenDocumentModel?.requirement_environment.protocol_id ?? "") : semanticActionProtocolId} provider={directProvider}
+                  frozenModel={semanticActionRequirementMode === "frozen" ? frozenDocumentModel : null}
                   model={directProvider === "codex_app_cli" ? health?.capabilities.codex_app_model ?? "gpt-5.6-sol" : health?.capabilities.deepseek_model ?? "deepseek-chat"}
                   reasoning={directReasoningEffort}
-                  disabled={Boolean(hostTaskId.trim()) || ["import", "frozen"].includes(semanticActionRequirementMode) || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}
-                  onApply={record => { setClarifiedRequirements(record); }} onInvalidate={() => setClarifiedRequirements(null)} />
+                  disabled={Boolean(hostTaskId.trim()) || semanticActionRequirementMode === "import" || (semanticActionRequirementMode === "frozen" && !frozenDocumentModel) || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}
+                  onApply={record => { setClarifiedRequirements(record); }} onInvalidate={() => setClarifiedRequirements(null)} /> : null}
+                {clarifiedRequirements && <div><p>当前请求绑定需求记录 {clarifiedRequirements.clarification_id}。{sourceAlternativesPending ? "原文备选尚未选择；需求记录已保存，但当前不能直接生成。" : requirementReviewReady ? "需求版本已固定。" : "原文、协议 ID 或入口已改变，请重新确认。"}确认不授予严格成功资格。</p>
+                  <button type="button" onClick={() => setClarifiedRequirements(null)}>解除需求绑定，重新审核</button></div>}
+                <details className="studio-settings" open={["import", "frozen"].includes(semanticActionRequirementMode)}><summary>高级输入 · 来源合同与专家导入</summary><div className="studio-advanced-fields">
                 <RequirementClarification api={api} source={naturalLanguage}
                   disabled={Boolean(hostTaskId.trim()) || semanticActionRequirementMode === "frozen" || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}
                   onApply={record => {
@@ -1330,9 +1281,7 @@ export function BenchmarkConsole() {
                     setSemanticActionRequirementMode("derive");
                     setSemanticActionEnvironment(null);
                   }} />
-                {clarifiedRequirements && <div><p>当前请求绑定需求记录 {clarifiedRequirements.clarification_id}。{requirementReviewReady ? "需求版本已固定。" : "原文、协议 ID 或入口已改变，请重新确认。"}确认不授予严格成功资格。</p>
-                  <button type="button" onClick={() => setClarifiedRequirements(null)}>取消应用澄清，返回独立草稿</button></div>}
-                <details className="studio-settings" open={["import", "frozen"].includes(semanticActionRequirementMode)}><summary>高级输入 · 导入已有协议或切换建模方式</summary><div className="studio-advanced-fields">
+
                 <label>需求入口<select value={semanticActionRequirementMode} onChange={(event) => setSemanticActionRequirementMode(event.target.value as "signature_goal" | "derive" | "import" | "frozen")}><option value="signature_goal">签名认证协议（默认）</option><option value="derive">其他协议需求（兼容模式）</option><option value="import">导入论文 A / 专家 Requirement Environment</option><option value="frozen">已有协议：验证固定模型，不自动改写</option></select></label>
                 {semanticActionRequirementMode === "frozen" ? <label key="frozen-model-file">固定模型与来源合同 JSON<input type="file" accept="application/json,.json" onChange={(event) => void loadFrozenDocumentModel(event.target.files?.[0])} /><small>文件包含原文、完整环境、固定动作计划和绑定两者的来源合同；不调用 LLM，不使用 RAG，也不自动修复。{frozenDocumentModel ? " 已加载。" : " 尚未加载。"}</small></label> : semanticActionRequirementMode !== "import" ? <label key="protocol-id">协议 ID<input value={semanticActionProtocolId} onChange={(event) => setSemanticActionProtocolId(event.target.value)} pattern="[A-Za-z][A-Za-z0-9_]*" /><small>{semanticActionRequirementMode === "signature_goal" ? "模型只能选择角色、业务值、安全目标和预算；消息、transcript、状态与事件由宿主搜索和验证。" : "仅用于稳定绑定产物；模型不能借此选择专用代码路径。"}</small></label> : <label key="environment-file">Requirement Environment JSON<input type="file" accept="application/json,.json" onChange={(event) => void loadSemanticActionEnvironment(event.target.files?.[0])} /><small>{semanticActionEnvironmentName || "由论文 A / 受控需求阶段导出；浏览器不自行猜测隐藏 Property AST。"}</small></label>}
                 </div></details>
@@ -1346,14 +1295,14 @@ export function BenchmarkConsole() {
                 <ErrorNotice message={semanticActionError || semanticActionWorkflow?.error || ""} />
                 <div className="button-row">
                   <button className="primary" type="button" onClick={() => void runSemanticActionWorkflow()} disabled={!requirementReviewReady || (semanticActionRequirementMode === "import" && !semanticActionEnvironment) || (semanticActionRequirementMode === "frozen" && !frozenDocumentModel) || !naturalLanguage.trim() || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}>{semanticActionRequirementMode === "frozen" ? "验证固定模型" : "3. 使用已固定需求生成并验证"}</button>
-                  {!requirementReviewReady && <p role="status">请先完成上方六类需求确认；更改原文或协议 ID 后需要重新确认。</p>}
-                  <button type="button" onClick={() => void cancelSemanticActionWorkflow()} disabled={!semanticActionWorkflow || !["running", "queued", "cancelling"].includes(semanticActionState)}>取消</button>
+                  {!requirementReviewReady && <p role="status">{sourceAlternativesPending ? "原文备选条件还需来源审核和受支持的建模处理；当前不能直接生成。" : "请先完成上方六类需求确认；更改原文或协议 ID 后需要重新确认。"}</p>}
                 </div>
               </article>
               <aside className="stack">
+                {semanticActionRequirementMode === "frozen" ? <article className="panel status-card"><h2>固定模型的验证路线</h2><ol className="verification-route"><li>导入原文、动作计划与来源合同</li><li>构建并检查已固定的协议模型</li><li>运行证明并完成独立保真审核</li></ol><p className="studio-scope-note">验证阶段不调用生成模型、不检索知识、不自动修复。</p></article> : <WorkflowJourney workflow={semanticActionWorkflow} />}
                 <article className="panel status-card">
-                  <div className="panel-heading"><div><h2>接下来会发生什么</h2></div></div>
-                  <ol className="studio-guide"><li><strong>提取并确认需求</strong><p>检查六类草案、补充歧义或明确保留未知，固定本次需求版本。</p></li><li><strong>生成协议</strong><p>使用已确认需求检索相关知识，组织消息与动作草图。</p></li><li><strong>验证并解释结果</strong><p>检查协议，展示机器证明与待保真审核状态。</p></li></ol>
+                  <div className="panel-heading"><div><h2>你的下一步</h2></div></div>
+                  <p className="studio-input-hint">{semanticActionRequirementMode === "frozen" ? frozenDocumentModel ? "来源合同已导入，可以验证固定模型；如需补充原文解释，先完成左侧需求审核。" : "先在左侧导入固定模型与来源合同。" : requirementReviewReady ? "需求已固定，可以开始生成与验证。" : "先写下需求，提取草案后核对角色、消息和安全目标。确认版本后再开始生成。"}</p>
                   <p className="studio-scope-note">{hostTaskId.trim() ? "已填写任务绑定，最终验收以后台审核结果为准。" : "当前为探索分析。正式验收需要在下方绑定已登记任务，并完成独立审核。"}</p>
                   <details className="studio-settings"><summary>正式验收 · 绑定已登记任务</summary><div className="studio-advanced-fields">
                   <div className="panel-heading"><div><span>02 · REQUIREMENT SUMMARY</span><h2>任务绑定与输入详情</h2></div></div>
@@ -1381,8 +1330,7 @@ export function BenchmarkConsole() {
             </div>
             </details></>}
               audit={<><article className="panel status-card">
-                  <div className="panel-heading"><div><span>03 · MODELING / SECURITY</span><h2>建模验收与安全认证</h2></div><StrictResultPill value={semanticActionWorkflow} /></div>
-                  <Notice>{semanticActionVerdict.modeling_label}。安全认证仍单独要求以下三项全部通过。</Notice>
+                  <div className="panel-heading"><div><span>03 · STRICT ENDPOINT</span><h2>唯一成功判定</h2></div><StrictResultPill value={semanticActionWorkflow} /></div>
                   <div className="endpoint-gates" aria-label="Semantic Action 三项安全端点">
                     {([
                       ["语义保真", semanticActionVerdict.semantic_fidelity_passed, "Ed25519 候选绑定证据"],
@@ -1409,9 +1357,9 @@ export function BenchmarkConsole() {
 
             {semanticActionWorkflow?.fidelity_review_available || semanticActionWorkflow?.state === "awaiting_fidelity" ? <article className="panel">
               <div className="panel-heading"><div><span>INDEPENDENT FIDELITY EVIDENCE</span><h2>提交独立评估者签名</h2></div></div>
-              <Notice>签名必须绑定受信任务、需求、Action Plan、Typed IR、最终模型与本次证明报告。后端核验签名并重新核对已保存证据；审核通过不意味着协议安全。</Notice>
+              <Notice>签名必须同时绑定 Requirement、Action Plan、Typed IR、最终模型和评估报告。提交后后端重新运行完整编译、Rule Seal 与 Tamarin 证明。</Notice>
               <label>Ed25519 证据 JSON<textarea className="code-input" rows={10} value={semanticActionFidelityEvidence} onChange={(event) => setSemanticActionFidelityEvidence(event.target.value)} placeholder='{"schema_version":"sylph-tr.semantic-action-fidelity-evidence/1.0", ...}' /></label>
-              <button className="primary" type="button" onClick={() => void submitSemanticActionFidelityEvidence()} disabled={!semanticActionFidelityEvidence.trim()}>验证独立审核与绑定证据</button>
+              <button className="primary" type="button" onClick={() => void submitSemanticActionFidelityEvidence()} disabled={!semanticActionFidelityEvidence.trim()}>验证签名并重跑全部证明</button>
             </article> : null}
             {semanticActionWorkflow ? <div className="raw-grid generation-artifacts">
               <JsonViewer value={semanticActionWorkflow.requirement_semantic_plan ?? null} label="LLM Requirement Semantic Plan" />
@@ -1441,7 +1389,7 @@ export function BenchmarkConsole() {
         {view === "generate" && generationLane === "sketch" && (
           <section className="view task-view">
             {generationStudioHeader}
-            <TaskStudio workflow={sketchWorkflow} lane="sketch" state={sketchState} error={sketchError}
+            <TaskStudio workflow={sketchWorkflow} lane="sketch" state={sketchState} error={sketchError} setupTitle="填写草图" onRetry={() => void retrySketchWorkflow()}
               onCancel={() => void cancelSketchWorkflow()} onDownload={() => sketchWorkflow && void downloadStrictModel(sketchWorkflow.workflow_id)}
               setup={<><div className="two-column wide-left">
               <article className="panel form-panel">
@@ -1461,8 +1409,6 @@ export function BenchmarkConsole() {
                 <ErrorNotice message={sketchError || sketchWorkflow?.error || ""} />
                 <div className="button-row">
                   <button className="primary" type="button" onClick={() => void runSketchWorkflow()} disabled={!selectedSketch || ["running", "queued", "cancelling", "submitting"].includes(sketchState)}>生成并运行 Tamarin</button>
-                  <button type="button" onClick={() => void cancelSketchWorkflow()} disabled={!sketchWorkflow || !["running", "queued", "cancelling"].includes(sketchState)}>取消任务</button>
-                  <button type="button" onClick={() => void retrySketchWorkflow()} disabled={!sketchWorkflow || !["failed", "rejected", "cancelled", "interrupted"].includes(sketchState)}>原实例重试</button>
                 </div>
               </article>
               <aside className="stack">
@@ -1521,7 +1467,7 @@ export function BenchmarkConsole() {
               <JsonViewer value={sketchWorkflow.verification ?? null} label="Real Tamarin Evidence" />
               <JsonViewer value={sketchWorkflow.certificate_semantics ?? null} label="Certificate Boundary" />
             </div> : null}
-            {sketchWorkflow?.model_spthy ? <article className="panel code-panel"><div className="panel-heading"><div><span>DETERMINISTIC ARTIFACT</span><h2>当前候选 Tamarin 模型</h2></div><div className="button-row"><button type="button" onClick={() => navigator.clipboard.writeText(sketchWorkflow.model_spthy ?? "")}>复制</button><button type="button" onClick={() => downloadText(`${effectiveSketchCompletion.protocol_id || "protocol-sketch"}.spthy`, sketchWorkflow.model_spthy ?? "")}>下载当前候选（非证书）</button><button className="primary" type="button" onClick={() => { setCandidateText(sketchWorkflow.model_spthy ?? ""); setView("verify"); }}>独立重验</button></div></div><pre className="code-output">{sketchWorkflow.model_spthy}</pre></article> : null}
+            {sketchWorkflow?.model_spthy ? <article className="panel code-panel"><div className="panel-heading"><div><span>DETERMINISTIC ARTIFACT</span><h2>当前候选 Tamarin 模型</h2></div><div className="button-row"><button type="button" onClick={() => navigator.clipboard.writeText(sketchWorkflow.model_spthy ?? "")}>复制</button><button type="button" onClick={() => downloadText(`${effectiveSketchCompletion.protocol_id || "protocol-sketch"}.spthy`, sketchWorkflow.model_spthy ?? "")}>下载当前候选（非证书）</button><button className="primary" type="button" onClick={() => { openModelVerification(sketchWorkflow.model_spthy ?? ""); }}>独立重验</button></div></div><pre className="code-output">{sketchWorkflow.model_spthy}</pre></article> : null}
 </>}
             />
           </section>
@@ -1530,7 +1476,7 @@ export function BenchmarkConsole() {
         {view === "generate" && generationLane === "protocol" && (
           <section className="view task-view">
             {generationStudioHeader}
-            <TaskStudio workflow={workflow} lane="protocol" state={generationState} error={generationError}
+            <TaskStudio workflow={workflow} lane="protocol" state={generationState} error={generationError} onRetry={() => void retryWorkflow()}
               onCancel={() => void cancelWorkflow()} onDownload={() => workflow && void downloadStrictModel(workflow.workflow_id)}
               setup={<><div className="two-column wide-left">
               <article className="panel form-panel">
@@ -1557,8 +1503,6 @@ export function BenchmarkConsole() {
                 <ErrorNotice message={generationError} />
                 <div className="button-row">
                   <button className="primary" type="button" onClick={() => void runWorkflow()} disabled={!paidConfirmed || !canonicalReadiness?.dependency_ready || ["running", "queued", "cancelling"].includes(generationState) || !naturalLanguage.trim()}>运行规范 Typed DSL 工作流</button>
-                  <button type="button" onClick={() => void cancelWorkflow()} disabled={!workflow || !["running", "queued", "cancelling"].includes(generationState)}>取消后端任务</button>
-                  <button type="button" onClick={() => void retryWorkflow()} disabled={!workflow || !["failed", "rejected", "cancelled", "interrupted"].includes(generationState)}>从原输入重试</button>
                 </div>
                 <p className="helper">旧兼容生成接口已废弃并只会转发到同一 workflow；本页不会调用该接口。</p>
               </article>
@@ -1610,7 +1554,7 @@ export function BenchmarkConsole() {
               <JsonViewer value={{ certificate: workflow.attempt ?? null, semantics: workflow.certificate_semantics ?? null, bindings: workflow.artifact_bindings ?? null }} label="Certificate · proved / checked / assumed / not established" />
               <JsonViewer value={{ summary: workflow.model_usage_summary ?? null, calls: workflow.model_call_records ?? [] }} label="DeepSeek 调用与服务端 usage" />
             </div> : null}
-            {generatedModel ? <article className="panel code-panel"><div className="panel-heading"><div><span>GENERATED ARTIFACT</span><h2>候选 Tamarin 模型</h2></div><div className="button-row"><button type="button" onClick={() => navigator.clipboard.writeText(generatedModel)}>复制</button><button type="button" onClick={() => downloadText("generated-model.spthy", generatedModel)}>下载当前候选（非证书）</button><button type="button" onClick={() => openGenerationLane("canonical", true)}>按严格在线链重建</button><button className="primary" type="button" onClick={() => { setCandidateText(generatedModel); setView("verify"); }}>送入验证</button></div></div><pre className="code-output">{generatedModel}</pre></article> : null}
+            {generatedModel ? <article className="panel code-panel"><div className="panel-heading"><div><span>GENERATED ARTIFACT</span><h2>候选 Tamarin 模型</h2></div><div className="button-row"><button type="button" onClick={() => navigator.clipboard.writeText(generatedModel)}>复制</button><button type="button" onClick={() => downloadText("generated-model.spthy", generatedModel)}>下载当前候选（非证书）</button><button type="button" onClick={() => openGenerationLane("canonical", true)}>按严格在线链重建</button><button className="primary" type="button" onClick={() => { openModelVerification(generatedModel); }}>送入验证</button></div></div><pre className="code-output">{generatedModel}</pre></article> : null}
             <JsonViewer value={workflow ?? generationRequest} label="审计原始响应（不是证书）" />
 </>}
             />
@@ -1651,7 +1595,6 @@ export function BenchmarkConsole() {
                 <ErrorNotice message={directError || directWorkflow?.error || ""} />
                 <div className="button-row">
                   <button className="primary" type="button" onClick={() => void runDirectWorkflow()} disabled={!directPaidConfirmed || !directReadiness?.ready || !health?.capabilities.direct_generation_providers?.includes(directProvider) || !directRequirement.trim() || (directBenchmarkMode && (!directEvaluationCaseId.trim() || !directExcludedSourceHashes.trim() || !health?.capabilities.semantic_fidelity_trust_configured)) || ["running", "queued", "cancelling", "submitting"].includes(directState)}>启动自动生成循环</button>
-                  <button type="button" onClick={() => void cancelDirectWorkflow()} disabled={!directWorkflow || !["running", "queued", "cancelling"].includes(directState)}>取消任务</button>
                 </div>
               </article>
 
@@ -1719,7 +1662,7 @@ export function BenchmarkConsole() {
                 ))}
               </ol> : <EmptyState title="尚无动作" detail="模型提议、系统契约注册、拒绝反馈和证明边界都会按顺序出现。" />}
             </article>
-            {directModel ? <article className="panel code-panel"><div className="panel-heading"><div><span>04 · CANONICAL OUTPUT</span><h2>后端规范渲染的 Tamarin 模型</h2></div><div className="button-row"><button type="button" onClick={() => navigator.clipboard.writeText(directModel)}>复制</button><button type="button" onClick={() => downloadText(`${directWorkflow?.input.theory_name ?? "generated"}.spthy`, directModel)}>下载当前候选（非证书）</button><button className="primary" type="button" onClick={() => { setCandidateText(directModel); setView("verify"); }}>送入 Tamarin 验证</button></div></div><pre className="code-output">{directModel}</pre></article> : null}
+            {directModel ? <article className="panel code-panel"><div className="panel-heading"><div><span>04 · CANONICAL OUTPUT</span><h2>后端规范渲染的 Tamarin 模型</h2></div><div className="button-row"><button type="button" onClick={() => navigator.clipboard.writeText(directModel)}>复制</button><button type="button" onClick={() => downloadText(`${directWorkflow?.input.theory_name ?? "generated"}.spthy`, directModel)}>下载当前候选（非证书）</button><button className="primary" type="button" onClick={() => { openModelVerification(directModel); }}>送入 Tamarin 验证</button></div></div><pre className="code-output">{directModel}</pre></article> : null}
             {directWorkflow ? <div className="raw-grid"><JsonViewer value={directWorkflow.current_state} label="结构化状态" /><JsonViewer value={{ summary: directWorkflow.model_usage_summary, calls: directWorkflow.model_call_records, evidence_root: directWorkflow.model_call_evidence_root_sha256 }} label="模型调用证据" /></div> : null}
 </>}
             />
@@ -1791,7 +1734,7 @@ export function BenchmarkConsole() {
                   <dl className="definition-list"><div><dt>信任层 / 家族</dt><dd>{selectedRagHit.governance?.trust_tier ?? selectedRagHit.source_tier ?? "—"} · {selectedRagHit.governance?.protocol_family ?? selectedRagHit.source_family ?? "—"}</dd></div><div><dt>许可</dt><dd>{selectedRagHit.governance?.license_verified ? `已核验 · ${selectedRagHit.governance.license ?? "license recorded"}` : "未核验（默认生成通道应拒绝）"}</dd></div><div><dt>验证状态</dt><dd>{selectedRagHit.governance?.verification_status ?? selectedRagHit.validation_status ?? "—"}</dd></div><div><dt>义务</dt><dd>{selectedRagHit.obligation_id ?? "—"}</dd></div><div><dt>融合 / 图贡献</dt><dd>{selectedRagHit.fusion?.method ?? "—"} · {(selectedRagHit.graph_rerank_contribution ?? 0).toFixed(4)}</dd></div><div><dt>来源哈希</dt><dd><code>{shortHash(selectedRagHit.source_sha256)}</code></dd></div></dl>
                   <section className="graph-path-section"><h3>确定性图路径</h3><GraphPathList paths={selectedRagHit.graph_paths} /></section>
                   <pre className="evidence-text">{selectedRagHit.text}</pre>
-                  <div className="button-row"><button type="button" onClick={() => navigator.clipboard.writeText(selectedRagHit.text)}>复制证据</button><button className="primary" type="button" onClick={() => { setExtraInstruction(`优先参考以下检索证据：\n${selectedRagHit.text.slice(0, 4000)}`); setView("generate"); }}>送入生成</button></div>
+                  <div className="button-row"><button type="button" onClick={() => navigator.clipboard.writeText(selectedRagHit.text)}>复制参考内容</button></div><p className="evidence-footnote">独立检索用于查阅知识。本次生成实际调用的知识、来源和绑定调用，请在协议任务的引用知识中查看。</p>
                 </> : null}</article>
               </div>
             </> : <EmptyState title="还没有检索结果" detail="提交查询后，这里显示来自真实混合检索器的证据与结构路径。" />}
@@ -1800,21 +1743,24 @@ export function BenchmarkConsole() {
         )}
 
         {view === "verify" && (
-          <section className="view">
-            <SectionTitle eyebrow="TAMARIN VERIFICATION" title="验证模型与基准语料" description="支持任意模型检查、指定案例评测和完整语料自检；所有结果由 VM 内 Tamarin 产生。" actions={<ExecutionPill state={verifyState} />} />
-            <div className="verify-grid">
-              <article className="panel verify-input">
-                <div className="segmented" role="group" aria-label="验证模式"><button type="button" className={verifyMode === "generic" ? "active" : ""} onClick={() => setVerifyMode("generic")}>任意模型</button><button type="button" className={verifyMode === "candidate" ? "active" : ""} onClick={() => setVerifyMode("candidate")}>Benchmark 案例</button><button type="button" className={verifyMode === "self_test" ? "active" : ""} onClick={() => setVerifyMode("self_test")}>完整语料自检</button></div>
-                {verifyMode !== "self_test" ? <><label className="file-drop">上传 .spthy 或 .zip<input type="file" accept=".spthy,.zip" onChange={(event) => setCandidateFile(event.target.files?.[0] ?? null)} /><span>{candidateFile ? `${candidateFile.name} · ${(candidateFile.size / 1024).toFixed(1)} KiB` : `最大 ${((health?.capabilities.max_candidate_bytes ?? 5242880) / 1024 / 1024).toFixed(0)} MiB`}</span></label><div className="divider"><span>或者粘贴模型</span></div><label>Tamarin 源码<textarea className="code-input" rows={18} value={candidateText} onChange={(event) => { setCandidateText(event.target.value); setCandidateFile(null); }} spellCheck={false} /></label></> : <Notice>将运行 {health?.checks.corpus?.reference_cases ?? "全部"} 个参考案例{includeVariants ? "及其漏洞变体" : "，不含变体"}。这可能需要较长时间。</Notice>}
-                <div className="field-grid thirds">{verifyMode === "candidate" ? <label>案例 ID<input value={caseId} onChange={(event) => setCaseId(event.target.value)} /></label> : null}<label>单任务超时（秒）<input type="number" min={10} max={900} value={verifyTimeout} onChange={(event) => setVerifyTimeout(Number(event.target.value))} /></label>{verifyMode === "self_test" ? <label className="checkbox-field"><input type="checkbox" checked={includeVariants} onChange={(event) => setIncludeVariants(event.target.checked)} />包含漏洞变体</label> : null}</div>
-                <ErrorNotice message={verifyError} />
-                <div className="button-row"><button type="button" onClick={() => setCandidateText(smokeTheory)}>载入 smoke 示例</button><button className="primary" type="button" onClick={() => void runVerification()} disabled={["running", "queued", "submitting", "cancelling"].includes(verifyState)}>提交真实验证</button><button type="button" onClick={() => void cancelVerification()} disabled={!job || !["running", "queued", "cancelling"].includes(verifyState)}>取消后端任务</button></div>
-              </article>
-              <article className="panel verify-output">
-                <div className="panel-heading"><div><span>VERIFICATION EVIDENCE</span><h2>任务结果</h2></div>{job ? <ExecutionPill state={job.execution_state ?? job.state} /> : null}</div>
-                {job ? <><dl className="definition-list"><div><dt>任务 ID</dt><dd><code>{job.job_id}</code></dd></div><div><dt>模式</dt><dd>{job.mode ?? verifyMode}</dd></div><div><dt>候选</dt><dd>{job.candidate_filename ?? "服务端语料"}</dd></div><div><dt>更新时间</dt><dd>{formatDate(job.updated_at)}</dd></div></dl>{job.error ? <ErrorNotice message={job.error} /> : null}<JsonViewer value={job.summary} label="验证摘要" /><JsonViewer value={job.results} label="逐案例证据" /></> : <EmptyState title="等待验证任务" detail="提交后显示 queued、running 和最终验证证据。" />}
-              </article>
-            </div>
+          <section className="view task-view">
+            {generationStudioHeader}
+            <TaskStudio lane="verify" state={verifyState} taskId={job?.job_id} error={verifyError} setupTitle="导入模型"
+              onCancel={() => void cancelVerification()}
+              progress={<VerificationEvidence job={job} />} result={<VerificationEvidence job={job} />}
+              setup={<div className="two-column wide-left">
+                <article className="panel verify-input">
+                  <div className="panel-heading"><div><span>已有模型</span><h2>检查你的协议模型</h2></div></div>
+                  <p className="studio-input-hint">上传或粘贴 Tamarin 模型，系统检查结构、可执行性和模型声明的性质。</p>
+                  {verifyMode !== "generic" ? <Notice>当前为{verifyMode === "candidate" ? "指定基准案例评测" : "服务端语料自检"}。<button type="button" onClick={() => setVerifyMode("generic")}>返回已有模型检查</button></Notice> : null}
+                  {verifyMode !== "self_test" ? <><label className="file-drop">上传 .spthy 或 .zip<input type="file" accept=".spthy,.zip" onChange={event => setCandidateFile(event.target.files?.[0] ?? null)} /><span>{candidateFile ? `${candidateFile.name} · ${(candidateFile.size / 1024).toFixed(1)} KiB` : `最大 ${((health?.capabilities.max_candidate_bytes ?? 5242880) / 1024 / 1024).toFixed(0)} MiB`}</span></label><div className="divider"><span>或者粘贴模型</span></div><label>Tamarin 源码<textarea className="code-input" rows={12} value={candidateText} onChange={event => { setCandidateText(event.target.value); setCandidateFile(null); }} spellCheck={false} placeholder="在这里粘贴你的 theory … begin … end" /></label></> : <Notice>将运行 {health?.checks.corpus?.reference_cases ?? "全部"} 个参考案例{includeVariants ? "及其漏洞变体" : "，不含变体"}，这可能需要较长时间。</Notice>}
+                  <div className="field-grid">{verifyMode === "candidate" ? <label>案例 ID<input value={caseId} onChange={event => setCaseId(event.target.value)} /></label> : null}<label>单任务超时（秒）<input type="number" min={10} max={900} value={verifyTimeout} onChange={event => setVerifyTimeout(Number(event.target.value))} /></label>{verifyMode === "self_test" ? <label className="checkbox-field"><input type="checkbox" checked={includeVariants} onChange={event => setIncludeVariants(event.target.checked)} />包含漏洞变体</label> : null}</div>
+                  <div className="button-row"><button className="primary" type="button" onClick={() => void runVerification()} disabled={(verifyMode !== "self_test" && !candidateFile && !candidateText.trim()) || ["running", "queued", "submitting", "cancelling"].includes(verifyState)}>{verifyMode === "self_test" ? "开始语料自检" : "开始验证模型"}</button><button type="button" onClick={() => { setCandidateText(smokeTheory); setCandidateFile(null); setVerifyMode("generic"); }}>试用最小示例</button></div>
+                  <details className="studio-settings"><summary>已有原文和固定构造合同？</summary><p>如果要检查模型是否忠实表达协议原文，请导入包含来源合同的固定模型，继续完成需求与语义保真审核。</p><button type="button" onClick={() => { setSemanticActionRequirementMode("frozen"); openGenerationLane("semantic_action"); }}>导入固定模型与来源合同</button></details>
+                </article>
+                <aside className="stack"><article className="panel status-card"><h2>接下来会做什么？</h2><ol className="verification-route"><li>检查模型结构与语法</li><li>检查诚实执行是否可达</li><li>运行模型声明的安全性质</li><li>保留证明输出与未完成原因</li></ol><p className="studio-scope-note">本入口不调用生成模型。你可在同一工作台查看进度、结果并从历史恢复任务。</p></article></aside>
+              </div>}
+            />
           </section>
         )}
 
@@ -1849,13 +1795,6 @@ export function BenchmarkConsole() {
           </section>
         )}
 
-        {view === "repair" && (
-          <section className="view">
-            <SectionTitle eyebrow="CONSTRAINED REPAIR AUDIT" title="有限 CEGIS 修复审计" description="本页只读：修复只能来自后端注册的有限模板，并必须经过完整重验；前端不会自由改写模型。" />
-            {repairData ? <div className="repair-grid"><article className="panel"><div className="panel-heading"><div><span>DIAGNOSIS</span><h2>失败归一化</h2></div></div><JsonViewer value={repairData} label="修复诊断" /></article><article className="panel"><div className="panel-heading"><div><span>PROOF STATE</span><h2>证明状态</h2></div></div><JsonViewer value={workflow?.proof_state ?? generationRequest?.agent_result?.proof_state} label="证明状态" /></article><article className="panel full-span"><div className="panel-heading"><div><span>REPAIR HISTORY</span><h2>补丁与重新验证</h2></div></div><JsonViewer value={workflow?.repair_history ?? []} label="修复轨迹" /></article></div> : <div className="repair-empty"><div><span>FAIL CLOSED</span><h2>没有可审计的修复诊断</h2><p>先运行义务引导工作流或 verifier-guided search。只有后端返回安全模板和动态槽位约束时，修复才会进入轨迹。</p><button className="primary" type="button" onClick={() => setView("generate")}>前往协议生成</button></div><ul><li><strong>no_safe_template</strong><span>不提供应用按钮</span></li><li><strong>upstream_regeneration_required</strong><span>返回上游阶段</span></li><li><strong>hash mismatch</strong><span>拒绝补丁</span></li><li><strong>lifecycle conflict</strong><span>阻断修复</span></li></ul></div>}
-          </section>
-        )}
-
         {view === "history" && (
           <section className="view">
             <SectionTitle eyebrow="PERSISTED BACKEND HISTORY" title="运行历史" description="打开以前的任务，继续查看进度、结果和生成内容。" actions={<button type="button" onClick={() => void connect()}>刷新后端历史</button>} />
@@ -1863,7 +1802,7 @@ export function BenchmarkConsole() {
               <label>导入外部任务 ID<input value={importTaskId} onChange={(event) => setImportTaskId(event.target.value)} placeholder="workflow / request / job / attempt id" /></label>
               <button className="primary" type="button" onClick={() => void importExternalTask()} disabled={!importTaskId.trim()}>从后端导入</button>
             </article>
-            {recentTasks.length ? <div className="task-table"><div className="task-table-head"><span>ID</span><span>类型</span><span>创建时间</span><span>状态</span><span /></div>{recentTasks.map((task) => <div key={`${task.kind}-${task.id}`}><code>{task.id}</code><span>{task.label}</span><small>{formatDate(task.createdAt)}</small><span><ExecutionPill state={task.execution_state ?? task.state} /><StrictResultPill value={task} /></span><button type="button" onClick={() => void restoreTask(task)}>打开任务</button></div>)}</div> : <EmptyState title="没有会话任务" detail="创建生成请求、验证任务或义务 attempt 后会自动记录真实 ID。" />}
+            {recentTasks.length ? <div className="task-table"><div className="task-table-head"><span>ID</span><span>类型</span><span>创建时间</span><span>状态</span><span /></div>{recentTasks.map((task) => <div key={`${task.kind}-${task.id}`}><code>{task.id}</code><span>{task.label}</span><small>{formatDate(task.createdAt)}</small><span><ExecutionPill state={task.execution_state ?? task.state} />{!["check", "benchmark", "capability"].includes(task.kind) ? <StrictResultPill value={task} /> : null}</span><button type="button" onClick={() => void restoreTask(task)}>打开任务</button></div>)}</div> : <EmptyState title="没有会话任务" detail="创建生成请求、验证任务或义务 attempt 后会自动记录真实 ID。" />}
             <ErrorNotice message={diagnosticError} />
           </section>
         )}
@@ -1871,11 +1810,34 @@ export function BenchmarkConsole() {
         {view === "diagnostics" && (
           <section className="view">
             <SectionTitle eyebrow="SETTINGS & DIAGNOSTICS" title="连接设置与能力诊断" description="密钥仅显示配置状态；前端永远不会读取 DeepSeek、checker 或 agent token。" actions={<div className="button-row"><button type="button" onClick={() => void connect()}>刷新就绪状态</button><button className="primary" type="button" onClick={() => void runCapabilitySmoke()} disabled={capabilitySmokeState === "running"}>运行免费真实能力验收</button></div>} />
-            <details className="studio-review-details"><summary>高级研究工具</summary><p>用于独立查询和调试；本次任务实际使用的知识与修复过程请在任务结果中查看。</p><div className="button-row"><button type="button" onClick={() => setView("rag")}>独立知识检索</button><button type="button" onClick={() => setView("obligations")}>义务图与证书工具</button><button type="button" onClick={() => setView("repair")}>旧协议链修复审计</button><button type="button" onClick={() => setView("overview")}>环境总览</button></div></details>
+            <details className="studio-review-details"><summary>高级研究与实验工具</summary><p>任务实际使用的知识、义务和修复过程，在所属任务中查看。以下工具用于独立查询或实验。</p><div className="button-row"><button type="button" onClick={() => setView("rag")}>独立知识检索</button><button type="button" onClick={() => setView("obligations")}>义务图与证书工具</button><button type="button" onClick={() => { setVerifyMode("candidate"); setView("verify"); }}>指定基准案例评测</button><button type="button" onClick={() => { setVerifyMode("self_test"); setView("verify"); }}>基准语料自检</button></div><details className="studio-settings"><summary>历史兼容路径</summary><div className="button-row"><button type="button" onClick={() => openGenerationLane("protocol")}>旧完整协议链</button><button type="button" onClick={() => openGenerationLane("canonical")}>旧动作级链</button><button type="button" onClick={() => openGenerationLane("semantic_v3")}>v3 历史记录 · 只读</button></div></details></details>
+            <details className="studio-review-details"><summary>环境概况与知识库容量</summary>
+            <div className="system-banner">
+              <div>
+                <span className={`system-orb state-${connection}`} />
+                <div><strong>{connection === "succeeded" ? "验证环境可用" : stateLabel(connection)}</strong><p>{connectionMessage}</p></div>
+              </div>
+              <dl>
+                <div><dt>API CONTRACT</dt><dd>{health?.schema_version ?? "—"}</dd></div>
+                <div><dt>sylphtr</dt><dd>{health?.checks.sylph_tr?.version ?? "—"}</dd></div>
+                <div><dt>TAMARIN</dt><dd>{health?.checks.tamarin?.version?.match(/\d+\.\d+\.\d+/)?.[0] ?? "—"}</dd></div>
+                <div><dt>RECOVERY</dt><dd>{health?.recovery?.diagnostic_count ?? 0} diagnostics</dd></div>
+              </dl>
+            </div>
+            <div className="metric-grid">
+              <Metric label="参考案例" value={health?.checks.corpus?.reference_cases ?? "—"} note={`${health?.checks.corpus?.total_with_variants ?? "—"} 个含变体模型`} />
+              <Metric label="RAG 模板" value={ragCheck?.property_templates ?? ragStats?.property_template_count ?? "—"} note={ragStats?.retriever ?? "等待检测"} />
+              <Metric label="语料模型" value={(ragCheck?.models ?? ragStats?.source_count)?.toLocaleString?.() ?? "—"} note={`${(ragCheck?.chunks ?? ragStats?.chunk_count ?? 0).toLocaleString()} chunks`} />
+              <Metric label="向量文档" value={(ragCheck?.vectors ?? 0).toLocaleString()} note={ragStats?.probe?.passed ? "实时查询探针通过" : "尚未完成探针"} />
+              <Metric label="生成授权文档" value={(ragStats?.governance?.generation_document_count ?? 0).toLocaleString()} note={`泄漏 ${ragStats?.governance?.benchmark_generation_leakage_count ?? "—"}`} />
+              <Metric label="跨协议图" value={(ragStats?.graphrag?.node_count ?? 0).toLocaleString()} note={`${(ragStats?.graphrag?.edge_count ?? 0).toLocaleString()} edges · ${ragStats?.graphrag?.isolated_nodes ?? "—"} isolates`} />
+            </div>
+            </details>
+
             <div className="diagnostic-grid">
-              <article className="panel settings-card"><div className="panel-heading"><div><span>CONNECTION</span><h2>后端 API</h2></div><StatusPill state={connection}>{stateLabel(connection)}</StatusPill></div><label>API 地址<input value={apiUrl} onChange={(event) => setApiUrl(event.target.value)} placeholder="/api/sylph" /></label><p className="helper">默认通过同源服务端代理访问；Console token 不会进入浏览器。当前页面 Origin：{typeof window === "undefined" ? "—" : window.location.origin}</p><Notice>{connectionMessage}</Notice><ErrorNotice message={diagnosticError} /></article>
+              <article className="panel settings-card"><div className="panel-heading"><div><span>CONNECTION</span><h2>后端 API</h2></div><StatusPill state={connection}>{stateLabel(connection)}</StatusPill></div><LocalSession /><label>API 地址<input value={apiUrl} onChange={(event) => setApiUrl(event.target.value)} placeholder="/api/sylph" /></label><p className="helper">默认通过同源服务端代理访问；Console token 不会进入浏览器。当前页面 Origin：{typeof window === "undefined" ? "—" : window.location.origin}</p><Notice>{connectionMessage}</Notice><ErrorNotice message={diagnosticError} /></article>
               <article className="panel secrets-card"><div className="panel-heading"><div><span>SECRET BOUNDARY</span><h2>后端密钥状态</h2></div></div><div className="secret-list"><div><span>Console API auth</span><StatusPill state={health?.security?.authentication_required ? "succeeded" : "degraded"}>{health?.security?.authentication_required ? "Bearer 已启用" : "仅本机开发模式"}</StatusPill></div><div><span>DeepSeek API Key</span><StatusPill state={health?.checks.deepseek?.configured ? "succeeded" : "disabled"}>{health?.checks.deepseek?.configured ? "已在后端配置" : "未配置"}</StatusPill></div><div><span>Agent callback token</span><StatusPill state={agent?.agent_result_callback.enabled ? "succeeded" : "disabled"}>{agent?.agent_result_callback.enabled ? "已配置" : "未配置"}</StatusPill></div><div><span>Checker token</span><StatusPill state={health?.capabilities.trusted_evidence_endpoint ? "succeeded" : "disabled"}>{health?.capabilities.trusted_evidence_endpoint ? "已配置" : "未配置"}</StatusPill></div></div></article>
-              <article className="panel settings-card"><div className="panel-heading"><div><span>RELEASE & QUEUE</span><h2>发布身份与任务容量</h2></div><StatusPill state={health?.release?.verified ? "succeeded" : "degraded"}>{health?.release?.verified ? "哈希已核验" : "未绑定发布包"}</StatusPill></div><dl className="definition-list"><div><dt>Build ID</dt><dd><code>{health?.release?.build_id ?? "unbound"}</code></dd></div><div><dt>源码树</dt><dd><code>{shortHash(health?.release?.source_tree_sha256 ?? undefined)}</code></dd></div><div><dt>执行策略</dt><dd>{health?.task_runtime?.execution_policy ?? "—"}</dd></div><div><dt>运行 / 排队</dt><dd>{health?.task_runtime ? `${health.task_runtime.running} / ${health.task_runtime.queued}（上限 ${health.task_runtime.queue_capacity}）` : "—"}</dd></div><div><dt>重启策略</dt><dd>{health?.task_runtime?.restart_policy ?? "—"}</dd></div></dl>{health?.release?.blockers.length ? <Notice>{health.release.blockers.join("；")}</Notice> : null}</article>
+              <article className="panel settings-card"><div className="panel-heading"><div><span>RELEASE & QUEUE</span><h2>发布身份与任务容量</h2></div><StatusPill state={health?.release?.verified ? "succeeded" : "degraded"}>{health?.release?.verified ? "哈希已核验" : "未绑定发布包"}</StatusPill></div><dl className="definition-list"><div><dt>Build ID</dt><dd><code>{health?.release?.build_id ?? "unbound"}</code></dd></div><div><dt>源码树</dt><dd><code>{shortHash(health?.release?.source_tree_sha256 ?? undefined)}</code></dd></div><div><dt>执行策略</dt><dd>{health?.task_runtime?.execution_policy ?? "—"}</dd></div><div><dt>运行 / 排队</dt><dd>{health?.task_runtime ? `${health.task_runtime.running} / ${health.task_runtime.queued}（上限 ${health.task_runtime.queue_capacity}）` : "—"}</dd></div><div><dt>重启策略</dt><dd>{health?.task_runtime?.restart_policy ?? "—"}</dd></div></dl>{health?.release?.blockers.length ? <JsonViewer value={health.release.blockers} label={`发布核验详情 · ${health.release.blockers.length} 项待处理`} /> : null}</article>
             </div>
             <Notice>“免费真实能力验收”固定使用两个反事实 Typed DSL 候选，调用真实 RAG、LangGraph、闭包证书与 Tamarin；不会调用 DeepSeek，也不是模型准确率实验。</Notice>
             <article className="panel readiness-table"><div className="panel-heading"><div><span>CAPABILITY EVIDENCE MATRIX</span><h2>支持、依赖与真实验收</h2></div><StatusPill state={capabilitySmokeState}>{stateLabel(capabilitySmokeState)}</StatusPill></div><div>{Object.entries(health?.capabilities.status_matrix ?? {}).map(([name, capability]) => <div key={name}><code>{name}</code><span>{capability.supported ? "supported" : "unsupported"} · {capability.configured ? "configured" : "not configured"}</span><StatusPill state={!capability.supported ? "disabled" : capability.functionally_verified ? "succeeded" : capability.dependency_ready ? "degraded" : "disabled"}>{!capability.supported ? "不属于生产能力" : capability.functionally_verified ? (name === "deepseek_provider" ? "已真实调用（不代表端到端通过）" : "真实验收通过") : capability.dependency_ready ? "依赖就绪，尚未验收" : "依赖阻断"}</StatusPill><p>{capability.last_evidence_id ? `evidence ${capability.last_evidence_id} · ${formatDate(capability.last_verified_at ?? undefined)} · ${capability.evidence_scope ?? "scope unknown"}` : capability.reason || capability.blockers.join("；") || "尚无真实运行证据"}</p></div>)}</div></article>

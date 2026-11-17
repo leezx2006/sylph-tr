@@ -14,9 +14,13 @@ import re
 from typing import Any, Mapping, Sequence
 
 from sylph_tr.hashing import canonical_sha256
-from .crypto_lexical import analyze, analyzer_identity, tokens
+from .crypto_lexical import (analyze, analyzer_identity, tokens,
+                             project_public_card_text, PUBLIC_CARD_TEXT_PROJECTION_VERSION,
+                             PUBLIC_CARD_TEXT_PROJECTION_VERSION_12)
 
 RANKING_SCHEMA = "sylph-tr.public-subset-ranking/2.0"
+PROJECTED_RANKING_SCHEMA = "sylph-tr.public-subset-ranking/2.1"
+PROJECTED_RANKING_SCHEMA_12 = "sylph-tr.public-subset-ranking/2.2"
 LEGACY_RANKING_SCHEMA = "sylph-tr.public-subset-ranking/1.0"
 _TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9_-]{2,}|[\u4e00-\u9fff]{2,}")
 
@@ -64,12 +68,19 @@ def weighted_reciprocal_rank_fusion(
 
 
 def rank_documents(*, query: Any, documents: Sequence[Mapping[str, Any]], id_key: str,
-                   mode: str = "bm25_rrf") -> dict[str, Any]:
+                   mode: str = "bm25_rrf", document_analysis_revision: str = "1.0",
+                   text_key: str | None = None) -> dict[str, Any]:
     """Return an auditable ranking without mutating/copying content into a prompt."""
     if mode not in {"overlap", "bm25_rrf"}:
         raise ValueError("unknown public subset ranking mode")
+    if (document_analysis_revision not in {"1.0", "1.1", "1.2"}
+            or document_analysis_revision in {"1.1", "1.2"} and mode != "bm25_rrf"):
+        raise ValueError("unsupported document analysis revision")
     if not isinstance(documents, (list, tuple)):
         raise ValueError("ranking candidates must be an explicit document sequence")
+    if text_key is not None and (not isinstance(text_key, str) or not text_key
+                                 or document_analysis_revision != "1.0"):
+        raise ValueError("explicit lexical text key requires the unprojected ranking revision")
     by_id: dict[str, dict[str, Any]] = {}
     for document in documents:
         identifier = document.get(id_key) if isinstance(document, Mapping) else None
@@ -77,8 +88,15 @@ def rank_documents(*, query: Any, documents: Sequence[Mapping[str, Any]], id_key
             raise ValueError("ranking candidate identity must be present and unique")
         by_id[identifier] = deepcopy(dict(document))
     ordered = sorted(by_id)
+    if text_key is not None and any(not isinstance(by_id[identifier].get(text_key), str)
+                                    for identifier in ordered):
+        raise ValueError("explicit lexical text body is absent or non-text")
     analyze_input = (lambda value: {"terms": _legacy_tokens(value)}) if mode == "overlap" else analyze
-    analyzed = {identifier: analyze_input(by_id[identifier]) for identifier in ordered}
+    analyzed = {identifier: analyze_input(
+        by_id[identifier][text_key] if text_key is not None else
+        project_public_card_text(by_id[identifier], revision=document_analysis_revision)
+        if document_analysis_revision in {"1.1", "1.2"} and by_id[identifier].get("knowledge") is not None
+        else by_id[identifier]) for identifier in ordered}
     analyzed_query = analyze_input(query)
     terms = {identifier: Counter(analyzed[identifier]["terms"]) for identifier in ordered}
     query_terms = sorted(set(analyzed_query["terms"]))
@@ -124,10 +142,18 @@ def rank_documents(*, query: Any, documents: Sequence[Mapping[str, Any]], id_key
         if mode == "bm25_rrf":
             row["analyzed_content_sha256"] = canonical_sha256(analyzed[row["id"]])
             row["fallback_counts"] = {name: scores[name][row["id"]] for name in ("cjk_bigrams", "identifiers")}
-    return {"schema_version": LEGACY_RANKING_SCHEMA if mode == "overlap" else RANKING_SCHEMA, "mode": mode,
+    return {"schema_version": (LEGACY_RANKING_SCHEMA if mode == "overlap" else
+                                PROJECTED_RANKING_SCHEMA_12 if document_analysis_revision == "1.2" else
+                                PROJECTED_RANKING_SCHEMA if document_analysis_revision == "1.1" else RANKING_SCHEMA),
+            "mode": mode,
+            **({"document_analysis_revision": document_analysis_revision,
+                "document_projection_version": (PUBLIC_CARD_TEXT_PROJECTION_VERSION_12 if document_analysis_revision == "1.2"
+                                                else PUBLIC_CARD_TEXT_PROJECTION_VERSION)}
+               if document_analysis_revision in {"1.1", "1.2"} else {}),
             **({"analyzer": analyzer_identity(), "analyzed_query_sha256": canonical_sha256(analyzed_query)}
                if mode == "bm25_rrf" else {}),
             "query_sha256": canonical_sha256(query),
+            **({"text_key": text_key} if text_key is not None else {}),
             "candidates_sha256": canonical_sha256([by_id[identifier] for identifier in ordered]),
             "candidate_count": len(ordered), "ordered_ids": [row["id"] for row in ranked],
             "ranked_candidates": ranked, "channel_rankings": channels,
@@ -136,4 +162,35 @@ def rank_documents(*, query: Any, documents: Sequence[Mapping[str, Any]], id_key
             "proof_authority": "none"}
 
 
-__all__ = ["rank_documents", "tokens", "analyze", "analyzer_identity", "reciprocal_rank_contribution", "weighted_reciprocal_rank_fusion"]
+def rank_query_channels(*, queries, documents, id_key, mode="bm25_rrf",
+                        document_analysis_revision="1.0"):
+    """Fuse bounded query views after caller-owned corpus isolation.
+
+    Each query receives equal total weight. Zero-match candidates never gain
+    relevance merely by appearing in a ranked list. All limits apply after fusion.
+    """
+    if (not isinstance(queries, Mapping) or not 1 <= len(queries) <= 6
+            or any(not isinstance(key, str) or not key for key in queries) or mode != "bm25_rrf"):
+        raise ValueError("multi-query ranking requires 1..6 named public queries and bm25_rrf")
+    audits = {key: rank_documents(query=queries[key], documents=documents, id_key=id_key,
+                                  mode=mode, document_analysis_revision=document_analysis_revision)
+              for key in sorted(queries)}
+    first = next(iter(audits.values()))
+    channels = {key: [r["id"] for r in audit["ranked_candidates"] if r["score"] > 0] for key, audit in audits.items()}
+    weights = {key: 1.0 / len(audits) for key in audits}
+    fused = {r["id"]: r for r in weighted_reciprocal_rank_fusion(channels, weights=weights)}
+    result = deepcopy(first)
+    ranked = []
+    for old in first["ranked_candidates"]:
+        row = deepcopy(old)
+        row.update(fused.get(row["id"], {"score": 0.0, "channels": {}}))
+        ranked.append(row)
+    ranked.sort(key=lambda row: (-row["score"], row["id"]))
+    result.update(query_sha256=canonical_sha256(queries), analyzed_query_sha256=canonical_sha256({k: a["analyzed_query_sha256"] for k, a in audits.items()}),
+                  ranked_candidates=ranked, ordered_ids=[r["id"] for r in ranked], channel_rankings=channels,
+                  query_channels=audits, parameters={"algorithm": "equal_query_rrf/1.0", "weights": weights, "rrf_k": 60,
+                  "statistics_scope": "supplied_subset_only", "tie_break": "stable_identifier"})
+    return result
+
+
+__all__ = ["rank_documents", "rank_query_channels", "tokens", "analyze", "analyzer_identity", "reciprocal_rank_contribution", "weighted_reciprocal_rank_fusion"]

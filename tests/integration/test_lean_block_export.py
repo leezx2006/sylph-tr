@@ -63,7 +63,7 @@ def test_generated_claims_do_not_mark_lean_run_or_full_protocol_proved():
     assert result["compiled_evidence_sha256"]
     assert result["lean_source_sha256"] == text_sha256(result["lean_source"])
     assert result["surface_shared_trace"]["status"] == "unsupported"
-    assert "cannot be grounded" in result["surface_shared_trace"]["diagnostics"][0]
+    assert "lacks required signature events" in result["surface_shared_trace"]["diagnostics"][0]
     assert result["surface_shared_trace_refinement_proved"] is False
 
 

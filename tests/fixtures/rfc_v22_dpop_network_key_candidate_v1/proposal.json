@@ -1,0 +1,1600 @@
+{
+  "schema_version": "sylph-tr.layer1-extraction/2.1",
+  "sections": {
+    "participants": {
+      "text": "The client chooses a private key and includes the corresponding public key in the DPoP proof JWT. The receiving server validates DPoP proofs. A resource server checks DPoP proofs and access tokens for protected resource access.",
+      "citation_ids": [
+        "source_0002",
+        "source_0005",
+        "source_0021",
+        "source_0031"
+      ],
+      "question": "Participants, roles and duties"
+    },
+    "cryptography": {
+      "text": "A DPoP proof is a JWT signed with a private key chosen by the client using JWS. The JOSE header must contain typ with value dpop+jwt, alg with an asymmetric digital signature algorithm (not none or symmetric), and jwk with the client's public key (no private key). The payload must contain jti, htm, htu, iat; additionally ath when used with an access token, and nonce when a DPoP-Nonce header is provided. The ath claim is the base64url-encoded SHA-256 hash of the ASCII encoding of the access token's value.",
+      "citation_ids": [
+        "source_0002",
+        "source_0003",
+        "source_0004",
+        "source_0005",
+        "source_0006",
+        "source_0007",
+        "source_0008",
+        "source_0009",
+        "source_0010",
+        "source_0012",
+        "source_0014"
+      ],
+      "question": "Cryptographic operations and signed/MACed/transcript fields"
+    },
+    "initial_trust": {
+      "text": "The client chooses the private key used to sign the DPoP proof JWT.",
+      "citation_ids": [
+        "source_0002"
+      ],
+      "question": "What independent trust or verified token binding, if any, authorizes the received proof public key?"
+    },
+    "interaction": {
+      "text": "The receiving server validates a DPoP proof by ensuring: at most one DPoP header field; the header value is a single well-formed JWT; all required claims are present; typ is dpop+jwt; alg is a registered asymmetric algorithm, not none, supported and acceptable; the signature verifies with the jwk public key; jwk contains no private key; htm matches the HTTP method; htu matches the HTTP URI ignoring query and fragment; if a nonce was provided, the nonce claim matches; the creation time is within an acceptable window; and if presented with an access token, the ath claim equals the hash of the access token and the public key bound to the access token matches the DPoP proof public key. Servers SHOULD normalize htu before comparison. Checks may be performed in any order. A resource server MUST NOT grant access unless all checks are successful.",
+      "citation_ids": [
+        "source_0021",
+        "source_0022",
+        "source_0023",
+        "source_0024",
+        "source_0031",
+        "source_0032"
+      ],
+      "question": "Ordered messages, checks and accept/reject conditions"
+    },
+    "state_and_threat": {
+      "text": "An adversary who obtains a DPoP proof JWT could replay it at the same endpoint. Servers MUST only accept DPoP proofs for a limited time after creation. Servers can store jti values for the acceptance window to prevent multiple uses; requests with a previously seen jti would be declined. This single-use check may not be feasible when multiple servers share no state. Servers should reject unnecessarily large jti values or store only a hash to guard against memory exhaustion. Servers MAY accept iat in the near future for clock offsets, and MAY use server-provided nonces containing server time to limit proof lifetimes. Nonces may be reused multiple times by clients and servers; as long as jti is tracked and duplicates rejected for the nonce lifetime, there is no additional replay risk.",
+      "citation_ids": [
+        "source_0026",
+        "source_0027",
+        "source_0028",
+        "source_0029",
+        "source_0030"
+      ],
+      "question": "State lifecycle, freshness, attacker and compromise conditions"
+    },
+    "goals": {
+      "text": "Define the syntax of a DPoP proof JWT and the rules for checking DPoP proofs. The DPoP proof provides proof of possession of a private key with respect to an HTTP request. Servers must validate DPoP proofs and reject invalid ones. Replay of DPoP proofs must be limited.",
+      "citation_ids": [
+        "source_0001",
+        "source_0019",
+        "source_0020",
+        "source_0021",
+        "source_0026"
+      ],
+      "question": "Functional requirements and requested security properties"
+    }
+  },
+  "structure": {
+    "schema_version": "sylph-tr.layer1-structure/1.1",
+    "objects": [
+      {
+        "id": "role_client",
+        "kind": "role",
+        "name": "client",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the client role?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0002"
+          ]
+        }
+      },
+      {
+        "id": "role_server",
+        "kind": "role",
+        "name": "receiving server",
+        "aliases": [
+          "server"
+        ],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the server role?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0021"
+          ]
+        }
+      },
+      {
+        "id": "role_resource_server",
+        "kind": "role",
+        "name": "resource server",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the resource server role?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0031"
+          ]
+        }
+      },
+      {
+        "id": "key_client_private",
+        "kind": "key",
+        "name": "client private key",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the client private key?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0002"
+          ]
+        }
+      },
+      {
+        "id": "key_client_public",
+        "kind": "key",
+        "name": "client public key",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the client public key?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0005"
+          ]
+        }
+      },
+      {
+        "id": "data_dpop_proof",
+        "kind": "data",
+        "name": "DPoP proof JWT",
+        "aliases": [
+          "DPoP proof"
+        ],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the DPoP proof?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0002"
+          ]
+        }
+      },
+      {
+        "id": "data_access_token",
+        "kind": "data",
+        "name": "access token",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the access token?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0011"
+          ]
+        }
+      },
+      {
+        "id": "data_nonce",
+        "kind": "data",
+        "name": "nonce",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the nonce?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0014"
+          ]
+        }
+      },
+      {
+        "id": "state_jti_tracking",
+        "kind": "state",
+        "name": "jti tracking state",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the jti tracking state?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0027"
+          ]
+        }
+      },
+      {
+        "id": "message_dpop_request",
+        "kind": "message",
+        "name": "HTTP request carrying a DPoP proof",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the DPoP proof?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0031"
+          ]
+        }
+      },
+      {
+        "id": "data_jti",
+        "kind": "data",
+        "name": "DPoP jti claim value",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the DPoP proof?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0007"
+          ]
+        }
+      }
+    ],
+    "modules": {
+      "participants": {
+        "facts": [
+          {
+            "id": "fact_participant_client",
+            "kind": "participant",
+            "fields": {
+              "role": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "What role does the client play?"
+              },
+              "duties": {
+                "status": "specified",
+                "value": "Chooses a private key and signs the DPoP proof JWT with it; includes the corresponding public key in the jwk header parameter.",
+                "question": "What are the client's duties?"
+              },
+              "identity": {
+                "status": "specified",
+                "value": "The client is the entity that chooses the private key and constructs the DPoP proof.",
+                "question": "What is the client's identity?"
+              },
+              "instance_scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the instance scope of the client?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0002",
+                "source_0005"
+              ]
+            }
+          },
+          {
+            "id": "fact_participant_server",
+            "kind": "participant",
+            "fields": {
+              "role": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "What role does the server play?"
+              },
+              "duties": {
+                "status": "specified",
+                "value": "Validates DPoP proofs according to the rules in Section 4.3.",
+                "question": "What are the server's duties?"
+              },
+              "identity": {
+                "status": "specified",
+                "value": "The receiving server that validates DPoP proofs.",
+                "question": "What is the server's identity?"
+              },
+              "instance_scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the instance scope of the server?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0021"
+              ]
+            }
+          },
+          {
+            "id": "fact_participant_resource_server",
+            "kind": "participant",
+            "fields": {
+              "role": {
+                "status": "specified",
+                "value": "role_resource_server",
+                "question": "What role does the resource server play?"
+              },
+              "duties": {
+                "status": "specified",
+                "value": "Checks that a DPoP proof was received in the DPoP header field, checks the DPoP proof according to Section 4.3, and checks that the public key of the DPoP proof matches the public key to which the access token is bound. Must not grant access unless all checks are successful.",
+                "question": "What are the resource server's duties?"
+              },
+              "identity": {
+                "status": "specified",
+                "value": "The resource server that protects resources and validates DPoP proofs with access tokens.",
+                "question": "What is the resource server's identity?"
+              },
+              "instance_scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the instance scope of the resource server?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0031",
+                "source_0032"
+              ]
+            }
+          }
+        ]
+      },
+      "cryptography": {
+        "facts": [
+          {
+            "id": "fact_operation_sign_dpop",
+            "kind": "operation",
+            "fields": {
+              "primitive": {
+                "status": "specified",
+                "value": "JWS asymmetric digital signature",
+                "question": "What is the signing primitive?"
+              },
+              "actor": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "Who signs the DPoP proof?"
+              },
+              "inputs": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What are the inputs to signing?"
+              },
+              "key": {
+                "status": "specified",
+                "value": "key_client_private",
+                "question": "Which key is used for signing?"
+              },
+              "outputs": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What is the output of signing?"
+              },
+              "binds": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What does the signature bind?"
+              },
+              "composition": {
+                "status": "specified",
+                "value": "The DPoP proof JWT is signed with the client's private key using JWS.",
+                "question": "How is the signature composed?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the signing operation?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0002"
+              ]
+            }
+          },
+          {
+            "id": "fact_operation_verify_dpop",
+            "kind": "operation",
+            "fields": {
+              "primitive": {
+                "status": "specified",
+                "value": "JWS signature verification",
+                "question": "What is the verification primitive?"
+              },
+              "actor": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who verifies the DPoP proof?"
+              },
+              "inputs": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What are the inputs to verification?"
+              },
+              "key": {
+                "status": "specified",
+                "value": "key_client_public",
+                "question": "Which key is used for verification?"
+              },
+              "outputs": {
+                "status": "specified",
+                "value": [],
+                "question": "What are the outputs of verification?"
+              },
+              "binds": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What does verification bind?"
+              },
+              "composition": {
+                "status": "specified",
+                "value": "The JWT signature verifies with the public key contained in the jwk JOSE Header Parameter.",
+                "question": "How is verification composed?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the verification operation?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0022"
+              ]
+            }
+          }
+        ]
+      },
+      "initial_trust": {
+        "facts": [
+          {
+            "id": "fact_key_client_private",
+            "kind": "key",
+            "fields": {
+              "key": {
+                "status": "specified",
+                "value": "key_client_private",
+                "question": "What is the key?"
+              },
+              "owners": {
+                "status": "specified",
+                "value": [
+                  "role_client"
+                ],
+                "question": "Who owns the private key?"
+              },
+              "knowers": {
+                "status": "specified",
+                "value": [
+                  "role_client"
+                ],
+                "question": "Who knows the private key?"
+              },
+              "knowers_complete": {
+                "status": "specified",
+                "value": true,
+                "question": "Is the set of knowers complete?"
+              },
+              "uses": {
+                "status": "specified",
+                "value": [
+                  "Signing the DPoP proof JWT"
+                ],
+                "question": "What is the key used for?"
+              },
+              "key_kind": {
+                "status": "specified",
+                "value": "asymmetric private key",
+                "question": "What kind of key is it?"
+              },
+              "acquisition": {
+                "status": "specified",
+                "value": "Chosen by the client.",
+                "question": "How is the key acquired?"
+              },
+              "trust_basis": {
+                "status": "specified",
+                "value": "The client chooses the private key.",
+                "question": "What is the trust basis?"
+              },
+              "paired_with": {
+                "status": "specified",
+                "value": "key_client_public",
+                "question": "What is the private key paired with?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0002"
+              ]
+            }
+          }
+        ]
+      },
+      "interaction": {
+        "facts": [
+          {
+            "id": "fact_message_dpop_proof",
+            "kind": "message",
+            "fields": {
+              "message": {
+                "status": "specified",
+                "value": "message_dpop_request",
+                "question": "What is the message?"
+              },
+              "sender": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "Who sends the DPoP proof?"
+              },
+              "receiver": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who receives the DPoP proof?"
+              },
+              "contents": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What are the contents of the message?"
+              },
+              "checks": {
+                "status": "specified",
+                "value": [
+                  "fact_local_check_dpop"
+                ],
+                "question": "What checks are performed on the message?"
+              },
+              "on_success": {
+                "status": "specified",
+                "value": "The DPoP proof is accepted.",
+                "question": "What happens on success?"
+              },
+              "on_failure": {
+                "status": "specified",
+                "value": "The DPoP proof is rejected.",
+                "question": "What happens on failure?"
+              },
+              "repeat_condition": {
+                "status": "specified",
+                "value": "None specified.",
+                "question": "What is the repeat condition?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the message?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0021",
+                "source_0022"
+              ]
+            }
+          },
+          {
+            "id": "fact_local_check_dpop",
+            "kind": "local_check",
+            "fields": {
+              "actor": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who performs the check?"
+              },
+              "inputs": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What are the inputs to the check?"
+              },
+              "predicate": {
+                "status": "specified",
+                "value": "The DPoP proof satisfies all validation rules in Section 4.3.",
+                "question": "What is the predicate?"
+              },
+              "on_success": {
+                "status": "specified",
+                "value": "The DPoP proof is accepted.",
+                "question": "What happens on success?"
+              },
+              "on_failure": {
+                "status": "specified",
+                "value": "The DPoP proof is rejected.",
+                "question": "What happens on failure?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the check?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0021",
+                "source_0022"
+              ]
+            }
+          },
+          {
+            "id": "fact_local_check_resource_access",
+            "kind": "local_check",
+            "fields": {
+              "actor": {
+                "status": "specified",
+                "value": "role_resource_server",
+                "question": "Who performs the check?"
+              },
+              "inputs": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof",
+                  "data_access_token"
+                ],
+                "question": "What are the inputs to the check?"
+              },
+              "predicate": {
+                "status": "specified",
+                "value": "A DPoP proof was received in the DPoP header field, the DPoP proof passes Section 4.3 checks, and the public key of the DPoP proof matches the public key to which the access token is bound.",
+                "question": "What is the predicate?"
+              },
+              "on_success": {
+                "status": "specified",
+                "value": "Access to the resource may be granted.",
+                "question": "What happens on success?"
+              },
+              "on_failure": {
+                "status": "specified",
+                "value": "Access to the resource MUST NOT be granted.",
+                "question": "What happens on failure?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the check?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0031",
+                "source_0032"
+              ]
+            }
+          },
+          {
+            "id": "fact_key_client_public",
+            "kind": "key",
+            "fields": {
+              "key": {
+                "status": "specified",
+                "value": "key_client_public",
+                "question": "What is the key?"
+              },
+              "owners": {
+                "status": "specified",
+                "value": [
+                  "role_client"
+                ],
+                "question": "Who owns the public key?"
+              },
+              "knowers": {
+                "status": "specified",
+                "value": [
+                  "role_client",
+                  "role_server"
+                ],
+                "question": "Who knows the public key?"
+              },
+              "knowers_complete": {
+                "status": "specified",
+                "value": false,
+                "question": "Is the set of knowers complete?"
+              },
+              "uses": {
+                "status": "specified",
+                "value": [
+                  "Verifying the DPoP proof JWT signature"
+                ],
+                "question": "What is the key used for?"
+              },
+              "key_kind": {
+                "status": "specified",
+                "value": "asymmetric public key",
+                "question": "What kind of key is it?"
+              },
+              "acquisition": {
+                "status": "specified",
+                "value": "network",
+                "question": "How is the key acquired?"
+              },
+              "trust_basis": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What independent trust or verified token binding, if any, authorizes this received key?"
+              },
+              "paired_with": {
+                "status": "specified",
+                "value": "key_client_private",
+                "question": "What is the public key paired with?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0005"
+              ]
+            }
+          }
+        ]
+      },
+      "state_and_threat": {
+        "state_facts": [
+          {
+            "id": "fact_state_jti_tracking",
+            "kind": "state",
+            "fields": {
+              "state": {
+                "status": "specified",
+                "value": "state_jti_tracking",
+                "question": "What is the state?"
+              },
+              "owner": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who owns the state?"
+              },
+              "lifecycle": {
+                "status": "specified",
+                "value": "Stored for the time window in which the DPoP proof JWT would be accepted.",
+                "question": "What is the lifecycle of the state?"
+              },
+              "initial": {
+                "status": "specified",
+                "value": false,
+                "question": "Is the state initially present?"
+              },
+              "contents": {
+                "status": "specified",
+                "value": [
+                  "data_jti"
+                ],
+                "question": "What does the state contain?"
+              },
+              "initialization": {
+                "status": "specified",
+                "value": "Initialized when a DPoP proof is received.",
+                "question": "How is the state initialized?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the state?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0027"
+              ]
+            }
+          },
+          {
+            "id": "fact_state_access_jti",
+            "kind": "state_access",
+            "fields": {
+              "state": {
+                "status": "specified",
+                "value": "state_jti_tracking",
+                "question": "Which state is accessed?"
+              },
+              "actor": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who accesses the state?"
+              },
+              "access": {
+                "status": "specified",
+                "value": "Store and check jti values.",
+                "question": "What is the access operation?"
+              },
+              "execution_scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the execution scope?"
+              },
+              "branch": {
+                "status": "specified",
+                "value": "If the jti value has been seen before, the request is declined.",
+                "question": "What is the branch condition?"
+              },
+              "repeat_condition": {
+                "status": "specified",
+                "value": "For each DPoP proof received.",
+                "question": "What is the repeat condition?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0027"
+              ]
+            }
+          }
+        ],
+        "threat_facts": [
+          {
+            "id": "fact_threat_replay",
+            "kind": "threat",
+            "fields": {
+              "capabilities": {
+                "status": "specified",
+                "value": [
+                  "Obtain a DPoP proof JWT",
+                  "Replay the token at the same endpoint"
+                ],
+                "question": "What are the adversary's capabilities?"
+              },
+              "compromise_targets": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What does the adversary compromise?"
+              },
+              "conditions": {
+                "status": "specified",
+                "value": "The adversary is able to get hold of a DPoP proof JWT.",
+                "question": "What are the conditions for the threat?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the threat?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0026"
+              ]
+            }
+          },
+          {
+            "id": "fact_threat_memory_exhaustion",
+            "kind": "threat",
+            "fields": {
+              "capabilities": {
+                "status": "specified",
+                "value": [
+                  "Send DPoP proof JWTs with unnecessarily large jti values"
+                ],
+                "question": "What are the adversary's capabilities?"
+              },
+              "compromise_targets": {
+                "status": "specified",
+                "value": [
+                  "state_jti_tracking"
+                ],
+                "question": "What does the adversary compromise?"
+              },
+              "conditions": {
+                "status": "specified",
+                "value": "The server is tracking jti values.",
+                "question": "What are the conditions for the threat?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the threat?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0028"
+              ]
+            }
+          }
+        ]
+      },
+      "goals": {
+        "functional_facts": [
+          {
+            "id": "fact_function_dpop_proof",
+            "kind": "function",
+            "fields": {
+              "subject": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "Who performs the function?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What data is involved?"
+              },
+              "behavior": {
+                "status": "specified",
+                "value": "Construct a DPoP proof JWT with required header parameters and claims, signed with the client's private key.",
+                "question": "What is the behavior?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "When making an HTTP request that requires DPoP proof.",
+                "question": "When is the function performed?"
+              },
+              "exceptions": {
+                "status": "specified",
+                "value": "None specified.",
+                "question": "What are the exceptions?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0002",
+                "source_0003",
+                "source_0004",
+                "source_0005",
+                "source_0006",
+                "source_0007",
+                "source_0008",
+                "source_0009",
+                "source_0010"
+              ]
+            }
+          },
+          {
+            "id": "fact_function_check_dpop",
+            "kind": "function",
+            "fields": {
+              "subject": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who performs the function?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What data is involved?"
+              },
+              "behavior": {
+                "status": "specified",
+                "value": "Validate the DPoP proof according to the rules in Section 4.3.",
+                "question": "What is the behavior?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "When a DPoP proof is received.",
+                "question": "When is the function performed?"
+              },
+              "exceptions": {
+                "status": "specified",
+                "value": "If validation fails, the DPoP proof is rejected.",
+                "question": "What are the exceptions?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0021",
+                "source_0022"
+              ]
+            }
+          }
+        ],
+        "security_facts": [
+          {
+            "id": "fact_security_replay_protection",
+            "kind": "security",
+            "fields": {
+              "property": {
+                "status": "specified",
+                "value": "Replay protection for DPoP proofs.",
+                "question": "What is the security property?"
+              },
+              "subject": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who provides the property?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What data is protected?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "When accepting DPoP proofs.",
+                "question": "When is the property required?"
+              },
+              "exceptions": {
+                "status": "specified",
+                "value": "Single-use check may not be feasible when multiple servers share no state.",
+                "question": "What are the exceptions?"
+              },
+              "threats": {
+                "status": "specified",
+                "value": [
+                  "fact_threat_replay"
+                ],
+                "question": "What threats does this address?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0026",
+                "source_0027"
+              ]
+            }
+          },
+          {
+            "id": "fact_security_memory_exhaustion",
+            "kind": "security",
+            "fields": {
+              "property": {
+                "status": "specified",
+                "value": "Protection against memory exhaustion attacks.",
+                "question": "What is the security property?"
+              },
+              "subject": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who provides the property?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_jti"
+                ],
+                "question": "What data is protected?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "When tracking jti values.",
+                "question": "When is the property required?"
+              },
+              "exceptions": {
+                "status": "specified",
+                "value": "None specified.",
+                "question": "What are the exceptions?"
+              },
+              "threats": {
+                "status": "specified",
+                "value": [
+                  "fact_threat_memory_exhaustion"
+                ],
+                "question": "What threats does this address?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0028"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "relations": [
+      {
+        "id": "relation_1",
+        "kind": "before",
+        "from_id": "fact_message_dpop_proof",
+        "to_id": "fact_local_check_dpop",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0021"
+          ]
+        }
+      },
+      {
+        "id": "relation_2",
+        "kind": "depends_on",
+        "from_id": "fact_local_check_resource_access",
+        "to_id": "fact_local_check_dpop",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0031"
+          ]
+        }
+      }
+    ],
+    "statements": [
+      {
+        "id": "statement_1",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0002"
+          ]
+        },
+        "fact_ids": [
+          "fact_operation_sign_dpop"
+        ],
+        "status": "mapped",
+        "note": "A DPoP proof is a JWT signed with a private key chosen by the client."
+      },
+      {
+        "id": "statement_2",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0003"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The typ header parameter must have the value dpop+jwt. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_3",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0004"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The alg header parameter must be an asymmetric digital signature algorithm, not none or symmetric. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_4",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0005"
+          ]
+        },
+        "fact_ids": [
+          "fact_key_client_public"
+        ],
+        "status": "mapped",
+        "note": "The jwk header parameter represents the client's public key and must not contain a private key."
+      },
+      {
+        "id": "statement_5",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0006"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The payload must contain at least the required claims. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_6",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0007"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The jti claim is a unique identifier for the DPoP proof JWT. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_7",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0008"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The htm claim is the HTTP method of the request. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_8",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0009"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The htu claim is the HTTP target URI without query and fragment parts. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_9",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0010"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The iat claim is the creation timestamp of the JWT. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_10",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0011"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "When used with an access token, the DPoP proof must also contain the ath claim. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_11",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0012"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The ath claim is the base64url-encoded SHA-256 hash of the ASCII encoding of the access token's value. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_12",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0013"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "When a DPoP-Nonce header is provided, the DPoP proof must also contain the nonce claim. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_13",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0014"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The nonce claim is a recent nonce provided via the DPoP-Nonce HTTP header. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_14",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0015"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "A DPoP proof may contain other JOSE header parameters or claims. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_15",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0016",
+            "source_0017",
+            "source_0018"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Figure 4 shows an example decoded DPoP proof JWT content. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_16",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0019"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Only the HTTP method and URI are covered by the DPoP proof. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_17",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0020"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Section 4.3 defines checking DPoP proofs. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_18",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0021"
+          ]
+        },
+        "fact_ids": [
+          "fact_local_check_dpop"
+        ],
+        "status": "mapped",
+        "note": "The receiving server must validate DPoP proofs."
+      },
+      {
+        "id": "statement_19",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0022"
+          ]
+        },
+        "fact_ids": [
+          "fact_local_check_dpop"
+        ],
+        "status": "mapped",
+        "note": "The validation rules for DPoP proofs are listed."
+      },
+      {
+        "id": "statement_20",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0023"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Servers should normalize htu before comparison. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_21",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0024"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Checks may be performed in any order. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_22",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0025"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Section 11.1 discusses DPoP proof replay. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_23",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0026"
+          ]
+        },
+        "fact_ids": [
+          "fact_threat_replay"
+        ],
+        "status": "mapped",
+        "note": "An adversary could replay a DPoP proof JWT; servers must limit acceptance time."
+      },
+      {
+        "id": "statement_24",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0027"
+          ]
+        },
+        "fact_ids": [
+          "fact_state_jti_tracking",
+          "fact_state_access_jti"
+        ],
+        "status": "mapped",
+        "note": "Servers can store jti values to prevent multiple uses."
+      },
+      {
+        "id": "statement_25",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0028"
+          ]
+        },
+        "fact_ids": [
+          "fact_threat_memory_exhaustion"
+        ],
+        "status": "mapped",
+        "note": "Servers should reject large jti values or store only a hash to guard against memory exhaustion."
+      },
+      {
+        "id": "statement_26",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0029"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Servers may accept iat in the near future and may use server-provided nonces containing server time. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_27",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0030"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Nonces may be reused multiple times; jti tracking prevents replay. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_28",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0031"
+          ]
+        },
+        "fact_ids": [
+          "fact_local_check_resource_access"
+        ],
+        "status": "mapped",
+        "note": "Resource server must check DPoP proof and public key binding."
+      },
+      {
+        "id": "statement_29",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0032"
+          ]
+        },
+        "fact_ids": [
+          "fact_local_check_resource_access"
+        ],
+        "status": "mapped",
+        "note": "Resource server must not grant access unless all checks are successful."
+      },
+      {
+        "id": "statement_30",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0033"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "A DPoP-bound access token is sent using the Authorization header with DPoP scheme. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_31",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0034"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The token68 syntax is defined. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_32",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0035"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The credentials syntax is defined. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_33",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0036"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Figure 12 shows the DPoP authentication scheme ABNF. Fact-level mapping is missing in this candidate; retain for review."
+      }
+    ]
+  }
+}

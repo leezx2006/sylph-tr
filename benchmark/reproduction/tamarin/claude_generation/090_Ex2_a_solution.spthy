@@ -1,0 +1,122 @@
+theory AuthenticationProtocol
+begin
+
+builtins: asymmetric-encryption, symmetric-encryption, hashing
+
+// Function for deriving session keys
+functions: h/2
+
+// Protocol roles and state facts
+// Server state facts
+rule Server_Init:
+  [ Fr(~skS) ]
+  --[ ServerKeyGen(~skS) ]->
+  [ !ServerKey(~skS), Out(pk(~skS)) ]
+
+// Client state facts
+rule Client_Init:
+  [ Fr(~skA) ]
+  --[ ClientKeyGen(~skA) ]->
+  [ !ClientKey(~skA), Out(pk(~skA)) ]
+
+// Client initiates communication
+rule Client_Send_Init:
+  [ !ClientKey(~skA),
+    In(pkS),
+    Fr(~nonce1),
+    Fr(~cid) ]
+  --[ ClientInitiates(~cid, ~nonce1) ]->
+  [ Client_1(~skA, ~cid, ~nonce1),
+    Out(aenc(<~nonce1, pk(~skA)>, pkS)) ]
+
+// Server receives client initiation
+rule Server_Receive_Init:
+  [ !ServerKey(~skS),
+    In(aenc(<nonce1, pkA>, pk(~skS))),
+    Fr(~nonce2) ]
+  --[ ServerResponds(nonce1, ~nonce2) ]->
+  [ Server_1(~skS, nonce1, ~nonce2, pkA),
+    Out(aenc(<nonce1, ~nonce2>, pkA)) ]
+
+// Client receives server response and starts session
+rule Client_Receive_Response:
+  [ Client_1(~skA, ~cid, ~nonce1),
+    In(aenc(<~nonce1, nonce2>, pk(~skA))) ]
+  let sessionKey = h(~nonce1, nonce2) in
+  --[ ClientSessionStart(~cid, sessionKey),
+      Secret(sessionKey) ]->
+  [ Client_Session(~skA, ~cid, sessionKey) ]
+
+// Client sends payload in session
+rule Client_Send_Payload:
+  [ Client_Session(~skA, ~cid, sessionKey),
+    Fr(~payload) ]
+  --[ ClientSendsPayload(~cid, ~payload) ]->
+  [ Client_Session_Active(~skA, ~cid, sessionKey),
+    Out(senc(~payload, sessionKey)) ]
+
+// Server receives payload
+rule Server_Receive_Payload:
+  [ Server_1(~skS, nonce1, ~nonce2, pkA) ]
+  let sessionKey = h(nonce1, ~nonce2) in
+  --[ ServerSessionStart(sessionKey) ]->
+  [ Server_Session(~skS, nonce1, ~nonce2, pkA, sessionKey) ]
+
+rule Server_Process_Payload:
+  [ Server_Session(~skS, nonce1, ~nonce2, pkA, sessionKey),
+    In(senc(payload, sessionKey)) ]
+  --[ ServerReceivesPayload(payload) ]->
+  [ Server_Session_Active(~skS, nonce1, ~nonce2, pkA, sessionKey) ]
+
+// Client ends session
+rule Client_End_Session:
+  [ Client_Session_Active(~skA, ~cid, sessionKey) ]
+  --[ ClientEndsSession(~cid, sessionKey) ]->
+  [ Out(senc('END', sessionKey)) ]
+
+// Server ends session
+rule Server_End_Session:
+  [ Server_Session_Active(~skS, nonce1, ~nonce2, pkA, sessionKey),
+    In(senc('END', sessionKey)) ]
+  --[ ServerEndsSession(sessionKey) ]->
+  [ ]
+
+// Restrictions
+restriction OneServerKey:
+  "All #i #j skS1 skS2. 
+   ServerKeyGen(skS1) @i & ServerKeyGen(skS2) @j ==> #i = #j"
+
+restriction OneClientKey:
+  "All #i #j skA1 skA2. 
+   ClientKeyGen(skA1) @i & ClientKeyGen(skA2) @j ==> #i = #j"
+
+// Lemmas
+lemma client_session_wellformedness:
+  "All cid payload #i.
+   ClientSendsPayload(cid, payload) @i
+   ==> (Ex sessionKey #j. ClientSessionStart(cid, sessionKey) @j & #j < #i)"
+
+lemma secrecy:
+  "All cid sessionKey #i.
+   ClientEndsSession(cid, sessionKey) @i
+   ==> not(Ex #j. K(sessionKey) @j)"
+
+lemma auth_client_to_server:
+  "All payload #i.
+   ServerReceivesPayload(payload) @i
+   ==> (Ex cid #j. ClientSendsPayload(cid, payload) @j & #j < #i)"
+
+lemma auth_server_to_client:
+  "All cid nonce1 nonce2 #i.
+   ClientSessionStart(cid, h(nonce1, nonce2)) @i
+   ==> (Ex #j. ServerResponds(nonce1, nonce2) @j & #j < #i)"
+
+// For sanity checking - verifies protocol can actually complete
+lemma protocol_completion:
+  exists-trace
+  "Ex cid sessionKey #i #j.
+   ClientSessionStart(cid, sessionKey) @i &
+   ClientEndsSession(cid, sessionKey) @j &
+   #i < #j"
+
+end

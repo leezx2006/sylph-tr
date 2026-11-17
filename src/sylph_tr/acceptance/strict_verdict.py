@@ -21,57 +21,13 @@ from sylph_tr.acceptance.host_contracts import validate_compiled_property_docume
 from sylph_tr.acceptance.host_contracts import validate_execution_result
 
 ENDPOINTS = ("semantic_fidelity_passed", "executability_proved", "security_goal_proved")
-MODELING_FIELDS = ("modeling_accepted", "modeling_status", "modeling_reason", "analysis_complete", "attack_found")
 
 
-def verdict(status="needs_revalidation", *, proof_status="unverified", reason="host evidence unavailable",
-            modeling_accepted=False, modeling_status="needs_revalidation", modeling_reason="current source-bound modeling evidence unavailable",
-            analysis_complete=False, attack_found=False, **endpoints):
+def verdict(status="needs_revalidation", *, proof_status="unverified", reason="host evidence unavailable", **endpoints):
     accepted = status == "accepted"
     return {"schema_version": POLICY_VERSION, "status": status, "accepted": accepted,
             "proof_status": proof_status, **{k: endpoints.get(k) is True for k in ENDPOINTS},
-            "reason": reason, "modeling_accepted": modeling_accepted is True,
-            "modeling_status": modeling_status, "modeling_reason": modeling_reason,
-            "analysis_complete": analysis_complete is True, "attack_found": attack_found is True,
-            "scope": "fixed symbolic model and frozen host task; reviewer and host are in the TCB"}
-
-
-def _modeling_contract_check(contract: Mapping, result: Mapping) -> tuple[bool, str]:
-    """Recheck declared source obligations against this compiler's actual outputs.
-
-    This is an implementation replay and source-location check, not a proof that
-    the contract exhausts the source. The separately checked signed review is
-    still mandatory. A missing historical mode/document never gets inferred.
-    """
-    if contract.get("task_mode") != "model_existing":
-        return False, "model_existing was not frozen by the host"
-    try:
-        from sylph_tr.requirements.protocol_document_contract import validate_document_contract, check_document_obligations
-        from sylph_tr.generation.planning.semantic_action_plan import compile_semantic_action_plan
-        document = validate_document_contract(contract.get("document_contract"), source_text=contract["natural_language"])
-        if (document["task_mode"] != "model_existing" or result.get("task_mode") != "model_existing"
-                or document["protocol_id"] != contract["requirement_environment"]["protocol_id"]):
-            raise ValueError("candidate task mode or document identity differs from frozen host contract")
-        projection = compile_semantic_action_plan(result["semantic_action_plan"], contract["requirement_environment"])
-        artifacts = {"requirement_environment": contract["requirement_environment"],
-                     "semantic_action_plan": result["semantic_action_plan"],
-                     "protocol_dsl": projection["protocol_dsl"], "typed_action_ir": projection["typed_action_ir"]}
-        from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
-        artifacts["requirement_environment"] = dict(validate_requirement_environment(artifacts["requirement_environment"]).normalized)
-        # Artifacts cross a JSON persistence boundary: internal tuples become
-        # arrays. Compare the established JSON identity, not Python containers.
-        # This is content equality only; receipt/queue/review authentication is
-        # still independently required by evaluate_strict_verdict.
-        if (any(canonical_sha256(result.get(field)) != canonical_sha256(artifacts[field])
-                for field in ("requirement_environment", "typed_action_ir", "protocol_dsl"))
-                or projection["compiled_protocol"]["model_sha256"] != result["model_sha256"]):
-            raise ValueError("candidate artifacts differ from the current deterministic compilation")
-        current = check_document_obligations(document, source_text=contract["natural_language"], artifacts=artifacts)
-        if current != result.get("document_contract_check") or current["constraints_satisfied"] is not True:
-            raise ValueError("source obligations are missing, unresolved, stale or mismatched")
-        return True, "current source-bound obligations and compiler artifacts match"
-    except (ValueError, KeyError, TypeError, AttributeError) as exc:
-        return False, str(exc)
+            "reason": reason, "scope": "fixed symbolic model and frozen host task; reviewer and host are in the TCB"}
 
 
 def strict_review_binding(contract: Mapping, result: Mapping) -> dict:
@@ -201,14 +157,6 @@ def evaluate_strict_verdict(result: Mapping, *, contract: Mapping | None = None,
         if states == {"verified"} and (manifest.get("state") != "verified"
                 or result.get("status") not in {"verified", "semantic_fidelity_required", "experimental_refinement_required"}):
             raise ValueError("aggregate execution status contradicts verified proof rows")
-        if states <= {"verified", "falsified"} and "falsified" in states and (
-                manifest.get("state") != "falsified" or result.get("status") != "proof_rejected"):
-            raise ValueError("aggregate execution status contradicts resolved attack or failed witness rows")
-        # These are computed only after the authenticated queue has checked raw
-        # result status, exit code, unique target, model, tool and invocation.
-        analysis_complete = bool(rows) and states <= {"verified", "falsified"}
-        attack_found = any(indexed[t["lemma"]]["state"] == "falsified"
-                           for t in targets if t["kind"] == "security_goal" and t["trace_quantifier"] == "all-traces")
         proof_status = next((s for s in ("tool_error", "timeout", "unknown", "falsified", "cancelled", "paused", "pending", "running") if s in states),
                             "verified" if states == {"verified"} else "unverified")
         from sylph_tr.runtime.workflow.semantic_action_pipeline import validate_semantic_action_fidelity_evidence
@@ -225,34 +173,14 @@ def evaluate_strict_verdict(result: Mapping, *, contract: Mapping | None = None,
                     and validate_semantic_action_fidelity_evidence(evidence, binding=binding,
                         trusted_evaluators=trusted_fidelity_evaluators)["passed"] is True)
         endpoints["semantic_fidelity_passed"] = bool(fidelity)
-        modeling = {"analysis_complete": analysis_complete, "attack_found": attack_found}
-        document_matches, document_reason = _modeling_contract_check(contract, result)
-        modeling.update(modeling_accepted=False, modeling_status="needs_revalidation", modeling_reason=document_reason)
-        isolation_valid = (contract.get("benchmark_mode") is not True or
-            isinstance(benchmark_isolation, Mapping) and benchmark_isolation.get("passed") is True)
-        if document_matches:
-            if result.get("certification_blockers"):
-                modeling.update(modeling_status="unsupported", modeling_reason="unmet representation or compilation obligations")
-            elif not isolation_valid:
-                modeling.update(modeling_status="needs_revalidation", modeling_reason="benchmark isolation unverified")
-            elif not analysis_complete:
-                modeling.update(modeling_status="analysis_incomplete", modeling_reason="not all frozen targets have conclusive bound results")
-            elif not endpoints["executability_proved"]:
-                modeling.update(modeling_status="executability_failed", modeling_reason="required execution witnesses were not established")
-            elif not fidelity:
-                modeling.update(modeling_status="awaiting_fidelity", modeling_reason="allowlisted candidate, contract and proof-bound review required")
-            else:
-                modeling.update(modeling_accepted=True,
-                    modeling_status="accepted_with_attack" if attack_found else "accepted_no_target_attack",
-                    modeling_reason="independently reviewed model and complete bound analysis; not a safety endorsement")
         if result.get("certification_blockers"):
-            return verdict("rejected", proof_status=proof_status, reason="unmet certification blockers", **endpoints, **modeling)
-        if not isolation_valid:
-            return verdict("rejected", proof_status=proof_status, reason="benchmark isolation unverified", **endpoints, **modeling)
+            return verdict("rejected", proof_status=proof_status, reason="unmet certification blockers", **endpoints)
+        if contract.get("benchmark_mode") is True and (not isinstance(benchmark_isolation, Mapping) or benchmark_isolation.get("passed") is not True):
+            return verdict("rejected", proof_status=proof_status, reason="benchmark isolation unverified", **endpoints)
         if endpoints["executability_proved"] and endpoints["security_goal_proved"]:
             return verdict("accepted" if fidelity else "awaiting_fidelity", proof_status="verified",
-                           reason="complete bound evidence" if fidelity else "allowlisted candidate and proof-bound review required", **endpoints, **modeling)
-        return verdict("rejected", proof_status=proof_status, reason="frozen proof obligations incomplete or disproved", **endpoints, **modeling)
+                           reason="complete bound evidence" if fidelity else "allowlisted candidate and proof-bound review required", **endpoints)
+        return verdict("rejected", proof_status=proof_status, reason="frozen proof obligations incomplete or disproved", **endpoints)
     except (ValueError, KeyError, TypeError, OSError, AttributeError) as exc:
         return verdict(reason=f"needs_revalidation: {exc}")
 
@@ -260,19 +188,17 @@ def evaluate_strict_verdict(result: Mapping, *, contract: Mapping | None = None,
 def public_projection(body: Mapping, authoritative_verdict: Mapping | None = None) -> dict:
     """Use on detail/list/export; never mutates persisted historical evidence."""
     output = deepcopy(dict(body))
-    current = {**verdict(), **dict(authoritative_verdict)} if authoritative_verdict is not None else verdict()
+    current = dict(authoritative_verdict) if authoritative_verdict is not None else verdict()
     output["execution_state"] = body.get("state", body.get("execution_state", "unknown"))
     output["unified_verdict"] = current
     output["proof_status"] = current["proof_status"]
     output["strict_acceptance"] = {"schema_version": POLICY_VERSION, "passed": current["accepted"], "status": current["status"]}
-    for key in ("accepted", *ENDPOINTS, *MODELING_FIELDS):
+    for key in ("accepted", *ENDPOINTS):
         output[key] = current[key]
     for name in ("pipeline", "generation_pipeline"):
         if isinstance(output.get(name), dict):
             output[name]["accepted"] = current["accepted"]
             output[name]["unified_verdict"] = current
-            for key in MODELING_FIELDS:
-                output[name][key] = current[key]
     return output
 
 
@@ -330,11 +256,6 @@ def finalize_result_acceptance(body: Mapping, *, host_context: HostAcceptanceCon
         diagnostics = {key: material.get(key) is True for key in ENDPOINTS}
     material["proof_diagnostics"] = dict(diagnostics)
     material["accepted"] = current["accepted"]
-    # Keep internal analysis diagnostics available to repair/stop decisions.
-    # Only the out-of-band host verdict may grant a modeling acceptance label;
-    # public_projection also replaces the diagnostic analysis/attack booleans.
-    for key in ("modeling_accepted", "modeling_status", "modeling_reason"):
-        material[key] = current[key]
     material["unified_verdict"] = current
     material["strict_acceptance"] = {"schema_version": POLICY_VERSION, "passed": current["accepted"], "status": current["status"]}
     material["strict_success_definition"] = "host-authenticated frozen task + current bound proof queue + allowlisted candidate/proof review + required isolation"

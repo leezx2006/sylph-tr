@@ -1,0 +1,62 @@
+{
+  "schema_version": "sylph-tr.novel-protocol-composition-pilot/1.0",
+  "status": "frozen_private_split_20260902",
+  "purpose": "Hidden contracts for the five-task stratified family-OOD experiment. This file must not be read by generation or retrieval.",
+  "tasks": [
+    {
+      "task_id": "novel-signed-login-confirmation-08",
+      "protocol_family": "signed_login_confirmation",
+      "difficulty_tier": "L1_basic",
+      "hidden_contract": {
+        "required_roles": ["Client", "Server"],
+        "minimum_message_steps": 3,
+        "required_property_kinds": ["exists_trace", "injective_agreement"],
+        "required_concepts": ["fresh one-time challenge", "complete signed login transcript", "linear challenge consumption", "commit after verification"]
+      }
+    },
+    {
+      "task_id": "novel-mac-actuation-confirmation-09",
+      "protocol_family": "mac_actuation_confirmation",
+      "difficulty_tier": "L1_basic",
+      "hidden_contract": {
+        "required_roles": ["Controller", "Actuator"],
+        "minimum_message_steps": 3,
+        "required_property_kinds": ["exists_trace", "injective_agreement"],
+        "required_concepts": ["fresh actuation nonce", "MAC-bound command context", "linear command consumption", "authenticated acknowledgement"]
+      }
+    },
+    {
+      "task_id": "novel-delegated-api-capability-10",
+      "protocol_family": "delegated_api_capability",
+      "difficulty_tier": "L2_compositional",
+      "hidden_contract": {
+        "required_roles": ["Client", "AuthorizationServer", "ResourceServer"],
+        "minimum_message_steps": 4,
+        "required_property_kinds": ["exists_trace", "injective_agreement"],
+        "required_concepts": ["one-time signed capability", "client proof of possession", "resource challenge binding", "commit after dual verification"]
+      }
+    },
+    {
+      "task_id": "novel-signed-dh-pairing-11",
+      "protocol_family": "signed_dh_pairing",
+      "difficulty_tier": "L2_compositional",
+      "hidden_contract": {
+        "required_roles": ["Initiator", "Responder"],
+        "minimum_message_steps": 4,
+        "required_property_kinds": ["exists_trace", "injective_agreement", "secrecy", "session_key_consistency"],
+        "required_concepts": ["two fresh ephemeral shares", "mutually signed transcript", "key confirmation", "one-time pairing state"]
+      }
+    },
+    {
+      "task_id": "novel-cross-domain-emergency-delegation-12",
+      "protocol_family": "cross_domain_emergency_delegation",
+      "difficulty_tier": "L3_stress",
+      "hidden_contract": {
+        "required_roles": ["Operator", "HomeAuthority", "ForeignAuthority", "ResourceServer"],
+        "minimum_message_steps": 5,
+        "required_property_kinds": ["exists_trace", "injective_agreement", "secrecy"],
+        "required_concepts": ["home delegation", "foreign local approval", "operator proof of possession", "two linear authorization states", "complete cross-domain context binding"]
+      }
+    }
+  ]
+}

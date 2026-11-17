@@ -1,0 +1,28 @@
+{
+  "changed_repair_characters": 48,
+  "changed_source_characters": 96,
+  "claim_boundary": "The patch is a deterministic exact diff from the reviewed mutant to rule-equivalent reviewed repair. It is construction evidence, not a security proof or a unique-root-cause claim.",
+  "mutant_model_sha256": "b01bc4837f588bef668f985190949145226cb502bae221407cf64ba6031f7bae",
+  "operation_count": 1,
+  "operations": [
+    {
+      "after": "    Out(<G, 'epoch1', A, B, updateA, commit>) ]\n",
+      "before": "    Out(<G, 'epoch1', A, B, updateA, commit>), Out(~epoch1key) ] // MUTATION: epoch key exposed\n",
+      "end": 1181,
+      "operation": "splice_exact",
+      "source_line_end": 29,
+      "source_line_start": 29,
+      "start": 1085
+    }
+  ],
+  "repair_model_sha256": "a7ab1305f675548d20d8e15d8b2fb11a25d359714246f1dcc532a1cac93e3418",
+  "reviewed_repair_model_sha256": "a7ab1305f675548d20d8e15d8b2fb11a25d359714246f1dcc532a1cac93e3418",
+  "schema_version": "sylph-tr.deterministic-repair-patch/2.0",
+  "theory_name_normalized_before_diff": true,
+  "typed_path": [
+    "rules",
+    "Commit_Remove_And_Rekey",
+    "conclusions",
+    "epoch1key"
+  ]
+}

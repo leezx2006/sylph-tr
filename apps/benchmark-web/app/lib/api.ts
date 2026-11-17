@@ -17,19 +17,26 @@ import type {
   SemanticV3Workflow,
   SketchWorkflow,
 } from "../types";
-import type { ClarificationRecord } from "./requirementClarification";
+import type { ClarificationRecord, SourceReview } from "./requirementClarification";
 
 export class ApiError extends Error {
   status: number;
   code?: string;
   blockers: string[];
+  clarification_id?: string;
+  candidate_url?: string;
 
-  constructor(message: string, status: number, code?: string, blockers: string[] = []) {
+  constructor(message: string, status: number, code?: string, blockers: string[] = [],
+    recovery?: {clarification_id?: unknown; candidate_url?: unknown}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.blockers = blockers;
+    if (typeof recovery?.clarification_id === 'string' && /^[0-9a-f]{24}$/.test(recovery.clarification_id)) {
+      this.clarification_id = recovery.clarification_id;
+      this.candidate_url = `/api/requirement-clarifications/${this.clarification_id}`;
+    }
   }
 }
 
@@ -79,7 +86,8 @@ export class SylphApi {
         throw new ApiError(`后端返回了无法解析的响应（HTTP ${response.status}）。`, response.status);
       }
       if (!response.ok && !acceptedStatuses.includes(response.status)) {
-        const error = payload as { error?: string; message?: string; blockers?: unknown[] };
+        const error = payload as { error?: string; message?: string; blockers?: unknown[];
+          clarification_id?: unknown; candidate_url?: unknown };
         const blockers = Array.isArray(error.blockers)
           ? error.blockers.map(blockerText).filter(Boolean)
           : [];
@@ -88,6 +96,7 @@ export class SylphApi {
           response.status,
           error.error,
           blockers,
+          error,
         );
       }
       return payload as T;
@@ -115,8 +124,22 @@ export class SylphApi {
   startSemanticActionWorkflow(body: Record<string, unknown>) { return this.post<SemanticActionWorkflow>("/api/generation-workflows", { workflow_kind: "semantic_action", ...body }); }
   getSemanticActionWorkflow(id: string) { return this.request<SemanticActionWorkflow>(`/api/generation-workflows/${id}`); }
   prepareRequirementClarification(body: Record<string, unknown>) { return this.post<ClarificationRecord>("/api/requirement-clarifications", body); }
+  async submitRequirementExtraction(body: Record<string, unknown>, identity: string) {
+    if (!/^[0-9a-f]{24}$/.test(identity)) throw new ApiError('提取记录 ID 无效。', 0);
+    try {
+      return await this.post<ClarificationRecord>('/api/requirement-clarifications',
+        {...body, execution_mode: 'async', submission_id: identity});
+    } catch (cause) {
+      if (cause instanceof ApiError) {
+        cause.clarification_id = identity;
+        cause.candidate_url = `/api/requirement-clarifications/${identity}`;
+      }
+      throw cause;
+    }
+  }
   getRequirementClarification(id: string) { return this.request<ClarificationRecord>(`/api/requirement-clarifications/${id}`); }
   resolveRequirementClarification(id: string, body: Record<string, unknown>) { return this.post<ClarificationRecord>(`/api/requirement-clarifications/${id}/resolve`, body); }
+  reviewRequirementSource(id: string, body: Record<string, unknown>) { return this.post<SourceReview>(`/api/requirement-clarifications/${id}/resolve`, {...body, action:'review_source'}); }
   cancelSemanticActionWorkflow(id: string) { return this.post<SemanticActionWorkflow>(`/api/generation-workflows/${id}/cancel`, {}); }
   submitSemanticActionFidelity(id: string, evidence: Record<string, unknown>) { return this.post<SemanticActionWorkflow>(`/api/generation-workflows/${id}/semantic-fidelity`, evidence); }
   startSemanticV3Workflow(_body: Record<string, unknown>): Promise<SemanticV3Workflow> {

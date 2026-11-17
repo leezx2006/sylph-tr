@@ -230,6 +230,19 @@ def project_semantic_action_plan_to_protocol_dsl(
                     "result_type": "signature",
                 })
                 record_knowledge_effect(output, "derived")
+            elif kind == "verify_received_signature":
+                output = str(op["output_ref"])
+                let_bindings.append({
+                    "name": output,
+                    "term": {
+                        "kind": "signature_verify",
+                        "message": value_term(str(op["message_ref"])),
+                        "signature": value_term(str(op["signature_ref"])),
+                        "key": value_term(str(op["public_key_ref"])),
+                    },
+                    "result_type": "boolean",
+                })
+                record_knowledge_effect(output, "derived")
             elif kind == "verify_registered_signature":
                 output = str(op["output_ref"])
                 private_id = verification_to_private[str(op["key_ref"])]

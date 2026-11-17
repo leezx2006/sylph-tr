@@ -63,30 +63,6 @@ def _canonicalize_workflow_job(value: Any, *, _ports: Dependencies) -> Canonical
 def _update_workflow_job(self, workflow_id: str, *, _ports: Dependencies, **changes: Any) -> None:
     with self._lock:
         job = self._canonicalize_workflow_job(self._workflow_jobs[workflow_id])
-        expected_states = changes.pop("_expected_states", None)
-        explicit_resume = changes.pop("_proof_resume", False)
-        if expected_states is not None and job.state not in expected_states:
-            return
-        if job.workflow_kind == "semantic_action":
-            # A late control response must not overwrite a worker acknowledgement.
-            # Discard the entire update (including evidence), not just its state.
-            target = changes.get("state")
-            if job.state == "cancelled":
-                return
-            if target in {"running", "queued"} and job.state not in {"queued", "running"}:
-                if not (explicit_resume and target == "running" and job.state in {
-                    "paused", "interrupted", "timeout", "failed", "rejected", "awaiting_fidelity", "succeeded"
-                }):
-                    return
-            if target == "pausing" and job.state != "running":
-                return
-            if target == "cancelling" and job.state not in {"queued", "running", "pausing", "paused"}:
-                return
-            if job.state == "cancelling" and target not in {None, "cancelled"}:
-                # A worker completion acknowledges its exit, not cancellation reversal.
-                changes["state"] = "cancelled"
-                changes["result"] = {**dict(changes.get("result", job.result) or {}),
-                                     "accepted": False, "status": "cancelled"}
         expected_result = changes.pop("_expected_result_sha256", None)
         if expected_result is not None and _ports.canonical_sha256(job.result or {}) != expected_result:
             raise ValueError("workflow changed before evidence commit; retry review against current proof report")
@@ -147,11 +123,7 @@ def get_generation_workflow(
         job = self._canonicalize_workflow_job(raw)
         job.payload._host_verdict_provider = self._workflow_verdict
         self._workflow_jobs[workflow_id] = job
-    # Do not hold the store lock while checking queue authentication / leases.
-    if job.workflow_kind == "semantic_action" and job.state in {"pausing", "cancelling"}:
-        from sylph_tr.runtime.workflow.runtime_proof_control import reconcile_stopped_proof_control
-        reconcile_stopped_proof_control(self, job)
-    return job
+        return job
 
 
 def _model_ledger_snapshot(self, workflow_id: str, *, _ports: Dependencies) -> dict[str, Any]:

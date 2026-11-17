@@ -427,6 +427,7 @@ def _restore_runtime_state(self, *, _ports: Dependencies) -> None:
                             if raw_input.get("document_contract") is not None else None),
                         fixed_semantic_action_plan=deepcopy(raw_input.get("fixed_semantic_action_plan")),
                         clarification_id=raw_input.get("clarification_id"),
+                        layer1_output=deepcopy(raw_input.get("layer1_output")),
                         repair_policy=validate_policy_input(options.get("repair_policy"),
                             benchmark=bool(options.get("benchmark_mode", False)),
                             task_mode=options.get("task_mode", "synthesize_new"),
@@ -588,10 +589,13 @@ def _restore_runtime_state(self, *, _ports: Dependencies) -> None:
             if payload.get("accepted") is True or payload.get("state") == "succeeded":
                 if not _ports.workflow_acceptance(result, raw_input):
                     restored_state = "rejected"
-                    restored_error = "workflow recovery rejected: certificate or artifact hash mismatch"
+                    # Legacy evidence lacks the current host acceptance
+                    # context. Its failure is not itself evidence of an
+                    # artifact hash mismatch; preserve any recorded error.
+                    restored_error = payload.get("error")
                     result["accepted"] = False
                     result["route"] = "reject"
-                    result["terminal_reason"] = restored_error
+                    result["terminal_reason"] = "historical workflow requires current host revalidation"
             restored_ablation = str(
                 options.get("search_ablation", "full_verifier_guided_search")
             )

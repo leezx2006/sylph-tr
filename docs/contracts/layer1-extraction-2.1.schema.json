@@ -1,0 +1,1505 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sections",
+    "structure"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "sylph-tr.layer1-extraction/2.1"
+    },
+    "sections": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "participants",
+        "cryptography",
+        "initial_trust",
+        "interaction",
+        "state_and_threat",
+        "goals"
+      ],
+      "properties": {
+        "participants": {
+          "$ref": "#/$defs/section"
+        },
+        "cryptography": {
+          "$ref": "#/$defs/section"
+        },
+        "initial_trust": {
+          "$ref": "#/$defs/section"
+        },
+        "interaction": {
+          "$ref": "#/$defs/section"
+        },
+        "state_and_threat": {
+          "$ref": "#/$defs/section"
+        },
+        "goals": {
+          "$ref": "#/$defs/section"
+        }
+      }
+    },
+    "structure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "objects",
+        "modules",
+        "relations",
+        "statements"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "sylph-tr.layer1-structure/1.1"
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "name",
+              "aliases",
+              "scope",
+              "source"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+              },
+              "kind": {
+                "enum": [
+                  "role",
+                  "key",
+                  "data",
+                  "message",
+                  "session",
+                  "state"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 3000
+              },
+              "aliases": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 3000
+                },
+                "maxItems": 24
+              },
+              "scope": {
+                "$ref": "#/$defs/cell_scope"
+              },
+              "source": {
+                "$ref": "#/$defs/quoted_source"
+              }
+            }
+          },
+          "maxItems": 256
+        },
+        "modules": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "participants",
+            "cryptography",
+            "initial_trust",
+            "interaction",
+            "state_and_threat",
+            "goals"
+          ],
+          "properties": {
+            "participants": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "facts"
+              ],
+              "properties": {
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/fact_participant"
+                      }
+                    ]
+                  },
+                  "maxItems": 256
+                }
+              }
+            },
+            "cryptography": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "facts"
+              ],
+              "properties": {
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/fact_operation"
+                      }
+                    ]
+                  },
+                  "maxItems": 256
+                }
+              }
+            },
+            "initial_trust": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "facts"
+              ],
+              "properties": {
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/fact_key"
+                      },
+                      {
+                        "$ref": "#/$defs/fact_knowledge"
+                      }
+                    ]
+                  },
+                  "maxItems": 256
+                }
+              }
+            },
+            "interaction": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "facts"
+              ],
+              "properties": {
+                "facts": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/fact_message"
+                      },
+                      {
+                        "$ref": "#/$defs/fact_local_check"
+                      },
+                      {
+                        "$ref": "#/$defs/fact_key"
+                      }
+                    ]
+                  },
+                  "maxItems": 256
+                }
+              }
+            },
+            "state_and_threat": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state_facts",
+                "threat_facts"
+              ],
+              "properties": {
+                "state_facts": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/fact_state"
+                      },
+                      {
+                        "$ref": "#/$defs/fact_state_access"
+                      }
+                    ]
+                  },
+                  "maxItems": 256
+                },
+                "threat_facts": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/fact_threat"
+                      }
+                    ]
+                  },
+                  "maxItems": 256
+                }
+              }
+            },
+            "goals": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "functional_facts",
+                "security_facts"
+              ],
+              "properties": {
+                "functional_facts": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/fact_function"
+                      }
+                    ]
+                  },
+                  "maxItems": 256
+                },
+                "security_facts": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/fact_security"
+                      }
+                    ]
+                  },
+                  "maxItems": 256
+                }
+              }
+            }
+          }
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "from_id",
+              "to_id",
+              "source"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+              },
+              "kind": {
+                "enum": [
+                  "before",
+                  "verifies",
+                  "depends_on",
+                  "same_as",
+                  "conflicts_with"
+                ]
+              },
+              "from_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+              },
+              "to_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+              },
+              "source": {
+                "$ref": "#/$defs/quoted_source"
+              }
+            }
+          },
+          "maxItems": 256
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "source",
+              "fact_ids",
+              "status",
+              "note"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+              },
+              "source": {
+                "$ref": "#/$defs/quoted_source"
+              },
+              "fact_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+                },
+                "maxItems": 256
+              },
+              "status": {
+                "enum": [
+                  "mapped",
+                  "unmapped",
+                  "omitted",
+                  "unresolved",
+                  "unsupported"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 3000
+              }
+            }
+          },
+          "maxItems": 256
+        }
+      }
+    }
+  },
+  "$defs": {
+    "cell_boolean": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "value",
+            "question"
+          ],
+          "properties": {
+            "status": {
+              "const": "specified"
+            },
+            "value": {
+              "type": "boolean"
+            },
+            "question": {
+              "type": "string",
+              "maxLength": 3000
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/missing_cell"
+        },
+        {
+          "$ref": "#/$defs/classified_missing_cell"
+        }
+      ]
+    },
+    "cell_facts": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "value",
+            "question"
+          ],
+          "properties": {
+            "status": {
+              "const": "specified"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+              },
+              "maxItems": 64
+            },
+            "question": {
+              "type": "string",
+              "maxLength": 3000
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/missing_cell"
+        },
+        {
+          "$ref": "#/$defs/classified_missing_cell"
+        }
+      ]
+    },
+    "cell_key": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "value",
+            "question"
+          ],
+          "properties": {
+            "status": {
+              "const": "specified"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+            },
+            "question": {
+              "type": "string",
+              "maxLength": 3000
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/missing_cell"
+        },
+        {
+          "$ref": "#/$defs/classified_missing_cell"
+        }
+      ]
+    },
+    "cell_message": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "value",
+            "question"
+          ],
+          "properties": {
+            "status": {
+              "const": "specified"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+            },
+            "question": {
+              "type": "string",
+              "maxLength": 3000
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/missing_cell"
+        },
+        {
+          "$ref": "#/$defs/classified_missing_cell"
+        }
+      ]
+    },
+    "cell_objects": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "value",
+            "question"
+          ],
+          "properties": {
+            "status": {
+              "const": "specified"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+              },
+              "maxItems": 64
+            },
+            "question": {
+              "type": "string",
+              "maxLength": 3000
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/missing_cell"
+        },
+        {
+          "$ref": "#/$defs/classified_missing_cell"
+        }
+      ]
+    },
+    "cell_role": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "value",
+            "question"
+          ],
+          "properties": {
+            "status": {
+              "const": "specified"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+            },
+            "question": {
+              "type": "string",
+              "maxLength": 3000
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/missing_cell"
+        },
+        {
+          "$ref": "#/$defs/classified_missing_cell"
+        }
+      ]
+    },
+    "cell_roles": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "value",
+            "question"
+          ],
+          "properties": {
+            "status": {
+              "const": "specified"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+              },
+              "maxItems": 64
+            },
+            "question": {
+              "type": "string",
+              "maxLength": 3000
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/missing_cell"
+        },
+        {
+          "$ref": "#/$defs/classified_missing_cell"
+        }
+      ]
+    },
+    "cell_scope": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "value",
+            "question"
+          ],
+          "properties": {
+            "status": {
+              "const": "specified"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+            },
+            "question": {
+              "type": "string",
+              "maxLength": 3000
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/missing_cell"
+        },
+        {
+          "$ref": "#/$defs/classified_missing_cell"
+        }
+      ]
+    },
+    "cell_state": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "value",
+            "question"
+          ],
+          "properties": {
+            "status": {
+              "const": "specified"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+            },
+            "question": {
+              "type": "string",
+              "maxLength": 3000
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/missing_cell"
+        },
+        {
+          "$ref": "#/$defs/classified_missing_cell"
+        }
+      ]
+    },
+    "cell_text": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "value",
+            "question"
+          ],
+          "properties": {
+            "status": {
+              "const": "specified"
+            },
+            "value": {
+              "type": "string",
+              "maxLength": 3000
+            },
+            "question": {
+              "type": "string",
+              "maxLength": 3000
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/missing_cell"
+        },
+        {
+          "$ref": "#/$defs/classified_missing_cell"
+        }
+      ]
+    },
+    "cell_texts": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "value",
+            "question"
+          ],
+          "properties": {
+            "status": {
+              "const": "specified"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 3000
+              },
+              "maxItems": 64
+            },
+            "question": {
+              "type": "string",
+              "maxLength": 3000
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/missing_cell"
+        },
+        {
+          "$ref": "#/$defs/classified_missing_cell"
+        }
+      ]
+    },
+    "cell_values": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "value",
+            "question"
+          ],
+          "properties": {
+            "status": {
+              "const": "specified"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+              },
+              "maxItems": 64
+            },
+            "question": {
+              "type": "string",
+              "maxLength": 3000
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/missing_cell"
+        },
+        {
+          "$ref": "#/$defs/classified_missing_cell"
+        }
+      ]
+    },
+    "missing_cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "value",
+        "question"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_stated",
+            "ambiguous",
+            "conflict",
+            "not_applicable",
+            "unsupported"
+          ]
+        },
+        "value": {
+          "type": "null"
+        },
+        "question": {
+          "type": "string",
+          "maxLength": 3000
+        }
+      }
+    },
+    "classified_missing_cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "value",
+        "question",
+        "cause"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_stated",
+            "ambiguous",
+            "conflict",
+            "not_applicable",
+            "unsupported"
+          ]
+        },
+        "value": {
+          "type": "null"
+        },
+        "question": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "cause": {
+          "enum": [
+            "source_context_missing",
+            "source_unspecified",
+            "representation_unsupported",
+            "extraction_error",
+            "source_ambiguous",
+            "source_conflict",
+            "unassessed_missing_information"
+          ]
+        }
+      }
+    },
+    "quoted_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "citation_ids"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "original_explicit",
+            "model_interpretation"
+          ]
+        },
+        "citation_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/citation_id"
+          },
+          "maxItems": 24,
+          "minItems": 1
+        }
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "citation_ids",
+        "question"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "citation_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/citation_id"
+          },
+          "maxItems": 12
+        },
+        "question": {
+          "type": "string",
+          "maxLength": 3000
+        }
+      }
+    },
+    "fact_participant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "fields",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+        },
+        "kind": {
+          "const": "participant"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "role",
+            "duties",
+            "identity",
+            "instance_scope"
+          ],
+          "properties": {
+            "role": {
+              "$ref": "#/$defs/cell_role"
+            },
+            "duties": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "identity": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "instance_scope": {
+              "$ref": "#/$defs/cell_scope"
+            }
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/quoted_source"
+        }
+      }
+    },
+    "fact_operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "fields",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+        },
+        "kind": {
+          "const": "operation"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "primitive",
+            "actor",
+            "inputs",
+            "key",
+            "outputs",
+            "binds",
+            "composition",
+            "scope"
+          ],
+          "properties": {
+            "primitive": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "actor": {
+              "$ref": "#/$defs/cell_role"
+            },
+            "inputs": {
+              "$ref": "#/$defs/cell_values"
+            },
+            "key": {
+              "$ref": "#/$defs/cell_key"
+            },
+            "outputs": {
+              "$ref": "#/$defs/cell_values"
+            },
+            "binds": {
+              "$ref": "#/$defs/cell_values"
+            },
+            "composition": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "scope": {
+              "$ref": "#/$defs/cell_scope"
+            }
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/quoted_source"
+        }
+      }
+    },
+    "fact_key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "fields",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+        },
+        "kind": {
+          "const": "key"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key",
+            "owners",
+            "knowers",
+            "knowers_complete",
+            "uses",
+            "key_kind",
+            "acquisition",
+            "trust_basis",
+            "paired_with"
+          ],
+          "properties": {
+            "key": {
+              "$ref": "#/$defs/cell_key"
+            },
+            "owners": {
+              "$ref": "#/$defs/cell_roles"
+            },
+            "knowers": {
+              "$ref": "#/$defs/cell_roles"
+            },
+            "knowers_complete": {
+              "$ref": "#/$defs/cell_boolean"
+            },
+            "uses": {
+              "$ref": "#/$defs/cell_texts"
+            },
+            "key_kind": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "acquisition": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "trust_basis": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "paired_with": {
+              "$ref": "#/$defs/cell_key"
+            }
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/quoted_source"
+        }
+      }
+    },
+    "fact_knowledge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "fields",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+        },
+        "kind": {
+          "const": "knowledge"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "holder",
+            "values",
+            "when",
+            "acquisition"
+          ],
+          "properties": {
+            "holder": {
+              "$ref": "#/$defs/cell_role"
+            },
+            "values": {
+              "$ref": "#/$defs/cell_values"
+            },
+            "when": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "acquisition": {
+              "$ref": "#/$defs/cell_text"
+            }
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/quoted_source"
+        }
+      }
+    },
+    "fact_message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "fields",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+        },
+        "kind": {
+          "const": "message"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "message",
+            "sender",
+            "receiver",
+            "contents",
+            "checks",
+            "on_success",
+            "on_failure",
+            "repeat_condition",
+            "scope"
+          ],
+          "properties": {
+            "message": {
+              "$ref": "#/$defs/cell_message"
+            },
+            "sender": {
+              "$ref": "#/$defs/cell_role"
+            },
+            "receiver": {
+              "$ref": "#/$defs/cell_role"
+            },
+            "contents": {
+              "$ref": "#/$defs/cell_values"
+            },
+            "checks": {
+              "$ref": "#/$defs/cell_facts"
+            },
+            "on_success": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "on_failure": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "repeat_condition": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "scope": {
+              "$ref": "#/$defs/cell_scope"
+            }
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/quoted_source"
+        }
+      }
+    },
+    "fact_local_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "fields",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+        },
+        "kind": {
+          "const": "local_check"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "actor",
+            "inputs",
+            "predicate",
+            "on_success",
+            "on_failure",
+            "scope"
+          ],
+          "properties": {
+            "actor": {
+              "$ref": "#/$defs/cell_role"
+            },
+            "inputs": {
+              "$ref": "#/$defs/cell_values"
+            },
+            "predicate": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "on_success": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "on_failure": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "scope": {
+              "$ref": "#/$defs/cell_scope"
+            }
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/quoted_source"
+        }
+      }
+    },
+    "fact_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "fields",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+        },
+        "kind": {
+          "const": "state"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "owner",
+            "lifecycle",
+            "initial",
+            "contents",
+            "initialization",
+            "scope"
+          ],
+          "properties": {
+            "state": {
+              "$ref": "#/$defs/cell_state"
+            },
+            "owner": {
+              "$ref": "#/$defs/cell_role"
+            },
+            "lifecycle": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "initial": {
+              "$ref": "#/$defs/cell_boolean"
+            },
+            "contents": {
+              "$ref": "#/$defs/cell_values"
+            },
+            "initialization": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "scope": {
+              "$ref": "#/$defs/cell_scope"
+            }
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/quoted_source"
+        }
+      }
+    },
+    "fact_state_access": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "fields",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+        },
+        "kind": {
+          "const": "state_access"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "actor",
+            "access",
+            "execution_scope",
+            "branch",
+            "repeat_condition"
+          ],
+          "properties": {
+            "state": {
+              "$ref": "#/$defs/cell_state"
+            },
+            "actor": {
+              "$ref": "#/$defs/cell_role"
+            },
+            "access": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "execution_scope": {
+              "$ref": "#/$defs/cell_scope"
+            },
+            "branch": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "repeat_condition": {
+              "$ref": "#/$defs/cell_text"
+            }
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/quoted_source"
+        }
+      }
+    },
+    "fact_threat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "fields",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+        },
+        "kind": {
+          "const": "threat"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "capabilities",
+            "compromise_targets",
+            "conditions",
+            "scope"
+          ],
+          "properties": {
+            "capabilities": {
+              "$ref": "#/$defs/cell_texts"
+            },
+            "compromise_targets": {
+              "$ref": "#/$defs/cell_objects"
+            },
+            "conditions": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "scope": {
+              "$ref": "#/$defs/cell_scope"
+            }
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/quoted_source"
+        }
+      }
+    },
+    "fact_function": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "fields",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+        },
+        "kind": {
+          "const": "function"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "subject",
+            "peer",
+            "data",
+            "behavior",
+            "when",
+            "exceptions"
+          ],
+          "properties": {
+            "subject": {
+              "$ref": "#/$defs/cell_role"
+            },
+            "peer": {
+              "$ref": "#/$defs/cell_role"
+            },
+            "data": {
+              "$ref": "#/$defs/cell_values"
+            },
+            "behavior": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "when": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "exceptions": {
+              "$ref": "#/$defs/cell_text"
+            }
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/quoted_source"
+        }
+      }
+    },
+    "fact_security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "fields",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,127}$"
+        },
+        "kind": {
+          "const": "security"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "property",
+            "subject",
+            "peer",
+            "data",
+            "when",
+            "exceptions",
+            "threats"
+          ],
+          "properties": {
+            "property": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "subject": {
+              "$ref": "#/$defs/cell_role"
+            },
+            "peer": {
+              "$ref": "#/$defs/cell_role"
+            },
+            "data": {
+              "$ref": "#/$defs/cell_values"
+            },
+            "when": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "exceptions": {
+              "$ref": "#/$defs/cell_text"
+            },
+            "threats": {
+              "$ref": "#/$defs/cell_facts"
+            }
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/quoted_source"
+        }
+      }
+    },
+    "citation_id": {
+      "type": "string",
+      "pattern": "^source_[0-9]{4}$",
+      "description": "The runtime replaces this shape with the exact enum of IDs in the current host source catalog."
+    }
+  },
+  "$comment": "Static shape only. Production must use anchored_extraction_schema(original_source, revision=\"2.1\") and compile_anchored_extraction to verify source IDs and positions."
+}

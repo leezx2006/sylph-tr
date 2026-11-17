@@ -1,0 +1,28 @@
+{
+  "changed_repair_characters": 66,
+  "changed_source_characters": 511,
+  "claim_boundary": "The patch is a deterministic exact diff from the reviewed mutant to rule-equivalent reviewed repair. It is construction evidence, not a security proof or a unique-root-cause claim.",
+  "mutant_model_sha256": "6770ce2c3a45834d2d0e3045c9702edeef71573904d99763f70fefe65925199f",
+  "operation_count": 1,
+  "operations": [
+    {
+      "after": "  [ UEState(UE, HN, k, kdf(sqn)), Out(<UE, SN, rand, response>) ]\n",
+      "before": "  [ UEState(UE, HN, k, kdf(sqn)), ReplayCache(UE, HN, k, sqn, SN, rand, autn),\n    Out(<UE, SN, rand, response>) ]\n\nrule UE_Replay_Cached_Challenge:\n  let expected = mac(<'5g-autn', UE, SN, rand, sqn>, k)\n      anchor = kdf(<'kseaf', k, rand, SN>)\n      response = mac(<'5g-res', UE, SN, rand>, k)\n  in\n  [ ReplayCache(UE, HN, k, sqn, SN, rand, autn),\n    In(<UE, SN, rand, sqn, autn>) ]\n  --[ Eq(autn, expected), RunningUE(UE, HN, SN, rand, sqn, anchor), Secret(anchor) ]->\n  [ Out(<UE, SN, rand, response>) ]\n",
+      "end": 1578,
+      "operation": "splice_exact",
+      "source_line_end": 41,
+      "source_line_start": 30,
+      "start": 1067
+    }
+  ],
+  "repair_model_sha256": "e251b7f40e30a4bc6dd1578c33a53f50d8b7bda8b77b797b3ce0daeddefcd2f6",
+  "reviewed_repair_model_sha256": "e251b7f40e30a4bc6dd1578c33a53f50d8b7bda8b77b797b3ce0daeddefcd2f6",
+  "schema_version": "sylph-tr.deterministic-repair-patch/2.0",
+  "theory_name_normalized_before_diff": true,
+  "typed_path": [
+    "rules",
+    "UE_Verify_And_Respond",
+    "conclusions",
+    "ReplayCache"
+  ]
+}

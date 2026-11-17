@@ -1,5 +1,6 @@
 import copy
 import unittest
+import pytest
 
 from sylph_tr.generation import (
     PROTOCOL_DSL_PROPERTY_KINDS,
@@ -10,7 +11,12 @@ from sylph_tr.generation import (
     repair_json_structure,
     validate_json_schema,
 )
-from tests.test_protocol_dsl import challenge_response
+from unit.test_protocol_dsl import challenge_response
+
+
+def test_unknown_validation_keyword_fails_closed_instead_of_accepting_value():
+    with pytest.raises(ValueError, match='unsupported JSON Schema keyword: maximum'):
+        validate_json_schema(99, {'type': 'integer', 'maximum': 10})
 
 
 def protocol_intent() -> dict:
@@ -27,6 +33,21 @@ def protocol_intent() -> dict:
 
 
 class JsonSchemaConstraintTests(unittest.TestCase):
+    def test_any_of_branch_details_are_opt_in_diagnostics(self) -> None:
+        schema = {
+            "anyOf": [
+                {"type": "object", "required": ["object_id"]},
+                {"type": "string", "pattern": "^[a-z_]+$"},
+            ]
+        }
+        default = validate_json_schema("jti values", schema)
+        explained = validate_json_schema("jti values", schema, explain_any_of=True)
+        self.assertEqual([row["constraint_id"] for row in default["violations"]], ["schema.any_of"])
+        self.assertFalse(explained["passed"])
+        self.assertEqual(explained["violations"][0]["constraint_id"], "schema.any_of")
+        self.assertEqual(explained["violations"][1]["constraint_id"], "schema.pattern")
+        self.assertTrue(explained["violations"][1]["facts"]["closest_branch_diagnostic_only"])
+
     def test_protocol_contracts_are_closed_reusable_json_schemas(self) -> None:
         intent = protocol_intent_contract()
         dsl = protocol_dsl_contract()
@@ -41,8 +62,10 @@ class JsonSchemaConstraintTests(unittest.TestCase):
             for branch in term_branches
         }
         self.assertEqual(observed_kinds, set(TERM_KINDS))
-        property_enum = dsl["properties"]["security_properties"]["items"]["properties"]["kind"]["enum"]
-        self.assertEqual(set(property_enum), set(PROTOCOL_DSL_PROPERTY_KINDS))
+        property_branches = dsl["properties"]["security_properties"]["items"]["oneOf"]
+        property_kinds = set(property_branches[0]["properties"]["kind"]["enum"])
+        property_kinds.add(property_branches[1]["properties"]["kind"]["const"])
+        self.assertEqual(property_kinds, set(PROTOCOL_DSL_PROPERTY_KINDS))
 
     def test_generation_schema_accepts_existing_typed_dsl(self) -> None:
         report = validate_json_schema(
@@ -59,7 +82,7 @@ class JsonSchemaConstraintTests(unittest.TestCase):
         report = validate_json_schema(candidate, protocol_generation_schema())
         codes = {row["constraint_id"] for row in report["violations"]}
         self.assertIn("schema.required", codes)
-        self.assertIn("schema.enum", codes)
+        self.assertIn("schema.one_of", codes)
         self.assertIn("schema.additional_property", codes)
 
     def test_structural_repair_only_removes_forbidden_properties(self) -> None:

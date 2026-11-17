@@ -167,7 +167,7 @@ def variable_origin_offline_comparison() -> dict[str, Any]:
 
     import importlib.util
 
-    fixture_path = ROOT / "tests" / "test_variable_origin.py"
+    fixture_path = ROOT / "tests" / "unit" / "test_variable_origin.py"
     spec = importlib.util.spec_from_file_location("sylph_tr_origin_fixture", fixture_path)
     if spec is None or spec.loader is None:
         raise RuntimeError("variable-origin fixture module cannot be loaded")

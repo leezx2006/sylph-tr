@@ -1,0 +1,939 @@
+{
+  "schema_version": "sylph-tr.rfc-v22-observed-extraction/1.0",
+  "status": "draft_created_unconfirmed",
+  "case_id": "rfc6238_fragment",
+  "task_mode": "model_existing",
+  "source_sha256": "fe86330a1ae9eff387756321604baae9eb17a1a177dabf5cc8692dbfe2e4b26b",
+  "v12_source_report_sha256": "be29e0d87e75b4860b6d5ebafbb44ecbcb2b25ba1cb4b6683ad703bd3acd0b60",
+  "request_sha256": "deaa3a86c2d0e15bcd7eaae6e78d19487e49f66ccd7fc1803c500be187e179b0",
+  "output_schema_sha256": "2b20b83f210305e4eb13219bf1d599364777051d18d1bf02647ad69f8cb18d66",
+  "source_catalog_sha256": "a5b2b370d345928e4a4105a4b8bec48f0caf3023a35a203f4490c3376573f7db",
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "call_limit": 1,
+  "timeout_seconds": 180,
+  "model_calls": 1,
+  "prover_calls": 0,
+  "human_confirmation": false,
+  "second_layer_calls": 0,
+  "correct_layer1_label_issued": false,
+  "source_code_sha256": {
+    "src/sylph_tr/requirements/layer1_extraction.py": "3c1526a0c0a9b02e0507bac2081a17f56d5daffc82d6d880d39be97e5b1801eb",
+    "src/sylph_tr/requirements/requirement_outline.py": "eeb6bcb5e21ff859c8177969127bb28b244ebffd7b6251433926089fe7a93c0f",
+    "src/sylph_tr/runtime/api/runtime_clarification.py": "613f85b482b905a9fa7ac6aeb67ab8890ea05bc93f687bbbf934c2ac9a975582"
+  },
+  "draft_sha256": "c28324ecd5e8acf1d609b89ec41a260f010192c88d9a926d8646cf857c97e76e",
+  "consistency": {
+    "schema_version": "sylph-tr.layer1-consistency/1.1",
+    "consistent": false,
+    "status": "conflict",
+    "diagnostics": [
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_operation_totp"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/binds",
+        "detail": "What does the operation bind?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_operation_compute_T"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/1/fields/key",
+        "detail": "What key is used?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_operation_compute_T"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/1/fields/binds",
+        "detail": "What does the operation bind?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/0/fields/paired_with",
+        "detail": "What is the key paired with?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/1/fields/acquisition",
+        "detail": "How is the key acquired?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/1/fields/trust_basis",
+        "detail": "What is the trust basis?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/1/fields/paired_with",
+        "detail": "What is the key paired with?"
+      },
+      {
+        "code": "reference.missing",
+        "fact_ids": [
+          "fact_message_otp"
+        ],
+        "status": "conflict",
+        "path": "/modules/interaction/facts/0/fields/message",
+        "detail": "OTP"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_message_otp"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/0/fields/checks",
+        "detail": "What checks are performed?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_message_otp"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/0/fields/on_success",
+        "detail": "What happens on success?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_message_otp"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/0/fields/on_failure",
+        "detail": "What happens on failure?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_local_check_delay_window"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/2/fields/on_success",
+        "detail": "What happens on success?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_local_check_delay_window"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/2/fields/on_failure",
+        "detail": "What happens on failure?"
+      },
+      {
+        "code": "reference.missing",
+        "fact_ids": [
+          "fact_state_otp_validation"
+        ],
+        "status": "conflict",
+        "path": "/modules/state_and_threat/state_facts/0/fields/state",
+        "detail": "state_otp_validation"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_state_otp_validation"
+        ],
+        "status": "unknown",
+        "path": "/modules/state_and_threat/state_facts/0/fields/initial",
+        "detail": "What is the initial value?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_state_otp_validation"
+        ],
+        "status": "unknown",
+        "path": "/modules/state_and_threat/state_facts/0/fields/contents",
+        "detail": "What are the contents?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_state_otp_validation"
+        ],
+        "status": "unknown",
+        "path": "/modules/state_and_threat/state_facts/0/fields/initialization",
+        "detail": "How is it initialized?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_threat_delay_window"
+        ],
+        "status": "unknown",
+        "path": "/modules/state_and_threat/threat_facts/0/fields/compromise_targets",
+        "detail": "What are the compromise targets?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_derive_unix_time"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/0/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_same_time_step"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/1/fields/when",
+        "detail": "When does this apply?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_same_time_step"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/1/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_support_large_T"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/2/fields/peer",
+        "detail": "Who is the peer?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_support_large_T"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/2/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_use_hotp"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/3/fields/peer",
+        "detail": "Who is the peer?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_use_hotp"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/3/fields/when",
+        "detail": "When does this apply?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_use_hotp"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/3/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_share_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/4/fields/when",
+        "detail": "When does this apply?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_share_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/4/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/5/fields/peer",
+        "detail": "Who is the peer?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/5/fields/when",
+        "detail": "When does this apply?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/5/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_reject_reuse"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/6/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_default_time_step"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/7/fields/when",
+        "detail": "When does this apply?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_default_time_step"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/7/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_security_otp_reuse"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/security_facts/0/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_security_otp_reuse"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/security_facts/0/fields/threats",
+        "detail": "What threats are involved?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_security_delay_window"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/security_facts/1/fields/peer",
+        "detail": "Who is the peer?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_security_delay_window"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/security_facts/1/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "role_prover",
+          "key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/objects/role_prover",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "role_verifier",
+          "key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/objects/role_verifier",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "role_prover",
+          "key_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/objects/role_prover",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "data_otp",
+          "data_time_value_T"
+        ],
+        "status": "unknown",
+        "path": "/objects/data_otp",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "data_time_value_T",
+          "data_time_step_X"
+        ],
+        "status": "unknown",
+        "path": "/objects/data_time_value_T",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "data_time_value_T",
+          "data_initial_counter_time_T0"
+        ],
+        "status": "unknown",
+        "path": "/objects/data_time_value_T",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "data_time_value_T",
+          "data_current_unix_time"
+        ],
+        "status": "unknown",
+        "path": "/objects/data_time_value_T",
+        "detail": "depends_on"
+      },
+      {
+        "code": "key.use_requires_review",
+        "fact_ids": [
+          "fact_operation_totp",
+          "fact_key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/primitive",
+        "detail": ""
+      },
+      {
+        "code": "input.no_grounded_producer",
+        "fact_ids": [
+          "fact_operation_totp"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/inputs",
+        "detail": "data_time_value_T, key_shared_secret"
+      },
+      {
+        "code": "input.no_grounded_producer",
+        "fact_ids": [
+          "fact_operation_compute_T"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/1/fields/inputs",
+        "detail": "data_current_unix_time, data_initial_counter_time_T0, data_time_step_X"
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_006"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_006",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_012"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_012",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_013"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_013",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_015"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_015",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_016"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_016",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_017"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_017",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_018"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_018",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_019"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_019",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_020"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_020",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_021"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_021",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_024"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_024",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_026"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_026",
+        "detail": ""
+      }
+    ],
+    "input_availability": {
+      "fact_operation_totp": "unknown",
+      "fact_operation_compute_T": "unknown"
+    },
+    "semantic_fidelity_passed": false,
+    "security_verified": false,
+    "authority": "explicit_structural_relations_only_not_source_entailment"
+  },
+  "transport": {
+    "schema_version": "sylph-tr.layer1-extraction/2.2",
+    "source_sha256": "fe86330a1ae9eff387756321604baae9eb17a1a177dabf5cc8692dbfe2e4b26b",
+    "raw_proposal_sha256": "d89a10e8bb5786945a817383eb13b7a01f1b2cfde8e9369901ae3b22027f6b76",
+    "canonical_proposal_sha256": "7254e0422cc6f96269427878ae528bf3e0b589329f846ce5559aee0053f783c6",
+    "resolved_citations": [
+      {
+        "id": "source_0001",
+        "start": 0,
+        "end": 141,
+        "quote_sha256": "57bca606641a90b91eb2e9d870f2b93cbdffbdbfa3a83911c69bacae8dd73bec"
+      },
+      {
+        "id": "source_0002",
+        "start": 143,
+        "end": 199,
+        "quote_sha256": "c71cf765b01ce9532ff3f4112c302b320488e7d4a1ce3d51ceeda2cd57e60b02"
+      },
+      {
+        "id": "source_0003",
+        "start": 201,
+        "end": 379,
+        "quote_sha256": "0b64a0d2d4b7731e1a9e195427c406af3bcb23aa0fdb0df77542e6d9f3916c1b"
+      },
+      {
+        "id": "source_0004",
+        "start": 381,
+        "end": 512,
+        "quote_sha256": "ddd06871327b68e3c1778ae148a3c8643a8b0fb08db855251376c25b2d341c8c"
+      },
+      {
+        "id": "source_0005",
+        "start": 512,
+        "end": 699,
+        "quote_sha256": "6652ce2142d0a21d59420184ae92ef19643413fb60dc91220819cc116c40122f"
+      },
+      {
+        "id": "source_0006",
+        "start": 699,
+        "end": 827,
+        "quote_sha256": "784bb4aea52671b3018601bf325b7a4fc01ead604feae1179a7254f9a1de5301"
+      },
+      {
+        "id": "source_0007",
+        "start": 829,
+        "end": 936,
+        "quote_sha256": "494d5e2392681c7a5875cb4ba9a4230bd27882d0d9e220f172bb26ed2380f0d7"
+      },
+      {
+        "id": "source_0008",
+        "start": 936,
+        "end": 1113,
+        "quote_sha256": "14aba9a28587e2c4f6f7a95083711d0f203f99a9c29cef672016b88931446aad"
+      },
+      {
+        "id": "source_0009",
+        "start": 1115,
+        "end": 1179,
+        "quote_sha256": "e2a679214b4eb3a1b00d8b033e7bb256c47cbb6cdd77af8f46d991424cab1f2a"
+      },
+      {
+        "id": "source_0010",
+        "start": 1181,
+        "end": 1297,
+        "quote_sha256": "64c36880d3129f2d75c2b052046ee7731aec08bce2cc96c0a3bb3bf5a107e4f8"
+      },
+      {
+        "id": "source_0011",
+        "start": 1299,
+        "end": 1562,
+        "quote_sha256": "214c2f922f2523b111f8aa9d1519e4f590d6c92396f55c3dcb4b7182d767216f"
+      },
+      {
+        "id": "source_0012",
+        "start": 1562,
+        "end": 1645,
+        "quote_sha256": "440c7c21d4b79d1f5d585904af5ea22e3b1d98b01997caaed8d062e9129d4cc7"
+      },
+      {
+        "id": "source_0013",
+        "start": 1645,
+        "end": 1778,
+        "quote_sha256": "b023870131701ef8010b8fc1ab80f569cac3f22067fa1dc2c7264d8a923a33ef"
+      },
+      {
+        "id": "source_0014",
+        "start": 1780,
+        "end": 1846,
+        "quote_sha256": "24332b6ce2ca6863853d6416dcbe8f5c81dc2d0cd8250d2634ae8b7143efb2b4"
+      },
+      {
+        "id": "source_0015",
+        "start": 1848,
+        "end": 1910,
+        "quote_sha256": "0de4f5b957c968e93e037822a8e59e2078766fb7f2f20724e25d286d33051a7f"
+      },
+      {
+        "id": "source_0016",
+        "start": 1910,
+        "end": 2035,
+        "quote_sha256": "39656fc2a76f59d05af4d63a7346ace634288cc4c0da904df036857ac86c1791"
+      },
+      {
+        "id": "source_0017",
+        "start": 2035,
+        "end": 2140,
+        "quote_sha256": "4cb201cc22c2038aed167aaa892cc62d1a979050691335ddd0b54dc61effc949"
+      },
+      {
+        "id": "source_0018",
+        "start": 2140,
+        "end": 2361,
+        "quote_sha256": "50d001d14e8a0305a06b2c4a2b18a61df18e1ca31be0f4ab213f1e7f0c244312"
+      },
+      {
+        "id": "source_0019",
+        "start": 2361,
+        "end": 2516,
+        "quote_sha256": "7e3c5e1cf4971291d817bc000535b07208b8c7f96ad1aabf9ba55063362d9b23"
+      },
+      {
+        "id": "source_0020",
+        "start": 2516,
+        "end": 2651,
+        "quote_sha256": "3e6036e8fcec9253897dbd73618644a60e40b212771e588070b145dafc812625"
+      },
+      {
+        "id": "source_0021",
+        "start": 2651,
+        "end": 2772,
+        "quote_sha256": "40d5e3a7dab6ffc95ae3bbc4780347382210f7ee699e77095bbe7920482ee770"
+      },
+      {
+        "id": "source_0022",
+        "start": 2772,
+        "end": 2928,
+        "quote_sha256": "76aa5542857b395a1d7752f89f4f733cf931efeadd16e79ac55ca23d1e38487c"
+      },
+      {
+        "id": "source_0023",
+        "start": 2928,
+        "end": 3007,
+        "quote_sha256": "6f61a7f44853522b7f097504a491f65cbe854ab393ceef54e9ba96a98171fc01"
+      },
+      {
+        "id": "source_0024",
+        "start": 3007,
+        "end": 3082,
+        "quote_sha256": "fc6e0252892d0ad61b6bfc7fdd1bbc4e0dc2621a2b764ae32d1a75597e94e6fe"
+      },
+      {
+        "id": "source_0025",
+        "start": 3084,
+        "end": 3138,
+        "quote_sha256": "fb05ef16c8d532fb2255262e74a15b29623fa6ecf1ff93f03cb580cfdb279f85"
+      },
+      {
+        "id": "source_0026",
+        "start": 3138,
+        "end": 3233,
+        "quote_sha256": "00b93a2a44dc443e2fe8a0c9dcd6651463b044d120e26d68ceb72c294f673b9c"
+      }
+    ],
+    "unused_citation_ids": [],
+    "reference_rewrites": [],
+    "section_source_spans": {
+      "participants": [
+        {
+          "start": 1299,
+          "end": 1562,
+          "quote": "R1: The prover (e.g., token, soft token) and verifier (authentication\n       or validation server) MUST know or be able to derive the current\n       Unix time (i.e., the number of seconds elapsed since midnight UTC\n       of January 1, 1970) for OTP generation.  "
+        },
+        {
+          "start": 829,
+          "end": 936,
+          "quote": "Note that a prover may send the same OTP inside a given time-step\n   window multiple times to a verifier.  "
+        },
+        {
+          "start": 936,
+          "end": 1113,
+          "quote": "The verifier MUST NOT accept\n   the second attempt of the OTP after the successful validation has\n   been issued for the first OTP, which ensures one-time only use of an\n   OTP."
+        },
+        {
+          "start": 1645,
+          "end": 1778,
+          "quote": "The\n       precision of the time used by the prover affects how often the\n       clock synchronization should be done; see Section 6."
+        }
+      ],
+      "cryptography": [
+        {
+          "start": 201,
+          "end": 379,
+          "quote": "Basically, we define TOTP as TOTP = HOTP(K, T), where T is an integer\n   and represents the number of time steps between the initial counter\n   time T0 and the current Unix time."
+        },
+        {
+          "start": 1780,
+          "end": 1846,
+          "quote": "R3: The algorithm MUST use HOTP [RFC4226] as a key building block."
+        },
+        {
+          "start": 1181,
+          "end": 1297,
+          "quote": "More specifically, T = (Current Unix time - T0) / X, where the\n   default floor function is used in the computation."
+        },
+        {
+          "start": 381,
+          "end": 512,
+          "quote": "The implementation of this algorithm MUST support a time value T\n   larger than a 32-bit integer when it is beyond the year 2038.  "
+        }
+      ],
+      "initial_trust": [
+        {
+          "start": 0,
+          "end": 141,
+          "quote": "R2: The prover and verifier MUST either share the same secret or the\n       knowledge of a secret transformation to generate a shared secret."
+        },
+        {
+          "start": 143,
+          "end": 199,
+          "quote": "R5: There MUST be a unique secret (key) for each prover."
+        },
+        {
+          "start": 512,
+          "end": 699,
+          "quote": "The\n   value of the system parameters X and T0 are pre-established during\n   the provisioning process and communicated between a prover and\n   verifier as part of the provisioning step.  "
+        },
+        {
+          "start": 699,
+          "end": 827,
+          "quote": "The provisioning flow is\n   out of scope of this document; refer to [RFC6030] for such\n   provisioning container specifications."
+        }
+      ],
+      "interaction": [
+        {
+          "start": 829,
+          "end": 936,
+          "quote": "Note that a prover may send the same OTP inside a given time-step\n   window multiple times to a verifier.  "
+        },
+        {
+          "start": 936,
+          "end": 1113,
+          "quote": "The verifier MUST NOT accept\n   the second attempt of the OTP after the successful validation has\n   been issued for the first OTP, which ensures one-time only use of an\n   OTP."
+        },
+        {
+          "start": 2651,
+          "end": 2772,
+          "quote": "A validation system SHOULD typically set\n   a policy for an acceptable OTP transmission delay window for\n   validation.  "
+        },
+        {
+          "start": 2772,
+          "end": 2928,
+          "quote": "The validation system should compare OTPs not only with\n   the receiving timestamp but also the past timestamps that are within\n   the transmission delay.  "
+        },
+        {
+          "start": 3007,
+          "end": 3082,
+          "quote": "We RECOMMEND that at most one\n   time step is allowed as the network delay."
+        },
+        {
+          "start": 3084,
+          "end": 3138,
+          "quote": "We RECOMMEND a default time-step size of 30 seconds.  "
+        }
+      ],
+      "state_and_threat": [
+        {
+          "start": 1848,
+          "end": 1910,
+          "quote": "An OTP generated within the same time step will be the same.  "
+        },
+        {
+          "start": 1910,
+          "end": 2035,
+          "quote": "When an\n   OTP is received at a validation system, it doesn't know a client's\n   exact timestamp when an OTP was generated.  "
+        },
+        {
+          "start": 2035,
+          "end": 2140,
+          "quote": "The validation system may\n   typically use the timestamp when an OTP is received for OTP\n   comparison.  "
+        },
+        {
+          "start": 2140,
+          "end": 2361,
+          "quote": "Due to network latency, the gap (as measured by T, that\n   is, the number of time steps since T0) between the time that the OTP\n   was generated and the time that the OTP arrives at the receiving\n   system may be large.  "
+        },
+        {
+          "start": 2361,
+          "end": 2516,
+          "quote": "The receiving time at the validation system and\n   the actual OTP generation may not fall within the same time-step\n   window that produced the same OTP.  "
+        },
+        {
+          "start": 2516,
+          "end": 2651,
+          "quote": "When an OTP is generated at the\n   end of a time-step window, the receiving time most likely falls into\n   the next time-step window.  "
+        },
+        {
+          "start": 2928,
+          "end": 3007,
+          "quote": "A larger acceptable delay window would\n   expose a larger window for attacks.  "
+        }
+      ],
+      "goals": [
+        {
+          "start": 1299,
+          "end": 1562,
+          "quote": "R1: The prover (e.g., token, soft token) and verifier (authentication\n       or validation server) MUST know or be able to derive the current\n       Unix time (i.e., the number of seconds elapsed since midnight UTC\n       of January 1, 1970) for OTP generation.  "
+        },
+        {
+          "start": 1115,
+          "end": 1179,
+          "quote": "R4: The prover and verifier MUST use the same time-step value X."
+        },
+        {
+          "start": 381,
+          "end": 512,
+          "quote": "The implementation of this algorithm MUST support a time value T\n   larger than a 32-bit integer when it is beyond the year 2038.  "
+        },
+        {
+          "start": 1780,
+          "end": 1846,
+          "quote": "R3: The algorithm MUST use HOTP [RFC4226] as a key building block."
+        },
+        {
+          "start": 0,
+          "end": 141,
+          "quote": "R2: The prover and verifier MUST either share the same secret or the\n       knowledge of a secret transformation to generate a shared secret."
+        },
+        {
+          "start": 143,
+          "end": 199,
+          "quote": "R5: There MUST be a unique secret (key) for each prover."
+        },
+        {
+          "start": 936,
+          "end": 1113,
+          "quote": "The verifier MUST NOT accept\n   the second attempt of the OTP after the successful validation has\n   been issued for the first OTP, which ensures one-time only use of an\n   OTP."
+        },
+        {
+          "start": 3084,
+          "end": 3138,
+          "quote": "We RECOMMEND a default time-step size of 30 seconds.  "
+        }
+      ]
+    },
+    "source_catalog_sha256": "a5b2b370d345928e4a4105a4b8bec48f0caf3023a35a203f4490c3376573f7db",
+    "authority": "exact_source_location_only_not_review_or_entailment",
+    "semantic_fidelity_passed": false,
+    "receipt_sha256": "133dc15da8a9e49cd21b2f28b274a003c67845d0466d251c6ed3e2d08303e0d8"
+  },
+  "elapsed_seconds": 27.414989200013224,
+  "finished_at": "2026-09-24T01:45:53.820646+00:00"
+}

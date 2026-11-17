@@ -14,11 +14,24 @@ from sylph_tr.generation.planning.semantic_action_plan import RequirementEnviron
 from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
 from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
 from sylph_tr.generation.planning.semantic_action_plan import elaborate_semantic_action_plan
-from sylph_tr.compiler.semantic_analysis import OPERATION_INPUT_FIELDS as _INPUTS
-from sylph_tr.compiler.semantic_analysis import build_semantic_analysis
 
 PUBLIC_ENV_FIELDS = ("schema_version", "protocol_id", "roles", "values", "keys", "messages", "states",
                      "events", "semantic_relations", "translation_profile")
+_INPUTS = {
+    "fresh_value": (), "receive_message": (), "send_message": (), "create_state": (),
+    "consume_state": (), "read_persistent_state": (), "build_transcript": ("components",),
+    "bind_identity": ("transcript_ref", "identity_ref"), "bind_context": ("transcript_ref", "context_ref"),
+    "sign_registered": ("message_ref",), "derive_public_key": (),
+    "verify_registered_signature": ("message_ref", "signature_ref", "public_key_ref"),
+    "verify_received_signature": ("message_ref", "signature_ref", "public_key_ref"),
+    "compute_mac": ("message_ref",), "verify_mac": ("message_ref", "mac_ref"),
+    "encrypt_registered": ("message_ref",), "decrypt_owned": ("ciphertext_ref",),
+    "build_pair": ("left_ref", "right_ref"), "project_pair": ("pair_ref",),
+    "contribute_dh_share": ("exponent_ref",), "derive_session_key": ("exponent_ref", "peer_share_ref"),
+    "hash_value": ("input_ref",), "confirm_session_key": ("key_ref",),
+    "compare_bound_field": ("left_ref", "right_ref"), "emit_running": (), "emit_commit": (),
+    "emit_secret": (), "terminate": (),
+}
 
 
 def public_requirement_environment(environment):
@@ -136,48 +149,27 @@ def _bounded(body, max_chars):
                    ("initial_knowledge", body["initial_knowledge"]),
                    ("unknown_operations", body["unknown_operations"])]
     collections += [("relations." + key, body["relations"][key]) for key in ("data", "capability", "state", "verification")]
-    analysis = body.get("semantic_analysis")
-    if analysis:
-        collections += [("semantic_analysis." + key, analysis[key]) for key in ("records", "edges")]
-        if analysis.get("repair_context"):
-            collections += [("semantic_analysis.repair_context." + key, analysis["repair_context"][key])
-                            for key in ("focus", "backward_inputs", "forward_impact")]
     counts = {name: len(rows) for name, rows in collections}
     while size() > max_chars:
         nonempty = [(name, rows) for name, rows in collections if rows]
         if not nonempty:
-            if analysis and "repair_context" in analysis:
-                del analysis["repair_context"]
-                body["omissions"]["count"] += 1
-                body["omissions"]["ranges"]["semantic_analysis.repair_context"] = {"start_inclusive": 0, "end_exclusive": 1}
-                analysis["complete"] = False
-                continue
             raise ValueError("dependency context identity exceeds size budget")
         # Drop the largest last row, preserving high-priority rows sorted first.
         name, rows = max(nonempty, key=lambda pair: len(json.dumps(pair[1][-1], sort_keys=True)))
         rows.pop()
         body["omissions"]["count"] += 1
         body["omissions"]["ranges"][name] = {"start_inclusive": len(rows), "end_exclusive": counts[name]}
-        if analysis:
-            analysis["complete"] = False
-            if name.startswith("semantic_analysis."):
-                analysis["omissions"]["count"] += 1
-                analysis["omissions"]["ranges"][name.split(".", 1)[1]] = deepcopy(body["omissions"]["ranges"][name])
-    if analysis:
-        analysis["analysis_sha256"] = canonical_sha256({k: v for k, v in analysis.items() if k != "analysis_sha256"})
     return body
 
 
 def dependency_context(environment, *, plan=None, candidate_id: str,
-                       failed_step_id: str | None = None, max_chars: int = 20000,
-                       public_contract_sha256: str | None = None) -> dict[str, Any]:
+                       failed_step_id: str | None = None, max_chars: int = 20000) -> dict[str, Any]:
     env = environment if isinstance(environment, RequirementEnvironment) else validate_requirement_environment(environment)
     if not isinstance(candidate_id, str) or not candidate_id or len(candidate_id) > 256:
         raise ValueError("candidate identity is required and bounded")
     public = public_requirement_environment(env)
     observations, ir = [], None
     check = {"status": "not_run", "code": None}
-    analysis_error = None
     original_steps = plan.get("steps") if isinstance(plan, Mapping) else None
     well_shaped = isinstance(original_steps, list) and all(
         isinstance(step, Mapping) and isinstance(step.get("operations"), list)
@@ -185,7 +177,6 @@ def dependency_context(environment, *, plan=None, candidate_id: str,
         for step in original_steps)
     if plan is not None and not well_shaped:
         check = {"status": "rejected", "code": "context.malformed_candidate"}
-        analysis_error = {"code": "context.malformed_candidate", "path": "semantic_action_plan"}
     elif plan is not None:
         try:
             ir = elaborate_semantic_action_plan(plan, env, _observations=observations)
@@ -194,12 +185,6 @@ def dependency_context(environment, *, plan=None, candidate_id: str,
             # Error messages/paths can contain private property contents; the
             # compiler error class alone is sufficient in this public view.
             check = {"status": "rejected", "code": exc.code}
-            # Only public operation paths are exported. Property diagnostics can
-            # contain hidden target names or formulas and remain in the verifier.
-            analysis_error = {"code": exc.code, "path": exc.path if exc.path.startswith("steps") else "candidate"}
-    semantic_analysis = build_semantic_analysis(env, plan, observations, analysis_error,
-        candidate_id=candidate_id, public_requirement_sha256=canonical_sha256(public),
-        public_contract_sha256=public_contract_sha256)
     # The scheduler may move inputs within a step. Bind by operation content
     # and occurrence, never attach a scheduled observation to a raw index.
     checked = {}
@@ -286,14 +271,16 @@ def dependency_context(environment, *, plan=None, candidate_id: str,
             source = ("freshly_generated" if kind == "fresh_value" else
                       "received_from_untrusted_network_unknown_actual_sender" if kind == "receive_message" else
                       "loaded_from_state" if kind in {"consume_state", "read_persistent_state"} else
-                      "cryptographically_derived" if kind in {"sign_registered", "verify_registered_signature", "compute_mac", "verify_mac", "encrypt_registered", "decrypt_owned", "derive_session_key"} else
+                      "cryptographically_derived" if kind in {"sign_registered", "verify_registered_signature", "verify_received_signature", "compute_mac", "verify_mac", "encrypt_registered", "decrypt_owned", "derive_session_key"} else
                       "deterministically_derived")
             relations["data"].append({**base, "inputs": inputs, "outputs": outputs, "value_source_kind": source,
                 "content_dependencies": {ref: observation.get("content_dependencies", {}).get(ref, []) for ref in outputs},
                 "dependency_scope": "content_only_not_key_capability_or_authentication"})
-            if kind in {"verify_registered_signature", "verify_mac"}:
+            if kind in {"verify_registered_signature", "verify_received_signature", "verify_mac"}:
                 relations["verification"].append({**base, "evidence_outputs": outputs, "checked_inputs": inputs,
-                    "message_dependencies": observation.get("verification_dependencies", {})})
+                    "message_dependencies": observation.get("verification_dependencies", {}),
+                    "evidence_scope": ("signature_integrity_only_no_identity_or_authorization"
+                                       if kind == "verify_received_signature" else "trusted_operation_contract")})
     # Relevant step rows first, then shared-value producers/consumers. This is a
     # conservative static range, not a proof that a patch fixes an attack.
     touched = {ref for row in relations["data"] if row.get("step_id") == failed_step_id
@@ -317,10 +304,8 @@ def dependency_context(environment, *, plan=None, candidate_id: str,
         "relations": relations, "operation_frontiers": observations,
         "initial_knowledge": [{"role": role, "values": sorted(set(env.initial_values[role]) | set(env.public_values))} for role in sorted(env.roles)],
         "unknown_operations": unknown,
-        "schedule_edges": [deepcopy(edge) for edge in ir["deterministic_schedule"].get("edges", [])
-                           if edge.get("kind") != "running_before_commit"] if ir else [],
-        "failed_step_id": failed_step_id, "proof_authority": "none",
-        "semantic_analysis": semantic_analysis}
+        "schedule_edges": deepcopy(ir["deterministic_schedule"].get("edges", [])) if ir else [],
+        "failed_step_id": failed_step_id, "proof_authority": "none"}
     body["full_view_sha256"] = canonical_sha256(body)
     body["omissions"] = {"count": 0, "ranges": {}}
     return _bounded(body, max_chars)

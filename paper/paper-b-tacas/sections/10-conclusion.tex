@@ -1,0 +1,16 @@
+\section{Conclusion}
+
+Proof-backed action-level generation moves semantic checking from the end of a
+candidate into the generation process. The resulting boundary states exactly
+which proposal is locally invalid, which committed branch is impossible, and
+when a bounded Tamarin theory can complete. Lean mechanization protects stable
+pruning and completion, while real Tamarin remains the authority for its own
+syntax and protocol semantics. The approach improves assurance for the declared
+fragment without conflating structural validity, bounded intent coverage, and
+security proof.
+
+The remaining research path is a refinement proof for the concrete projection
+and renderer, followed by richer term theories and explicit security-property
+ASTs. Those extensions should preserve the present separation between local
+structural guarantees, host-owned intent contracts, and claims discharged by
+an external protocol prover.

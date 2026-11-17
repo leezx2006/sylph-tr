@@ -1,0 +1,517 @@
+{
+  "schema_version": "sylph-tr.rfc-v21-observed-extraction/1.0",
+  "status": "draft_created_unconfirmed",
+  "case_id": "rfc6238_fragment",
+  "task_mode": "model_existing",
+  "source_sha256": "fe86330a1ae9eff387756321604baae9eb17a1a177dabf5cc8692dbfe2e4b26b",
+  "v12_source_report_sha256": "be29e0d87e75b4860b6d5ebafbb44ecbcb2b25ba1cb4b6683ad703bd3acd0b60",
+  "request_sha256": "09e97b4807f04151dbe184d1982995518b897a0c2ea2d94b500e6c1265675d85",
+  "output_schema_sha256": "9efbd151da8a7f883e4868b4f6e4a3b2dd3cad4d5d6b1b6c61fe931799586ca6",
+  "source_catalog_sha256": "50fee2de4cf49632abf7d65682f3a9e277183d1e8871099a4004050c3378620f",
+  "provider": "deepseek",
+  "model": "deepseek-chat",
+  "call_limit": 1,
+  "timeout_seconds": 180,
+  "model_calls": 1,
+  "prover_calls": 0,
+  "human_confirmation": false,
+  "second_layer_calls": 0,
+  "correct_layer1_label_issued": false,
+  "source_code_sha256": {
+    "src/sylph_tr/requirements/layer1_extraction.py": "80b3a51fdddff9ea72f202dce0ec18163ceb5404ad6a4708bd40588c4d02aef7",
+    "src/sylph_tr/requirements/requirement_outline.py": "8a9b5f1ce8c66e80d0b081b761e04a3171510b888bb0b579c5d0d2a4f926802a",
+    "src/sylph_tr/runtime/api/runtime_clarification.py": "db9730f9e8f5a5da61e89ab13bc820d56ccce2b68aaed07c0cf8b6a8dff7fb63"
+  },
+  "draft_sha256": "e2dc163889f9b98deafbfd327bc180242e0b5a180507e82a07d9bd03cd6620d7",
+  "consistency": {
+    "schema_version": "sylph-tr.layer1-consistency/1.1",
+    "consistent": false,
+    "status": "conflict",
+    "diagnostics": [
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_operation_totp"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/binds",
+        "detail": "What does the TOTP operation bind?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_operation_time_step_computation"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/1/fields/key",
+        "detail": "What key is used in the T computation?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_operation_time_step_computation"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/1/fields/binds",
+        "detail": "What does the T computation bind?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/0/fields/paired_with",
+        "detail": "What is the shared secret paired with?"
+      },
+      {
+        "code": "reference.missing",
+        "fact_ids": [
+          "fact_message_otp"
+        ],
+        "status": "conflict",
+        "path": "/modules/interaction/facts/0/fields/message",
+        "detail": "OTP"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_message_otp"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/0/fields/on_failure",
+        "detail": "What happens on failure?"
+      },
+      {
+        "code": "reference.kind",
+        "fact_ids": [
+          "fact_key_time_step"
+        ],
+        "status": "conflict",
+        "path": "/modules/interaction/facts/2/fields/key",
+        "detail": "data_time_step"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_time_step"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/2/fields/paired_with",
+        "detail": "What is the time-step value paired with?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_state_access_otp_validation"
+        ],
+        "status": "unknown",
+        "path": "/modules/state_and_threat/state_facts/1/fields/branch",
+        "detail": "What branch is this access on?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_time_knowledge"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/0/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/1/fields/when",
+        "detail": "When is this required?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/1/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_hotp"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/2/fields/when",
+        "detail": "When is this required?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_hotp"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/2/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_time_step"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/3/fields/when",
+        "detail": "When is this required?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_time_step"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/3/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/4/fields/peer",
+        "detail": "Who else is involved?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/4/fields/when",
+        "detail": "When is this required?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/4/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_time_value_t"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/5/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_security_one_time_use"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/security_facts/0/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "data_otp",
+          "key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/objects/data_otp",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "data_otp",
+          "data_time_value_t"
+        ],
+        "status": "unknown",
+        "path": "/objects/data_otp",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "data_time_value_t",
+          "data_time_step"
+        ],
+        "status": "unknown",
+        "path": "/objects/data_time_value_t",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "data_time_value_t",
+          "data_initial_counter_time"
+        ],
+        "status": "unknown",
+        "path": "/objects/data_time_value_t",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "data_time_value_t",
+          "data_unix_time"
+        ],
+        "status": "unknown",
+        "path": "/objects/data_time_value_t",
+        "detail": "depends_on"
+      },
+      {
+        "code": "key.use_requires_review",
+        "fact_ids": [
+          "fact_operation_totp",
+          "fact_key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/primitive",
+        "detail": ""
+      },
+      {
+        "code": "input.no_grounded_producer",
+        "fact_ids": [
+          "fact_operation_totp"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/inputs",
+        "detail": "data_time_value_t, key_shared_secret"
+      },
+      {
+        "code": "input.no_grounded_producer",
+        "fact_ids": [
+          "fact_operation_time_step_computation"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/1/fields/inputs",
+        "detail": "data_initial_counter_time, data_time_step, data_unix_time"
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_default_time_step"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_default_time_step",
+        "detail": ""
+      }
+    ],
+    "input_availability": {
+      "fact_operation_totp": "unknown",
+      "fact_operation_time_step_computation": "unknown"
+    },
+    "semantic_fidelity_passed": false,
+    "security_verified": false,
+    "authority": "explicit_structural_relations_only_not_source_entailment"
+  },
+  "transport": {
+    "schema_version": "sylph-tr.layer1-extraction/2.1",
+    "source_sha256": "fe86330a1ae9eff387756321604baae9eb17a1a177dabf5cc8692dbfe2e4b26b",
+    "raw_proposal_sha256": "448e4250c8b0a7785f45c502ce0ba2ce5ecf177534cc98eaab34b3b057118a13",
+    "canonical_proposal_sha256": "53e41728a778a81b8fdec7e103d6c1331a97ae936b58c1649a2903463bb14108",
+    "resolved_citations": [
+      {
+        "id": "source_0001",
+        "start": 0,
+        "end": 141,
+        "quote_sha256": "57bca606641a90b91eb2e9d870f2b93cbdffbdbfa3a83911c69bacae8dd73bec"
+      },
+      {
+        "id": "source_0002",
+        "start": 143,
+        "end": 199,
+        "quote_sha256": "c71cf765b01ce9532ff3f4112c302b320488e7d4a1ce3d51ceeda2cd57e60b02"
+      },
+      {
+        "id": "source_0003",
+        "start": 201,
+        "end": 379,
+        "quote_sha256": "0b64a0d2d4b7731e1a9e195427c406af3bcb23aa0fdb0df77542e6d9f3916c1b"
+      },
+      {
+        "id": "source_0004",
+        "start": 381,
+        "end": 827,
+        "quote_sha256": "17d4ae166e1de0ed651b2c24e61baf9198519188de8a3d964ae30ed52c475334"
+      },
+      {
+        "id": "source_0005",
+        "start": 829,
+        "end": 1113,
+        "quote_sha256": "f553ee0d1d2ae57494b2442055c44eeb952eff73ca3df80165fdd3ac4953fd17"
+      },
+      {
+        "id": "source_0006",
+        "start": 1115,
+        "end": 1179,
+        "quote_sha256": "e2a679214b4eb3a1b00d8b033e7bb256c47cbb6cdd77af8f46d991424cab1f2a"
+      },
+      {
+        "id": "source_0007",
+        "start": 1181,
+        "end": 1297,
+        "quote_sha256": "64c36880d3129f2d75c2b052046ee7731aec08bce2cc96c0a3bb3bf5a107e4f8"
+      },
+      {
+        "id": "source_0008",
+        "start": 1299,
+        "end": 1778,
+        "quote_sha256": "237fa650829cce9b1f35cb641951b93d5a506b3f199fb35258e69ac015f94644"
+      },
+      {
+        "id": "source_0009",
+        "start": 1780,
+        "end": 1846,
+        "quote_sha256": "24332b6ce2ca6863853d6416dcbe8f5c81dc2d0cd8250d2634ae8b7143efb2b4"
+      },
+      {
+        "id": "source_0010",
+        "start": 1848,
+        "end": 3082,
+        "quote_sha256": "59de84feaa4e0cb1e742da44c8a5d44fccd2abd8402d1cced7a48d1afe69699d"
+      },
+      {
+        "id": "source_0011",
+        "start": 3084,
+        "end": 3233,
+        "quote_sha256": "2b39223934ef1cacce85160ea35730ae282fcbb815a588a18514711e88b1e1f8"
+      }
+    ],
+    "unused_citation_ids": [],
+    "reference_rewrites": [],
+    "section_source_spans": {
+      "participants": [
+        {
+          "start": 1299,
+          "end": 1778,
+          "quote": "R1: The prover (e.g., token, soft token) and verifier (authentication\n       or validation server) MUST know or be able to derive the current\n       Unix time (i.e., the number of seconds elapsed since midnight UTC\n       of January 1, 1970) for OTP generation.  See [UT] for a more\n       detailed definition of the commonly known \"Unix time\".  The\n       precision of the time used by the prover affects how often the\n       clock synchronization should be done; see Section 6."
+        },
+        {
+          "start": 829,
+          "end": 1113,
+          "quote": "Note that a prover may send the same OTP inside a given time-step\n   window multiple times to a verifier.  The verifier MUST NOT accept\n   the second attempt of the OTP after the successful validation has\n   been issued for the first OTP, which ensures one-time only use of an\n   OTP."
+        },
+        {
+          "start": 381,
+          "end": 827,
+          "quote": "The implementation of this algorithm MUST support a time value T\n   larger than a 32-bit integer when it is beyond the year 2038.  The\n   value of the system parameters X and T0 are pre-established during\n   the provisioning process and communicated between a prover and\n   verifier as part of the provisioning step.  The provisioning flow is\n   out of scope of this document; refer to [RFC6030] for such\n   provisioning container specifications."
+        }
+      ],
+      "cryptography": [
+        {
+          "start": 201,
+          "end": 379,
+          "quote": "Basically, we define TOTP as TOTP = HOTP(K, T), where T is an integer\n   and represents the number of time steps between the initial counter\n   time T0 and the current Unix time."
+        },
+        {
+          "start": 1181,
+          "end": 1297,
+          "quote": "More specifically, T = (Current Unix time - T0) / X, where the\n   default floor function is used in the computation."
+        },
+        {
+          "start": 1780,
+          "end": 1846,
+          "quote": "R3: The algorithm MUST use HOTP [RFC4226] as a key building block."
+        },
+        {
+          "start": 381,
+          "end": 827,
+          "quote": "The implementation of this algorithm MUST support a time value T\n   larger than a 32-bit integer when it is beyond the year 2038.  The\n   value of the system parameters X and T0 are pre-established during\n   the provisioning process and communicated between a prover and\n   verifier as part of the provisioning step.  The provisioning flow is\n   out of scope of this document; refer to [RFC6030] for such\n   provisioning container specifications."
+        }
+      ],
+      "initial_trust": [
+        {
+          "start": 0,
+          "end": 141,
+          "quote": "R2: The prover and verifier MUST either share the same secret or the\n       knowledge of a secret transformation to generate a shared secret."
+        },
+        {
+          "start": 143,
+          "end": 199,
+          "quote": "R5: There MUST be a unique secret (key) for each prover."
+        },
+        {
+          "start": 381,
+          "end": 827,
+          "quote": "The implementation of this algorithm MUST support a time value T\n   larger than a 32-bit integer when it is beyond the year 2038.  The\n   value of the system parameters X and T0 are pre-established during\n   the provisioning process and communicated between a prover and\n   verifier as part of the provisioning step.  The provisioning flow is\n   out of scope of this document; refer to [RFC6030] for such\n   provisioning container specifications."
+        }
+      ],
+      "interaction": [
+        {
+          "start": 829,
+          "end": 1113,
+          "quote": "Note that a prover may send the same OTP inside a given time-step\n   window multiple times to a verifier.  The verifier MUST NOT accept\n   the second attempt of the OTP after the successful validation has\n   been issued for the first OTP, which ensures one-time only use of an\n   OTP."
+        },
+        {
+          "start": 1115,
+          "end": 1179,
+          "quote": "R4: The prover and verifier MUST use the same time-step value X."
+        },
+        {
+          "start": 1848,
+          "end": 3082,
+          "quote": "An OTP generated within the same time step will be the same.  When an\n   OTP is received at a validation system, it doesn't know a client's\n   exact timestamp when an OTP was generated.  The validation system may\n   typically use the timestamp when an OTP is received for OTP\n   comparison.  Due to network latency, the gap (as measured by T, that\n   is, the number of time steps since T0) between the time that the OTP\n   was generated and the time that the OTP arrives at the receiving\n   system may be large.  The receiving time at the validation system and\n   the actual OTP generation may not fall within the same time-step\n   window that produced the same OTP.  When an OTP is generated at the\n   end of a time-step window, the receiving time most likely falls into\n   the next time-step window.  A validation system SHOULD typically set\n   a policy for an acceptable OTP transmission delay window for\n   validation.  The validation system should compare OTPs not only with\n   the receiving timestamp but also the past timestamps that are within\n   the transmission delay.  A larger acceptable delay window would\n   expose a larger window for attacks.  We RECOMMEND that at most one\n   time step is allowed as the network delay."
+        },
+        {
+          "start": 3084,
+          "end": 3233,
+          "quote": "We RECOMMEND a default time-step size of 30 seconds.  This default\n   value of 30 seconds is selected as a balance between security and\n   usability."
+        }
+      ],
+      "state_and_threat": [
+        {
+          "start": 1848,
+          "end": 3082,
+          "quote": "An OTP generated within the same time step will be the same.  When an\n   OTP is received at a validation system, it doesn't know a client's\n   exact timestamp when an OTP was generated.  The validation system may\n   typically use the timestamp when an OTP is received for OTP\n   comparison.  Due to network latency, the gap (as measured by T, that\n   is, the number of time steps since T0) between the time that the OTP\n   was generated and the time that the OTP arrives at the receiving\n   system may be large.  The receiving time at the validation system and\n   the actual OTP generation may not fall within the same time-step\n   window that produced the same OTP.  When an OTP is generated at the\n   end of a time-step window, the receiving time most likely falls into\n   the next time-step window.  A validation system SHOULD typically set\n   a policy for an acceptable OTP transmission delay window for\n   validation.  The validation system should compare OTPs not only with\n   the receiving timestamp but also the past timestamps that are within\n   the transmission delay.  A larger acceptable delay window would\n   expose a larger window for attacks.  We RECOMMEND that at most one\n   time step is allowed as the network delay."
+        }
+      ],
+      "goals": [
+        {
+          "start": 1299,
+          "end": 1778,
+          "quote": "R1: The prover (e.g., token, soft token) and verifier (authentication\n       or validation server) MUST know or be able to derive the current\n       Unix time (i.e., the number of seconds elapsed since midnight UTC\n       of January 1, 1970) for OTP generation.  See [UT] for a more\n       detailed definition of the commonly known \"Unix time\".  The\n       precision of the time used by the prover affects how often the\n       clock synchronization should be done; see Section 6."
+        },
+        {
+          "start": 0,
+          "end": 141,
+          "quote": "R2: The prover and verifier MUST either share the same secret or the\n       knowledge of a secret transformation to generate a shared secret."
+        },
+        {
+          "start": 1780,
+          "end": 1846,
+          "quote": "R3: The algorithm MUST use HOTP [RFC4226] as a key building block."
+        },
+        {
+          "start": 1115,
+          "end": 1179,
+          "quote": "R4: The prover and verifier MUST use the same time-step value X."
+        },
+        {
+          "start": 143,
+          "end": 199,
+          "quote": "R5: There MUST be a unique secret (key) for each prover."
+        },
+        {
+          "start": 381,
+          "end": 827,
+          "quote": "The implementation of this algorithm MUST support a time value T\n   larger than a 32-bit integer when it is beyond the year 2038.  The\n   value of the system parameters X and T0 are pre-established during\n   the provisioning process and communicated between a prover and\n   verifier as part of the provisioning step.  The provisioning flow is\n   out of scope of this document; refer to [RFC6030] for such\n   provisioning container specifications."
+        }
+      ]
+    },
+    "source_catalog_sha256": "50fee2de4cf49632abf7d65682f3a9e277183d1e8871099a4004050c3378620f",
+    "authority": "exact_source_location_only_not_review_or_entailment",
+    "semantic_fidelity_passed": false,
+    "receipt_sha256": "bd3c961bc015cbbecaf991fef5a490e3480c475faa310594fe9ecae6e1fa273e"
+  },
+  "elapsed_seconds": 22.880867599975318,
+  "finished_at": "2026-09-24T01:07:55.281073+00:00"
+}

@@ -1,0 +1,11 @@
+--- defective.spthy
++++ reference-fix.spthy
+@@ -11,7 +11,7 @@
+ rule Send:
+   [ !SharedKey(A,B,k), Fr(~m) ]
+   --[ MessageSecret(~m), Sent(A,B,~m) ]->
+-  [ Out(senc(<A,B,~m>,k)), Out(~m) ]
++  [ Out(senc(<A,B,~m>,k)) ]
+ 
+ rule Receive:
+   [ !SharedKey(A,B,k), In(senc(<A,B,m>,k)) ]

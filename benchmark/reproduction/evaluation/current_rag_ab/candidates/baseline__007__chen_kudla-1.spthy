@@ -1,0 +1,142 @@
+theory chen_kudla_concat
+begin
+
+builtins: symmetric-encryption, hashing, multiset
+
+// ---------------------------------------------------------------------
+// Protocol roles
+// ---------------------------------------------------------------------
+
+// Rule: KGC setup
+rule KGC_setup:
+    [ Fr(~msk) ]
+    -->
+    [ !MSK(~msk)
+    , !MPK(h(~msk))
+    , Out(h(~msk))
+    ]
+
+// Rule: Generate long-term key for a party
+rule LTK_gen:
+    [ !MSK(msk)
+    , Fr(~id)
+    ]
+    -->
+    [ !LTK(~id, h(<~id, msk>))
+    , !ID(~id)
+    ]
+
+// Rule: Initiate protocol (Party A)
+rule Init_1:
+    [ Fr(~ex)
+    , !LTK(idA, skA)
+    , !MPK(mpk)
+    ]
+    -->
+    [ State_A_1(idA, skA, ~ex, h(<~ex, mpk>))
+    , Out(h(<~ex, mpk>))
+    , EphKey(~ex)
+    ]
+
+// Rule: Respond to protocol (Party B)
+rule Resp_1:
+    [ Fr(~ey)
+    , !LTK(idB, skB)
+    , !MPK(mpk)
+    , In(x)
+    ]
+    -->
+    [ State_B_1(idB, skB, ~ey, h(<~ey, mpk>), x)
+    , Out(h(<~ey, mpk>))
+    , EphKey(~ey)
+    , SessionKeyB(idB, idA, h(<h(<~ey, mpk>), h(<x, skB>)>))
+    ]
+
+// Rule: Complete protocol (Party A receives Y)
+rule Init_2:
+    [ State_A_1(idA, skA, ex, x)
+    , In(y)
+    ]
+    -->
+    [ SessionKeyA(idA, idB, h(<y, h(<x, skA>)>))
+    ]
+
+// ---------------------------------------------------------------------
+// Key revelation rules
+// ---------------------------------------------------------------------
+
+rule Reveal_LTK:
+    [ !LTK(id, sk) ]
+    --[ RevealLTK(id, sk) ]->
+    [ Out(sk) ]
+
+rule Reveal_MSK:
+    [ !MSK(msk) ]
+    --[ RevealMSK(msk) ]->
+    [ Out(msk) ]
+
+rule Reveal_Ephk:
+    [ EphKey(ek) ]
+    --[ RevealEphk(ek) ]->
+    [ Out(ek) ]
+
+rule Reveal_Sessk:
+    [ SessionKeyA(idA, idB, k) ]
+    --[ RevealSessk(idA, idB, k) ]->
+    [ Out(k) ]
+
+rule Reveal_Sessk_B:
+    [ SessionKeyB(idB, idA, k) ]
+    --[ RevealSessk(idB, idA, k) ]->
+    [ Out(k) ]
+
+// ---------------------------------------------------------------------
+// Lemmas
+// ---------------------------------------------------------------------
+
+// Executability: Both parties can agree on a session key
+lemma executable:
+    exists-trace
+    "Ex idA idB k #i #j.
+        SessionKeyA(idA, idB, k) @ #i
+        & SessionKeyB(idB, idA, k) @ #j"
+
+// Secrecy: Session key is secret if no relevant keys are revealed
+lemma session_key_secrecy:
+    all-traces
+    "All idA idB k #i.
+        SessionKeyA(idA, idB, k) @ #i
+        & not (Ex #j. RevealSessk(idA, idB, k) @ #j)
+        & not (Ex #j. RevealSessk(idB, idA, k) @ #j)
+        & not (Ex #j. RevealLTK(idA, skA) @ #j)
+        & not (Ex #j. RevealLTK(idB, skB) @ #j)
+        & not (Ex #j. RevealMSK(msk) @ #j)
+        & not (Ex #j. RevealEphk(ex) @ #j)
+        & not (Ex #j. RevealEphk(ey) @ #j)
+      ==> not (Ex #j. K(k) @ #j)"
+
+// Secrecy for B's session key
+lemma session_key_secrecy_B:
+    all-traces
+    "All idA idB k #i.
+        SessionKeyB(idB, idA, k) @ #i
+        & not (Ex #j. RevealSessk(idA, idB, k) @ #j)
+        & not (Ex #j. RevealSessk(idB, idA, k) @ #j)
+        & not (Ex #j. RevealLTK(idA, skA) @ #j)
+        & not (Ex #j. RevealLTK(idB, skB) @ #j)
+        & not (Ex #j. RevealMSK(msk) @ #j)
+        & not (Ex #j. RevealEphk(ex) @ #j)
+        & not (Ex #j. RevealEphk(ey) @ #j)
+      ==> not (Ex #j. K(k) @ #j)"
+
+// Authentication: If A completes with B, then B must have responded
+lemma authentication_A:
+    all-traces
+    "All idA idB k #i.
+        SessionKeyA(idA, idB, k) @ #i
+      ==> (Ex #j. SessionKeyB(idB, idA, k) @ #j & #j < #i)
+          | (Ex #j. RevealLTK(idA, skA) @ #j)
+          | (Ex #j. RevealLTK(idB, skB) @ #j)
+          | (Ex #j. RevealMSK(msk) @ #j)"
+
+end

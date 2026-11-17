@@ -503,6 +503,7 @@ def semantic_action_fidelity_binding_for_candidate(
     operator_composition: Mapping[str, Any] | None = None,
     document_contract: Mapping[str, Any] | None = None,
     source_text: str | None = None,
+    layer1_output: Mapping[str, Any] | None = None,
 ) -> dict[str, str]:
     """Derive the exact binding used by the canonical verification pipeline.
 
@@ -520,6 +521,12 @@ def semantic_action_fidelity_binding_for_candidate(
         operator_composition,
     )
     binding = semantic_action_fidelity_binding(projection)
+    if layer1_output is not None:
+        from sylph_tr.requirements.layer1_alignment import check_layer2_alignment
+        alignment = check_layer2_alignment(layer1_output, requirement_environment=requirement_environment, semantic_action_plan=semantic_action_plan)
+        if alignment["has_definite_conflicts"]:
+            raise ValueError("layer1 output constraints do not match the candidate")
+        binding.update(layer1_output_sha256=layer1_output["content_sha256"], layer1_source_sha256=layer1_output["binding"]["source_sha256"])
     if document_contract is not None:
         report = check_document_obligations(document_contract, source_text=source_text,
             artifacts={"requirement_environment": validate_requirement_environment(requirement_environment).normalized,
@@ -656,7 +663,7 @@ def make_semantic_action_fidelity_evidence(
             "typed_action_ir_sha256",
             "model_sha256",
         )},
-        **{name: str(binding[name]) for name in ("document_contract_sha256", "source_sha256") if name in binding},
+        **{name: str(binding[name]) for name in ("document_contract_sha256", "source_sha256", "layer1_output_sha256", "layer1_source_sha256") if name in binding},
         "evaluator": evaluator,
         "evaluator_key_id": _key_id(private_key.public_key()),
         "evaluation_report_sha256": evaluation_report_sha256,
@@ -740,6 +747,7 @@ def run_semantic_action_pipeline(
     operator_composition: Mapping[str, Any] | None = None,
     document_contract: Mapping[str, Any] | None = None,
     source_text: str | None = None,
+    layer1_output: Mapping[str, Any] | None = None,
     frozen_properties: Sequence[Mapping[str, Any]] | None = None,
     cancelled: Callable[[], bool] | None = None,
     on_proof_progress: Callable[[Mapping[str, Any]], None] | None = None,
@@ -784,7 +792,6 @@ def run_semantic_action_pipeline(
     base = {
         "schema_version": SEMANTIC_ACTION_PIPELINE_RESULT_VERSION,
         "run_id": run_id,
-        "task_mode": document_contract.get("task_mode") if isinstance(document_contract, Mapping) else None,
         "accepted": False,
         "semantic_fidelity_passed": False,
         "executability_proved": False,
@@ -795,17 +802,16 @@ def run_semantic_action_pipeline(
         return finish({**base, "status": "cancelled"})
     try:
         environment = validate_requirement_environment(requirement_environment)
+        if layer1_output is not None:
+            from sylph_tr.requirements.layer1_alignment import check_layer2_alignment
+            base["layer1_output_alignment"] = check_layer2_alignment(layer1_output,
+                requirement_environment=environment.normalized, semantic_action_plan=semantic_action_plan)
         projection = compile_semantic_action_plan(semantic_action_plan, environment)
         projection = _bind_executable_operator_provenance(
             projection,
             semantic_action_plan,
             operator_composition,
         )
-        # Retain the exact host artifacts used in compilation. Independent
-        # source-obligation review must recheck these, not trust a passed flag.
-        base.update(requirement_environment=deepcopy(environment.normalized),
-                    semantic_action_plan=deepcopy(dict(semantic_action_plan)),
-                    protocol_dsl=deepcopy(projection["protocol_dsl"]))
         if "translation_profile" in environment.normalized:
             base["translation_profile"] = deepcopy(environment.normalized["translation_profile"])
             base["translation_profile_status"] = "admitted_not_certified"
@@ -826,6 +832,17 @@ def run_semantic_action_pipeline(
     except ValueError as exc:
         return finish({**base, "status": "deterministic_compilation_rejected", "diagnostic": {"code": "compiler.rejected", "message": str(exc)}})
 
+    alignment = base.get("layer1_output_alignment")
+    if alignment is not None and alignment["has_definite_conflicts"]:
+        conflicts = alignment["diagnostics"]
+        environment_conflict = any(not any(loc["artifact"] == "semantic_action_plan" for loc in d["output_locations"]) for d in conflicts)
+        selected = next((loc for d in conflicts for loc in d["output_locations"] if loc["artifact"] == "semantic_action_plan"), None)
+        match = re.match(r"/steps/(\d+)(?:/operations/(\d+))?", selected["pointer"]) if selected else None
+        path = (f"steps[{match[1]}]" + (f".operations[{match[2]}]" if match[2] is not None else "")) if match else "layer1_output"
+        return finish({**base, "status": "layer1_output_rejected" if environment_conflict or match is None else "semantic_action_rejected",
+                       "diagnostic": {"code": "layer1.output_mismatch", "path": path,
+                                      "message": "Actual output differs from explicit reviewed requirements; inspect the source-bound alignment report."}})
+
     try:
         surface_check = crosscheck_codegen_surface(projection["compiled_protocol"])
     except TamarinSurfaceError as exc:
@@ -845,6 +862,17 @@ def run_semantic_action_pipeline(
     )
     base["tamarin_surface_check"] = surface_check
     base["tamarin_surface_check_path"] = str(surface_path)
+    if alignment is not None:
+        from sylph_tr.requirements.layer1_compiler_lineage import trace_layer1_compilation
+        try:
+            base["layer1_compiler_lineage"] = trace_layer1_compilation(
+                layer1_output, alignment=alignment,
+                requirement_environment=environment.normalized,
+                semantic_action_plan=semantic_action_plan, projection=projection,
+                surface_check=surface_check)
+        except (ValueError, KeyError, TypeError) as exc:
+            return finish({**base, "status": "compilation_evidence_rejected",
+                           "diagnostic": {"code": "layer1.compiler_lineage", "message": str(exc)}})
 
     compiled_properties = projection["compiled_protocol"]["property_ast"]["properties"]
     if frozen_properties is not None:
@@ -894,9 +922,6 @@ def run_semantic_action_pipeline(
     if any(environment.values[ref].kind == "Verified"
            for state in environment.states.values() for ref in state["fields"]):
         base["experimental_features"].append("verified_state_transfer")
-    if any(step.get('evidence_audit', {}).get('transferred_equalities')
-           for step in projection['typed_action_ir']['transitions']):
-        base['experimental_features'].append('state_equality_transfer')
     base["certification_blockers"] = [f"{feature}.concrete_refinement_unproved" for feature in base["experimental_features"]]
     from sylph_tr.verification.event_compilation import CHECKED_OPERATION_KINDS, check_event_compilation
     if (environment.states or "event_argument_correspondence" in base["experimental_features"] or any(
@@ -913,6 +938,8 @@ def run_semantic_action_pipeline(
             return finish({**base, "status": "compilation_evidence_rejected",
                 "diagnostic": {"code": "compiler.event_correspondence", "message": "Independent event/crypto compilation checks rejected this candidate."}})
     document_binding: dict[str, str] = {}
+    if layer1_output is not None:
+        document_binding.update(layer1_output_sha256=layer1_output["content_sha256"], layer1_source_sha256=layer1_output["binding"]["source_sha256"])
     if document_contract is not None:
         try:
             document_check = check_document_obligations(document_contract, source_text=source_text,
@@ -929,7 +956,7 @@ def run_semantic_action_pipeline(
             return finish({**base, "status": "document_contract_rejected",
                            "diagnostic": {"code": "document_contract.obligation_mismatch",
                                           "message": "Frozen source obligations are missing, mismatched or unresolved."}})
-        document_binding = {name: document_check[name] for name in ("document_contract_sha256", "source_sha256")}
+        document_binding.update({name: document_check[name] for name in ("document_contract_sha256", "source_sha256")})
 
     try:
         tamarin_extra_args, verifier_configuration = _verifier_configuration(config)

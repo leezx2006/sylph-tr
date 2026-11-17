@@ -1,0 +1,53 @@
+{
+  "changed_repair_characters": 85,
+  "changed_source_characters": 247,
+  "claim_boundary": "The patch is a deterministic exact diff from the reviewed mutant to rule-equivalent reviewed repair. It is construction evidence, not a security proof or a unique-root-cause claim.",
+  "mutant_model_sha256": "82ca6dee147afca4b3abf4b6409caf3119b6f2adc26f5b4bacc5a0b5fb1c8779",
+  "operation_count": 4,
+  "operations": [
+    {
+      "after": "",
+      "before": "restriction RestrMisgeneratesOnlyOnce:\r\n\"All #i #j . MisgenerateOnlyOnce() @i & MisgenerateOnlyOnce() @j ==> #i = #j\"\r\n\r\n",
+      "end": 2255,
+      "operation": "splice_exact",
+      "source_line_end": 140,
+      "source_line_start": 138,
+      "start": 2134
+    },
+    {
+      "after": "\t\tNonce0(~RB),\r\n",
+      "before": "\t\t!Nonce0(~RB),\r\n",
+      "end": 925,
+      "operation": "splice_exact",
+      "source_line_end": 80,
+      "source_line_start": 80,
+      "start": 908
+    },
+    {
+      "after": "\t]\r\n\r\nrule GenNonce0:\r\n\t[\r\n\t\tFr(~RB0)\r\n\t]\r\n\t-->\r\n\t[\r\n\t\tNonce0(~RB0)\r\n",
+      "before": "",
+      "end": 345,
+      "operation": "splice_exact",
+      "source_line_end": 28,
+      "source_line_start": 29,
+      "start": 345
+    },
+    {
+      "after": "",
+      "before": "rule MisgenerateNonces:\r\n\t[\r\n\t\tFr(~RB0)\r\n\t]\r\n\t--[\r\n\t\tMisgenerateOnlyOnce()\r\n\t]->\r\n\t[\r\n\t\t!Nonce0(~RB0)\r\n\t]\r\n\r\n",
+      "end": 282,
+      "operation": "splice_exact",
+      "source_line_end": 21,
+      "source_line_start": 11,
+      "start": 173
+    }
+  ],
+  "repair_model_sha256": "a3d097da86c59822457347cf4a4ac67c0fe109da436fb45ac8746dc213be2b99",
+  "reviewed_repair_model_sha256": "2e24274a4f13eaf344dc935862b98d45803fba76a0ba37bc8923524e3ea14e03",
+  "schema_version": "sylph-tr.deterministic-repair-patch/2.0",
+  "theory_name_normalized_before_diff": true,
+  "typed_path": [
+    "fresh_origins",
+    "RB"
+  ]
+}

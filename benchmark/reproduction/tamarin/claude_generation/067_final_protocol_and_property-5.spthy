@@ -1,0 +1,76 @@
+theory SymmetricKeyProtocol
+begin
+
+builtins: symmetric-encryption
+
+// Public key infrastructure
+functions: pk/1
+
+// Protocol roles
+rule Setup_Keys:
+  [ Fr(~k) ]
+  -->
+  [ !Ltk($A, $B, ~k), Out(~k) ]
+
+// Role A initiates the protocol
+rule A_1:
+  let 
+    key = ~k
+    enc_nonce = senc(~n, key)
+  in
+  [ Fr(~n), Fr(~m), !Ltk($A, $B, key) ]
+  -->
+  [ A_State_1($A, $B, ~n, ~m, key), Out(~n) ]
+
+// Role B receives nonce and responds
+rule B_1:
+  let 
+    key = ~k
+    enc_nonce = senc(n, key)
+  in
+  [ In(n), !Ltk($A, $B, key) ]
+  -->
+  [ B_State_1($A, $B, n, key), Out(enc_nonce) ]
+
+// Role A receives encrypted nonce and sends encrypted message
+rule A_2:
+  let 
+    key = ~k
+    enc_nonce = senc(n, key)
+    enc_msg = senc(m, key)
+  in
+  [ A_State_1($A, $B, n, m, key), In(enc_nonce) ]
+  -->
+  [ A_State_2($A, $B, n, m, key), Out(enc_msg) ]
+
+// Role B receives encrypted message
+rule B_2:
+  let 
+    key = ~k
+    enc_msg = senc(m, key)
+  in
+  [ B_State_1($A, $B, n, key), In(enc_msg) ]
+  -->
+  [ B_State_2($A, $B, n, m, key) ]
+
+// Security properties
+
+// Freshness lemma: each nonce is used only once
+lemma nonce_freshness:
+  "All A B n1 n2 #i #j.
+    (A_State_1(A, B, n1, m1, k) @ #i & A_State_1(A, B, n2, m2, k) @ #j)
+    ==> (#i = #j) | (n1 != n2)"
+
+// Message secrecy lemma: the message remains secret
+lemma message_secrecy:
+  "All A B m #i.
+    (B_State_2(A, B, n, m, k) @ #i)
+    ==> not(Ex #j. K(m) @ #j)"
+
+// Authentication lemma: if B receives a message, A sent it
+lemma auth:
+  "All A B m #i.
+    (B_State_2(A, B, n, m, k) @ #i)
+    ==> (Ex #j. A_State_2(A, B, n, m, k) @ #j & #j < #i)"
+
+end

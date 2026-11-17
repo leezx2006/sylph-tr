@@ -90,7 +90,19 @@ def _selected_context_rows(context: Any) -> list[Mapping[str, Any]]:
     rows = context.get("design_context")
     if not isinstance(rows, list):
         rows = context.get("hits")
-    return [row for row in (rows or []) if isinstance(row, Mapping)]
+    selected = [row for row in (rows or []) if isinstance(row, Mapping)]
+    for key in ("retrieved_cross_family_semantics", "retrieved_executable_operators"):
+        values = context.get(key)
+        if isinstance(values, list):
+            selected.extend(row for row in values if isinstance(row, Mapping))
+    atomic = context.get("atomic_guidance")
+    if isinstance(atomic, Mapping) and isinstance(atomic.get("operators"), list):
+        selected.extend(row for row in atomic["operators"] if isinstance(row, Mapping))
+    return selected
+
+
+def _retrieval_identity(row):
+    return row.get("id", row.get("document_id", row.get("chunk_id", row.get("operator_id"))))
 
 
 def _retrieval_rows(retrieval: Any) -> list[Mapping[str, Any]]:
@@ -98,7 +110,7 @@ def _retrieval_rows(retrieval: Any) -> list[Mapping[str, Any]]:
     for value in _json_values(retrieval):
         if not isinstance(value, Mapping):
             continue
-        identifier = value.get("id", value.get("document_id", value.get("chunk_id")))
+        identifier = _retrieval_identity(value)
         if identifier is not None:
             rows.append(value)
     return rows
@@ -109,9 +121,21 @@ def retrieval_context_binding(context: Any, retrieval: Any) -> tuple[bool, list[
     if not selected:
         return True, []
     available = _retrieval_rows(retrieval)
+    canonical = isinstance(context, Mapping) and any(key in context for key in (
+        "retrieved_cross_family_semantics", "retrieved_executable_operators", "atomic_guidance"))
+    if canonical:
+        # Atomic prompt contracts have deliberate, code-owned clarifications.
+        # Compare with that exact projection, not an arbitrary same-ID source row.
+        from sylph_tr.rag.semantic_action_rag import atomic_prompt_guidance
+        try:
+            for value in _json_values(retrieval):
+                if isinstance(value, Mapping) and "retrieved_atomic_operators" in value:
+                    available.extend(atomic_prompt_guidance(value, enabled=True)["operators"])
+        except ValueError:
+            return False, []
     selected_ids: list[str] = []
     for row in selected:
-        identifier = row.get("id", row.get("document_id", row.get("chunk_id")))
+        identifier = _retrieval_identity(row)
         if identifier is None:
             return False, selected_ids
         identifier = str(identifier)
@@ -120,10 +144,13 @@ def retrieval_context_binding(context: Any, retrieval: Any) -> tuple[bool, list[
         source_hash = row.get("source_sha256")
         matched = False
         for candidate in available:
-            candidate_id = candidate.get(
-                "id", candidate.get("document_id", candidate.get("chunk_id"))
-            )
+            candidate_id = _retrieval_identity(candidate)
             if str(candidate_id) != identifier:
+                continue
+            if canonical:
+                if dict(row) == dict(candidate):
+                    matched = True
+                    break
                 continue
             candidate_text = candidate.get("text")
             candidate_hash = candidate.get("source_sha256")

@@ -1,0 +1,15 @@
+--- defective.spthy
++++ reference-fix.spthy
+@@ -11,10 +11,10 @@
+ rule Send:
+   [ !Ltk(A,sk), In(B), Fr(~n) ]
+   --[ Running(A,B,~n) ]->
+-  [ Out(<A,B,~n,sign(<A,~n>,sk)>) ]
++  [ Out(<A,B,~n,sign(<A,B,~n>,sk)>) ]
+ 
+ rule Accept:
+-  [ !Ltk(A,sk), In(<A,B,n,sign(<A,n>,sk)>) ]
++  [ !Ltk(A,sk), In(<A,B,n,sign(<A,B,n>,sk)>) ]
+   --[ Commit(B,A,n) ]->
+   [ ]
+ 

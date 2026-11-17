@@ -1,0 +1,26 @@
+theory One_Time_Challenge
+begin
+
+builtins: symmetric-encryption
+
+rule Register:
+  [ Fr(~k) ]
+  --[ KeyEstablished($A,$B,~k) ]->
+  [ !SharedKey($A,$B,~k) ]
+
+rule Start:
+  [ !SharedKey(A,B,k), Fr(~n) ]
+  --[ ChallengeIssued(A,B,~n) ]->
+  [ InitiatorState(A,B,k,~n), Out(<A,B,~n>) ]
+
+rule Reply:
+  [ !SharedKey(A,B,k), In(<A,B,n>) ]
+  --[ ResponseCreated(B,A,n) ]->
+  [ Out(senc(<B,A,n>,k)) ]
+
+rule Finish:
+  [ InitiatorState(A,B,k,n), In(senc(<B,A,n>,k)) ]
+  --[ Commit(A,B,n) ]->
+  [ ]
+
+end

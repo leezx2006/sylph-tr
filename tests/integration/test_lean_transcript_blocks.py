@@ -64,10 +64,12 @@ def test_real_lean_checks_each_transcript_construction_and_rejects_reordering(tm
     path = tmp_path / "input.json"
     path.write_text(json.dumps({"requirement_environment": env, "semantic_action_plan": plan,
                                 "compiled_protocol": compiled}), encoding="utf-8")
+    # Staged evidence exercises the bridge's full negative-control matrix;
+    # a local complete replay took 158s, beyond the flat case's 120s limit.
     run = subprocess.run([sys.executable, str(root / "tools/evaluation/run_lean_block_bridge.py"),
                           "--evidence", str(path), "--negative-control"], cwd=root,
         env={**os.environ, "PYTHONPATH": str(root / "src"), "PYTHONIOENCODING": "utf-8"},
-        capture_output=True, text=True, encoding="utf-8", timeout=120)
+        capture_output=True, text=True, encoding="utf-8", timeout=300 if mode == "staged" else 120)
     assert run.returncode == 0, run.stdout + run.stderr
     output = Path(run.stdout.strip().splitlines()[-1])
     summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))

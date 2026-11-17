@@ -50,6 +50,7 @@ PARAMETRIC_TYPES = frozenset(
         "Signature",
         "Mac",
         "Verified",
+        "SignatureValid",
         "Hash",
         "Ciphertext",
         "Pair",
@@ -193,7 +194,7 @@ def parse_semantic_type(raw: Any, *, path: str = "type") -> SemanticType:
             owners=tuple(sorted(owners)),
             message_type=parse_semantic_type(value["message_type"], path=f"{path}.message_type"),
         )
-    if kind in {"Verified", "Hash"}:
+    if kind in {"Verified", "SignatureValid", "Hash"}:
         _exact_keys(value, {"kind", "message_type"}, set(), path=path)
         return SemanticType(
             str(kind),
@@ -255,6 +256,7 @@ def _dsl_type(value: SemanticType) -> str:
         "VerificationKey": "public_key",
         "Mac": "mac",
         "Verified": "boolean",
+        "SignatureValid": "boolean",
         "Hash": "hash",
         "Ciphertext": "ciphertext",
     }.get(value.kind, "message")

@@ -1,0 +1,68 @@
+\section{Evaluation}
+
+\paragraph{Research questions.}
+RQ1 asks whether online semantic constraints improve proof-level task success:
+both executability and every requested security goal are proved by Tamarin.
+RQ2 measures gold-prefix false rejection and stable dead-prefix detection.
+RQ3 measures Lean-boundary overhead. RQ4 studies protocol-family robustness.
+RQ5 ablates dynamic constraints, proof boundaries, and rejection feedback.
+
+\paragraph{Frozen tasks.}
+The confirmatory split contains 40 held-out tasks from ten protocol families,
+family-disjoint from 40 development tasks. Each task has a candidate-independent
+finite action contract derived before generation. Earlier provider runs are
+development evidence and excluded. Families cover secure channels, holder
+binding, challenge--response, stateful access control, symmetric-key protocols,
+post-quantum exchange, voting privacy, public-key authentication, payments, and
+business-process collaboration. Four constructions per family vary required
+event signatures and rule structure.
+
+\paragraph{Conditions.}
+We compare raw source generation, a static action schema, a semantic but post-hoc
+action sequence, online local constraints, online proof-backed constraints with
+no proposal retry, and the proof-backed system with bounded diagnostic retry.
+Each task--condition pair is repeated three times, yielding 720 workflows.
+Per-workflow ceilings are 32 model calls, 500,000 observed provider tokens, 12
+Tamarin calls, 5,400 seconds wall time, and 120 seconds per Tamarin call.
+Method-level timeouts,
+invalid JSON, schema failures, rejected sequences, and verifier failures remain
+in the denominator. A failed infrastructure precondition that prevents the
+method from running---specifically paid-provider HTTP~402 or evidence staging
+failure---is archived and the identical frozen cell is resumed after recovery.
+
+Raw generation asks for one complete theory. The static baseline asks for a
+state-independent sequence under the exact action envelope. Post-hoc applies
+that sequence only after generation. Online local regenerates the schema after
+every accepted action. Proof-backed adds Lean boundary checks, and diagnostic
+retry permits bounded reproposals from the unchanged state. The
+ChatGPT-authenticated Codex transport exposes neither a temperature nor a
+documented sampling seed; repetition labels do not imply exact remote replay.
+
+\paragraph{Deterministic suites.}
+For RQ2 we replay every model-visible prefix of 40 gold action traces and check
+that the next gold action remains represented by the dynamic schema and is not
+stably rejected. Two Lean boundaries per task check sealing and Finish. Nine
+negative constructions exercise every certificate class before and after its
+stability boundary. Finally, canonical gold states are rendered and checked by
+the installed Tamarin binary.
+
+\paragraph{Metrics.}
+The primary metric is
+$\mathsf{executability\_proved}\land\mathsf{security\_goal\_proved}$.
+The backend freezes parameter semantics and a property AST before seeing the
+candidate. Executability is an exists-trace lemma covering every required event.
+Authentication is non-injective session correspondence from \texttt{Commit/2}
+to a strictly earlier \texttt{Running/2}; secrecy excludes attacker knowledge
+after \texttt{Secret/1}; forward secrecy permits only a pre-secret
+\texttt{Reveal/1} exception. Every mandatory lemma must be verified. Falsified,
+timeout, tool-error, unknown, skipped, and missing outcomes fail closed and
+remain in the denominator. Secondary metrics include bounded strict completion,
+each funnel layer, rejected proposals, calls, tokens, Tamarin calls, wall time,
+gold-prefix coverage, and stable-certificate agreement. Binary paired outcomes
+use exact McNemar tests and task-cluster bootstrap confidence intervals; costs
+are summarized by median and interquartile range. The task is the bootstrap
+cluster, preserving the three repeated outcomes and all paired conditions.
+Pairwise $p$-values are Holm corrected. We also report family-level success,
+failure taxonomy, and proof-success/token Pareto points. Because the V6 endpoint
+and provider substitution postdate the V4 preregistration, V6 inference is
+exploratory and no incomplete provider matrix is used for an effect claim.

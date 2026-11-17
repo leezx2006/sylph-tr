@@ -2,7 +2,6 @@
 .vm_tamarin_ed25519
 .vm_tamarin_ed25519.pub
 /.runtime/
-/.local/
 /.cache/
 .env
 .env.*
@@ -77,18 +76,3 @@ dist/
 *.ckpt
 *.pth
 adapter_model.bin
-
-# Publication boundary: never publish hidden answers or workstation secrets.
-**/blind-oracle.json
-**/blind_oracle.json
-**/node_modules/
-**/.lake/
-**/.wrangler/
-**/.next/
-**/.vinext/
-*.pem
-*.p12
-*.pfx
-id_rsa
-id_ed25519
-provider.env

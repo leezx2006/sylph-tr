@@ -13,6 +13,7 @@ import threading
 from copy import deepcopy
 from typing import Any, Mapping
 from sylph_tr.rag.benchmark_rag_isolation import resolve_public_rag_policy
+from sylph_tr.rag.card_query import CardQueryTooLong
 
 
 @dataclass(frozen=True)
@@ -454,19 +455,57 @@ def _validate_workflow_rag(self, job, result, *, _ports: Dependencies):
 
 
 def _build_workflow_retrieval(self, job, *, phase, _ports: Dependencies, **kwargs):
-    from sylph_tr.requirements.requirement_clarification import public_document_constraints
     policy = self._rag_policy(job)
     suppress = kwargs.pop("suppress_retrieval", False)
     if type(suppress) is not bool:
         raise ValueError("suppress_retrieval must be a host boolean")
-    constraints = public_document_constraints(job.document_contract)
-    context = _ports.prepare_retrieval_search_context(
-        **kwargs, phase=phase,
-        public_contract_sha256=constraints["document_contract_sha256"] if constraints else None,
-        candidate_id=f"{job.workflow_id}:{phase}:{len(self._retrieval_search_audit.get(job.workflow_id, []))}",
-        rag_enabled=job.text_rag_enabled and not suppress, benchmark_policy=policy,
-        trusted_catalog=self.trusted_public_rag_catalog,
-    )
+    layer1 = getattr(job, "layer1_output", None)
+    if layer1 is not None:
+        from sylph_tr.runtime.api.runtime_clarification import validate_workflow_clarification
+        validate_workflow_clarification(self, job)
+        kwargs.update(layer1_output=layer1, layer1_query_strategy=os.environ.get("SYLPH_TR_LAYER1_QUERY_STRATEGY", "A"))
+    reviewed = getattr(self, "_reviewed_card_runtime", None)
+    if job.text_rag_enabled and not suppress:
+        kwargs.setdefault("document_analysis_revision",
+                          os.environ.get("SYLPH_TR_PUBLIC_CARD_ANALYSIS_REVISION", "1.0"))
+        if reviewed is not None:
+            reviewed.revalidate()
+            config = reviewed.config
+            kwargs["ranking_mode"] = "bm25_rrf" if reviewed.backend == "bm25" else reviewed.backend
+            kwargs["document_analysis_revision"] = config["document_analysis_revision"]
+            kwargs["delivery_token_budget"] = config["delivery_token_budget"]
+            if layer1 is not None:
+                kwargs["layer1_query_revision"] = config["layer1_query_revision"]
+                kwargs["query_analysis_revision"] = config["query_analysis_revision"]
+            if reviewed.backend != "bm25":
+                kwargs["card_query_engine"] = reviewed.query_engine
+                kwargs["dense_candidate_limit"] = config["candidate_limit"]
+                kwargs["min_dense_score"] = config["min_dense_score"]
+    call = {**kwargs, "phase": phase,
+        "candidate_id": f"{job.workflow_id}:{phase}:{len(self._retrieval_search_audit.get(job.workflow_id, []))}",
+        "rag_enabled": job.text_rag_enabled and not suppress,
+        "benchmark_policy": policy, "trusted_catalog": self.trusted_public_rag_catalog}
+    try:
+        context = _ports.prepare_retrieval_search_context(**call)
+    except CardQueryTooLong:
+        if (reviewed is None or reviewed.backend == "bm25"
+                or reviewed.config.get("fallback") != "bm25_explicit"):
+            raise
+        lexical_call = {key: value for key, value in call.items() if key not in
+                        {"card_query_engine", "dense_candidate_limit", "min_dense_score"}}
+        lexical_call["ranking_mode"] = "bm25_rrf"
+        context = _ports.prepare_retrieval_search_context(**lexical_call)
+        context["binding"]["dense_fallback"] = {
+            "requested_backend": reviewed.backend, "reason": "query_token_limit",
+            "policy": "host_explicit_bm25_fallback"}
+    if reviewed is not None and job.text_rag_enabled and not suppress:
+        context["binding"].update({
+            "reviewed_card_release_sha256": reviewed.config["expected_release_sha256"],
+            "reviewed_card_source_ledger_sha256": reviewed.config["expected_source_ledger_sha256"],
+            "reviewed_card_config_sha256": _ports.canonical_sha256(reviewed.config),
+        })
+        context["context_sha256"] = _ports.canonical_sha256({
+            key: value for key, value in context.items() if key != "context_sha256"})
     packet = context["retrieval"]
     if policy is not None:
         _ports.validate_retrieval_for_task(packet, policy, phase=phase)
@@ -485,6 +524,25 @@ def _workflow_retrieval_context(self, job, packet, *, _ports: Dependencies):
     # historical audit rows never become a cache or a trust root.
     handle = self._retrieval_search_handles.get(job.workflow_id, {}).get(id(packet))
     if handle is not None and handle[0] is packet and handle[1]["retrieval"] == packet:
+        reviewed = getattr(self, "_reviewed_card_runtime", None)
+        binding = handle[1]["binding"]
+        if job.text_rag_enabled and (reviewed is not None or
+                                     "reviewed_card_release_sha256" in binding):
+            if reviewed is None:
+                raise ValueError("reviewed card runtime is absent for this retrieval binding")
+            reviewed.revalidate()
+            if any(binding.get(key) != expected for key, expected in {
+                    "reviewed_card_release_sha256": reviewed.config["expected_release_sha256"],
+                    "reviewed_card_source_ledger_sha256": reviewed.config["expected_source_ledger_sha256"],
+                    "reviewed_card_config_sha256": _ports.canonical_sha256(reviewed.config),
+                }.items()):
+                raise ValueError("reviewed card release or host config differs from retrieval binding")
+        layer1 = getattr(job, "layer1_output", None)
+        if layer1 is not None:
+            from sylph_tr.runtime.api.runtime_clarification import validate_workflow_clarification
+            validate_workflow_clarification(self, job)
+            if handle[1]["binding"].get("layer1_output_sha256") != layer1["content_sha256"]:
+                raise ValueError("retrieval context belongs to a different reviewed handoff")
         _ports.validate_retrieval_search_context(handle[1], benchmark_policy=self._rag_policy(job))
         return deepcopy(handle[1])
     raise ValueError("retrieval packet has no current workflow context")
@@ -495,8 +553,6 @@ def _workflow_prompt_guidance(self, job, packet, *, _ports: Dependencies):
     from sylph_tr.generation.planning.semantic_action_context import protocol_requirement_brief
     context = self._workflow_retrieval_context(job, packet)
     constraints = public_document_constraints(job.document_contract)
-    if context["binding"].get("public_contract_sha256") != (constraints["document_contract_sha256"] if constraints else None):
-        raise ValueError("retrieval context belongs to a different document contract")
     brief = protocol_requirement_brief(context["prompt_context"].get("dependency_context"),
         document_constraints=constraints, task_mode=job.task_mode,
         source_sha256=context["binding"]["natural_language_sha256"],

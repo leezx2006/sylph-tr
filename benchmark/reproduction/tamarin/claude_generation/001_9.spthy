@@ -1,0 +1,125 @@
+theory ThreePartyProtocol
+begin
+
+builtins: symmetric-encryption, asymmetric-encryption
+
+// Function definitions
+functions: pk/1, symK/0
+
+// Define roles
+section{* Roles *}
+
+// Rules for the protocol
+rule Generate_Keys_A:
+  [ Fr(~ska) ]
+  -->
+  [ !Ltk($A, ~ska), !Pk($A, pk(~ska)), Out(pk(~ska)) ]
+
+rule Generate_Keys_B:
+  [ Fr(~skb) ]
+  -->
+  [ !Ltk($B, ~skb), !Pk($B, pk(~skb)), Out(pk(~skb)) ]
+  
+rule Generate_Keys_S:
+  [ Fr(~sks) ]
+  -->
+  [ !Ltk($S, ~sks), !Pk($S, pk(~sks)), Out(pk(~sks)) ]
+
+rule Alice_Initiates:
+  let 
+    msg1 = aenc(<$A, pk(~ska)>, pkS)
+  in
+  [ !Ltk($A, ~ska), !Pk($S, pkS), Fr(~id) ]
+  -->
+  [ Out(msg1), Alice_1($A, ~ska, ~id) ]
+
+rule Server_Receives_Alice:
+  let
+    msg1 = aenc(<A, pkA>, pk(~sks))
+  in
+  [ !Ltk($S, ~sks), In(msg1), Fr(~symk) ]
+  --[ ServerProcessedAlice(A, pkA, ~symk) ]->
+  [ Server_1($S, ~sks, A, pkA, ~symk) ]
+
+rule Server_Sends_To_Bob:
+  let
+    msg2 = aenc(<A, ~symk>, pkB)
+  in
+  [ Server_1($S, ~sks, A, pkA, ~symk), !Pk($B, pkB) ]
+  --[ ServerSentToBob(A, $B, ~symk) ]->
+  [ Out(msg2), Server_2($S, ~sks, A, $B, pkA, ~symk) ]
+
+rule Bob_Receives_Server:
+  let
+    msg2 = aenc(<A, symkey>, pk(~skb))
+  in
+  [ !Ltk($B, ~skb), In(msg2) ]
+  --[ BobReceivedKey(A, $B, symkey) ]->
+  [ Bob_1($B, ~skb, A, symkey) ]
+
+rule Bob_Sends_To_Server:
+  let
+    msg3 = aenc(symkey, pkS)
+  in
+  [ Bob_1($B, ~skb, A, symkey), !Pk($S, pkS) ]
+  -->
+  [ Out(msg3), Bob_2($B, ~skb, A, symkey) ]
+
+rule Server_Receives_From_Bob:
+  let
+    msg3 = aenc(symkey, pk(~sks))
+  in
+  [ !Ltk($S, ~sks), In(msg3), Server_2($S, ~sks, A, B, pkA, symkey) ]
+  --[ ServerConfirmedKey(A, B, symkey) ]->
+  [ Server_3($S, ~sks, A, B, pkA, symkey) ]
+
+rule Bob_Sends_To_Alice:
+  let
+    msg4 = aenc(<B, senc(~secret, symkey)>, pkA)
+  in
+  [ Bob_2(B, ~skb, A, symkey), !Pk(A, pkA), Fr(~secret) ]
+  --[ SecretEstablished(B, A, ~secret) ]->
+  [ Out(msg4), Bob_3(B, ~skb, A, symkey, ~secret) ]
+
+rule Alice_Receives_From_Bob:
+  let
+    msg4 = aenc(<B, senc(secret, symkey)>, pk(~ska))
+  in
+  [ Alice_1(A, ~ska, ~id), In(msg4), !Pk(B, pkB) ]
+  --[ SecretReceived(A, B, secret), Comm(A, B, secret) ]->
+  [ Alice_2(A, ~ska, B, symkey, secret) ]
+
+// Security properties
+lemma secret_confidentiality:
+  "All A B s #i. 
+   SecretEstablished(A, B, s) @i ==> 
+   not(Ex #j. K(s) @j)"
+
+lemma authentication:
+  "All A B s #i. 
+   SecretReceived(A, B, s) @i ==> 
+   (Ex #j. SecretEstablished(B, A, s) @j & j < i)"
+
+lemma server_mediates:
+  "All A B k #i. 
+   BobReceivedKey(A, B, k) @i ==> 
+   (Ex #j. ServerSentToBob(A, B, k) @j & j < i)"
+
+lemma key_consistency:
+  "All A B k #i #j. 
+   ServerSentToBob(A, B, k) @i & ServerConfirmedKey(A, B, k') @j ==> k = k'"
+
+// Adversary model
+section{* Compromise *}
+
+rule Reveal_LTK:
+  [ !Ltk(A, sk) ]
+  --[ Reveal(A) ]->
+  [ Out(sk) ]
+
+lemma secrecy_with_compromise:
+  "All A B s #i. 
+   SecretEstablished(A, B, s) @i & not (Ex #r. Reveal(A) @r | Reveal(B) @r) ==> 
+   not(Ex #j. K(s) @j)"
+
+end

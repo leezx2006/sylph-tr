@@ -15,10 +15,6 @@ from dataclasses import dataclass
 import json
 from typing import Any, Callable, Mapping, Protocol
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import GenerationHost
-from sylph_tr.generation.repair.semantic_repair_authority import (
-    build_repair_authority, validate_continuation_requirement_repair,
-    validate_continuation_action_repair, RepairAuthorityError,
-)
 
 class Dependencies(Protocol):
     SemanticActionError: type[Exception]
@@ -74,7 +70,6 @@ def run_cross_repair(host: GenerationHost, *,
     result: dict[str, Any],
     workflow_id: str,
     _ports: Dependencies,
-    host_contract: Mapping[str, Any] | None = None,
 ) -> CrossRepairResult:
     while (
         operator_repair_decision is None
@@ -110,18 +105,8 @@ def run_cross_repair(host: GenerationHost, *,
             )
             break
         cross_layer_failure_fingerprints.add(cross_layer_fingerprint)
-        candidate_id = f"{workflow_id}:{_ports.canonical_sha256(plan)}"
-        authority = build_repair_authority(plan, environment, action_diagnostic, job=job,
-            candidate_id=candidate_id, phase="cross", host_contract=host_contract, result=result,
-            previous=cross_layer_feedback[-1].get("repair_authority") if cross_layer_feedback else None)
-        if not authority["repair_allowed"]:
-            cross_layer_feedback.append({"accepted": False, "status": authority["decision"],
-                "action_diagnostic": dict(action_diagnostic), "repair_authority": authority})
-            result = {**result, "repair_disposition": authority["decision"], "repair_authority": authority}
-            break
         cross_layer_repair_count += 1
         prior_plan = deepcopy(requirement_semantic_plan)
-        prior_actions = deepcopy(plan)
         prior_environment_sha256 = _ports.canonical_sha256(environment.normalized)
         host._model_call_context.node = "requirement_semantic_plan_cross_layer_repair"
         host._model_call_context.purpose = (
@@ -229,7 +214,6 @@ def run_cross_repair(host: GenerationHost, *,
             excluded_family_ids=job.excluded_family_ids)
         host._model_call_context.retrieval_payload = cross_retrieval
         cross_request = {
-            "repair_authority": authority,
             **requirement_prompt,
             **host._workflow_prompt_guidance(job, cross_retrieval),
             "previous_candidate": prior_plan,
@@ -270,8 +254,6 @@ def run_cross_repair(host: GenerationHost, *,
             else dict(repaired_requirement_response)
         )
         cross_attempt = {
-            "repair_authority": authority,
-            "repair_authority_sha256": authority["scope_sha256"],
             "action_diagnostic": dict(action_diagnostic),
             "action_plan_sha256_before": _ports.canonical_sha256(plan),
             "requirement_plan_sha256_before": _ports.canonical_sha256(prior_plan),
@@ -285,21 +267,12 @@ def run_cross_repair(host: GenerationHost, *,
             "accepted": False,
         }
         try:
-            cross_attempt["patch_authority_check"] = validate_continuation_requirement_repair(
-                authority, plan, prior_plan, repaired_requirement_plan, environment, action_diagnostic,
-                job=job, candidate_id=candidate_id, host_contract=host_contract)
             repaired_requirement_elaboration = (
                 _ports.elaborate_requirement_semantic_plan(
                     repaired_requirement_plan,
                     source_text=job.natural_language,
                 )
             )
-        except RepairAuthorityError as exc:
-            cross_attempt.update(status="patch_not_authorized", diagnostic=exc.to_data())
-            cross_layer_feedback.append(cross_attempt)
-            result = {**result, "repair_disposition": "needs_authorized_revision",
-                "repair_authority": authority, "repair_authority_diagnostic": exc.to_data()}
-            break
         except _ports.SemanticActionError as exc:
             repaired_diagnostic = exc.to_data()
             cross_attempt["diagnostic"] = repaired_diagnostic
@@ -450,7 +423,6 @@ def run_cross_repair(host: GenerationHost, *,
                 )
             )
             regenerated_prompt = {
-                "repair_authority": authority,
                 "natural_language_requirement": job.natural_language,
                 "public_requirement_environment": public_environment,
                 **host._workflow_prompt_guidance(job, action_retrieval),
@@ -498,7 +470,7 @@ def run_cross_repair(host: GenerationHost, *,
                 ),
                 schema_name="semantic_action_plan",
             )
-            regenerated_plan = (
+            plan = (
                 host._extract_deepseek_result(
                     regenerated_response
                 )
@@ -507,17 +479,6 @@ def run_cross_repair(host: GenerationHost, *,
                 )
                 else dict(regenerated_response)
             )
-            try:
-                cross_attempt["regenerated_action_authority_check"] = validate_continuation_action_repair(
-                    prior_actions, regenerated_plan,
-                    repaired_requirement_plan["states"][len(prior_plan.get("states", [])):],
-                    json.loads(action_diagnostic["message"]))
-            except RepairAuthorityError as exc:
-                cross_attempt.update(accepted=False, status="regenerated_actions_not_authorized", diagnostic=exc.to_data())
-                result = {**result, "repair_disposition": "needs_authorized_revision",
-                    "repair_authority_diagnostic": exc.to_data(), "repair_authority": authority}
-                break
-            plan = regenerated_plan
             host._update_workflow_job(
                 workflow_id,
                 semantic_action_checkpoint=(

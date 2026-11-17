@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 import json
+from pathlib import Path
 
 import pytest
 
@@ -11,6 +12,7 @@ from sylph_tr.generation.requirement_semantic_plan import (
     requirement_semantic_plan_contract,
 )
 from sylph_tr.generation.semantic_action_plan import SemanticActionError
+from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
 
 
 def signed_challenge_requirement_plan() -> dict:
@@ -36,7 +38,6 @@ def signed_challenge_requirement_plan() -> dict:
                 "evidence_ref": "alice_signature",
                 "verified_ref": "verified_auth",
                 "verification_trust_source": "registered",
-                "key_initialization": "repeatable",
             }
         ],
         "dh_exchanges": [],
@@ -96,6 +97,7 @@ def test_requirement_plan_contract_excludes_host_owned_representations() -> None
         {"goal_id", "kind", "secret_ref"},
         {
             "goal_id", "kind", "agreement_fields", "received_agreement_fields", "verified_ref",
+            "running_event_id", "commit_event_id",
         },
     ]
 
@@ -128,6 +130,214 @@ def test_requirement_plan_rejects_network_key_as_identity_binding() -> None:
     with pytest.raises(SemanticActionError) as caught:
         elaborate_requirement_semantic_plan(plan, source_text="signed challenge")
     assert caught.value.code == "requirement_plan.untrusted_verification"
+
+
+def test_registered_signature_preserves_reviewed_source_key_ids() -> None:
+    plan = signed_challenge_requirement_plan()
+    plan["authentications"][0].update(signing_key_id="alice_sk", verification_key_id="alice_pk")
+    fields = requirement_semantic_plan_contract("SignedChallenge")["properties"]["authentications"]["items"]["properties"]
+    assert {"signing_key_id", "verification_key_id"} <= set(fields)
+    environment = elaborate_requirement_semantic_plan(
+        plan, source_text="Bob verifies Alice's signature with registered alice_pk."
+    )["requirement_environment"]
+    keys = {row["id"]: row for row in environment["keys"]}
+    assert set(keys) == {"alice_sk", "alice_pk"}
+    assert keys["alice_pk"]["paired_with"] == "alice_sk"
+    signature = next(row for row in environment["values"] if row["id"] == "alice_signature")
+    assert signature["type"]["key_ref"] == "alice_sk"
+
+
+@pytest.mark.parametrize("key_field", ["signing_key_id", "verification_key_id"])
+def test_registered_signature_requires_both_explicit_source_key_ids(key_field: str) -> None:
+    plan = signed_challenge_requirement_plan()
+    plan["authentications"][0][key_field] = "source_key"
+    with pytest.raises(SemanticActionError) as caught:
+        elaborate_requirement_semantic_plan(plan, source_text="Alice signs for Bob.")
+    assert caught.value.code == "requirement_plan.key_identity_fields"
+
+
+def test_reviewed_key_and_event_ids_compile_with_existing_action_plan() -> None:
+    plan = signed_challenge_requirement_plan()
+    plan["authentications"][0].update(signing_key_id="alice_sk", verification_key_id="alice_pk")
+    goal = plan["security_intents"][0]
+    goal.update(goal_id="PeerAgreement", kind="noninjective_agreement",
+                running_event_id="AliceRunning", commit_event_id="BobCommit")
+    fields = requirement_semantic_plan_contract("SignedChallenge")["properties"]["security_intents"]["items"]["anyOf"][2]["properties"]
+    assert {"running_event_id", "commit_event_id"} <= set(fields)
+    environment = elaborate_requirement_semantic_plan(
+        plan, source_text="Alice emits AliceRunning; Bob emits BobCommit after checking alice_signature."
+    )["requirement_environment"]
+    assert {row["id"] for row in environment["events"]} == {"AliceRunning", "BobCommit"}
+    action_path = Path(__file__).resolve().parents[2] / "examples/bounded-signature-v1/normal/plan.json"
+    action = json.loads(action_path.read_text(encoding="utf-8"))
+    assert compile_semantic_action_plan(action, environment)["compiled_protocol"]["local_derivability"]["passed"]
+
+
+@pytest.mark.parametrize("field", ["running_event_id", "commit_event_id"])
+def test_agreement_intent_requires_both_explicit_source_event_ids(field: str) -> None:
+    plan = signed_challenge_requirement_plan()
+    plan["security_intents"][0][field] = "SourceEvent"
+    with pytest.raises(SemanticActionError) as caught:
+        elaborate_requirement_semantic_plan(plan, source_text="Alice and Bob use named events.")
+    assert caught.value.code == "requirement_plan.event_identity_fields"
+
+
+def test_explicit_agreement_event_id_cannot_alias_a_source_object() -> None:
+    plan = signed_challenge_requirement_plan()
+    plan["security_intents"][0].update(running_event_id="alice_id", commit_event_id="BobCommit")
+    with pytest.raises(SemanticActionError) as caught:
+        elaborate_requirement_semantic_plan(plan, source_text="Alice and Bob use named events.")
+    assert caught.value.code == "requirement_plan.event_identity_fields"
+
+
+def received_key_requirement_plan() -> dict:
+    plan = signed_challenge_requirement_plan()
+    plan["authentications"] = []
+    plan["security_intents"] = [{"goal_id": "ReachProofCheck", "kind": "exists_trace"}]
+    plan["messages"][1]["fields"] = ["alice_signature", "advertised_key"]
+    plan["signature_checks"] = [{
+        "check_id": "AliceProofCheck", "key_pair_id": "AliceProofKey",
+        "signer_role": "Alice", "verifier_role": "Bob", "message_ref": "auth_transcript",
+        "signature_ref": "alice_signature", "public_key_ref": "advertised_key",
+        "validity_ref": "signature_valid",
+    }]
+    return plan
+
+
+def received_key_action_plan() -> dict:
+    return {"schema_version": "sylph-tr.semantic-action-plan/1.0", "protocol_id": "SignedChallenge", "steps": [
+        {"step_id": "BobChallenge", "role": "Bob", "operations": [
+            {"kind": "fresh_value", "value_ref": "challenge"},
+            {"kind": "create_state", "state_id": "PendingChallenge"},
+            {"kind": "send_message", "message_id": "ChallengeMessage"},
+        ]},
+        {"step_id": "AliceResponse", "role": "Alice", "operations": [
+            {"kind": "receive_message", "message_id": "ChallengeMessage"},
+            {"kind": "build_transcript", "output_ref": "auth_transcript",
+             "components": ["alice_id", "bob_id", "challenge"]},
+            {"kind": "sign_registered", "key_ref": "AliceProofKeySigningPrivateKey",
+             "message_ref": "auth_transcript", "output_ref": "alice_signature"},
+            {"kind": "derive_public_key", "key_ref": "AliceProofKeySigningPrivateKey",
+             "output_ref": "advertised_key"},
+            {"kind": "send_message", "message_id": "AuthenticationMessage"},
+        ]},
+        {"step_id": "BobCheck", "role": "Bob", "operations": [
+            {"kind": "consume_state", "state_id": "PendingChallenge"},
+            {"kind": "receive_message", "message_id": "AuthenticationMessage"},
+            {"kind": "build_transcript", "output_ref": "auth_transcript",
+             "components": ["alice_id", "bob_id", "challenge"]},
+            {"kind": "verify_received_signature", "key_ref": "AliceProofKeyVerificationKey",
+             "public_key_ref": "advertised_key", "message_ref": "auth_transcript",
+             "signature_ref": "alice_signature", "output_ref": "signature_valid"},
+            {"kind": "terminate"},
+        ]},
+    ]}
+
+
+def test_requirement_plan_expresses_received_key_check_without_identity_authentication() -> None:
+    plan = received_key_requirement_plan()
+    assert "signature_checks" in requirement_semantic_plan_contract("SignedChallenge")["properties"]
+    elaborated = elaborate_requirement_semantic_plan(plan, source_text="Alice sends a signed proof and its public key to Bob.")
+    environment = elaborated["requirement_environment"]
+    values = {row["id"]: row["type"] for row in environment["values"]}
+    keys = {row["id"]: row for row in environment["keys"]}
+    assert values["signature_valid"] == {"kind": "SignatureValid", "message_type": {"kind": "Transcript"}}
+    assert values["advertised_key"] == {"kind": "VerificationKey", "owner": "Alice",
+                                         "key_ref": "AliceProofKeySigningPrivateKey"}
+    assert keys["AliceProofKeyVerificationKey"]["trust_source"] == "network"
+    assert environment["semantic_relations"]["authentications"] == {}
+    assert environment["semantic_relations"]["signature_checks"]["signature_valid"]["public_key_ref"] == "advertised_key"
+    assert compile_semantic_action_plan(received_key_action_plan(), environment)["compiled_protocol"]["local_derivability"]["passed"]
+
+
+def test_received_key_check_preserves_reviewed_source_key_ids() -> None:
+    plan = received_key_requirement_plan()
+    plan["signature_checks"][0].update(signing_key_id="alice_sk", verification_key_id="alice_pk")
+    contract = requirement_semantic_plan_contract("SignedChallenge")
+    fields = contract["properties"]["signature_checks"]["items"]["properties"]
+    assert {"signing_key_id", "verification_key_id"} <= set(fields)
+    environment = elaborate_requirement_semantic_plan(
+        plan, source_text="Alice sends a signed proof with alice_pk to Bob."
+    )["requirement_environment"]
+    assert {row["id"] for row in environment["keys"]} == {"alice_sk", "alice_pk"}
+    values = {row["id"]: row["type"] for row in environment["values"]}
+    assert values["alice_signature"]["key_ref"] == "alice_sk"
+    assert values["advertised_key"]["key_ref"] == "alice_sk"
+    relation = environment["semantic_relations"]["signature_checks"]["signature_valid"]
+    assert relation["verification_key_id"] == "alice_pk"
+    action = received_key_action_plan()
+    for step in action["steps"]:
+        for op in step["operations"]:
+            if op.get("key_ref") == "AliceProofKeySigningPrivateKey":
+                op["key_ref"] = "alice_sk"
+            elif op.get("key_ref") == "AliceProofKeyVerificationKey":
+                op["key_ref"] = "alice_pk"
+    assert compile_semantic_action_plan(action, environment)["compiled_protocol"]["local_derivability"]["passed"]
+
+
+@pytest.mark.parametrize("key_field", ["signing_key_id", "verification_key_id"])
+def test_received_key_check_requires_both_explicit_source_key_ids(key_field: str) -> None:
+    plan = received_key_requirement_plan()
+    plan["signature_checks"][0][key_field] = "source_key"
+    with pytest.raises(SemanticActionError) as caught:
+        elaborate_requirement_semantic_plan(plan, source_text="Alice sends a signed proof to Bob.")
+    assert caught.value.code == "requirement_plan.key_identity_fields"
+
+
+def test_received_key_check_rejects_source_key_id_aliasing_a_value() -> None:
+    plan = received_key_requirement_plan()
+    plan["signature_checks"][0].update(signing_key_id="advertised_key", verification_key_id="alice_pk")
+    with pytest.raises(SemanticActionError) as caught:
+        elaborate_requirement_semantic_plan(plan, source_text="Alice sends a signed proof to Bob.")
+    assert caught.value.code == "requirement_plan.key_identity_fields"
+
+
+def test_reused_received_key_pair_cannot_change_reviewed_object_ids() -> None:
+    plan = received_key_requirement_plan()
+    plan["signature_checks"][0].update(signing_key_id="alice_sk", verification_key_id="alice_pk")
+    second = deepcopy(plan["signature_checks"][0])
+    second.update(check_id="OtherCheck", signing_key_id="other_sk", verification_key_id="other_pk",
+                  signature_ref="other_signature", public_key_ref="other_advertised_key",
+                  validity_ref="other_valid")
+    plan["signature_checks"].append(second)
+    with pytest.raises(SemanticActionError) as caught:
+        elaborate_requirement_semantic_plan(plan, source_text="Alice sends two signed proofs to Bob.")
+    assert caught.value.code == "requirement_plan.signing_key_identity"
+
+
+def test_received_key_requirement_relation_rejects_wrong_network_key_descriptor() -> None:
+    environment = elaborate_requirement_semantic_plan(
+        received_key_requirement_plan(), source_text="Alice sends a signed proof and its public key to Bob."
+    )["requirement_environment"]
+    environment["keys"].append({"id": "OtherNetworkKey", "kind": "verification_public", "owner": "Alice",
+                                "owners": [], "trust_source": "network", "paired_with": "AliceProofKeySigningPrivateKey"})
+    action = received_key_action_plan()
+    action["steps"][2]["operations"][3]["key_ref"] = "OtherNetworkKey"
+    with pytest.raises(SemanticActionError) as caught:
+        compile_semantic_action_plan(action, environment)
+    assert caught.value.code == "requirement.signature_check_relation_mismatch"
+
+
+def test_declared_received_key_requirement_needs_real_check_action() -> None:
+    environment = elaborate_requirement_semantic_plan(
+        received_key_requirement_plan(), source_text="Alice sends a signed proof and its public key to Bob."
+    )["requirement_environment"]
+    action = received_key_action_plan()
+    action["steps"][2]["operations"] = [op for op in action["steps"][2]["operations"]
+                                          if op["kind"] != "verify_received_signature"]
+    with pytest.raises(SemanticActionError) as caught:
+        compile_semantic_action_plan(action, environment)
+    assert caught.value.code == "requirement.signature_check_coverage"
+
+
+def test_received_key_validity_cannot_become_identity_agreement_guard() -> None:
+    plan = received_key_requirement_plan()
+    plan["security_intents"] = [{"goal_id": "PeerAgreement", "kind": "noninjective_agreement",
+                                 "agreement_fields": ["alice_id", "challenge"],
+                                 "verified_ref": "signature_valid"}]
+    with pytest.raises(SemanticActionError) as caught:
+        elaborate_requirement_semantic_plan(plan, source_text="Alice sends a signed proof and its public key to Bob.")
+    assert caught.value.code == "requirement_plan.goal_guard"
 
 
 def test_requirement_plan_rejects_unknown_transcript_component() -> None:
@@ -196,7 +406,6 @@ def test_transcript_can_bind_prior_authentication_evidence() -> None:
             "evidence_ref": "bob_confirmation_signature",
             "verified_ref": "verified_confirmation",
             "verification_trust_source": "registered",
-            "key_initialization": "repeatable",
         }
     )
     plan["messages"].append(

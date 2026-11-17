@@ -1,0 +1,49 @@
+{
+  "schema_version": "sylph-tr.novel-protocol-composition-public/1.0",
+  "source_benchmark": "semantic-action-small5-oracle.json",
+  "status": "exploratory_public_split_frozen_20260901",
+  "model": "gpt-5.6-sol",
+  "reasoning_effort": "low",
+  "tasks": [
+    {
+      "task_id": "novel-rotating-payment-authorization-03",
+      "protocol_family": "rotating_payment_authorization",
+      "protocol_id": "NovelRotatingPaymentAuthorization03",
+      "natural_language": "Design a three-party payment authorization protocol between Customer, Merchant, and PaymentAuthority. PaymentAuthority issues a fresh one-time authorization challenge. Customer signs an authorization transcript binding the Customer identity, Merchant identity, PaymentAuthority identity, payment identifier, amount, currency, challenge, device public key, and expiration epoch. Merchant verifies the signature and consumes the authorization state exactly once before accepting. Customer and Merchant establish a fresh confirmation key and exchange key confirmation before either emits Commit. The confirmation key must remain secret unless an explicitly modeled long-term signing key is compromised, and both peers must agree on the same payment transcript and key.",
+      "security_properties": ["executability", "injective_agreement", "secrecy", "session_key_consistency"],
+      "retrieval_hints": ["payment confirmation", "one-time authorization", "holder binding", "transcript signature", "key confirmation"]
+    },
+    {
+      "task_id": "novel-federated-sensor-handover-04",
+      "protocol_family": "federated_sensor_handover",
+      "protocol_id": "NovelFederatedSensorHandover04",
+      "natural_language": "Design a three-party federated sensor handover protocol between Sensor, OldController, and NewController. Sensor and NewController contribute fresh ephemeral Diffie-Hellman shares. OldController signs a one-time transfer ticket binding all three identities, the old and new domain identifiers, both DH shares, a fresh NewController nonce, the sensor capability set, and the negotiated algorithm. NewController verifies and linearly consumes the ticket, then confirms possession of the derived handover key. Sensor accepts only after checking key confirmation. The handover key must remain secret unless an explicitly modeled long-term signing key is compromised, with injective agreement and key consistency on the complete transcript.",
+      "security_properties": ["executability", "injective_agreement", "secrecy", "session_key_consistency"],
+      "retrieval_hints": ["cross-domain handover", "signed capability", "ephemeral Diffie-Hellman", "linear ticket", "key confirmation"]
+    },
+    {
+      "task_id": "novel-threshold-admin-approval-05",
+      "protocol_family": "threshold_admin_approval",
+      "protocol_id": "NovelThresholdAdminApproval05",
+      "natural_language": "Design a four-party threshold administrative approval protocol between Requester, ApproverA, ApproverB, and ResourceServer. ResourceServer creates a fresh operation challenge. ApproverA and ApproverB independently sign approvals over the same transcript binding all four identities, operation identifier, target resource, requested action, challenge, policy version, and expiration epoch. ResourceServer accepts only after verifying both signatures and atomically consuming one linear pending-operation state, so neither approval nor the pair can be replayed. Emit Commit only after both approvals are verified. Protect a fresh operation capability as secret unless an explicitly modeled approver signing key is compromised, and prove injective agreement on the complete operation transcript.",
+      "security_properties": ["executability", "injective_agreement", "secrecy"],
+      "retrieval_hints": ["threshold approval", "two independent signatures", "stateful authorization", "replay prevention", "operation capability"]
+    },
+    {
+      "task_id": "novel-wallet-holder-rebind-06",
+      "protocol_family": "wallet_holder_rebinding",
+      "protocol_id": "NovelWalletHolderRebind06",
+      "natural_language": "Design a three-party wallet holder-rebinding protocol between Wallet, RecoveryAuthority, and CredentialIssuer. CredentialIssuer sends a fresh nonce for one rebinding session. RecoveryAuthority signs a one-time recovery assertion binding Wallet identity, CredentialIssuer identity, old holder-key digest, new holder public key, credential identifier, nonce, recovery policy, and session identifier. Wallet proves possession of the new signing key over the same transcript. CredentialIssuer verifies both signatures, consumes the pending rebinding state once, and only then commits the new key. A fresh issuance capability must remain secret unless an explicitly modeled long-term signing key is compromised, and the issuer must have injective agreement with the wallet on the rebound key and credential.",
+      "security_properties": ["executability", "injective_agreement", "secrecy"],
+      "retrieval_hints": ["holder rebinding", "proof of possession", "one-time recovery assertion", "credential issuance", "full transcript binding"]
+    },
+    {
+      "task_id": "novel-confidential-group-rejoin-07",
+      "protocol_family": "confidential_group_rejoin",
+      "protocol_id": "NovelConfidentialGroupRejoin07",
+      "natural_language": "Design a three-party confidential group-rejoin protocol between ReturningMember, GroupController, and DeliveryService. ReturningMember and GroupController contribute fresh ephemeral Diffie-Hellman shares. GroupController signs a one-time rejoin authorization binding the member identity, group identity, target epoch, prior-removal epoch, both DH shares, a fresh nonce, requested role, and cipher suite. DeliveryService is untrusted and only relays messages. GroupController linearly consumes the authorization and advances the epoch once. ReturningMember verifies the signature and key confirmation before committing. The new epoch key must remain secret unless an explicitly modeled controller signing key is compromised, and both honest roles must agree injectively on the transcript, epoch, and key.",
+      "security_properties": ["executability", "injective_agreement", "secrecy", "session_key_consistency"],
+      "retrieval_hints": ["group epoch rejoin", "untrusted delivery service", "ephemeral Diffie-Hellman", "one-time authorization", "epoch key confirmation"]
+    }
+  ]
+}

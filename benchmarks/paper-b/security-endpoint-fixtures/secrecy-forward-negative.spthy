@@ -1,0 +1,19 @@
+theory PaperBV6SecrecyNegative
+begin
+
+rule StartAndLeak:
+  [ Fr(~s) ]
+  --[ Started(~s), Sent('issuer', ~s), Secret(~s) ]->
+  [ Pending(~s), Out(~s) ]
+
+rule Complete:
+  [ Pending(s) ]
+  --[ Completed(s) ]->
+  [ ]
+
+rule CompromiseMarker:
+  [ Fr(~marker) ]
+  --[ Reveal('issuer') ]->
+  [ ]
+
+end

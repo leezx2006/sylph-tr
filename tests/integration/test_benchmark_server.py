@@ -45,8 +45,8 @@ from sylph_tr.generation import (
 )
 from sylph_tr.hashing import canonical_sha256
 from sylph_tr.rag.graphrag import DeterministicGraphRag
-from tests.test_test_time_search import BASE as SEARCH_BASE, IR as SEARCH_IR, PLAN as SEARCH_PLAN, passed as search_gate, report as search_report, rule_patch
-from tests.test_protocol_dsl import challenge_response
+from unit.test_test_time_search import BASE as SEARCH_BASE, IR as SEARCH_IR, PLAN as SEARCH_PLAN, passed as search_gate, report as search_report, rule_patch
+from unit.test_protocol_dsl import challenge_response
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -116,7 +116,7 @@ class BenchmarkApiTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temp:
             expected = (
-                Path(temp) / "src" / "sylph_tr" / "benchmark" / "server.py"
+                Path(temp) / "src" / "sylph_tr" / "runtime" / "api" / "server.py"
             )
             expected.parent.mkdir(parents=True)
             expected.write_text("# stale or unrelated server\n", encoding="utf-8")
@@ -1384,9 +1384,11 @@ class BenchmarkApiTests(unittest.TestCase):
             self.assertEqual(job.result, original_result)
             snapshot_path = root / "generation-workflows" / workflow_id / "workflow.json"
             snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
-            # Historical closure is readable, but no longer grants a current
-            # strict success even before the deliberately injected drift.
-            self.assertEqual(snapshot["state"], "rejected")
+            # Historical execution remains readable, but its public pipeline
+            # and strict verdict reject acceptance before the injected drift.
+            self.assertEqual(snapshot["state"], "succeeded")
+            self.assertEqual(snapshot["execution_state"], "succeeded")
+            self.assertEqual(snapshot["pipeline"]["state"], "rejected")
             self.assertFalse(snapshot["accepted"])
             self.assertEqual(snapshot["acceptance_status"], "legacy_unverified")
             snapshot["model_spthy"] += "// drift"
@@ -1410,6 +1412,7 @@ class BenchmarkApiTests(unittest.TestCase):
                 self.assertEqual(public["acceptance_status"], "legacy_unverified")
                 self.assertTrue(public["needs_revalidation"])
                 self.assertEqual(public["state"], public["pipeline"]["state"])
+                self.assertEqual(public["state"], "rejected")
                 self.assertEqual(public["model_spthy"], model + "// drift")
                 self.assertEqual(public["bound_ir"], bound)
                 self.assertEqual(snapshot_path.read_bytes(), drifted_snapshot_bytes)
@@ -1543,15 +1546,17 @@ end
             timeout_seconds=10,
             lemma_names=["authentication"],
         )
-        self.assertEqual(report["return_code"], 0)
+        self.assertEqual(report["return_code"], 2)
         metadata = report["summary"]["metadata"]
         self.assertEqual(metadata["targeted_lemmas"], ["authentication"])
+        self.assertEqual(report["results"][0]["overall_outcome"], "unknown")
         stages = report["results"][0]["stages"]
         self.assertEqual(stages[1]["details"]["obligations"], [])
         self.assertEqual(
             [item["lemma"] for item in stages[2]["details"]["obligations"]],
             ["authentication"],
         )
+        self.assertEqual(stages[2]["details"]["obligations"][0]["observed"], "verified")
 
     def test_generation_workflow_runs_real_langgraph_closure_loop(self) -> None:
         goal = "Bob only accepts messages sent by Alice"

@@ -12,7 +12,6 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Protocol
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import GenerationHost
-from sylph_tr.generation.repair.semantic_repair_authority import validate_design_repair, RepairAuthorityError
 
 class Dependencies(Protocol):
     AttackCausalityError: type[Exception]
@@ -46,16 +45,20 @@ def run_operator_search(host: GenerationHost, *,
     result: dict[str, Any],
     workflow_id: str,
     _ports: Dependencies,
-    host_contract: Mapping[str, Any] | None = None,
 ) -> OperatorSearchResult:
     operator_cegis: list[dict[str, Any]] = []
 
     def is_security_counterexample(
         candidate_result: Mapping[str, Any],
     ) -> bool:
+        if str(candidate_result.get("status", "")) in {
+            "counterexample",
+            "falsified",
+            "security_counterexample",
+        }:
+            return True
         return any(
             isinstance(row, Mapping)
-            and row.get("trace_quantifier") == "all-traces"
             and str(row.get("status", ""))
             in {"counterexample", "falsified"}
             for row in candidate_result.get("proofs", [])
@@ -113,17 +116,6 @@ def run_operator_search(host: GenerationHost, *,
             operator_cegis.append(round_record)
             if not is_security_counterexample(result):
                 break
-            if getattr(job, "task_mode", "synthesize_new") == "model_existing":
-                disposition = "preserve_attack" if result.get("semantic_fidelity_passed") is True else "needs_fidelity_review"
-                round_record["terminal_reason"] = disposition
-                result = {**result, "repair_disposition": disposition}
-                return OperatorSearchResult(environment, operator_composition, operator_plan, plan, result,
-                    operator_cegis, {"action": disposition, "authority": "existing_protocol_attack_not_redesign_permission"})
-            if not getattr(job, "document_contract", None):
-                round_record["terminal_reason"] = "needs_authorized_revision"
-                result = {**result, "repair_disposition": "needs_authorized_revision"}
-                return OperatorSearchResult(environment, operator_composition, operator_plan, plan, result,
-                    operator_cegis, {"action": "needs_authorized_revision", "authority": "synthesis_mode_is_not_blanket_design_permission"})
             if not job.operator_cegis_enabled:
                 round_record["terminal_reason"] = "operator_cegis_disabled"
                 break
@@ -194,21 +186,12 @@ def run_operator_search(host: GenerationHost, *,
                     ),
                 }
                 break
-            next_environment = _ports.validate_requirement_environment(
-                next_composition[
+            operator_composition = next_composition
+            environment = _ports.validate_requirement_environment(
+                operator_composition[
                     "augmented_requirement_environment"
                 ]
             )
-            try:
-                round_record["design_authority_check"] = validate_design_repair(plan,
-                    next_composition["semantic_action_plan"], environment, next_environment,
-                    job=job, host_contract=host_contract)
-            except RepairAuthorityError as exc:
-                round_record.update(terminal_reason="needs_authorized_revision", diagnostic=exc.to_data())
-                result = {**result, "repair_disposition": "needs_authorized_revision"}
-                break
-            operator_composition = next_composition
-            environment = next_environment
             operator_plan = deepcopy(
                 operator_composition["semantic_action_plan"]
             )

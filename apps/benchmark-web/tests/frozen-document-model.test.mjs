@@ -54,3 +54,26 @@ test("invalid budgets cannot enter a frozen request", async () => {
     assert.throws(() => frozenDocumentModelRequest(fixture(), value));
   }
 });
+
+function reviewed(input = fixture()) {
+  return {schema_version: "sylph-tr.requirement-clarification/1.0", review_kind: "protocol_requirement_outline",
+    clarification_id: "a".repeat(24), status: "resolved_requires_fidelity_review", original_source: input.natural_language,
+    generation_input: {...structuredClone(input), protocol_id: "Notification", layer1_output: {unresolved_items: []}}};
+}
+
+test("optional structured review binds to the same frozen input without authorizing generation", async () => {
+  const {frozenDocumentModelRequest} = await implementation();
+  const record = reviewed();
+  const request = frozenDocumentModelRequest(fixture(), 180, record);
+  assert.equal(request.clarification_id, "a".repeat(24));
+  assert.deepEqual(request.fixed_semantic_action_plan, fixture().fixed_semantic_action_plan);
+  assert.equal(request.layer1_output, undefined, "host reloads the reviewed bundle by ID");
+  assert.equal(request.text_rag_enabled, false);
+  assert.equal(request.operator_cegis_enabled, false);
+  for (const field of ["natural_language", "requirement_environment", "fixed_semantic_action_plan", "document_contract", "task_mode"]) {
+    const changed = reviewed();
+    changed.generation_input[field] = typeof changed.generation_input[field] === "string" ? "changed" : {...changed.generation_input[field], changed: true};
+    assert.throws(() => frozenDocumentModelRequest(fixture(), 180, changed), field);
+  }
+  assert.throws(() => frozenDocumentModelRequest(fixture(), 180, {...record, status: "needs_outline_confirmation"}));
+});

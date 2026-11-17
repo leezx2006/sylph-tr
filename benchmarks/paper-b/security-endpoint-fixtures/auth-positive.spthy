@@ -1,0 +1,14 @@
+theory PaperB_Auth_Positive
+begin
+
+rule StartSession:
+  [ Fr(~session) ]
+  --[ Started(~session), Sent('alice', ~session), Running('bob', ~session) ]->
+  [ Pending(~session) ]
+
+rule FinishSession:
+  [ Pending(session) ]
+  --[ Completed(session), Commit('alice', session) ]->
+  [ ]
+
+end

@@ -32,8 +32,6 @@ from sylph_tr.compiler.semantic_action_scheduling import _split_leading_sends_be
 from sylph_tr.compiler.semantic_action_scheduling import _canonicalize_state_input_order
 from sylph_tr.compiler.semantic_action_scheduling import _continuation_requirement_preflight
 from sylph_tr.compiler.semantic_action_scheduling import _schedule_semantic_steps
-from sylph_tr.compiler.semantic_evidence import EvidenceScope
-from sylph_tr.compiler.semantic_analysis import operation_locations
 
 
 def elaborate_semantic_action_plan(
@@ -55,6 +53,12 @@ def elaborate_semantic_action_plan(
     projected_pairs: set[str] = set()
     hash_relations = semantic_relations.get("hash_bindings", {})
     authentication_relations = semantic_relations.get("authentications", {})
+    signature_check_relations = semantic_relations.get("signature_checks", {})
+    signature_checks_by_evidence = {
+        str(relation["signature_ref"]): {**dict(relation), "validity_ref": str(validity_ref)}
+        for validity_ref, relation in signature_check_relations.items()
+    }
+    signature_check_coverage: dict[str, set[str]] = {ref: set() for ref in signature_check_relations}
     authentication_by_evidence = {
         str(relation["evidence_ref"]): {
             **dict(relation),
@@ -79,7 +83,6 @@ def elaborate_semantic_action_plan(
     steps, schedule = _schedule_semantic_steps(ordered_steps, env)
     schedule["phase_expansion"] = phase_expansion
     schedule["state_input_reordering"] = state_input_reordering
-    observation_locations = operation_locations(source_steps, steps, phase_expansion) if _observations is not None else {}
     (
         continuation_requirements,
         message_field_requirements,
@@ -136,6 +139,10 @@ def elaborate_semantic_action_plan(
     seen_steps: set[str] = set()
     sent_messages: set[str] = set()
     state_available: dict[str, bool] = {state_id: bool(row["initial"]) for state_id, row in env.states.items()}
+    # A proof field may be carried through an internal state, but the key and
+    # signature used by a received-key check must originate from one receive
+    # occurrence.  Message type IDs alone do not distinguish repeated proofs.
+    state_receive_origins: dict[str, dict[str, str]] = {}
     state_create_count = {state_id: 0 for state_id in env.states}
     state_consume_count = {state_id: 0 for state_id in env.states}
     emitted_events: list[str] = []
@@ -151,25 +158,27 @@ def elaborate_semantic_action_plan(
     # the message relation actually checked by a registered signature/MAC.
     value_dependencies: dict[str, frozenset[str]] = {}
     verification_dependencies: dict[str, frozenset[str]] = {}
-    state_evidence_frames: dict[str, dict[str, Any]] = {}
+    equality_parent: dict[str, str] = {}
     session_key_peer_shares_by_role: dict[str, dict[str, str]] = {
         role: {} for role in env.roles
-    }
-    # A declaration of a DH output creates an obligation, not authentication
-    # evidence. Losing its local provenance cannot turn it into a pre-shared key.
-    declared_dh_keys = {
-        op["output_ref"] for step in steps for op in step["operations"]
-        if op.get("kind") == "derive_session_key" and isinstance(op.get("output_ref"), str)
     }
 
     def dependencies(ref: str) -> frozenset[str]:
         return frozenset({ref}) | value_dependencies.get(ref, frozenset())
 
-    def equality_representative(ref: str):
-        return local_evidence.representative(ref)
+    def equality_representative(ref: str) -> str:
+        parent = equality_parent.setdefault(ref, ref)
+        if parent != ref:
+            equality_parent[ref] = equality_representative(parent)
+        return equality_parent[ref]
 
     def record_equality(left: str, right: str) -> None:
-        local_evidence.equal(left, right)
+        left_root = equality_representative(left)
+        right_root = equality_representative(right)
+        if left_root == right_root:
+            return
+        first, second = sorted((left_root, right_root))
+        equality_parent[second] = first
 
     def normalized_dependencies(refs: Iterable[str]) -> frozenset[str]:
         return frozenset(equality_representative(ref) for ref in refs)
@@ -194,7 +203,6 @@ def elaborate_semantic_action_plan(
         value_dependencies[ref] = (
             closure if previous is None else frozenset(previous | closure)
         )
-        local_evidence.construct(ref, refs)
 
     public_scope = set(env.public_values)
     for step_index, step_raw in enumerate(steps):
@@ -208,17 +216,14 @@ def elaborate_semantic_action_plan(
         if role not in env.roles:
             raise SemanticActionError("plan.unknown_role", f"{path}.role", role)
         seen_steps.add(step_id)
-        # No rule-local observation is available to a different rule merely
-        # because it uses the same stable protocol object ID.
-        local_evidence = EvidenceScope(step_id, role, env.public_values, env.initial_values[role])
-        value_dependencies = {}
-        verification_dependencies = {}
         scope = public_scope | set(env.initial_values[role])
         verified: set[str] = set()
+        signature_valid: set[str] = set()
         confirmed_session_keys: set[str] = set()
         peer_confirmed_session_keys: set[str] = set()
         bound_here: set[str] = set()
         received_or_state_bound: set[str] = set()
+        receive_origins: dict[str, str] = {}
         received_here: set[str] = set()
         locally_derived_here: set[str] = set()
         step_created_states: set[str] = set()
@@ -236,11 +241,9 @@ def elaborate_semantic_action_plan(
             observation = None
             if _observations is not None:
                 observation = {"step_id": step_id, "role": role, "operation_index": op_index,
-                               "location": observation_locations.get((step_index, op_index)),
                                "operation_sha256": canonical_sha256(op),
                                "before_scope": sorted(scope), "before_verified": sorted(verified),
-                               "before_states": dict(state_available), "checked": False,
-                               "before_evidence": local_evidence.observation()}
+                               "before_states": dict(state_available), "checked": False}
                 _observations.append(observation)
             if terminal:
                 raise SemanticActionError("lifecycle.after_terminate", op_path, "terminate must be the final operation")
@@ -278,7 +281,6 @@ def elaborate_semantic_action_plan(
                     raise SemanticActionError("scope.duplicate_binding", op_path, ref)
                 scope.add(ref)
                 bound_here.add(ref)
-                local_evidence.bind(ref)
 
             def missing_continuation_refs() -> list[str]:
                 """Conservatively aggregate later uses of prior role bindings."""
@@ -344,15 +346,16 @@ def elaborate_semantic_action_plan(
                         produce(future_raw.get("output_ref"))
                     elif future_kind in {
                         "verify_registered_signature",
+                        "verify_received_signature",
                         "verify_mac",
                     }:
-                        if future_kind == "verify_registered_signature":
+                        if future_kind in {"verify_registered_signature", "verify_received_signature"}:
                             need(future_raw.get("public_key_ref"))
                         need(future_raw.get("message_ref"))
                         need(
                             future_raw.get(
                                 "signature_ref"
-                                if future_kind == "verify_registered_signature"
+                                if future_kind in {"verify_registered_signature", "verify_received_signature"}
                                 else "mac_ref"
                             )
                         )
@@ -442,8 +445,8 @@ def elaborate_semantic_action_plan(
                     bound_here.update(message["fields"])
                     received_or_state_bound.update(message["fields"])
                     received_here.update(message["fields"])
-                    for ref in message["fields"]:
-                        local_evidence.bind(ref)
+                    origin = f"{step_id}:{op_index}:{message_id}"
+                    receive_origins.update({ref: origin for ref in message["fields"]})
                 else:
                     if message["sender"] != role:
                         raise SemanticActionError("capability.message_sender", op_path, role)
@@ -468,10 +471,16 @@ def elaborate_semantic_action_plan(
                                 "capability.unverified_state_write", op_path,
                                 f"{ref} is in scope but lacks verified provenance; storing a value cannot authenticate it",
                             )
+                        if env.values[ref].kind == "SignatureValid" and ref not in signature_valid:
+                            raise SemanticActionError("capability.unchecked_state_write", op_path,
+                                                      f"{ref} lacks local signature-check provenance")
                     state_available[state_id] = True
+                    state_receive_origins[state_id] = {
+                        ref: receive_origins[ref] for ref in state["fields"]
+                        if ref in receive_origins
+                    }
                     state_create_count[state_id] += 1
                     step_created_states.add(state_id)
-                    state_evidence_frames[state_id] = local_evidence.save(state['fields'])
                 else:
                     if kind == "consume_state" and state_id in step_created_states:
                         raise SemanticActionError(
@@ -485,19 +494,10 @@ def elaborate_semantic_action_plan(
                         raise SemanticActionError("lifecycle.linear_read", op_path, state_id)
                     if kind == "consume_state" and state["persistent"]:
                         raise SemanticActionError("lifecycle.persistent_consume", op_path, state_id)
-                    overlap = (bound_here & set(state['fields'])) - set(env.public_values)
-                    if overlap:
-                        raise SemanticActionError('capability.ambiguous_state_evidence_binding', op_path,
-                            'overlapping dynamic state/network bindings need an explicit supported correspondence')
-                    frame = state_evidence_frames.get(state_id)
-                    if frame is not None:
-                        local_evidence.restore(frame)
-                    else:
-                        for ref in state['fields']:
-                            local_evidence.bind(ref)
                     scope.update(state["fields"])
                     bound_here.update(state["fields"])
                     received_or_state_bound.update(state["fields"])
+                    receive_origins.update(state_receive_origins.get(state_id, {}))
                     # A host-owned state fact is an authenticated internal
                     # continuation boundary.  Verified<T> capabilities stored
                     # in it therefore remain verified after a later
@@ -509,6 +509,8 @@ def elaborate_semantic_action_plan(
                         for ref in state["fields"]
                         if env.values[ref].kind == "Verified"
                     )
+                    signature_valid.update(ref for ref in state["fields"]
+                                           if env.values[ref].kind == "SignatureValid")
                     if kind == "consume_state":
                         state_available[state_id] = False
                         state_consume_count[state_id] += 1
@@ -585,6 +587,9 @@ def elaborate_semantic_action_plan(
                     raise SemanticActionError("requirement.pair_projection_mismatch", op_path, "field source or index differs from the frozen projection relation")
                 projected_pairs.add(output)
                 bind_output(output)
+                if source in receive_origins:
+                    receive_origins[output] = receive_origins[source]
+                    received_or_state_bound.add(output)
                 # Do not equate a received/decrypted field with the sender's
                 # same-typed field. This is a new local observation, not auth.
                 locally_derived_here.add(output)
@@ -676,6 +681,14 @@ def elaborate_semantic_action_plan(
                             sort_keys=True,
                         ),
                     )
+                integrity_relation = signature_checks_by_evidence.get(output)
+                if integrity_relation is not None:
+                    required_key = env.keys[integrity_relation["verification_key_id"]]["paired_with"]
+                    if (kind != "sign_registered" or role != integrity_relation["signer_role"]
+                        or message != integrity_relation["message_ref"] or key_id != required_key):
+                        raise SemanticActionError("requirement.signature_check_relation_mismatch", op_path,
+                                                  "signature production differs from the declared received-key check")
+                    signature_check_coverage[integrity_relation["validity_ref"]].add("sign_registered")
                 if kind == "sign_registered":
                     if key["kind"] != "signing_private" or key["owner"] != role:
                         raise SemanticActionError("capability.private_key_owner", op_path, f"{role} cannot sign with {key_id}")
@@ -687,6 +700,52 @@ def elaborate_semantic_action_plan(
                     _require_type(env.values[output], SemanticType("Mac", owners=tuple(key["owners"]), message_type=env.values[message]), path=op_path)
                 bind_output(output)
                 record_dependencies(output, [message], path=op_path)
+                locally_derived_here.add(output)
+            elif kind == "verify_received_signature":
+                _exact_keys(op, {"kind", "key_ref", "public_key_ref", "message_ref", "signature_ref", "output_ref"}, set(), path=op_path)
+                key_id = _identifier(op.get("key_ref"), path=f"{op_path}.key_ref")
+                if key_id not in env.keys:
+                    raise SemanticActionError("plan.unknown_key", op_path, key_id)
+                key = env.keys[key_id]
+                if key["kind"] != "verification_public" or key["trust_source"] != "network":
+                    raise SemanticActionError("trust.received_key_required", op_path,
+                                              "this integrity check requires a network-supplied public key")
+                message = known_value("message_ref")
+                evidence = known_value("signature_ref")
+                public_key = known_value("public_key_ref")
+                output = known_value("output_ref")
+                for ref in (message, evidence, public_key):
+                    require_scope(ref)
+                if public_key not in received_or_state_bound:
+                    raise SemanticActionError("capability.received_public_key_required", op_path,
+                                              "the checked public key must come from the received proof or its internal continuation state")
+                if (receive_origins.get(public_key) is None
+                    or receive_origins.get(public_key) != receive_origins.get(evidence)):
+                    raise SemanticActionError("capability.received_signature_key_binding", op_path,
+                                              "signature and public key must come from the same receive occurrence or its internal continuation")
+                private_id = _verification_private_pair(env.keys, key_id)
+                _require_signature_key(env.values[evidence], private_id, path=op_path)
+                _require_signature_key(env.values[public_key], private_id, path=op_path)
+                _require_type(env.values[public_key], SemanticType("VerificationKey", owner=str(key["owner"]),
+                                                                   key_ref=env.values[public_key].key_ref), path=op_path)
+                _require_type(env.values[evidence], SemanticType("Signature", signer=str(key["owner"]),
+                                                                 message_type=env.values[message], key_ref=env.values[evidence].key_ref), path=op_path)
+                _require_type(env.values[output], SemanticType("SignatureValid", message_type=env.values[message]), path=op_path)
+                if output in authentication_relations:
+                    raise SemanticActionError("trust.integrity_not_identity", op_path,
+                                              "received-key signature validity cannot satisfy an identity authentication relation")
+                relation = signature_check_relations.get(output)
+                if relation is not None:
+                    if (role != relation["verifier_role"] or key_id != relation["verification_key_id"]
+                        or message != relation["message_ref"] or evidence != relation["signature_ref"]
+                        or public_key != relation["public_key_ref"]):
+                        raise SemanticActionError("requirement.signature_check_relation_mismatch", op_path,
+                                                  "received-key check differs from the declared message, proof fields or verifier")
+                    signature_check_coverage[output].add("verify_received_signature")
+                bind_output(output)
+                signature_valid.add(output)
+                record_dependencies(output, [message, evidence, public_key], path=op_path)
+                verification_dependencies[output] = dependencies(message)
                 locally_derived_here.add(output)
             elif kind in {"verify_registered_signature", "verify_mac"}:
                 expected_fields = {"kind", "key_ref", "message_ref", "output_ref", "signature_ref" if kind == "verify_registered_signature" else "mac_ref"}
@@ -762,7 +821,6 @@ def elaborate_semantic_action_plan(
                         f"{output} verifies inconsistent message relations",
                     )
                 verification_dependencies[output] = message_dependencies
-                local_evidence.verify(output, message, key_id, key, kind, op_index)
                 locally_derived_here.add(output)
             elif kind == "contribute_dh_share":
                 _exact_keys(op, {"kind", "exponent_ref", "output_ref"}, set(), path=op_path)
@@ -846,8 +904,6 @@ def elaborate_semantic_action_plan(
                         f"{output} was derived from inconsistent peer shares",
                     )
                 session_key_peer_shares_by_role[role][output] = peer_share
-                local_evidence.dh_keys[local_evidence.token(output)] = (
-                    peer_share, str(peer_type.owner), local_evidence.token(peer_share))
             elif kind == "hash_value":
                 _exact_keys(op, {"kind", "input_ref", "output_ref"}, set(), path=op_path)
                 input_ref = known_value("input_ref")
@@ -942,19 +998,18 @@ def elaborate_semantic_action_plan(
                         for ref in event["arguments"]
                         if env.values[ref].kind == "SessionKey"
                     ):
-                        dh_source = local_evidence.dh_keys.get(local_evidence.token(key_ref))
-                        if dh_source is None:
-                            if key_ref in declared_dh_keys:
-                                unauthenticated_peer_shares.append({
-                                    "key_ref": key_ref, "peer_share_ref": "unknown",
-                                    "reason": "DH provenance was not carried into this local binding",
-                                })
-                            # Truly pre-established keys have no declared DH
-                            # obligation. They still need final secrecy proofs.
+                        peer_share = session_key_peer_shares_by_role[role].get(
+                            key_ref
+                        )
+                        if peer_share is None:
+                            # A pre-established key loaded from trusted state
+                            # has no DH peer-share obligation in this plan.
                             continue
-                        peer_share, expected_peer, peer_token = dh_source
                         authenticated_by_verified_relation = any(
-                            local_evidence.authenticates(verified_ref, peer_token, expected_peer)
+                            peer_share
+                            in verification_dependencies.get(
+                                verified_ref, frozenset()
+                            )
                             for verified_ref in verified
                         )
                         if not authenticated_by_verified_relation:
@@ -997,12 +1052,6 @@ def elaborate_semantic_action_plan(
                 missing_guards = set(event["guard_verified"]) - verified
                 if missing_guards:
                     raise SemanticActionError("event.commit_before_verification", op_path, str(sorted(missing_guards)))
-                for guard in event['guard_verified']:
-                    proof = local_evidence.verification(guard)
-                    if (proof is None or proof['message_token'] is None
-                            or local_evidence.token(proof['message_ref']) != proof['message_token']):
-                        raise SemanticActionError('event.verification_binding_lost', op_path,
-                            'verification evidence and its local message must survive the same state boundary')
                 emitted_events.append(event_id)
                 emitted_event_roles.append((event_id, role))
             elif kind == "terminate":
@@ -1024,7 +1073,6 @@ def elaborate_semantic_action_plan(
             normalized_ops.append(json.loads(json.dumps(op, ensure_ascii=True, sort_keys=True)))
             if observation is not None:
                 observation.update({"checked": True, "after_scope": sorted(scope),
-                    "after_evidence": local_evidence.observation(),
                     "after_verified": sorted(verified), "after_states": dict(state_available),
                     "content_dependencies": {ref: sorted(value_dependencies[ref]) for ref in sorted(scope) if ref in value_dependencies},
                     "verification_dependencies": {ref: sorted(verification_dependencies[ref]) for ref in sorted(verified) if ref in verification_dependencies}})
@@ -1036,7 +1084,6 @@ def elaborate_semantic_action_plan(
                 "operations": normalized_ops,
                 "scope_out": sorted(scope),
                 "verified_evidence": sorted(verified),
-                "evidence_audit": local_evidence.audit(),
                 "terminal": terminal,
             }
         )
@@ -1045,6 +1092,11 @@ def elaborate_semantic_action_plan(
 
     if set(pair_relations) - constructed_pairs or set(pair_projections) - projected_pairs:
         raise SemanticActionError("requirement.pair_coverage", "steps", "declared pair construction/projection is missing")
+    for validity_ref, observed in signature_check_coverage.items():
+        if observed != {"sign_registered", "verify_received_signature"}:
+            raise SemanticActionError("requirement.signature_check_coverage",
+                                      f"semantic_relations.signature_checks.{validity_ref}",
+                                      "declared signature production and received-key check must both occur")
     for cipher_ref, observed in encryption_coverage.items():
         if observed != {"encrypt_registered", "decrypt_owned"}:
             raise SemanticActionError("requirement.encryption_coverage", f"semantic_relations.encryptions.{cipher_ref}", "both declared encryption and decryption must occur")

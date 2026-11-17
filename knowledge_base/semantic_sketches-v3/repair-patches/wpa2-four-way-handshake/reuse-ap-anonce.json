@@ -1,0 +1,53 @@
+{
+  "changed_repair_characters": 99,
+  "changed_source_characters": 261,
+  "claim_boundary": "The patch is a deterministic exact diff from the reviewed mutant to rule-equivalent reviewed repair. It is construction evidence, not a security proof or a unique-root-cause claim.",
+  "mutant_model_sha256": "c57d62f478c2291d14292573602ad65cbde79b8371562c0414de37c8c6348cf3",
+  "operation_count": 4,
+  "operations": [
+    {
+      "after": "",
+      "before": "\r\nrestriction RestrMisgeneratesOnlyOnce:\r\n\"All #i #j . MisgenerateOnlyOnce() @i & MisgenerateOnlyOnce() @j ==> #i = #j\"\r\n",
+      "end": 3052,
+      "operation": "splice_exact",
+      "source_line_end": 162,
+      "source_line_start": 160,
+      "start": 2931
+    },
+    {
+      "after": "\t\tRandom0(~ANonce)\r\n",
+      "before": "\t\t!Random0(~ANonce)\r\n",
+      "end": 1038,
+      "operation": "splice_exact",
+      "source_line_end": 79,
+      "source_line_start": 79,
+      "start": 1017
+    },
+    {
+      "after": "\t]\r\n\r\nrule GenRandom0:\r\n\t[\r\n\t\tFr(~ANonce0)\r\n\t]\r\n\t-->\r\n\t[\r\n\t\tRandom0(~ANonce0)\r\n",
+      "before": "",
+      "end": 307,
+      "operation": "splice_exact",
+      "source_line_end": 27,
+      "source_line_start": 28,
+      "start": 307
+    },
+    {
+      "after": "",
+      "before": "rule MisgenerateRandoms:\r\n\t[\r\n\t\tFr(~ANonce0)\r\n\t]\r\n\t--[\r\n\t\tMisgenerateOnlyOnce()\r\n\t]->\r\n\t[\r\n\t\t!Random0(~ANonce0)\r\n\t]\r\n\r\n",
+      "end": 234,
+      "operation": "splice_exact",
+      "source_line_end": 20,
+      "source_line_start": 10,
+      "start": 115
+    }
+  ],
+  "repair_model_sha256": "e4c3191a035a583a587b6e1d04c07c6c4f6960c9f6707e57fb3b749f5a074ed8",
+  "reviewed_repair_model_sha256": "958206143bb6369bba984450a4ce43d7f708958f9ecefa2b47d6f161940dfa3a",
+  "schema_version": "sylph-tr.deterministic-repair-patch/2.0",
+  "theory_name_normalized_before_diff": true,
+  "typed_path": [
+    "random_origins",
+    "ANonce"
+  ]
+}

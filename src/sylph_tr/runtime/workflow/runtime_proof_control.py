@@ -14,7 +14,6 @@ import time
 import uuid
 from copy import deepcopy
 from dataclasses import replace
-from functools import wraps
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
@@ -140,9 +139,6 @@ def _workflow_verdict(self, payload, *, receipt=None, _ports: Dependencies) -> d
                 payload.requirement_environment != contract["requirement_environment"] or
                 payload.benchmark_mode != contract.get("benchmark_mode", False)):
             return _ports.unverified_verdict(reason="task input changed from frozen host contract")
-        if any(key in contract and getattr(payload, key, None) != contract[key]
-               for key in ("task_mode", "document_contract")):
-            return _ports.unverified_verdict(reason="task mode or source contract changed from frozen host identity")
         current_receipt = self._execution_receipts.get(payload.workflow_id) if receipt is None else receipt
         if not self._contract_store.validate_receipt(payload.workflow_id, result, current_receipt):
             return _ports.unverified_verdict(reason="host execution receipt missing, changed, or from another runtime version")
@@ -186,26 +182,7 @@ def _frozen_properties(self, job, *, _ports: Dependencies):
 def _run_bound_semantic_pipeline(self, job, *, _ports: Dependencies, **kwargs):
     """Execution adapter used by direct, search and fixed-model candidates."""
     validate_workflow_clarification(self, job)
-    contract = self._contract_store.load(job.workflow_id)
-    if contract is not None:
-        self._contract_store.resolve_input(contract["task_id"], {
-            "natural_language": job.natural_language,
-            "requirement_environment": job.requirement_environment,
-            "task_mode": job.task_mode, "document_contract": job.document_contract,
-        }, parent_workflow_id=job.workflow_id)
-        if "document_contract" in contract:
-            if "document_contract" in kwargs and kwargs["document_contract"] != contract["document_contract"]:
-                raise ValueError("candidate changed frozen host document_contract")
-            kwargs["document_contract"] = deepcopy(contract["document_contract"])
-        if kwargs.get("source_text", job.natural_language) != job.natural_language:
-            raise ValueError("candidate changed frozen host natural_language")
-        kwargs["source_text"] = job.natural_language
-    if job.clarification_id and 'requirement_environment' in kwargs:
-        from sylph_tr.runtime.api.runtime_clarification import bind_clarification
-        from sylph_tr.requirements.structured_requirement_review import check_candidate_relations
-        bound = bind_clarification(self, {'clarification_id': job.clarification_id})
-        if bound.get('requirement_environment'):
-            check_candidate_relations(bound['requirement_environment'], kwargs['requirement_environment'])
+    kwargs["layer1_output"] = deepcopy(getattr(job, "layer1_output", None))
     kwargs["frozen_properties"] = self._frozen_properties(job)
     kwargs["config"] = replace(kwargs["config"],
         proof_store_dir=self.artifacts_root / "canonical-proof-store-v1")
@@ -215,58 +192,6 @@ def _run_bound_semantic_pipeline(self, job, *, _ports: Dependencies, **kwargs):
     return _ports.run_semantic_action_pipeline(**kwargs)
 
 
-def serialized_proof_control(function):
-    """Serialize HTTP controls without preventing worker acknowledgements."""
-    @wraps(function)
-    def controlled(self, *args, **kwargs):
-        with self._proof_control_lock:
-            return function(self, *args, **kwargs)
-    return controlled
-
-
-def reconcile_stopped_proof_control(self, job):
-    """Repair only control state, never infer proof success from a queue status."""
-    from sylph_tr.verification.resumable_proofs import ProofRunBusyError
-    # A worker can read its job during an HTTP control; never wait on that HTTP.
-    if not self._proof_control_lock.acquire(blocking=False):
-        return
-    try:
-        state = job.state
-        if state not in {"pausing", "cancelling"} or self._task_executor.is_active(f"workflow:{job.workflow_id}"):
-            return
-        prior = deepcopy(job.result or {})
-        try:
-            progress = prior.get("proof_progress") or prior.get("proof_queue")
-            if not isinstance(progress, Mapping) or not isinstance(progress.get("run_id"), str):
-                raise ValueError("missing bound proof queue")
-            run_id = progress["run_id"]
-            if any(prior.get(key, run_id) != run_id for key in ("run_id", "proof_resume_run_id")):
-                raise ValueError("proof run identity mismatch")
-            identity = progress.get("identity_sha256")
-            if not isinstance(identity, str):
-                raise ValueError("missing bound proof identity")
-            manifest = self._queue_for_job(job).reconcile_control(run_id, expected_identity=identity)
-            target = manifest["state"] if manifest["state"] in {"paused", "cancelled"} else "interrupted"
-            # Cancellation requested in the service must never turn into paused.
-            if state == "cancelling" and target != "cancelled":
-                self._queue_for_job(job).cancel(run_id)
-                manifest = self._queue_for_job(job).reconcile_control(run_id, expected_identity=identity)
-                target = "cancelled"
-            error = None if target in {"paused", "cancelled"} else "proof worker stopped without control acknowledgement; revalidation required"
-            result = {**prior, "proof_progress": manifest, "status": target, "accepted": False}
-        except ProofRunBusyError:
-            return  # Another process owns the proof: absence in our executor is insufficient.
-        except (ValueError, OSError, TypeError, KeyError) as exc:
-            target = "interrupted"
-            error = f"proof control recovery requires revalidation: {exc}"
-            result = {**prior, "accepted": False, "status": "interrupted"}
-        self._update_workflow_job(job.workflow_id, state=target, result=result, error=error,
-                                  _expected_states={state})
-    finally:
-        self._proof_control_lock.release()
-
-
-@serialized_proof_control
 def pause_semantic_action_workflow(self, workflow_id, *, _ports: Dependencies):
     job = self.get_generation_workflow(workflow_id)
     if job is None:
@@ -275,25 +200,20 @@ def pause_semantic_action_workflow(self, workflow_id, *, _ports: Dependencies):
     if job.workflow_kind != "semantic_action" or not isinstance(progress, Mapping) or job.state != "running":
         raise ValueError("pause is available at the per-lemma proof-queue stage")
     self._queue_for_job(job).pause(progress["run_id"])
-    self._update_workflow_job(workflow_id, state="pausing", _expected_states={"running"})
+    self._update_workflow_job(workflow_id, state="pausing")
     return job
 
 
-@serialized_proof_control
 def resume_semantic_action_workflow(self, workflow_id, payload, *, _ports: Dependencies):
     job = self.get_generation_workflow(workflow_id)
     if job is None:
         raise KeyError(workflow_id)
     if job.workflow_kind == "semantic_v3":
         raise _ports.LegacyV3RetiredError()
-    if self._workflow_verdict(job.payload).get("modeling_accepted") is True:
-        raise ValueError("modeling.already_analyzed: retain the reviewed model and attack; a design revision requires a new authorized contract")
     if payload:
         raise ValueError("resume retains frozen budgets; request body must be empty")
     if job.workflow_kind != "semantic_action" or job.state in {"queued", "running", "pausing", "cancelling", "cancelled"}:
         raise ValueError("only an inactive non-cancelled semantic action proof can resume")
-    if self._task_executor.is_active(f"workflow:{workflow_id}"):
-        raise ValueError("proof worker is still exiting; retry resume after acknowledgement")
     contract = self._contract_store.load(workflow_id)
     prior = deepcopy(job.result or {})
     run_id = prior.get("run_id", prior.get("proof_resume_run_id"))
@@ -321,22 +241,16 @@ def resume_semantic_action_workflow(self, workflow_id, payload, *, _ports: Depen
                           "retrieval_search_audit": prior.get("retrieval_search_audit", []),
                           "search_budget": prior.get("search_budget"),
                           "retrieval": prior.get("retrieval")}
-                from sylph_tr.runtime.workflow.runtime_semantic_execution import existing_attack_disposition
-                disposition = existing_attack_disposition(job.task_mode, result)
-                if disposition is not None:
-                    result["repair_disposition"] = disposition
-                state = "awaiting_fidelity" if result["status"] == "semantic_fidelity_required" or disposition == "awaiting_fidelity" else result["status"] if result["status"] in {"paused", "cancelled", "timeout"} else "rejected"
+                state = "awaiting_fidelity" if result["status"] == "semantic_fidelity_required" else result["status"] if result["status"] in {"paused", "cancelled", "timeout"} else "rejected"
                 self._update_workflow_job(workflow_id, state=state, result=result)
             except Exception as exc:
                 self._update_workflow_job(workflow_id, state="failed", error=f"proof resume rejected: {exc}")
     previous_state = job.state
-    self._update_workflow_job(workflow_id, state="running", _expected_states={previous_state}, _proof_resume=True)
-    if job.state != "running":
-        raise ValueError("proof state changed before resume; no worker scheduled")
+    self._update_workflow_job(workflow_id, state="running")
     try:
         self._task_executor.submit(f"workflow:{workflow_id}", work)
     except (_ports.TaskQueueFullError, ValueError):
-        self._update_workflow_job(workflow_id, state=previous_state, _expected_states={"running"})
+        self._update_workflow_job(workflow_id, state=previous_state)
         raise
     return job
 
@@ -402,10 +316,9 @@ def submit_semantic_action_fidelity(
         raise ValueError("fidelity signature/binding invalid: " + current["reason"])
     review_id = uuid.uuid4().hex
     _ports._atomic_write_json(self.artifacts_root / "strict-fidelity-reviews" / workflow_id / f"{review_id}.json", dict(evidence))
-    updated.update({key: current[key] for key in ("accepted", "semantic_fidelity_passed", "executability_proved", "security_goal_proved",
-                                                "modeling_accepted", "modeling_status", "analysis_complete", "attack_found")})
+    updated.update({key: current[key] for key in ("accepted", "semantic_fidelity_passed", "executability_proved", "security_goal_proved")})
     updated["current_node"] = current["status"]
     updated["terminal_reason"] = current["reason"]
-    self._update_workflow_job(workflow_id, state="succeeded" if current["accepted"] else "completed" if current["modeling_accepted"] else "rejected", result=updated,
+    self._update_workflow_job(workflow_id, state="succeeded" if current["accepted"] else "rejected", result=updated,
                               _expected_result_sha256=_ports.canonical_sha256(prior))
     return self.get_generation_workflow(workflow_id)

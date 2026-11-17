@@ -1,0 +1,345 @@
+{
+  "schema_version": "sylph-tr.rfc-v22-dpop-network-key-candidate/1.0",
+  "origin": "analyst_revision_of_v1_candidate",
+  "status": "mechanically_consistent_pending_source_review",
+  "base_candidate_report_sha256": "6d12b18eb2d6f68538a3ee4da764a7294bcf29889777fe15bf02af8d8b938b4c",
+  "base_candidate_proposal_sha256": "dc1dbeeb2aaa41cd22867f7c4043d16fd1be423a46af4ff3311586b0f155ae7c",
+  "base_run_model_calls": 1,
+  "model_calls": 0,
+  "second_layer_calls": 0,
+  "prover_calls": 0,
+  "human_confirmation": false,
+  "semantic_fidelity_passed": false,
+  "correct_layer1_label_issued": false,
+  "runtime_admission_granted": false,
+  "source_sha256": "a714302c737c9c227574404d732fd226849995750ec36c8a07ef2cd1c2edcfae",
+  "request_sha256": "e73515f479b4ba4c9d75cef28d47af51b48d2381201d7ae583f59e0d8f9cb3ff",
+  "amended_proposal_sha256": "43ee4a489a6ee4a823ad5f3c948ba02daae070f9465f186a54580418e1cf5fa6",
+  "draft_sha256": "5f67efe3fc2178218e6820fc6bb78d50d979d20fe15c3584bad30abab120734c",
+  "unmapped_source_statements": 24,
+  "changes": [
+    {
+      "target": "fact_key_client_public/module",
+      "action": "move_received_key_to_interaction",
+      "before": "initial_trust",
+      "after": "interaction",
+      "basis": [
+        "source_0005",
+        "source_0022",
+        "source_0031"
+      ]
+    },
+    {
+      "target": "fact_key_client_public/acquisition",
+      "action": "canonicalize_network_acquisition",
+      "before": "Included in the jwk JOSE Header Parameter of the DPoP proof.",
+      "after": "network",
+      "basis": [
+        "source_0005",
+        "source_0022"
+      ]
+    },
+    {
+      "target": "sections/initial_trust",
+      "action": "keep_received_key_out_of_initial_trust_summary",
+      "basis": [
+        "source_0002",
+        "source_0005",
+        "source_0022"
+      ]
+    }
+  ],
+  "consistency": {
+    "schema_version": "sylph-tr.layer1-consistency/1.1",
+    "consistent": true,
+    "status": "needs_review",
+    "diagnostics": [
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_client_public"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/3/fields/trust_basis",
+        "detail": "What independent trust or verified token binding, if any, authorizes this received key?"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "fact_local_check_resource_access",
+          "fact_local_check_dpop"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/2",
+        "detail": "depends_on"
+      },
+      {
+        "code": "key.use_requires_review",
+        "fact_ids": [
+          "fact_operation_sign_dpop",
+          "fact_key_client_private"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/primitive",
+        "detail": ""
+      },
+      {
+        "code": "key.use_requires_review",
+        "fact_ids": [
+          "fact_operation_verify_dpop",
+          "fact_key_client_public"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/1/fields/primitive",
+        "detail": ""
+      },
+      {
+        "code": "input.no_grounded_producer",
+        "fact_ids": [
+          "fact_operation_sign_dpop"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/inputs",
+        "detail": "data_dpop_proof"
+      },
+      {
+        "code": "input.no_grounded_producer",
+        "fact_ids": [
+          "fact_operation_verify_dpop"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/1/fields/inputs",
+        "detail": "data_dpop_proof"
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_2"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_2",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_3"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_3",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_5"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_5",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_6"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_6",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_7"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_7",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_8"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_8",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_9"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_9",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_10"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_10",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_11"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_11",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_12"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_12",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_13"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_13",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_14"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_14",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_15"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_15",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_16"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_16",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_17"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_17",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_20"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_20",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_21"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_21",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_22"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_22",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_26"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_26",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_27"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_27",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_30"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_30",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_31"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_31",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_32"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_32",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_33"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_33",
+        "detail": ""
+      }
+    ],
+    "input_availability": {
+      "fact_operation_sign_dpop": "unknown",
+      "fact_operation_verify_dpop": "unknown"
+    },
+    "semantic_fidelity_passed": false,
+    "security_verified": false,
+    "authority": "explicit_structural_relations_only_not_source_entailment"
+  },
+  "source_review": "pending_independent_field_and_task_scope_review",
+  "limitations": [
+    "Moving the proof key to interaction does not authenticate it or validate the access token.",
+    "The token-bound key and its independent trust source still require a reviewed task model.",
+    "The 24 unmapped source statements and conditional jti tracking remain unresolved."
+  ]
+}

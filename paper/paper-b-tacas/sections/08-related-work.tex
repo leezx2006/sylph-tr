@@ -1,0 +1,44 @@
+\section{Related Work}
+
+Tamarin provides symbolic trace semantics and automated security-protocol
+analysis~\cite{meier2013tamarin}. Our work does not replace its verifier; it
+restricts how candidate theories reach it. Lean~4 supplies the executable
+formal boundary and small trusted kernel~\cite{demoura2021lean4}.
+
+Grammar-constrained systems such as PICARD, SynCode, and DOMINO reject tokens
+that cannot form a syntactically valid
+completion~\cite{scholak2021picard,ugare2025syncode,beurerkellner2024domino}.
+Our system does not alter token
+probabilities. Instead, an unmodified provider proposes typed operations through
+an API, and a state-indexed schema plus semantic transition relation admits or
+rejects each operation before it changes the partial theory.
+
+ChopChop is the closest general framework for semantic constrained decoding
+framework~\cite{nagy2026chopchop}. It lifts semantic pruners over spaces of AST
+completions and proves soundness and completeness for its realizability-based
+decoder. Our contribution is narrower and complementary: a stateful Tamarin
+construction interface, host-owned event contracts, and kernel-checked
+certificates for the stable rejection predicates actually used to prune a
+branch. We do not claim a general token-level semantic decoder or completeness
+for arbitrary Tamarin prefixes.
+
+CryptoFormalEval already combines LLM agents with iterative Tamarin feedback
+for protocol-vulnerability tasks~\cite{curaba2024cryptoformaleval}; AlphaVerus
+uses verifier feedback and tree refinement for verified code
+generation~\cite{aggarwal2025alphaverus}. Those systems motivate our empirical
+comparison against post-hoc checking and diagnostic retry. Our focus is the
+pre-commit boundary: invalid structured actions never mutate the accepted
+state, and permanent pruning is allowed only for machine-checked stable
+certificates.
+
+Structured protocol frontends automate target-language generation
+~\cite{metere2022structured}. Tamgram provides a high-level language and proves
+soundness and completeness of its translation to Tamarin trace
+semantics~\cite{li2024tamgram}. In contrast, our direct construction path avoids
+a source-language compiler and therefore makes no translation theorem claim;
+its proof obligation concerns preservation of the partial state invariant.
+
+These distinctions leave a deliberately bounded novelty claim: proof-backed,
+action-level online semantic gating for direct Tamarin construction, evaluated
+separately from syntax-only decoding, post-hoc verification, and unconstrained
+Tamarin agents.

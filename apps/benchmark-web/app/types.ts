@@ -1,4 +1,14 @@
 import type { StrictVerdictCarrier } from "./lib/strictVerdict";
+export type WorkflowWorkbench = {
+  schema_version: "sylph-tr.workbench/1.0";
+  workflow_id: string;
+  updated_at?: string | null;
+  activity: { stage_id: "input" | "requirements" | "retrieval" | "sketch" | "compile" | "verification" | "result" | null;
+    node: string; state: string; title: string; description: string; live: boolean };
+  stages: Array<{ id: string; title: string; description: string;
+    status: "pending" | "active" | "available" | "stopped" | "skipped"; artifact_keys: string[] }>;
+};
+type WorkflowPresentation = StrictVerdictCarrier & { workbench?: WorkflowWorkbench };
 export type TaskState =
   | "idle"
   | "validating"
@@ -476,7 +486,7 @@ export type GenerationRequest = {
   error: string | null;
 };
 
-export type GenerationWorkflow = StrictVerdictCarrier & {
+export type GenerationWorkflow = WorkflowPresentation & {
   schema_version: string;
   workflow_kind?: "typed_dsl";
   canonical_endpoint?: string;
@@ -661,7 +671,7 @@ export type SemanticV3Registry = {
   strict_endpoint: string;
 };
 
-export type SemanticV3Workflow = StrictVerdictCarrier & {
+export type SemanticV3Workflow = WorkflowPresentation & {
   schema_version: string;
   workflow_kind: "semantic_v3";
   canonical_endpoint: string;
@@ -706,7 +716,7 @@ export type SemanticV3Workflow = StrictVerdictCarrier & {
   error?: string | null;
 };
 
-export type SemanticActionWorkflow = StrictVerdictCarrier & {
+export type SemanticActionWorkflow = WorkflowPresentation & {
   schema_version: string;
   workflow_kind: "semantic_action";
   canonical_endpoint: string;
@@ -758,9 +768,6 @@ export type SemanticActionWorkflow = StrictVerdictCarrier & {
   fidelity_review_available?: boolean;
   analysis_complete?: boolean;
   attack_found?: boolean;
-  modeling_accepted?: boolean;
-  modeling_status?: string;
-  modeling_reason?: string;
   proof_outcome_counts?: Record<string, number>;
   unresolved_lemmas?: string[];
   experimental_features?: string[];
@@ -777,7 +784,7 @@ export type SemanticActionWorkflow = StrictVerdictCarrier & {
   error?: string | null;
 };
 
-export type SketchWorkflow = StrictVerdictCarrier & {
+export type SketchWorkflow = WorkflowPresentation & {
   schema_version: string;
   workflow_kind: "sketch";
   canonical_endpoint: string;
@@ -830,7 +837,7 @@ export type DirectGenerationTrace = {
   retrieval?: Record<string, unknown> | null;
 };
 
-export type DirectGenerationWorkflow = StrictVerdictCarrier & {
+export type DirectGenerationWorkflow = WorkflowPresentation & {
   schema_version: string;
   workflow_kind?: "online";
   canonical_endpoint?: string;

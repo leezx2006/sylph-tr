@@ -52,8 +52,9 @@ def test_canonical_signature_route_never_loads_full_catalogs(tmp_path, extract_g
 
     def model(**kwargs):
         context = runtime._model_call_context.retrieval_payload
-        assert context["retrieval_scope"] == "atomic_only"
-        assert context["retrieved_units"] == context["retrieved_executable_operators"] == []
+        # Goal extraction is deliberately isolated from retrieval guidance.
+        assert kwargs["schema_name"] == "signature_goal"
+        assert context == {}
         calls.append(kwargs["schema_name"])
         return deepcopy(goal)
 
@@ -78,6 +79,6 @@ def test_canonical_signature_route_never_loads_full_catalogs(tmp_path, extract_g
         assert done.result["rag_isolation"]["retrieval_scope"] == "atomic_only"
         assert done.result["rag_isolation"]["retrieved_family_ids"] == []
         assert done.result["rag_isolation"]["retrieved_operator_ids"] == []
-        assert done.result["rag_isolation"]["retrieved_atomic_operator_ids"]
+        assert bool(done.result["rag_isolation"]["retrieved_atomic_operator_ids"]) is text_rag
     finally:
         runtime.close()

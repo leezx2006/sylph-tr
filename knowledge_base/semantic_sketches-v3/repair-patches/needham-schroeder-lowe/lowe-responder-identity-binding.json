@@ -1,0 +1,91 @@
+{
+  "changed_repair_characters": 1044,
+  "changed_source_characters": 838,
+  "claim_boundary": "The patch is a deterministic exact diff from the reviewed mutant to rule-equivalent reviewed repair. It is construction evidence, not a security proof or a unique-root-cause claim.",
+  "mutant_model_sha256": "49660570fc8f5864577bbe2ad280363e451c659a8be85014ec52aa397c7091e7",
+  "operation_count": 8,
+  "operations": [
+    {
+      "after": "In order to understand the use of this sources invariant you might try the\r\nfollowing experiment. Comment out this sources invariant and then check the\r\nprecomputed case distinctions in the GUI. Try to complete the proof of the\r\n'nonce_secrecy' lemma.\r\n",
+      "before": "See 'NSLPK3.spthy' for a detailed explanation of the construction of this\r\ninvariant.\r\n",
+      "end": 2754,
+      "operation": "splice_exact",
+      "source_line_end": 114,
+      "source_line_start": 113,
+      "start": 2667
+    },
+    {
+      "after": "/* Note that we are using an untyped protocol model.\r\nThe contents of the 'ni' variable in rule R_1 may therefore in general be any\r\nmessage. This leads to unsolved chain constraints when checking what message\r\ncan be extracted from the message sent by rule R_1. In order to get rid of\r\nthese constraints, we require the following sources invariant that relates the\r\npoint of instantiation to the point of sending by either the adversary or the\r\ninitiator.\r\n",
+      "before": "/* Note that we are using an untyped protocol model. For proofs, we therefore\r\nrequire a protocol specific type invariant for proof construction. In\r\nprinciple, such an invariant is not required for attack search, but does help\r\na lot.\r\n",
+      "end": 2665,
+      "operation": "splice_exact",
+      "source_line_end": 111,
+      "source_line_start": 108,
+      "start": 2428
+    },
+    {
+      "after": "  let m2 = aenc{'2', ni, nr, R}pk(ltkI)\r\n",
+      "before": "  let m2 = aenc{'2', ni, nr}pk(ltkI)\r\n",
+      "end": 1628,
+      "operation": "splice_exact",
+      "source_line_end": 73,
+      "source_line_start": 73,
+      "start": 1590
+    },
+    {
+      "after": "      m2 = aenc{'2', ni, ~nr, $R}pkI\r\n",
+      "before": "      m2 = aenc{'2', ni, ~nr}pkI\r\n",
+      "end": 1342,
+      "operation": "splice_exact",
+      "source_line_end": 57,
+      "source_line_start": 57,
+      "start": 1308
+    },
+    {
+      "after": "    2. I <- R: {'2',ni,nr,R}pk(I)\r\n",
+      "before": "    2. I <- R: {'2',ni,nr}pk(I)\r\n",
+      "end": 1045,
+      "operation": "splice_exact",
+      "source_line_end": 38,
+      "source_line_start": 38,
+      "start": 1012
+    },
+    {
+      "after": "  protocol NSLPK3 {\r\n",
+      "before": "  protocol NSPK3 {\r\n",
+      "end": 980,
+      "operation": "splice_exact",
+      "source_line_end": 36,
+      "source_line_start": 36,
+      "start": 960
+    },
+    {
+      "after": "   Date:        June 2012\r\n   Source:      Modeled after the description by Paulson in\r\n                Isabelle/HOL/Auth/NS_Public.thy.\r\n",
+      "before": "   Date:        September 2012\r\n\r\n   Source:      Gavin Lowe. Breaking and fixing the Needham-Schroeder\r\n                public-key protocol using FDR. In Tiziana Margaria and\r\n                Bernhard Steffen, editors, TACAS, volume 1055 of Lecture Notes\r\n                in Computer Science, pages 147–166.  Springer, 1996.\r\n",
+      "end": 538,
+      "operation": "splice_exact",
+      "source_line_end": 15,
+      "source_line_start": 10,
+      "start": 211
+    },
+    {
+      "after": "                Needham-Schroeder-Lowe Public Key Protocol\r\n",
+      "before": "                flawed Needham-Schroeder Public Key Protocol\r\n",
+      "end": 182,
+      "operation": "splice_exact",
+      "source_line_end": 8,
+      "source_line_start": 8,
+      "start": 120
+    }
+  ],
+  "repair_model_sha256": "61a0d5a794100c9294c669e98d8e9d7818ec6f3a0332bc8817a55fb291991e87",
+  "reviewed_repair_model_sha256": "8c441a1a32b5abb1937593b6139c167a708bf9ac9b5d90f66513bdbb989ac043",
+  "schema_version": "sylph-tr.deterministic-repair-patch/2.0",
+  "theory_name_normalized_before_diff": true,
+  "typed_path": [
+    "messages",
+    1,
+    "encrypted_payload",
+    3
+  ]
+}

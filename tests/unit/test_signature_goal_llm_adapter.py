@@ -56,12 +56,12 @@ def test_frozen_goal_llm_route_never_searches_or_exposes_template_and_checks_goa
         calls.append(kwargs["schema_name"])
         return deepcopy(design if kwargs["schema_name"] == "requirement_semantic_plan" else plan)
     try:
-        with patch.object(runtime,"_require_capability"), patch.object(runtime._task_executor,"submit"), patch("sylph_tr.benchmark.server.synthesize_signature_operator_graph",side_effect=no_search):
+        with patch.object(runtime,"_require_capability"), patch.object(runtime._task_executor,"submit"), patch.object(runtime,"_search_workflow_candidate",side_effect=no_search):
             job=runtime.start_semantic_action_workflow({"natural_language":"Authenticate the badge.",
                 "signature_goal":goal,"executable_operator_mode":False,"text_rag_enabled":False})
         assert job.requirement_environment == {}
         assert job.result["requirement_stage"]["protocol_id"] == goal["protocol_id"]
-        with patch.object(runtime,"_call_generation_chat",side_effect=model), patch("sylph_tr.benchmark.server.synthesize_signature_operator_graph",side_effect=no_search), patch("sylph_tr.benchmark.server.run_semantic_action_pipeline",return_value={
+        with patch.object(runtime,"_call_generation_chat",side_effect=model), patch.object(runtime,"_search_workflow_candidate",side_effect=no_search), patch("sylph_tr.benchmark.server.run_semantic_action_pipeline",return_value={
             "status":"semantic_action_rejected" if weaken == "malformed" else "semantic_fidelity_required",
             "diagnostic":{"code":"semantic.fields"} if weaken == "malformed" else None,
             "accepted":False,"semantic_fidelity_passed":False,
@@ -91,7 +91,7 @@ def test_frozen_goal_llm_route_never_searches_or_exposes_template_and_checks_goa
             assert unchanged.result == previous_result
             assert unchanged.public_dict()["accepted"] is False
             assert unchanged.public_dict()["unified_verdict"]["status"] == "needs_revalidation"
-        with patch.object(runtime,"_require_capability"), patch.object(runtime._task_executor,"submit"), patch("sylph_tr.benchmark.server.synthesize_signature_operator_graph",side_effect=no_search):
+        with patch.object(runtime,"_require_capability"), patch.object(runtime._task_executor,"submit"), patch.object(runtime,"_search_workflow_candidate",side_effect=no_search):
             retried=runtime.retry_generation_workflow(job.workflow_id)
         assert retried.executable_operator_mode is False
         assert retried.signature_goal == goal

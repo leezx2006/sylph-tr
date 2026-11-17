@@ -10,13 +10,18 @@ import json
 from typing import Any, Mapping, Sequence
 
 from sylph_tr.hashing import canonical_sha256
-from sylph_tr.rag.ranking import RANKING_SCHEMA, LEGACY_RANKING_SCHEMA, analyzer_identity
+from sylph_tr.rag.ranking import (RANKING_SCHEMA, PROJECTED_RANKING_SCHEMA,
+                                  PROJECTED_RANKING_SCHEMA_12,
+                                  LEGACY_RANKING_SCHEMA, analyzer_identity)
+from sylph_tr.rag.crypto_lexical import (PUBLIC_CARD_TEXT_PROJECTION_VERSION,
+                                         PUBLIC_CARD_TEXT_PROJECTION_VERSION_12)
 from sylph_tr.rag.benchmark_rag_isolation import TrustedRagPolicy
 from sylph_tr.rag.benchmark_rag_isolation import validate_retrieval_for_task
 from sylph_tr.generation.planning.semantic_action_context import dependency_context
 from sylph_tr.generation.planning.semantic_action_context import public_requirement_environment
 from sylph_tr.rag.semantic_action_rag import atomic_prompt_guidance
 from sylph_tr.rag.semantic_action_rag import build_ranked_semantic_action_retrieval
+from sylph_tr.rag.card_ranking import CARD_RANKING_SCHEMA, validate_card_ranking
 from sylph_tr.generation.search.signature_operator_search import synthesize_signature_operator_graph
 from sylph_tr.generation.search.search_budget import SearchBudget
 
@@ -25,23 +30,39 @@ SEARCH_VERSION = "sylph-tr.retrieval-guided-search-receipt/1.0"
 PROMPT_CONTEXT_MAX_CHARS = 60000
 
 
-def _prompt_projection(retrieval, *, enabled, dependencies):
+def _prompt_projection(retrieval, *, enabled, dependencies, compatibility=None,
+                       max_utf8_bytes=None):
     prompt = {"atomic_guidance": atomic_prompt_guidance(retrieval, enabled=enabled),
               "retrieved_cross_family_semantics": [], "retrieved_executable_operators": []}
     if dependencies is not None:
         prompt["dependency_context"] = deepcopy(dependencies)
+    if compatibility is not None:
+        prompt['knowledge_applicability'] = {}
     omitted = []
-    if len(json.dumps(prompt, ensure_ascii=False, sort_keys=True)) > PROMPT_CONTEXT_MAX_CHARS:
+    def size():
+        serialized = json.dumps(prompt, ensure_ascii=False, sort_keys=True)
+        return len(serialized), len(serialized.encode("utf-8"))
+
+    chars, utf8_bytes = size()
+    if chars > PROMPT_CONTEXT_MAX_CHARS or max_utf8_bytes is not None and utf8_bytes > max_utf8_bytes:
         raise ValueError("public dependency and operator context exceeds fixed budget")
     for prompt_key, source_key in (("retrieved_cross_family_semantics", "retrieved_units"),
                                     ("retrieved_executable_operators", "retrieved_executable_operators")):
         for row in retrieval[source_key] if enabled else []:
             prompt[prompt_key].append(deepcopy(row))
-            if len(json.dumps(prompt, ensure_ascii=False, sort_keys=True)) > PROMPT_CONTEXT_MAX_CHARS:
+            if compatibility is not None and row['document_id'] in compatibility:
+                prompt['knowledge_applicability'][row['document_id']] = deepcopy(compatibility[row['document_id']]['applicability'])
+            chars, utf8_bytes = size()
+            if chars > PROMPT_CONTEXT_MAX_CHARS or max_utf8_bytes is not None and utf8_bytes > max_utf8_bytes:
                 prompt[prompt_key].pop()
+                prompt.get('knowledge_applicability', {}).pop(row['document_id'], None)
                 omitted.append(row["document_id"])
+    chars, utf8_bytes = size()
     return prompt, {"max_chars": PROMPT_CONTEXT_MAX_CHARS,
-                    "actual_chars": len(json.dumps(prompt, ensure_ascii=False, sort_keys=True)),
+                    "actual_chars": chars,
+                    **({"max_utf8_bytes": max_utf8_bytes, "actual_utf8_bytes": utf8_bytes,
+                        "budget_semantics": "UTF-8 byte ceiling as conservative token upper bound"}
+                       if max_utf8_bytes is not None else {}),
                     "omitted_document_ids": omitted, "truncation": "whole_public_documents_only",
                     "prompt_context_sha256": canonical_sha256(prompt)}
 
@@ -55,7 +76,15 @@ def prepare_retrieval_search_context(
     benchmark_policy: TrustedRagPolicy | None = None,
     trusted_catalog: Sequence[Mapping[str, Any]] | None = None,
     ranking_mode: str = "bm25_rrf",
-    public_contract_sha256: str | None = None,
+    layer1_output=None, layer1_query_strategy: str = "A",
+    layer1_query_revision: str = "1.5",
+    query_analysis_revision: str = "1.0",
+    document_analysis_revision: str = "1.0",
+    relation_review=None,
+    card_query_engine=None,
+    dense_candidate_limit: int = 20,
+    min_dense_score: float = 0.4,
+    delivery_token_budget: int | None = None,
 ) -> dict[str, Any]:
     """One public projection feeds ranking, prompts and search tie-breaks.
 
@@ -65,8 +94,27 @@ def prepare_retrieval_search_context(
     """
     if phase not in {"initial", "retry", "repair"} or type(rag_enabled) is not bool:
         raise ValueError("invalid retrieval/search phase or RAG switch")
+    if delivery_token_budget is not None and (type(delivery_token_budget) is not int
+                                             or not 64 <= delivery_token_budget <= 16000):
+        raise ValueError("public delivery budget must be a bounded host integer")
     if not isinstance(candidate_id, str) or not candidate_id or len(candidate_id) > 256:
         raise ValueError("candidate identity is required and bounded")
+    if not isinstance(layer1_query_revision, str) or layer1_query_revision not in {"1.5", "1.6", "1.7", "1.8"}:
+        raise ValueError("unsupported runtime layer1 query revision")
+    if layer1_output is None and layer1_query_revision != "1.5":
+        raise ValueError("layer1 query revision requires a structured handoff")
+    if layer1_output is None and relation_review is not None:
+        raise ValueError("relation review requires a structured handoff")
+    if (query_analysis_revision not in {"1.0", "1.1"}
+            or query_analysis_revision == "1.1" and (layer1_output is None or not rag_enabled)):
+        raise ValueError("query analysis revision requires enabled structured retrieval")
+    if query_analysis_revision == "1.1" and layer1_query_revision not in {"1.7", "1.8"}:
+        raise ValueError("query analysis 1.1 requires compact Layer1 query revision 1.7 or 1.8")
+    if (document_analysis_revision not in {"1.0", "1.1", "1.2"}
+            or document_analysis_revision in {"1.1", "1.2"} and (not rag_enabled or ranking_mode not in {"bm25_rrf", "dense", "bm25_dense_rrf"})):
+        raise ValueError("document analysis revision requires enabled BM25 retrieval")
+    if rag_enabled and ranking_mode in {"dense", "bm25_dense_rrf"} and card_query_engine is None:
+        raise ValueError("dense retrieval requires the host-validated card query engine")
     if plan is not None and not requirement_environment:
         raise ValueError("candidate context requires its requirement environment")
     if benchmark_policy is not None:
@@ -81,8 +129,7 @@ def prepare_retrieval_search_context(
         # acceptance gate cannot be evaluated on a goal-free public view.
         analysis_input.pop("translation_profile", None)
         dependencies = dependency_context(analysis_input, plan=plan,
-            candidate_id=candidate_id, failed_step_id=failed_step_id,
-            public_contract_sha256=public_contract_sha256)
+            candidate_id=candidate_id, failed_step_id=failed_step_id)
         dependencies["analysis_scope"] = "public_interface_only_not_full_candidate_acceptance"
         dependencies["declared_public_requirement_sha256"] = canonical_sha256(public)
         dependencies["excluded_from_advisory_analysis"] = ["security_goals", "translation_profile"]
@@ -104,6 +151,20 @@ def prepare_retrieval_search_context(
         # No raw failure message, goal name, formula, attack text or reference
         # answer is admitted into the shared retriever's query.
         query += "\nCurrent public operations: " + " ".join(kinds)
+    layer1_query, query_channels = None, None
+    if layer1_output is not None:
+        from sylph_tr.requirements.layer1_queries import build_layer1_queries
+        from sylph_tr.requirements.layer1_gaps import build_gap_view
+        gaps = build_gap_view(layer1_output, candidate_id=candidate_id, phase=phase,
+                              dependencies=dependencies, relation_review=relation_review)
+        dependencies = {**(dependencies or {}), 'requirement_gaps': gaps}
+        layer1_query = build_layer1_queries(layer1_output, strategy=layer1_query_strategy,
+                                            gap_view=gaps, query_revision=layer1_query_revision)
+        query_context["layer1"] = layer1_query
+        if rag_enabled:
+            query_channels = {q["id"]: q["text"] for q in layer1_query["queries"]}
+            if kinds:
+                query_context["candidate_operations_query_policy"] = "candidate_operations_in_dependencies_not_extra_query_slots"
     ranked = build_ranked_semantic_action_retrieval(
         natural_language=query, requirement_environment=public,
         atomic_only=atomic_only or not rag_enabled or trusted_catalog == [],
@@ -112,17 +173,41 @@ def prepare_retrieval_search_context(
         phase=phase,
         retrieval_enabled=rag_enabled,
         ranking_mode=ranking_mode if rag_enabled else "overlap",
+        query_channels=query_channels,
+        query_analysis_revision=query_analysis_revision,
+        document_analysis_revision=document_analysis_revision,
+        dependency_context=dependencies,
+        allow_dependency_completion=bool(layer1_output is not None
+            and layer1_output['binding']['task_mode'] == 'synthesize_new' and plan is None),
+        card_query_engine=card_query_engine if rag_enabled else None,
+        dense_candidate_limit=dense_candidate_limit,
+        min_dense_score=min_dense_score,
     )
     retrieval = ranked["retrieval"]
-    prompt, delivery = _prompt_projection(retrieval, enabled=rag_enabled, dependencies=dependencies)
+    prompt, delivery = _prompt_projection(retrieval, enabled=rag_enabled, dependencies=dependencies,
+                                         compatibility=ranked['ranking']['compatibility'],
+                                         max_utf8_bytes=delivery_token_budget)
     binding = {"candidate_id": candidate_id, "candidate_sha256": canonical_sha256(plan) if plan is not None else None,
                "phase": phase, "natural_language_sha256": canonical_sha256(natural_language),
                "public_requirement_sha256": canonical_sha256(public) if public is not None else None,
-               "public_contract_sha256": public_contract_sha256,
                "search_root_sha256": canonical_sha256(search_root) if search_root is not None else None,
                "policy_sha256": benchmark_policy.policy_sha256 if benchmark_policy else None,
                "additional_excluded_family_ids": list(excluded_family_ids),
                "rag_enabled": rag_enabled}
+    if delivery_token_budget is not None:
+        binding["delivery_token_budget"] = delivery_token_budget
+    if layer1_query is not None:
+        binding.update(layer1_output_sha256=layer1_query["layer1_output_sha256"], layer1_query_strategy=layer1_query_strategy)
+        if relation_review is not None:
+            binding['relation_review_sha256'] = relation_review['review_sha256']
+        if layer1_query_revision != "1.5":
+            binding["layer1_query_revision"] = layer1_query_revision
+    if query_analysis_revision != "1.0":
+        binding["query_analysis_revision"] = query_analysis_revision
+    if document_analysis_revision != "1.0":
+        binding["document_analysis_revision"] = document_analysis_revision
+    if rag_enabled and ranking_mode in {"dense", "bm25_dense_rrf"}:
+        binding["card_index_manifest_sha256"] = canonical_sha256(card_query_engine.index.manifest)
     body = {"schema_version": CONTEXT_VERSION, "binding": binding,
             "query_context": query_context, "retrieval": retrieval,
             "ranking": ranked["ranking"], "prompt_context": prompt, "delivery": delivery,
@@ -140,9 +225,71 @@ def validate_retrieval_search_context(context, *, benchmark_policy=None):
     if packet.get("retrieval_sha256") != canonical_sha256({k: v for k, v in packet.items() if k != "retrieval_sha256"}):
         raise ValueError("retrieval packet checksum mismatch")
     ranking = context.get("ranking", {})
+    layer1_query = context.get("query_context", {}).get("layer1")
+    analysis_revision = context.get("binding", {}).get("query_analysis_revision", "1.0")
+    document_revision = context.get("binding", {}).get("document_analysis_revision", "1.0")
+    public_query = ranking.get("public_query", {})
+    if analysis_revision not in {"1.0", "1.1"} or (
+            public_query.get("query_analysis_revision", "1.0") != analysis_revision):
+        raise ValueError("query analysis revision differs from the ranked query")
+    if (document_revision not in {"1.0", "1.1", "1.2"}
+            or public_query.get("document_analysis_revision", "1.0") != document_revision
+            or ranking.get("document_analysis_revision", "1.0") != document_revision):
+        raise ValueError("document analysis revision differs from the ranked cards")
+    if layer1_query is not None:
+        from sylph_tr.requirements.layer1_queries import (
+            QUERY_VERSION, QUERY_VERSION_16, QUERY_VERSION_17, QUERY_VERSION_18,
+            validate_layer1_query_plan,
+        )
+        validate_layer1_query_plan(layer1_query)
+        if (context["binding"].get("layer1_output_sha256") != layer1_query["layer1_output_sha256"]
+                or context["binding"].get("layer1_query_strategy") != layer1_query["strategy"]):
+            raise ValueError("structured query differs from the handoff binding")
+        declared_revision = context["binding"].get("layer1_query_revision")
+        expected_revision = {QUERY_VERSION: "1.5", QUERY_VERSION_16: "1.6",
+                             QUERY_VERSION_17: "1.7", QUERY_VERSION_18: "1.8"}.get(
+            layer1_query["schema_version"])
+        if (layer1_query["schema_version"] in {QUERY_VERSION_16, QUERY_VERSION_17, QUERY_VERSION_18}
+                and declared_revision != expected_revision
+                or declared_revision is not None and declared_revision != expected_revision):
+            raise ValueError("structured query revision differs from the handoff binding")
+        gaps = context['prompt_context'].get('dependency_context', {}).get('requirement_gaps')
+        if gaps is not None:
+            if (gaps.get('gap_view_sha256') != canonical_sha256({k:v for k,v in gaps.items() if k != 'gap_view_sha256'})
+                    or any(gaps['binding'].get(k) != context['binding'].get(k)
+                           for k in ('layer1_output_sha256', 'candidate_id', 'candidate_sha256', 'phase'))
+                or layer1_query['strategy'] == 'D' and layer1_query.get('gap_view_sha256') != gaps['gap_view_sha256']):
+                raise ValueError('structured gap query differs from current candidate binding')
+            if 'relation_review_sha256' in gaps['binding']:
+                raise ValueError('relation review metadata must not enter the prompt gap view')
+        elif layer1_query['strategy'] == 'D':
+            raise ValueError('structured gap query is missing its gap view')
+        elif context['binding'].get('relation_review_sha256') is not None:
+            raise ValueError('reviewed relation context requires a gap view')
+        expected_queries = {q["id"]: q["text"] for q in layer1_query["queries"]}
+        if context["binding"]["rag_enabled"] and ranking.get("public_query", {}).get("query_channels") != expected_queries:
+            raise ValueError("structured query differs from the actual ranked queries")
+        if analysis_revision == "1.1":
+            from sylph_tr.rag.crypto_lexical import project_layer1_query_text
+            common = {key: value for key, value in public_query.items() if key != "query_channels"}
+            projected = {key: {"semantic_intent": project_layer1_query_text(value), **common}
+                         for key, value in expected_queries.items()}
+            for collection in ranking.get("collections", {}).values():
+                audits = collection.get("query_channels", {})
+                if (set(audits) != set(projected) or any(
+                        audits[key].get("query_sha256") != canonical_sha256(value)
+                        for key, value in projected.items())):
+                    raise ValueError("query analysis differs from the structured source projection")
+    elif analysis_revision != "1.0":
+        raise ValueError("query analysis requires a structured handoff")
     mode = ranking.get("mode")
-    expected_version = "sylph-tr.semantic-action-ranking/1.0" if mode == "overlap" else "sylph-tr.semantic-action-ranking/2.0"
-    if mode not in {"overlap", "bm25_rrf"} or ranking.get("schema_version") != expected_version or ranking.get("ranking_sha256") != canonical_sha256({k: v for k, v in ranking.items() if k != "ranking_sha256"}):
+    dense_mode = mode in {"dense", "bm25_dense_rrf"}
+    expected_version = ("sylph-tr.semantic-action-ranking/3.0" if dense_mode else
+                        "sylph-tr.semantic-action-ranking/1.0" if mode == "overlap" else
+                        "sylph-tr.semantic-action-ranking/2.2" if document_revision == "1.2" else
+                        "sylph-tr.semantic-action-ranking/2.1" if document_revision == "1.1" else
+                        "sylph-tr.semantic-action-ranking/2.0")
+    if mode not in {"overlap", "bm25_rrf", "dense", "bm25_dense_rrf"} or ranking.get("schema_version") != expected_version or ranking.get("ranking_sha256") != canonical_sha256({k: v for k, v in ranking.items() if k != "ranking_sha256"}):
         raise ValueError("ranking checksum or version mismatch")
     if any(ranking.get(key) != packet.get(key) for key in ("query_sha256", "retrieval_sha256", "policy_sha256")):
         raise ValueError("ranking belongs to a different retrieval packet")
@@ -150,10 +297,31 @@ def validate_retrieval_search_context(context, *, benchmark_policy=None):
                                     ("operators", "retrieved_executable_operators", "document_id"),
                                     ("atomic_operators", "retrieved_atomic_operators", "operator_id")):
         collection_ranking = ranking.get("collections", {}).get(collection, {})
-        if collection_ranking.get("mode") != mode or collection_ranking.get("schema_version") != (LEGACY_RANKING_SCHEMA if mode == "overlap" else RANKING_SCHEMA):
+        projected = document_revision in {"1.1", "1.2"} and collection != "atomic_operators"
+        collection_mode = "bm25_rrf" if dense_mode and collection == "atomic_operators" else mode
+        collection_version = (CARD_RANKING_SCHEMA if dense_mode and collection != "atomic_operators" else
+                              LEGACY_RANKING_SCHEMA if mode == "overlap" else
+                              PROJECTED_RANKING_SCHEMA_12 if projected and document_revision == "1.2" else
+                              PROJECTED_RANKING_SCHEMA if projected else RANKING_SCHEMA)
+        if collection_ranking.get("mode") != collection_mode or collection_ranking.get("schema_version") != collection_version:
             raise ValueError("ranking collection mode or version mismatch")
-        if mode == "bm25_rrf" and collection_ranking.get("analyzer") != analyzer_identity():
+        if (collection_ranking.get("document_analysis_revision", "1.0") !=
+                (document_revision if projected else "1.0")
+                or projected and collection_ranking.get("document_projection_version") !=
+                (PUBLIC_CARD_TEXT_PROJECTION_VERSION_12 if document_revision == "1.2" else
+                 PUBLIC_CARD_TEXT_PROJECTION_VERSION)):
+            raise ValueError("document ranking projection differs from bound revision")
+        if mode in {"bm25_rrf", "dense", "bm25_dense_rrf"} and collection_ranking.get("analyzer") != analyzer_identity():
             raise ValueError("ranking analyzer identity is missing or unsupported; rerank current public input")
+        if dense_mode and collection != "atomic_operators":
+            lexical = collection_ranking.get("lexical_ranking")
+            if not isinstance(lexical, Mapping):
+                raise ValueError("dense card ranking has no lexical control audit")
+            validate_card_ranking(collection_ranking, lexical=lexical,
+                                  allowed_document_ids=set(lexical.get("ordered_ids", [])))
+            if (collection_ranking.get("dense_evidence", {}).get("index_manifest_sha256")
+                    != context["binding"].get("card_index_manifest_sha256")):
+                raise ValueError("dense card ranking belongs to another index")
         if collection_ranking.get("selected_ids") != [r[key] for r in packet[field]]:
             raise ValueError("ranking selection differs from retrieved material")
     if benchmark_policy is not None:
@@ -168,7 +336,9 @@ def validate_retrieval_search_context(context, *, benchmark_policy=None):
     if context["prompt_context"]["atomic_guidance"] != guide or context["operator_priority"] != [r["operator_id"] for r in guide["operators"]]:
         raise ValueError("search priority differs from delivered code-owned guidance")
     expected_prompt, delivery = _prompt_projection(packet, enabled=enabled,
-        dependencies=context["prompt_context"].get("dependency_context"))
+        dependencies=context["prompt_context"].get("dependency_context"),
+        compatibility=ranking.get('compatibility') if 'knowledge_applicability' in context['prompt_context'] else None,
+        max_utf8_bytes=context["binding"].get("delivery_token_budget"))
     if context["prompt_context"] != expected_prompt or context["delivery"] != delivery:
         raise ValueError("prompt content differs from bounded host-validated retrieval")
     if context["proof_authority"] != "none":

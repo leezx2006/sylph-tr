@@ -22,7 +22,7 @@ function nodeStep(node: string): StepId | undefined {
   if (/repair|regenerat|operator.*search|operator.*composition|semantic_action_plan|protocol_dsl|protocol_sketch|sketch_instance|completion/.test(node)) return "sketch";
   if (/host_elaboration_and_tamarin|tamarin|proof|seal|static_check|verification/.test(node)) return "verification";
   if (/retriev|rag/.test(node)) return "retrieval";
-  if (/requirement|signature_goal|protocol_intent/.test(node)) return "requirements";
+  if (/requirement|signature_goal|protocol_intent|layer1_output/.test(node)) return "requirements";
   if (/compil|typed|dsl_constraint|source_constraint|knowledge|scoped/.test(node)) return "compile";
   if (/intake|admission|input/.test(node)) return "input";
   if (/terminal|complete|accepted|fidelity|audit|closure/.test(node)) return "result";
@@ -43,6 +43,7 @@ export function buildWorkspace(value: unknown) {
   add("requirement_analysis", "需求分析", "requirements", "大语言模型候选");
   add("protocol_intent", "协议意图", "requirements", "大语言模型候选");
   add("requirement_elaboration", "需求展开结果", "requirements", "主机检查");
+  add("layer1_output_alignment", "需求与输出对照报告", "requirements", "主机显式字段检查");
   add("requirement_stage", "需求阶段记录", "requirements", "后端记录");
   add("retrieval", "本次检索证据", "retrieval", "检索器");
   add("sketch", "协议草图与固定骨架", "sketch", "草图库");
@@ -77,11 +78,29 @@ export function buildWorkspace(value: unknown) {
   const running = ["running", "submitting", "cancelling"].includes(state);
   const stopped = ["failed", "rejected", "cancelled", "interrupted", "timeout", "budget_exhausted"].includes(state);
   const node = text(workflow.current_node ?? record(workflow.pipeline).current_stage);
-  const current = nodeStep(node) ?? (running ? undefined : workflow.workflow_id && !["idle", "queued"].includes(state) ? "result" : "input");
+  const projection = record(workflow.workbench);
+  const fromBackend = projection.schema_version === "sylph-tr.workbench/1.0" && projection.workflow_id === workflow.workflow_id;
+  const backendActivity = fromBackend ? record(projection.activity) : {};
+  const reportedStage = text(backendActivity.stage_id);
+  const current = fromBackend ? definitions.find(step => step.id === reportedStage)?.id
+    : ["awaiting_fidelity", "succeeded", "completed", "needs_revalidation"].includes(state) ? "result"
+    : nodeStep(node) ?? (running ? undefined : workflow.workflow_id && !["idle", "queued"].includes(state) ? "result" : "input");
   const noRag = frozen || sketch || options.text_rag_enabled === false || options.rag_enabled === false;
-  const steps = definitions.map(step => ({ ...step, artifacts: artifacts.filter(a => a.step === step.id), status:
-    step.id === "retrieval" && noRag ? "skipped" : step.id === current && stopped ? "stopped" : step.id === current && running ? "active" : artifacts.some(a => a.step === step.id) ? "available" : "pending" }));
-  return { workflow, state, node, current, steps, artifacts, repairs, calls, knowledge,
+  const steps = definitions.map(step => {
+    const reportedStatus = text(rows(projection.stages).find(row => row.id === step.id)?.status);
+    const fallback = step.id === "retrieval" && noRag ? "skipped" : step.id === current && stopped ? "stopped" : step.id === current && state === "running" ? "active" : artifacts.some(a => a.step === step.id) ? "available" : "pending";
+    const status = fromBackend && ["skipped", "stopped", "active", "available", "pending"].includes(reportedStatus) ? reportedStatus : fallback;
+    return { ...step, artifacts: artifacts.filter(a => a.step === step.id), status: status === "active" && state !== "running" ? stopped ? "stopped" : "pending" : status };
+  });
+  const stateTitles: Record<string, string> = { queued: "任务已提交，正在排队", submitting: "正在提交任务", cancelling: "正在停止任务", cancelled: "任务已取消", failed: "任务执行失败", rejected: "本次任务未通过", interrupted: "任务已中断", timeout: "本次执行已超时", budget_exhausted: "本次运行预算已用尽", awaiting_fidelity: "等待独立保真审核", needs_revalidation: "现有证据需要重新核验", succeeded: "执行已结束，请查看判定" };
+  const currentStep = steps.find(step => step.id === current);
+  const activityTitles: Record<StepId, string> = { input: "正在准备协议输入", requirements: "正在理解协议需求", retrieval: "正在检索参考知识", sketch: "正在构造协议草图", compile: "正在构建验证模型", verification: "正在验证协议", result: "正在整理结论与证据" };
+  const activity = { title: text(backendActivity.title) || stateTitles[state] || (state === "running" ? current ? activityTitles[current] : "等待后端进度" : "准备开始新任务"),
+    description: text(backendActivity.description) || currentStep?.description || "后端返回内容后，这里会自动更新。",
+    live: state === "running" && (fromBackend ? backendActivity.live === true : Boolean(current)),
+    node: text(backendActivity.node) || node,
+    updatedAt: text(projection.updated_at ?? workflow.updated_at), fromBackend };
+  return { workflow, state, node, current, activity, steps, artifacts, repairs, calls, knowledge,
     modelNote: frozen ? "冻结已有协议：使用原始动作计划，不调用大模型改写。" : sketch ? "确定性草图：主机填充和编译，不调用大模型。" : calls.length ? `后端已记录 ${calls.length} 次模型调用；生成内容仍需主机检查与验证。` : "尚无模型调用记录；配置的模型不代表已经调用。",
     ragNote: noRag ? "此路径关闭 RAG；如有历史检索记录，仅作为历史证据显示。" : "检索命中不等于已用于生成；只有调用记录绑定的条目才标记为已送入模型。",
   };

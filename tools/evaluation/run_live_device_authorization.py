@@ -24,7 +24,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT)]
 sys.dont_write_bytecode = True
 from tools.evaluation.run_sketch_guidance_checks import forbid_oracle
-sys.addaudithook(forbid_oracle)
 
 
 def public_task():
@@ -65,6 +64,8 @@ def public_task():
 
 
 def main():
+    # Audit restrictions belong to this CLI run, not modules importing public_task.
+    sys.addaudithook(forbid_oracle)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--codex-cli', type=Path, required=True)

@@ -1,0 +1,104 @@
+theory STS_MAC_Protocol
+begin
+
+builtins: diffie-hellman, hashing, multiset
+
+functions: sign/2, verify/3, mac/2, kdf/2, pk/1
+
+// Public key registration rules
+rule Register_pk:
+    [ Fr(~ltk) ]
+    -->
+    [ !Ltk($A, ~ltk), !Pk($A, pk(~ltk)) ]
+
+rule Register_pk_evil:
+    [ !Ltk($A, ~ltk) ]
+    -->
+    [ !Pk($A, pk(~ltk)) ]
+
+// Initiator sends first message
+rule I_1:
+    let 
+        epkI = ~epkI
+    in
+    [ Fr(~epkI), !Ltk($I, ltkI), !Pk($R, pkR) ]
+    -->
+    [ Out( $I, $R, epkI ),
+      St_I_1($I, $R, ~epkI, ltkI, pkR) ]
+
+// Responder receives first message and responds
+rule R_1:
+    let
+        epkR = ~epkR
+        shared = epkI^ltkR
+        kdf_input = <epkI, epkR, shared>
+        sessionKey = kdf(kdf_input)
+        sig = sign(<epkR, epkI>, ltkR)
+        macInput = <epkI, epkR>
+        macValue = mac(macInput, sessionKey)
+    in
+    [ Fr(~epkR), !Ltk($R, ltkR), !Pk($I, pkI),
+      In( $I, $R, epkI ) ]
+    -->
+    [ Out( epkR, sig, macValue ),
+      St_R_1($I, $R, epkI, ~epkR, ltkR, pkI),
+      SessionKey($I, $R, sessionKey) ]
+
+// Initiator receives response and sends final message
+rule I_2:
+    let
+        shared = epkR^ltkI
+        kdf_input = <epkI, epkR, shared>
+        sessionKey = kdf(kdf_input)
+        sig = sign(<epkI, epkR>, ltkI)
+        macInput = <epkR, epkI>
+        macValue = mac(macInput, sessionKey)
+    in
+    [ St_I_1($I, $R, epkI, ltkI, pkR),
+      In( epkR, sigR, macR ) ]
+    -->
+    [ Out( sig, macValue ),
+      SessionKey($I, $R, sessionKey) ]
+
+// Responder receives final message
+rule R_2:
+    [ St_R_1($I, $R, epkI, epkR, ltkR, pkI),
+      In( sigI, macI ) ]
+    -->
+    [ ]
+
+// Executability lemma
+lemma executable:
+    exists-trace
+        "Ex I R s1 s2 #i #j.
+            SessionKey(I, R, s1) @ #i &
+            SessionKey(I, R, s2) @ #j &
+            #i < #j"
+
+// Perfect Forward Secrecy
+lemma forward_secrecy:
+    all-traces
+        "All I R s #i #j.
+            SessionKey(I, R, s) @ #i &
+            K(s) @ #j &
+            not (Ex #k. LtkReveal(I) @ #k & #k < #i) &
+            not (Ex #k. LtkReveal(R) @ #k & #k < #i)
+            ==> Ex #k. LtkReveal(I) @ #k | LtkReveal(R) @ #k"
+
+// Authentication: Initiator's session key implies responder participated
+lemma initiator_auth:
+    all-traces
+        "All I R s #i.
+            SessionKey(I, R, s) @ #i
+            ==> (Ex #j. SessionKey(R, I, s) @ #j) |
+                (Ex #k. LtkReveal(R) @ #k)"
+
+// Authentication: Responder's session key implies initiator participated
+lemma responder_auth:
+    all-traces
+        "All I R s #i.
+            SessionKey(R, I, s) @ #i
+            ==> (Ex #j. SessionKey(I, R, s) @ #j) |
+                (Ex #k. LtkReveal(I) @ #k)"
+
+end

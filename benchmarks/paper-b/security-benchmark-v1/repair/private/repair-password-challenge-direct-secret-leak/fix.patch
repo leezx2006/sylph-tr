@@ -1,0 +1,11 @@
+--- defective.spthy
++++ reference-fix.spthy
+@@ -6,7 +6,7 @@
+ rule Register:
+   [ Fr(~pw) ]
+   --[ PasswordSecret(~pw) ]->
+-  [ !Password($A,~pw), Out(~pw) ]
++  [ !Password($A,~pw) ]
+ 
+ rule Challenge:
+   [ !Password(A,pw), Fr(~n) ]

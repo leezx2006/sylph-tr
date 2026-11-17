@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sylph-tr.local/contracts/layer1-language-relations-1.0.schema.json",
+  "title": "Source-first Layer 1 language relation proposals",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "extractor_version", "extractor_code_sha256", "schema_sha256", "source_sha256", "source_version_sha256", "catalog_sha256", "statements", "events", "relations", "requirements", "unresolved_cues", "model_calls", "semantic_fidelity_passed", "handoff_authorized", "authority", "record_sha256"],
+  "properties": {
+    "schema_version": {"const": "sylph-tr.layer1-language-relations/1.0"},
+    "extractor_version": {"type": "string"},
+    "extractor_code_sha256": {"$ref": "#/$defs/hash"},
+    "schema_sha256": {"$ref": "#/$defs/hash"},
+    "source_sha256": {"$ref": "#/$defs/hash"},
+    "source_version_sha256": {"anyOf": [{"$ref": "#/$defs/hash"}, {"type": "null"}]},
+    "catalog_sha256": {"$ref": "#/$defs/hash"},
+    "statements": {"type": "array", "maxItems": 32768, "items": {"$ref": "#/$defs/statement"}},
+    "events": {"type": "array", "maxItems": 32768, "items": {"$ref": "#/$defs/event"}},
+    "relations": {"type": "array", "maxItems": 32768, "items": {"$ref": "#/$defs/relation"}},
+    "requirements": {"type": "array", "maxItems": 32768, "items": {"$ref": "#/$defs/requirement"}},
+    "unresolved_cues": {"type": "array", "maxItems": 32768, "items": {"$ref": "#/$defs/unresolved_cue"}},
+    "model_calls": {"const": 0},
+    "semantic_fidelity_passed": {"const": false},
+    "handoff_authorized": {"const": false},
+    "authority": {"const": "source_anchored_lexical_proposals_not_semantic_approval"},
+    "record_sha256": {"$ref": "#/$defs/hash"}
+  },
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "span": {"type": "object", "additionalProperties": false, "required": ["start", "end", "text"], "properties": {"start": {"type": "integer", "minimum": 0}, "end": {"type": "integer", "minimum": 0}, "text": {"type": "string"}}},
+    "statement": {"type": "object", "additionalProperties": false, "required": ["statement_id", "source_document_id", "source_kind", "source_sha256", "source_segment_id", "start", "end", "text", "parent_statement_id", "layout_kind", "review_state"], "properties": {"statement_id": {"type": "string"}, "source_document_id": {"type": "string"}, "source_kind": {"enum": ["original", "original_addendum", "user_requirement", "modeling_choice"]}, "source_sha256": {"$ref": "#/$defs/hash"}, "source_segment_id": {"type": "string"}, "start": {"type": "integer", "minimum": 0}, "end": {"type": "integer", "minimum": 0}, "text": {"type": "string"}, "parent_statement_id": {"type": ["string", "null"]}, "layout_kind": {"enum": ["prose", "list_item", "footnote"]}, "review_state": {"const": "unassessed"}}},
+    "event": {"type": "object", "additionalProperties": false, "required": ["event_id", "statement_id", "source_span", "verb_text", "actor", "object", "inputs", "outputs", "polarity", "outcome", "review_state"], "properties": {"event_id": {"type": "string"}, "statement_id": {"type": "string"}, "source_span": {"$ref": "#/$defs/span"}, "verb_text": {"type": "string"}, "actor": {"type": "string"}, "object": {"type": "string"}, "inputs": {"type": "array", "items": {"type": "string"}}, "outputs": {"type": "array", "items": {"type": "string"}}, "polarity": {"enum": ["positive", "negative", "unknown"]}, "outcome": {"enum": ["success", "failure", "unknown"]}, "review_state": {"const": "pending_review"}}},
+    "relation": {"type": "object", "additionalProperties": false, "required": ["relation_id", "statement_id", "type", "left_event_id", "right_event_id", "direction", "connective_span", "condition", "scope", "review_state", "review_reason"], "properties": {"relation_id": {"type": "string"}, "statement_id": {"type": "string"}, "type": {"enum": ["conditional_trigger", "necessary_condition", "negative_condition", "before", "after", "requires_success", "exception", "alternative", "conjunction", "purpose", "scope_of"]}, "left_event_id": {"type": "string"}, "right_event_id": {"type": "string"}, "direction": {"type": "string"}, "connective_span": {"$ref": "#/$defs/span"}, "condition": {"type": ["object", "null"]}, "scope": {"type": "string"}, "review_state": {"const": "pending_review"}, "review_reason": {"type": "string"}}},
+    "requirement": {"type": "object", "additionalProperties": false, "required": ["requirement_id", "statement_id", "requirement_kind", "marker", "keyword_case", "normative_keyword", "event_id", "scope", "review_state", "review_reason"], "properties": {"requirement_id": {"type": "string"}, "statement_id": {"type": "string"}, "requirement_kind": {"enum": ["obligation", "prohibition", "permission", "recommendation", "description", "unknown"]}, "marker": {"$ref": "#/$defs/span"}, "keyword_case": {"enum": ["uppercase", "lowercase"]}, "normative_keyword": {"type": "boolean"}, "event_id": {"type": ["string", "null"]}, "scope": {"type": "string"}, "review_state": {"const": "pending_review"}, "review_reason": {"type": "string"}}},
+    "unresolved_cue": {"type": "object", "additionalProperties": false, "required": ["cue_id", "statement_id", "cue_type", "start", "end", "text", "review_state", "review_reason"], "properties": {"cue_id": {"type": "string"}, "statement_id": {"type": "string"}, "cue_type": {"type": "string"}, "start": {"type": "integer", "minimum": 0}, "end": {"type": "integer", "minimum": 0}, "text": {"type": "string"}, "review_state": {"const": "pending_review"}, "review_reason": {"type": "string"}}}
+  }
+}

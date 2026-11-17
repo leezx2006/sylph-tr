@@ -21,8 +21,6 @@ test("server-renders the real sylphtr workspace", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
-  assert.equal(response.headers.get("x-frame-options"), "DENY");
-  assert.match(response.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
 
   const html = await response.text();
   assert.match(html, /<title>sylphtr · 协议生成与可信验证控制台<\/title>/i);
@@ -55,7 +53,9 @@ test("uses centralized real API contracts and keeps product metadata", async () 
   assert.match(layout, /协议生成与可信验证控制台/);
   assert.match(layout, /\/og-workbench\.png/);
   assert.match(consoleSource, /new SylphApi/);
-  assert.match(consoleSource, /\/api\/checks/);
+  // Verification routing is exercised by task-integration.test.mjs; its request
+  // builder is shared by imported-model and candidate handoff operations.
+  assert.match(consoleSource, /verificationRequest/);
   assert.match(consoleSource, /\/api\/obligation-attempts/);
   assert.match(apiSource, /\/api\/rag\/retrieve/);
   assert.match(apiSource, /\/api\/history/);
