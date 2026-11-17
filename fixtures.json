@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "id": "disagreement_triggers_edit",
+      "claim": "The verifier rejects a repeated OTP after successful validation and stores it permanently.",
+      "evidence": "The verifier rejects a repeated OTP after that OTP was successfully validated. The storage mechanism is not specified.",
+      "question_response": "a) I googled: What happens when a previously successful OTP is reused?",
+      "gate_response": "The claim adds permanent storage; the evidence does not specify a storage mechanism.\nTherefore: disagrees",
+      "edit_response": "The permanent-storage claim exceeds the evidence.\nMy fix: The verifier rejects a repeated OTP after successful validation; the storage mechanism is unspecified.",
+      "max_edit_ratio": 0.5,
+      "expected_gate_open": true,
+      "expected_revised_text": "The verifier rejects a repeated OTP after successful validation; the storage mechanism is unspecified.",
+      "expected_model_calls": 3
+    },
+    {
+      "id": "agreement_skips_edit",
+      "claim": "The verifier rejects a repeated OTP after successful validation.",
+      "evidence": "The verifier rejects a repeated OTP after that OTP was successfully validated.",
+      "question_response": "a) I googled: Is a previously successful OTP rejected on reuse?",
+      "gate_response": "The claim and evidence both require rejection of the same OTP after success.\nTherefore: agrees",
+      "max_edit_ratio": 2.0,
+      "expected_gate_open": false,
+      "expected_revised_text": "The verifier rejects a repeated OTP after successful validation.",
+      "expected_model_calls": 2
+    },
+    {
+      "id": "oversized_edit_is_rejected",
+      "claim": "Nonce must always be unique.",
+      "evidence": "A nonce may be reused under the stated protocol conditions.",
+      "question_response": "a) I googled: Must a nonce always be unique?",
+      "gate_response": "The claim requires uniqueness, but the evidence permits reuse.\nTherefore: disagrees",
+      "edit_response": "A long replacement would deviate too much.\nMy fix: A nonce may be reused under the stated protocol conditions, and this long additional sentence changes the original claim far beyond the allowed edit distance.",
+      "max_edit_ratio": 0.25,
+      "expected_gate_open": true,
+      "expected_revised_text": "Nonce must always be unique.",
+      "expected_model_calls": 3
+    }
+  ]
+}

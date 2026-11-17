@@ -1,0 +1,56 @@
+{
+  "kind": "offline_scripted_replay_not_semantic_validation",
+  "created_utc": "2026-09-24T17:57:27.895886+00:00",
+  "upstream_commit": "51a1a10fe5bada837a368f98cb55288ac5168c9e",
+  "python": "3.12.3",
+  "external_model_calls": 0,
+  "external_search_calls": 0,
+  "case_count": 3,
+  "passed_count": 3,
+  "cli_replay_passed": true,
+  "cli_output": "D:\\RARR-reproduction-20260925\\cli-output.jsonl",
+  "cases": [
+    {
+      "id": "disagreement_triggers_edit",
+      "passed": true,
+      "gate_open": true,
+      "original_text": "The verifier rejects a repeated OTP after successful validation and stores it permanently.",
+      "revised_text": "The verifier rejects a repeated OTP after successful validation; the storage mechanism is unspecified.",
+      "evidence": "The verifier rejects a repeated OTP after that OTP was successfully validated. The storage mechanism is not specified.",
+      "scripted_model_calls": 3,
+      "revision_steps": [
+        {
+          "text": "The verifier rejects a repeated OTP after successful validation; the storage mechanism is unspecified."
+        }
+      ]
+    },
+    {
+      "id": "agreement_skips_edit",
+      "passed": true,
+      "gate_open": false,
+      "original_text": "The verifier rejects a repeated OTP after successful validation.",
+      "revised_text": "The verifier rejects a repeated OTP after successful validation.",
+      "evidence": "The verifier rejects a repeated OTP after that OTP was successfully validated.",
+      "scripted_model_calls": 2,
+      "revision_steps": [
+        {
+          "text": "The verifier rejects a repeated OTP after successful validation."
+        }
+      ]
+    },
+    {
+      "id": "oversized_edit_is_rejected",
+      "passed": true,
+      "gate_open": true,
+      "original_text": "Nonce must always be unique.",
+      "revised_text": "Nonce must always be unique.",
+      "evidence": "A nonce may be reused under the stated protocol conditions.",
+      "scripted_model_calls": 3,
+      "revision_steps": [
+        {
+          "text": "Nonce must always be unique."
+        }
+      ]
+    }
+  ]
+}
