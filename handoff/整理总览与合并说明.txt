@@ -1,0 +1,161 @@
+SylphTR 两台电脑合并交接（2026-11-17）
+
+仓库：https://github.com/leezx2006/sylph-tr（已确认是私有仓库）
+本机入口分支：codex/merge-20261117-main
+原日常入口：D:\SylphTR-Project
+
+本次整理保存当前工作文件，未修改原工作区、未删除资料、未合并远端 main。各分支是独立来源快照；按职责比较后再移植，不能将所有分支逐个自动 merge。
+
+一、版本与职责
+
+main：当前总工程，优先作为两机合并入口
+  原址：D:\SylphTR-Project
+  原提交：c46277b72f2dc51f4723a0f4f125213c7abda86f
+  交接分支：codex/merge-20261117-main
+  纳入文件：3,409；原内容大小：1141.48 MiB（跨版本有重复）
+
+core-legacy：旧核心与论文 A 开发线
+  原址：D:\sylph-tr
+  原提交：020de8a974ca1dbab0bc6913a56e4e53c05c63fa
+  交接分支：codex/merge-20261117-core-legacy
+  纳入文件：901；原内容大小：819.83 MiB（跨版本有重复）
+  相对总工程：同路径不同内容 147 项，独有路径 230 项。路径迁移会使同一功能看起来独有，需结合重构映射阅读。
+
+compiler-legacy：旧编译器及动作计划实现
+  原址：D:\SylphTR-Project\workspaces\compiler-legacy
+  原提交：311a60cabcee12de9cde1d55c8c3cdd07d4550f5
+  交接分支：codex/merge-20261117-compiler-legacy
+  纳入文件：1,788；原内容大小：1033.99 MiB（跨版本有重复）
+  相对总工程：同路径不同内容 170 项，独有路径 0 项。路径迁移会使同一功能看起来独有，需结合重构映射阅读。
+
+paper-b-rag：论文 B / RAG 独立开发工作区
+  原址：D:\论文B\sylph-tr-paper-b
+  原提交：40542017b67da64916caa342f77213570c0f45e4
+  交接分支：codex/merge-20261117-paper-b-rag
+  纳入文件：3,809；原内容大小：1216.03 MiB（跨版本有重复）
+  相对总工程：同路径不同内容 138 项，独有路径 600 项。路径迁移会使同一功能看起来独有，需结合重构映射阅读。
+
+paper-b-layer1：论文 B / 语义解译独立工作区
+  原址：D:\C盘迁移\2026-09-28\Documents\ChatGPT\论文B\sylph-tr-paper-b
+  原提交：40542017b67da64916caa342f77213570c0f45e4
+  交接分支：codex/merge-20261117-paper-b-layer1
+  纳入文件：3,130；原内容大小：1168.24 MiB（跨版本有重复）
+  相对总工程：同路径不同内容 156 项，独有路径 59 项。路径迁移会使同一功能看起来独有，需结合重构映射阅读。
+
+paper-a：论文 A 提取工程
+  原址：D:\SylphTR-Project\workspaces\paper-a\sylph-tr-paper-a
+  原提交：1d3551012077eb1c5c88c351317ffeedd2cce844
+  交接分支：codex/merge-20261117-paper-a
+  纳入文件：287；原内容大小：2.66 MiB（跨版本有重复）
+  相对总工程：同路径不同内容 9 项，独有路径 60 项。路径迁移会使同一功能看起来独有，需结合重构映射阅读。
+
+paper-a-dev32：论文 A 冻结运行版本
+  原址：D:\SylphTR-Project\workspaces\paper-a\sylph-tr-paper-a-dev32-run
+  原提交：3a296a8d2332ac0904ddfdb807c927d290026861
+  交接分支：codex/merge-20261117-paper-a-dev32
+  纳入文件：725；原内容大小：816.60 MiB（跨版本有重复）
+  相对总工程：同路径不同内容 115 项，独有路径 57 项。路径迁移会使同一功能看起来独有，需结合重构映射阅读。
+
+paper-c：论文 C / refinement 工作区
+  原址：D:\SylphTR-Project\workspaces\paper-c\sylph-tr-paper-c
+  原提交：ee995ffc586b4285ce21f389110e5274317d7ff2
+  交接分支：codex/merge-20261117-paper-c
+  纳入文件：777；原内容大小：817.11 MiB（跨版本有重复）
+  相对总工程：同路径不同内容 116 项，独有路径 95 项。路径迁移会使同一功能看起来独有，需结合重构映射阅读。
+
+baseline-autosm：AutoSM 上游与本机复现脚本
+  原址：D:\SylphTR-Project\research\baselines\autosm
+  原提交：c0fd24320cbadea32e97012436395921a67f0516
+  交接分支：codex/merge-20261117-baseline-autosm
+  纳入文件：2,047；原内容大小：48.00 MiB（跨版本有重复）
+
+baseline-crypformbench：CrypFormBench 与未提交的 reliability_study
+  原址：D:\SylphTR-Project\research\baselines\crypformbench
+  原提交：b5540654533dbb7a491ece75e50c8da67defc604
+  交接分支：codex/merge-20261117-baseline-crypformbench
+  纳入文件：545；原内容大小：284.75 MiB（跨版本有重复）
+
+baseline-rarr：RARR 上游与本机离线复现脚本
+  原址：D:\SylphTR-Project\research\baselines\rarr
+  原提交：51a1a10fe5bada837a368f98cb55288ac5168c9e
+  交接分支：codex/merge-20261117-baseline-rarr
+  纳入文件：20；原内容大小：0.40 MiB（跨版本有重复）
+
+二、Git 与数据传递边界
+1. 主工程及各版本当前可迁移文件均有 SHA-256 来源清单，包括未提交/未跟踪代码；各分支 handoff/SOURCE-MANIFEST.json 可查。当前没有暂存区独有修改。
+2. 新快照使用 311a60c（先前的 GitHub main）作为比较基线。原本独立/共享仓库的真实提交号另有记录；这不是把多个真实历史自动合并。
+3. 大文件、知识库 active 数据及 governance SQLite 经 Git LFS 传递。另一台电脑需运行 git lfs pull；普通 Git 指针文本不是实际数据库。
+4. 原始Git历史/ 下的 bundle 保留原仓库的 Git 引用和提交对象，并已执行 bundle verify。它们没有自动包含旧 Git LFS 原始数据；旧 LFS 对象仍在原仓库 .git/lfs/objects。不要把 bundle 当作完整数据备份。
+5. 密钥、.env 私有配置、.local、VM/WSL、Python/Node 环境、缓存、目录链接、blind-oracle 隐藏答案未上传。来源库忽略的实验与资料也未因本次整理自动加入 Git。
+6. 模式扫描的候选命中已核查为离线测试假值或 Plotly 代码字符串；扫描不构成绝对无敏感信息保证。
+
+三、仍在本机的材料与运行资源（不含在普通源码分支内）
+ 48.254 GiB  D:\sylph-tr\.runtime\vm
+  9.064 GiB  D:\TamarinFaith\.runtime\wsl
+  8.437 GiB  D:\SylphTR-Project\.consolidation
+  4.863 GiB  D:\论文B\output
+  2.893 GiB  D:\sp\年度合集
+  1.000 GiB  D:\SylphTR-RAG-20260928\legacy-complete-index-1.0
+  1.000 GiB  D:\SylphTR-RAG-20260928\legacy-complete-index-1.0-checkpoints
+  0.932 GiB  D:\SylphTR-RAG-20260928\temp
+  0.669 GiB  D:\C盘迁移\2026-09-28\Documents\ChatGPT\论文B\output
+  0.639 GiB  D:\sp\2024
+  0.580 GiB  D:\sp\2026
+  0.556 GiB  D:\SylphTR-Project\archives\experiments
+  0.479 GiB  D:\sp\2023
+  0.454 GiB  D:\SylphTR-RAG-20260928\models
+  0.395 GiB  D:\sp\2025
+  0.346 GiB  D:\sylph-tr\.runtime\deploy
+  0.301 GiB  D:\SylphTR-Project\output
+  0.281 GiB  D:\SylphTR-RAG-20260928\legacy-complete-views-1.0
+  0.235 GiB  D:\SylphTR-RAG-20260928\minilm-fixed-revision-changed-copy-20260930
+  0.235 GiB  D:\SylphTR-RAG-20260928\minilm-fixed-revision-prepared-20260930
+  0.235 GiB  D:\SylphTR-RAG-20260928\card-model-cache-controlled127-20260930
+  0.222 GiB  D:\SylphTR-RAG-20260928\legacy-vector-1.1
+  0.222 GiB  D:\SylphTR-RAG-20260928\template-promotion-stage-20260930
+  0.222 GiB  D:\SylphTR-RAG-20260928\legacy-vector-1.1-checkpoint-v2
+  0.213 GiB  D:\sp\2022
+  0.195 GiB  D:\SylphTR-Project\research\materials
+  0.193 GiB  D:\sp\2021
+  0.126 GiB  D:\SylphTR-Project\archives\migrations
+  0.122 GiB  D:\sp\2020
+  0.069 GiB  D:\SylphTR-RAG-20260928\temp-corrected
+  0.068 GiB  D:\sp\2018
+  0.060 GiB  D:\sp\2019
+  0.045 GiB  D:\sp\2017
+  0.040 GiB  D:\sp\2016
+  0.034 GiB  D:\SylphTR-RAG-20260928\workflow-preclaim-final-temp-20260929
+  0.032 GiB  D:\sp\2014
+  0.032 GiB  D:\sp\2015
+  0.030 GiB  D:\SylphTR-RAG-20260928\layer1-slot-final-temp-20260929
+  0.029 GiB  D:\SylphTR-RAG-20260928\slot-final-v2-temp-20260929
+  0.029 GiB  D:\SylphTR-RAG-20260928\slot-final-temp-20260929
+  0.028 GiB  D:\SylphTR-RAG-20260928\workflow-preclaim-affected-temp-20260929
+  0.027 GiB  D:\SylphTR-RAG-20260928\arm-receipt-final-temp-20260929
+  0.026 GiB  D:\SylphTR-RAG-20260928\layer1-slot-affected-temp-20260929
+  0.025 GiB  D:\sylph-tr\.runtime\clean-pycache
+  0.024 GiB  D:\sp\2013
+  0.021 GiB  D:\SylphTR-RAG-20260928\arm-receipt-affected-temp-20260929
+  0.020 GiB  D:\sylph-tr\.runtime\clean-pycache-2
+
+完整物理目录构成见 资料与运行资源构成.json。扫描未跟随目录链接，未发生读取错误；这是目录大小盘点，不是逐文件内容备份。D:\论文、D:\sp、TamarinFaith 与 codex-temp 含周边研究材料，不代表它们全部都属于 SylphTR。
+.consolidation 保留先前清理过的历史实验/知识库副本的恢复对象。查询使用 tools/consolidation/materials.py；恢复到新的空目的路径。旧 legacy-python 环境已经按此前指示删除，主 .venv 仍在，应按依赖文件在另一台电脑重建。
+
+四、另一台电脑怎么接入
+请先在另一台电脑保全当前修改，再创建并推送独立分支 codex/other-pc-20261117。检查 git diff 和待提交路径，排除密钥、运行缓存、VM。不要直接 git pull 覆盖工作区，也不要强推 main。
+建议交给另一台电脑的助手执行下列任务：
+“把本机 SylphTR 工程及独立修改整理到 leezx2006/sylph-tr 的新分支 codex/other-pc-20261117。保留未提交源码和必要知识库，用 Git LFS 处理大文件，排除私有凭据和缓存，验证上传结果。参考 codex/merge-20261117-main/handoff/ 的交接材料；不要修改 main，不要先自动合并。”
+
+想在新文件夹单独查看本机主版本，可执行：
+git clone --branch codex/merge-20261117-main https://github.com/leezx2006/sylph-tr.git SylphTR-merge
+cd SylphTR-merge
+git lfs install
+git lfs pull
+
+待另一台电脑分支上传后：
+git fetch origin
+git diff --stat origin/codex/merge-20261117-main origin/codex/other-pc-20261117
+再按解译、RAG、编译/验证、前端、训练与实验配置分别核对；确定保留项后建立专用合并分支。
+
+五、核验范围
+传递核验.json 记录 Git 对象、源文件 SHA-256 和 LFS 对象哈希核验。GitHub上传核验.json 记录远端分支提交一致与 LFS 可下载检查。没有重跑完整业务测试，没有声称两台电脑已完成合并。
