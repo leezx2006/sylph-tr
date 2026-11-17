@@ -1,0 +1,11 @@
+--- defective.spthy
++++ reference-fix.spthy
+@@ -6,7 +6,7 @@
+ rule Register:
+   [ Fr(~sk) ]
+   -->
+-  [ !Ltk($B,~sk), Out(pk(~sk)), Out(~sk) ]
++  [ !Ltk($B,~sk), Out(pk(~sk)) ]
+ 
+ rule Send:
+   [ !Ltk(B,sk), In(A), Fr(~m) ]

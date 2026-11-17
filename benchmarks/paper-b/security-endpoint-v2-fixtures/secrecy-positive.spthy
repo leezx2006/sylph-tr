@@ -1,0 +1,23 @@
+theory PaperBV2SecrecyPositive
+begin
+
+functions: transcript/1, protected/1
+
+rule Start:
+  [ Fr(~sid), Fr(~session_key) ]
+  --[ ProtocolStart('initiator','responder',~sid) ]->
+  [ Stage1(~sid, transcript(~sid), ~session_key),
+    Out(protected(~session_key)) ]
+
+rule Send:
+  [ Stage1(sid, transcript_value, session_key) ]
+  --[ MessageSent('initiator','responder',sid,transcript_value) ]->
+  [ Stage2(sid, transcript_value, session_key) ]
+
+rule Complete:
+  [ Stage2(sid, transcript_value, session_key) ]
+  --[ ProtocolComplete('initiator','responder',sid,transcript_value,session_key),
+      Secret('initiator','responder',sid,transcript_value,session_key) ]->
+  [ ]
+
+end

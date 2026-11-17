@@ -1,0 +1,37 @@
+{
+  "schema_version": "sylph-tr.hidden-property-ast/1.0",
+  "properties": [
+    {
+      "id": "response_reachable",
+      "lemma_name": "SylphTR_Reach_Response",
+      "category": "executability",
+      "trace_quantifier": "exists-trace",
+      "expected_reference_verdict": "verified",
+      "source_include": "hidden_reachability.spthy.inc"
+    },
+    {
+      "id": "commit_reachable",
+      "lemma_name": "SylphTR_Reach_Commit",
+      "category": "executability",
+      "trace_quantifier": "exists-trace",
+      "expected_reference_verdict": "verified",
+      "source_include": "hidden_reachability.spthy.inc"
+    },
+    {
+      "id": "commit_has_response",
+      "lemma_name": "SylphTR_CommitHasResponse",
+      "category": "authentication",
+      "trace_quantifier": "all-traces",
+      "expected_reference_verdict": "verified",
+      "source_include": "hidden_properties.spthy.inc"
+    },
+    {
+      "id": "unique_commit",
+      "lemma_name": "SylphTR_UniqueCommit",
+      "category": "replay_resistance",
+      "trace_quantifier": "all-traces",
+      "expected_reference_verdict": "verified",
+      "source_include": "hidden_properties.spthy.inc"
+    }
+  ]
+}

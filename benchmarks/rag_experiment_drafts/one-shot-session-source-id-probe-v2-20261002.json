@@ -1,0 +1,638 @@
+{
+  "schema_version": "sylph-tr.development-authored-capability-probe/0.1",
+  "authority": "machine_authored_candidate_revision_not_actual_Layer1_or_Layer2",
+  "author_id": "codex-machine-development-author",
+  "reviewer_id": "",
+  "parent_probe": {
+    "path": "D:\\论文B\\sylph-tr-paper-b\\benchmarks\\rag_experiment_drafts\\one-shot-session-capability-probe-v1-20261002.json",
+    "sha256": "59c1f5d9b194fb90a3ac0ea56c1705731413e8e9b236de4d339a7e8655c6de0a"
+  },
+  "source_handoff": {
+    "path": "D:\\论文B\\output\\rag-build-implementation-20260928\\evaluation\\task-capability-h16-v3-20261002\\synthetic-confirmed-handoff.json",
+    "sha256": "e748edda5019ebe5bd0de04714ffba41fe397106a5d359891a60ea337dcca237"
+  },
+  "source_text": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review.\n\nParticipants, roles and duties\nA requester and responder may have multiple concurrent sessions. Each session is identified by a fresh requester nonce.\n\nCryptographic operations and signed/MACed/transcript fields\nThe responder signs a receipt containing requester identity, responder identity, session nonce and requested operation.\n\nInitial knowledge, key ownership and trust sources\nThe requester initially has the responder's authenticated public key, retained for use across sessions. The responder owns the matching private key.\n\nOrdered messages, checks and accept/reject conditions\nThe requester creates a pending-session record and sends its nonce and operation. It accepts a returned receipt only after verifying the matching signature and consuming that session's pending record.\n\nState lifecycle, freshness, attacker and compromise conditions\nPending-session records are single-use resources; trusted key knowledge is persistent. The attacker can replay a receipt or deliver one session's receipt to another pending session.\n\nFunctional requirements and requested security properties\nRequest a unique matching responder action for every requester completion and a reachable honest completion. One completion must consume only its own pending session and preserve trust needed by other sessions.\n\nDeclared experiment design choices\n- The receipt exchange, chosen roles and fresh nonce are proposed new-protocol choices.\n- Tamarin fact semantics and injective-agreement guidance inform the modeling obligations; they are not a published specification of this protocol.\n\nAbstraction and capability limits requiring review\n- The uniqueness request requires actual event, freshness and state-consumption checks, not a restriction that assumes the desired property.\n- Reachability and each correspondence property remain unproved until the actual generated model is reviewed and run.\n\nEngineering probe assumption\nFor this machine-authored engineering probe only, name the roles Requester and Responder, use one fixed public operation identifier OperationId, and assume ideal symbolic signatures and an active network attacker without key compromise. This additional modeling choice is pending review and does not define the complete original task.",
+  "source_ids_and_scopes_unchanged": true,
+  "candidate_identity_mapping": {
+    "Requester": "requester",
+    "Responder": "responder",
+    "SessionNonce": "nonce",
+    "OperationId": "operation",
+    "ReceiptBody": "receipt_body",
+    "ReceiptSignature": "receipt_sig",
+    "ResponderSk": "sk",
+    "ResponderPk": "pk",
+    "RequestMessage": "request_message",
+    "ReceiptMessage": "receipt_message",
+    "PendingSession": "pending"
+  },
+  "candidate_edits": [
+    {
+      "pointer": "/requirement_environment/roles/0/id",
+      "before": "Requester",
+      "after": "requester",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/roles/1/id",
+      "before": "Responder",
+      "after": "responder",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/values/2/id",
+      "before": "OperationId",
+      "after": "operation",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/values/3/id",
+      "before": "SessionNonce",
+      "after": "nonce",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/values/3/creator",
+      "before": "Requester",
+      "after": "requester",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/values/4/id",
+      "before": "ReceiptBody",
+      "after": "receipt_body",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/values/5/id",
+      "before": "ReceiptSignature",
+      "after": "receipt_sig",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/values/5/type/signer",
+      "before": "Responder",
+      "after": "responder",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/keys/0/id",
+      "before": "ResponderSk",
+      "after": "sk",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/keys/0/owner",
+      "before": "Responder",
+      "after": "responder",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/keys/1/id",
+      "before": "ResponderPk",
+      "after": "pk",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/keys/1/owner",
+      "before": "Responder",
+      "after": "responder",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/messages/0/id",
+      "before": "RequestMessage",
+      "after": "request_message",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/messages/0/sender",
+      "before": "Requester",
+      "after": "requester",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/messages/0/receiver",
+      "before": "Responder",
+      "after": "responder",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/messages/0/fields/0",
+      "before": "SessionNonce",
+      "after": "nonce",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/messages/0/fields/1",
+      "before": "OperationId",
+      "after": "operation",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/messages/1/id",
+      "before": "ReceiptMessage",
+      "after": "receipt_message",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/messages/1/sender",
+      "before": "Responder",
+      "after": "responder",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/messages/1/receiver",
+      "before": "Requester",
+      "after": "requester",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/messages/1/fields/0",
+      "before": "ReceiptSignature",
+      "after": "receipt_sig",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/states/0/id",
+      "before": "PendingSession",
+      "after": "pending",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/states/0/owner",
+      "before": "Requester",
+      "after": "requester",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/states/0/access_roles/0",
+      "before": "Requester",
+      "after": "requester",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/states/0/fields/0",
+      "before": "SessionNonce",
+      "after": "nonce",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/states/0/fields/1",
+      "before": "OperationId",
+      "after": "operation",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/events/0/arguments/2",
+      "before": "SessionNonce",
+      "after": "nonce",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/events/0/arguments/3",
+      "before": "OperationId",
+      "after": "operation",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/events/0/arguments/4",
+      "before": "ReceiptBody",
+      "after": "receipt_body",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/events/1/arguments/2",
+      "before": "SessionNonce",
+      "after": "nonce",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/events/1/arguments/3",
+      "before": "OperationId",
+      "after": "operation",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/events/1/arguments/4",
+      "before": "ReceiptBody",
+      "after": "receipt_body",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/0/role",
+      "before": "Requester",
+      "after": "requester",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/0/operations/0/value_ref",
+      "before": "SessionNonce",
+      "after": "nonce",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/0/operations/1/state_id",
+      "before": "PendingSession",
+      "after": "pending",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/0/operations/2/message_id",
+      "before": "RequestMessage",
+      "after": "request_message",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/1/role",
+      "before": "Responder",
+      "after": "responder",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/1/operations/0/message_id",
+      "before": "RequestMessage",
+      "after": "request_message",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/1/operations/1/output_ref",
+      "before": "ReceiptBody",
+      "after": "receipt_body",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/1/operations/1/components/2",
+      "before": "SessionNonce",
+      "after": "nonce",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/1/operations/1/components/3",
+      "before": "OperationId",
+      "after": "operation",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/1/operations/2/key_ref",
+      "before": "ResponderSk",
+      "after": "sk",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/1/operations/2/message_ref",
+      "before": "ReceiptBody",
+      "after": "receipt_body",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/1/operations/2/output_ref",
+      "before": "ReceiptSignature",
+      "after": "receipt_sig",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/1/operations/4/message_id",
+      "before": "ReceiptMessage",
+      "after": "receipt_message",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/2/role",
+      "before": "Requester",
+      "after": "requester",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/2/operations/0/state_id",
+      "before": "PendingSession",
+      "after": "pending",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/2/operations/1/message_id",
+      "before": "ReceiptMessage",
+      "after": "receipt_message",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/2/operations/2/output_ref",
+      "before": "ReceiptBody",
+      "after": "receipt_body",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/2/operations/2/components/2",
+      "before": "SessionNonce",
+      "after": "nonce",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/2/operations/2/components/3",
+      "before": "OperationId",
+      "after": "operation",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/2/operations/3/key_ref",
+      "before": "ResponderPk",
+      "after": "pk",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/2/operations/3/message_ref",
+      "before": "ReceiptBody",
+      "after": "receipt_body",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/semantic_action_plan/steps/2/operations/3/signature_ref",
+      "before": "ReceiptSignature",
+      "after": "receipt_sig",
+      "reason": "candidate adopts fixed source object ID"
+    },
+    {
+      "pointer": "/requirement_environment/keys/1/trust_source",
+      "before": "registered",
+      "after": "initial",
+      "reason": "match explicit initial-trust source and unchanged handoff",
+      "source_span": {
+        "start": 557,
+        "end": 660,
+        "quote": "The requester initially has the responder's authenticated public key, retained for use across sessions."
+      }
+    }
+  ],
+  "requirement_environment": {
+    "schema_version": "sylph-tr.requirement-environment/1.0",
+    "protocol_id": "OneShotSessionReceiptProbe",
+    "roles": [
+      {
+        "id": "requester",
+        "initial_values": []
+      },
+      {
+        "id": "responder",
+        "initial_values": []
+      }
+    ],
+    "values": [
+      {
+        "id": "requester_id",
+        "type": {
+          "kind": "Agent"
+        },
+        "creator": null,
+        "public": true
+      },
+      {
+        "id": "responder_id",
+        "type": {
+          "kind": "Agent"
+        },
+        "creator": null,
+        "public": true
+      },
+      {
+        "id": "operation",
+        "type": {
+          "kind": "Request"
+        },
+        "creator": null,
+        "public": true
+      },
+      {
+        "id": "nonce",
+        "type": {
+          "kind": "Nonce"
+        },
+        "creator": "requester",
+        "public": false
+      },
+      {
+        "id": "receipt_body",
+        "type": {
+          "kind": "Transcript"
+        },
+        "creator": null,
+        "public": false
+      },
+      {
+        "id": "receipt_sig",
+        "type": {
+          "kind": "Signature",
+          "signer": "responder",
+          "message_type": {
+            "kind": "Transcript"
+          }
+        },
+        "creator": null,
+        "public": false
+      },
+      {
+        "id": "VerifiedReceipt",
+        "type": {
+          "kind": "Verified",
+          "message_type": {
+            "kind": "Transcript"
+          }
+        },
+        "creator": null,
+        "public": false
+      }
+    ],
+    "keys": [
+      {
+        "id": "sk",
+        "kind": "signing_private",
+        "owner": "responder",
+        "owners": [],
+        "trust_source": "initial"
+      },
+      {
+        "id": "pk",
+        "kind": "verification_public",
+        "owner": "responder",
+        "owners": [],
+        "trust_source": "initial"
+      }
+    ],
+    "messages": [
+      {
+        "id": "request_message",
+        "sender": "requester",
+        "receiver": "responder",
+        "fields": [
+          "nonce",
+          "operation"
+        ]
+      },
+      {
+        "id": "receipt_message",
+        "sender": "responder",
+        "receiver": "requester",
+        "fields": [
+          "receipt_sig"
+        ]
+      }
+    ],
+    "states": [
+      {
+        "id": "pending",
+        "owner": "requester",
+        "access_roles": [
+          "requester"
+        ],
+        "persistent": false,
+        "initial": false,
+        "fields": [
+          "nonce",
+          "operation"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "ResponderRunning",
+        "kind": "running",
+        "arguments": [
+          "requester_id",
+          "responder_id",
+          "nonce",
+          "operation",
+          "receipt_body"
+        ],
+        "guard_verified": []
+      },
+      {
+        "id": "RequesterCommit",
+        "kind": "commit",
+        "arguments": [
+          "requester_id",
+          "responder_id",
+          "nonce",
+          "operation",
+          "receipt_body"
+        ],
+        "guard_verified": [
+          "VerifiedReceipt"
+        ]
+      }
+    ],
+    "security_goals": [
+      {
+        "id": "ReceiptInjectiveAgreement",
+        "kind": "injective_agreement",
+        "running_event": "ResponderRunning",
+        "commit_event": "RequesterCommit",
+        "secret_ref": null
+      }
+    ]
+  },
+  "semantic_action_plan": {
+    "schema_version": "sylph-tr.semantic-action-plan/1.0",
+    "protocol_id": "OneShotSessionReceiptProbe",
+    "steps": [
+      {
+        "step_id": "Request",
+        "role": "requester",
+        "operations": [
+          {
+            "kind": "fresh_value",
+            "value_ref": "nonce"
+          },
+          {
+            "kind": "create_state",
+            "state_id": "pending"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "request_message"
+          }
+        ]
+      },
+      {
+        "step_id": "IssueReceipt",
+        "role": "responder",
+        "operations": [
+          {
+            "kind": "receive_message",
+            "message_id": "request_message"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "receipt_body",
+            "components": [
+              "requester_id",
+              "responder_id",
+              "nonce",
+              "operation"
+            ]
+          },
+          {
+            "kind": "sign_registered",
+            "key_ref": "sk",
+            "message_ref": "receipt_body",
+            "output_ref": "receipt_sig"
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "ResponderRunning"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "receipt_message"
+          }
+        ]
+      },
+      {
+        "step_id": "AcceptReceipt",
+        "role": "requester",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "state_id": "pending"
+          },
+          {
+            "kind": "receive_message",
+            "message_id": "receipt_message"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "receipt_body",
+            "components": [
+              "requester_id",
+              "responder_id",
+              "nonce",
+              "operation"
+            ]
+          },
+          {
+            "kind": "verify_registered_signature",
+            "key_ref": "pk",
+            "message_ref": "receipt_body",
+            "signature_ref": "receipt_sig",
+            "output_ref": "VerifiedReceipt"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "RequesterCommit"
+          },
+          {
+            "kind": "terminate"
+          }
+        ]
+      }
+    ]
+  },
+  "additional_assumptions": [
+    "For this machine-authored engineering probe only, name the roles Requester and Responder, use one fixed public operation identifier OperationId, and assume ideal symbolic signatures and an active network attacker without key compromise. This additional modeling choice is pending review and does not define the complete original task."
+  ],
+  "formal_admission": false,
+  "model_calls_authorized": false,
+  "limitations": [
+    "Session scope mapping remains pending; same IDs do not prove scope.",
+    "The one fixed public operation and ideal uncompromised signatures are authored assumptions.",
+    "Independent source fidelity and true model/RAG comparisons remain absent."
+  ]
+}

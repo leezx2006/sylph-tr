@@ -72,7 +72,7 @@ def complete_workflow(host: CompletionHost, workflow_id: str, cancel_event: thre
     status = str(result.get("status", "failed"))
     state = (
         "succeeded" if result.get("accepted") is True
-        else "awaiting_fidelity" if status == "semantic_fidelity_required" or result.get("repair_disposition") == "awaiting_fidelity"
+        else "awaiting_fidelity" if status == "semantic_fidelity_required"
         else status if status in {"timeout", "paused", "cancelled"}
         else "rejected"
     )

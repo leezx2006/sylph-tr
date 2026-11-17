@@ -1,0 +1,41 @@
+\section{Introduction}
+
+Security-protocol modeling is unusually unforgiving for generative systems.
+A candidate may be valid JSON and resemble Tamarin source while using a fact at
+inconsistent arities, emitting an action with an unbound variable, omitting a
+fresh origin, or proving a vacuous property whose trigger is unreachable.
+Static output grammars catch none of these semantic relationships. Conversely,
+a validator applied only to a completed theory cannot prevent the model from
+spending its budget along an already impossible construction path.
+
+Our central observation is that Tamarin construction can be exposed as a
+sequence of typed semantic actions over a partial theory. The host, rather than
+the model, owns the state transition relation and the finite event contract.
+This representation makes three outcomes explicit: a proposal may be locally
+invalid while the current state remains repairable; a valid action may extend
+the state; or a committed state may contain a stable error that every extension
+preserves. Only the third outcome justifies permanent branch pruning.
+
+We instantiate this idea in \system, a proof-backed online generator for a
+bounded direct-Tamarin fragment. A model proposes one structured action through
+a state-dependent closed schema. Python performs fast checks, while Lean~4
+recomputes the correctness-critical predicates at rule sealing, stable branch
+rejection, and completion. A completed typed state is rendered by a backend-
+owned canonical printer and checked by a real Tamarin process.
+
+This paper makes four contributions:
+\begin{enumerate}
+  \item an action-level partial-theory semantics that separates proposal
+  rejection, stable branch rejection, and checked completion;
+  \item a Lean~4 development proving preservation, nine certificate classes,
+  relative prefix tolerance, completion soundness, contract coverage, and
+  search safety for the declared fragment;
+  \item an end-to-end implementation with a model-inaccessible contract,
+  dynamic schemas, hash-bound evidence, Codex, Lean, and Tamarin; and
+  \item a preregistered, resource-bounded evaluation with deterministic prefix
+  tests and 720 held-out provider workflows across six conditions.
+\end{enumerate}
+
+We do not claim that structural completion proves a protocol secure or that a
+finite contract completely captures natural-language intent. These boundaries
+are part of the contribution: the system makes them explicit and auditable.

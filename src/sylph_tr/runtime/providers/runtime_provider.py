@@ -15,6 +15,14 @@ from typing import Any, Mapping, cast
 from urllib.error import HTTPError, URLError
 
 
+OUTPUT_CONTRACT_INSTRUCTION = (
+    "Return exactly one JSON object, without Markdown fences or surrounding text. "
+    "If response_schema is supplied, conform to that JSON Schema exactly: "
+    "include all required fields, preserve fixed identity/version values, and do not "
+    "add fields forbidden by the schema. Return an instance, not the schema itself."
+)
+
+
 @dataclass(frozen=True)
 class Dependencies:
     """Host callbacks, type identities and policy values used by this service."""
@@ -47,9 +55,16 @@ def _call_generation_chat(
     """Dispatch structured generation without changing the validation pipeline."""
 
     model_call_context = getattr(self, "_model_call_context", None)
+    from sylph_tr.requirements.layer2_outcome import response_contract, inspect_model_outcome
+    workflow_job = getattr(self, '_workflow_jobs', {}).get(getattr(model_call_context, 'workflow_id', None))
+    layer1 = getattr(workflow_job, 'layer1_output', None)
+    if layer1 is not None and response_schema is not None:
+        response_schema = response_contract(response_schema)
+    from sylph_tr.runtime.providers.layer2_prompt import structured_layer2_messages
+    messages = structured_layer2_messages(self, messages, response_schema)
     provider_name = str(getattr(model_call_context, "provider", "deepseek"))
     if provider_name != "codex_app_cli":
-        return self._call_deepseek_chat(
+        result = self._call_deepseek_chat(
             messages=messages,
             model=model,
             temperature=temperature,
@@ -58,6 +73,8 @@ def _call_generation_chat(
             response_schema=response_schema,
             schema_name=schema_name,
         )
+        inspect_model_outcome(result, layer1)
+        return result
     provider = getattr(self._model_call_context, "codex_provider", None)
     if not isinstance(provider, _ports.CodexCliProvider):
         provider = _ports.CodexCliProvider(
@@ -122,6 +139,7 @@ def _call_generation_chat(
         self._model_call_ledgers[workflow_id] = [
             dict(row) for row in snapshot.get("model_call_records", [])
         ]
+    inspect_model_outcome(result, layer1)
     return {
         "choices": [
             {
@@ -152,13 +170,16 @@ def _call_deepseek_chat(
         )
     url = f"{self.deepseek_base_url}/chat/completions"
     strict_schema_requested = isinstance(response_schema, Mapping)
+    force_json_object = bool(getattr(self._model_call_context, "force_json_object", False))
     strict_schema_active = bool(
-        strict_schema_requested and self.strict_json_schema_decoding
+        strict_schema_requested and self.strict_json_schema_decoding and not force_json_object
     )
-    structured_output_downgrade = (
-        "provider_capability_not_configured"
-        if strict_schema_requested and not strict_schema_active
-        else None
+    wire_requested_mode = "json_schema" if strict_schema_active else "json_object"
+    structured_output_downgrade = None
+    mode_reason = (
+        "chat_completions_schema_not_supported" if force_json_object else
+        "json_schema_disabled_by_configuration" if strict_schema_requested and not strict_schema_active
+        else "strict_json_schema_requested" if strict_schema_active else "no_schema_requested"
     )
 
     def response_format() -> dict[str, Any]:
@@ -177,14 +198,7 @@ def _call_deepseek_chat(
     # Deliver the exact host schema in both modes so a provider fallback never
     # drops the output contract. This is guidance, not semantic certification;
     # the existing local schema/compiler/acceptance gates remain authoritative.
-    output_contract: dict[str, Any] = {
-        "instruction": (
-            "Return exactly one JSON object, without Markdown fences or surrounding text. "
-            "If response_schema is supplied, conform to that JSON Schema exactly: "
-            "include all required fields, preserve fixed identity/version values, and do not "
-            "add fields forbidden by the schema. Return an instance, not the schema itself."
-        ),
-    }
+    output_contract: dict[str, Any] = {"instruction": OUTPUT_CONTRACT_INSTRUCTION}
     if strict_schema_requested:
         output_contract.update(response_schema=dict(cast(Mapping[str, Any], response_schema)))
     # Do not mutate caller messages; persisted evidence must describe these
@@ -347,10 +361,12 @@ def _call_deepseek_chat(
             )
             if isinstance(parsed, dict):
                 parsed["_sylph_structured_output"] = {
-                    "requested": "json_schema" if strict_schema_requested else "json_object",
+                    "requested": wire_requested_mode,
                     "used": "json_schema" if strict_schema_active else "json_object",
                     "strict": strict_schema_active,
                     "local_schema_validation_required": strict_schema_requested,
+                    "schema_supplied_as_prompt_guidance": strict_schema_requested and not strict_schema_active,
+                    "mode_reason": mode_reason,
                     "downgrade_reason": structured_output_downgrade,
                 }
             return parsed

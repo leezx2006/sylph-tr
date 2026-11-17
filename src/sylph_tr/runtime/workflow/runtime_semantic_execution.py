@@ -13,7 +13,8 @@ import threading
 from copy import deepcopy
 from typing import Any, Mapping
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
-from sylph_tr.runtime.api.runtime_clarification import validate_workflow_clarification, reviewed_existing_admission
+from sylph_tr.runtime.api.runtime_clarification import validate_workflow_clarification
+from sylph_tr.requirements.layer2_outcome import RequirementInformationNeeded, require_consistent_input
 from sylph_tr.runtime.workflow.runtime_repair_policy import RepairPolicySession
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import GenerationHost
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import VerificationHost
@@ -68,17 +69,6 @@ class Dependencies:
     validate_requirement_environment: Any
 
 
-def existing_attack_disposition(task_mode: str, result: Mapping[str, Any]) -> str | None:
-    """Stop redesign on a host-produced attack diagnosis, not grant acceptance.
-
-    Fidelity and complete analysis still require the independent strict verdict.
-    Even an incomplete attack is not evidence that the source was misread.
-    """
-    if task_mode == "model_existing" and result.get("attack_found") is True:
-        return "awaiting_fidelity" if result.get("analysis_complete") is True else "analysis_incomplete"
-    return None
-
-
 def _execute_semantic_action_workflow(
     self,
     workflow_id: str,
@@ -97,9 +87,16 @@ def _execute_semantic_action_workflow(
         self._model_call_context.workflow_id = workflow_id
         self._model_call_context.provider = job.provider
         self._model_call_context.reasoning_effort = job.reasoning_effort
-        self._model_call_context.model_call_budget = min(
-            7, self.security.max_model_calls_per_workflow
+        effective_model_budget = min(
+            job.model_call_budget or 7, self.security.max_model_calls_per_workflow
         )
+        if job.model_call_budget != effective_model_budget:
+            self._update_workflow_job(
+                workflow_id, model_call_budget=effective_model_budget
+            )
+        self._model_call_context.model_call_budget = effective_model_budget
+        self._model_call_context.tamarin_call_budget = job.tamarin_call_budget or 12
+        self._model_call_context.tamarin_call_usage = 0
         self._model_call_context.round_index = 0
         self._model_call_context.node = "semantic_action_plan"
         self._model_call_context.purpose = "high_level_semantic_actions_only"
@@ -109,13 +106,7 @@ def _execute_semantic_action_workflow(
         repair_policy = None
         try:
             validate_workflow_clarification(self, job)
-            host_contract = self._contract_store.load(workflow_id)
-            if host_contract is not None:
-                self._contract_store.resolve_input(host_contract["task_id"], {
-                    "natural_language": job.natural_language,
-                    "requirement_environment": job.requirement_environment,
-                    "task_mode": job.task_mode, "document_contract": job.document_contract,
-                }, parent_workflow_id=workflow_id)
+            require_consistent_input(getattr(job, 'layer1_output', None))
             if cancel_event.is_set():
                 raise _ports.TaskCancelledError("workflow cancelled before semantic action generation")
             if job.fixed_semantic_action_plan is not None:
@@ -132,17 +123,7 @@ def _execute_semantic_action_workflow(
                 job.natural_language, task_mode=job.task_mode,
                 signature_only=job.signature_goal is not None or job.signature_goal_mode,
             )
-            source_admission = reviewed_existing_admission(self, {
-                'host_task_id': (host_contract or {}).get('task_id'),
-                'task_mode': job.task_mode, 'clarification_id': job.clarification_id,
-                'natural_language': job.natural_language, 'document_contract': job.document_contract,
-                'requirement_environment': job.requirement_environment,
-                'executable_operator_mode': job.executable_operator_mode,
-                'operator_cegis_enabled': job.operator_cegis_enabled,
-                'fixed_semantic_action_plan': job.fixed_semantic_action_plan,
-                'synthesis_constraints': job.synthesis_constraints,
-            }, parent_workflow_id=workflow_id if host_contract else None) or source_admission
-            if not source_admission["allowed_to_search"] and not source_admission.get('allowed_to_generate_actions'):
+            if not source_admission["allowed_to_search"]:
                 rejected = {
                     **dict(job.result or {}), "source_admission": source_admission,
                     "status": "source_requirement_rejected", "current_node": "source_admission",
@@ -235,7 +216,6 @@ def _execute_semantic_action_workflow(
 
             def repair_deterministic_lifecycle_failures(candidate_plan, candidate_result, current_environment=None):
                 return repair_lifecycle(completion_host, job, workflow_id, candidate_plan, candidate_result,
-                    host_contract=host_contract,
                     environment=environment if current_environment is None else current_environment,
                     cancel_event=cancel_event, repair_attempts=repair_attempts,
                     state=deterministic_state,
@@ -247,7 +227,6 @@ def _execute_semantic_action_workflow(
                     plan, result
                 )
             operator_search_result = run_operator_search(generation_host,
-                host_contract=host_contract,
                 atomic_only_retrieval=atomic_only_retrieval,
                 environment=environment,
                 evaluate=evaluate,
@@ -270,11 +249,6 @@ def _execute_semantic_action_workflow(
             # obligation. Redispatch without resetting any per-layer budget.
             repair_dispatch_seen: set[str] = set()
             while not cancel_event.is_set():
-                disposition = existing_attack_disposition(job.task_mode, result)
-                if disposition is not None:
-                    result = {**result, "repair_disposition": disposition,
-                              "repair_stop_reason": "attack is not authorization to redesign the existing protocol"}
-                    break
                 dispatch_fingerprint = _ports.canonical_sha256({
                     "environment": environment.normalized,
                     "plan": plan,
@@ -286,7 +260,6 @@ def _execute_semantic_action_workflow(
                 repair_dispatch_seen.add(dispatch_fingerprint)
                 action_diagnostic = result.get("diagnostic")
                 cross_repair_result = run_cross_repair(generation_host,
-                    host_contract=host_contract,
                     action_diagnostic=action_diagnostic,
                     action_retrieval=action_retrieval,
                     atomic_only_retrieval=atomic_only_retrieval,
@@ -325,7 +298,6 @@ def _execute_semantic_action_workflow(
                 requirement_stage = cross_repair_result.requirement_stage
                 result = cross_repair_result.result
                 global_repair_result = run_global_repair(generation_host,
-                    host_contract=host_contract,
                     action_diagnostic=action_diagnostic,
                     action_retrieval=action_retrieval,
                     atomic_only_retrieval=atomic_only_retrieval,
@@ -350,7 +322,6 @@ def _execute_semantic_action_workflow(
                 result = global_repair_result.result
 
                 local_repair_result = run_local_repair(generation_host,
-                    host_contract=host_contract,
                     atomic_only_retrieval=atomic_only_retrieval,
                     cancel_event=cancel_event,
                     environment=environment,
@@ -388,6 +359,14 @@ def _execute_semantic_action_workflow(
                 operator_cegis=operator_cegis,
                 operator_repair_decision=operator_repair_decision,
                 _ports=_ports)
+        except RequirementInformationNeeded as exc:
+            if repair_policy is not None:
+                repair_policy.interrupt()
+            self._update_workflow_job(workflow_id, state="rejected", error=None,
+                result={**dict(job.result or {}), **self._model_ledger_snapshot(workflow_id),
+                        "status": exc.status, "current_node": "requirement_review", "accepted": False,
+                        "clarification_items": exc.items, "semantic_fidelity_passed": False,
+                        "terminal_reason": "需要补充或核对需求字段；请根据定位创建新的审核版本。"})
         except _ports.SearchStopped as exc:
             if repair_policy is not None:
                 repair_policy.interrupt(cancelled=True)
@@ -475,8 +454,5 @@ def _execute_frozen_document_model(
     }
     result.pop("result_sha256", None)
     result["result_sha256"] = _ports.canonical_sha256(result)
-    disposition = existing_attack_disposition(job.task_mode, result)
-    if disposition is not None:
-        result["repair_disposition"] = disposition
-    state = "succeeded" if result["accepted"] else "awaiting_fidelity" if result["status"] == "semantic_fidelity_required" or disposition == "awaiting_fidelity" else result["status"] if result["status"] in {"paused", "cancelled", "timeout"} else "rejected"
+    state = "succeeded" if result["accepted"] else "awaiting_fidelity" if result["status"] == "semantic_fidelity_required" else result["status"] if result["status"] in {"paused", "cancelled", "timeout"} else "rejected"
     self._update_workflow_job(job.workflow_id, state=state, result=result, error=None)

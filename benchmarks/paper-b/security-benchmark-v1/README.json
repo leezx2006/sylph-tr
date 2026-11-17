@@ -1,0 +1,21 @@
+{
+  "name": "Paper-B Security Benchmark v1 seed release",
+  "generation_tasks": 6,
+  "repair_tasks": 6,
+  "stress_tasks": 1,
+  "publication_gate": "Results are pilot-only until every selected task has two independent expert reviews and contamination audit passes.",
+  "prompt_boundary": "Only generation/public and repair/public may be supplied to a model. All private paths are evaluator-only.",
+  "primary_endpoints": [
+    "executability_proved",
+    "security_goal_proved",
+    "semantic_fidelity_passed"
+  ],
+  "repair_endpoints": [
+    "security_goal_proved_after_repair",
+    "semantic_preservation",
+    "fault_rule_precision",
+    "fault_rule_recall",
+    "top_k_fault_hit",
+    "rollback_safe_before_or_at_fault"
+  ]
+}

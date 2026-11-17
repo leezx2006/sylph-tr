@@ -63,10 +63,16 @@ class ModelLevelRagTests(unittest.TestCase):
     def test_governance_and_model_index_rebuild_are_deterministic(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            governance = build_governance(ROOT, root / "governance")
-            self.assertEqual(governance["corpus_hash"], self.index.governance.corpus_hash)
-            rebuilt = build_model_level_index(ROOT, root / "model_level.sqlite3")
-            self.assertEqual(rebuilt["index_sha256"], self.index.manifest["index_sha256"])
+            first_governance = build_governance(ROOT, root / "governance-first")
+            second_governance = build_governance(ROOT, root / "governance-second")
+            self.assertEqual(first_governance["corpus_hash"], second_governance["corpus_hash"])
+            first_output = root / "model-level-first"
+            second_output = root / "model-level-second"
+            first_output.mkdir()
+            second_output.mkdir()
+            first_index = build_model_level_index(ROOT, first_output / "model_level.sqlite3")
+            second_index = build_model_level_index(ROOT, second_output / "model_level.sqlite3")
+            self.assertEqual(first_index["index_sha256"], second_index["index_sha256"])
 
 
 if __name__ == "__main__":

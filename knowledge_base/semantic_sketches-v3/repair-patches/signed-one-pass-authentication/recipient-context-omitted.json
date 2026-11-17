@@ -1,0 +1,37 @@
+{
+  "changed_repair_characters": 96,
+  "changed_source_characters": 90,
+  "claim_boundary": "The patch is a deterministic exact diff from the reviewed mutant to rule-equivalent reviewed repair. It is construction evidence, not a security proof or a unique-root-cause claim.",
+  "mutant_model_sha256": "5e4f023ccb5189ef2b540921d8b422d1d20bdfebedd896a78b1417b66bec9e51",
+  "operation_count": 2,
+  "operations": [
+    {
+      "after": "  let payload = <'one-pass-auth', A, B, window>\n",
+      "before": "  let payload = <'one-pass-auth', A, window>\n",
+      "end": 662,
+      "operation": "splice_exact",
+      "source_line_end": 26,
+      "source_line_start": 26,
+      "start": 617
+    },
+    {
+      "after": "  let payload = <'one-pass-auth', A, B, window>\n",
+      "before": "  let payload = <'one-pass-auth', A, window>\n",
+      "end": 457,
+      "operation": "splice_exact",
+      "source_line_end": 19,
+      "source_line_start": 19,
+      "start": 412
+    }
+  ],
+  "repair_model_sha256": "2b61103ebd9d04d56e7210bbcb78dd41a3807bbcb44ab276bda35d8fac38bbcd",
+  "reviewed_repair_model_sha256": "2b61103ebd9d04d56e7210bbcb78dd41a3807bbcb44ab276bda35d8fac38bbcd",
+  "schema_version": "sylph-tr.deterministic-repair-patch/2.0",
+  "theory_name_normalized_before_diff": true,
+  "typed_path": [
+    "messages",
+    "AuthenticationMessage",
+    "signed_payload",
+    "recipient"
+  ]
+}

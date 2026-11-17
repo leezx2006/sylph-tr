@@ -1,0 +1,89 @@
+theory FirstTimeUser_Error3
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: fst/1, pair/2, sdec/2, senc/2, snd/1
+equations:
+    fst(<x.1, x.2>) = x.1,
+    sdec(senc(x.1, x.2), x.2) = x.1,
+    snd(<x.1, x.2>) = x.2
+
+rule (modulo E) setup:
+   [ Fr( ~k ), Fr( ~m ) ] --> [ AgSt( $I, <~k, ~m> ), AgSt( $R, ~k ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) I_1:
+   [ AgSt( $I, <~k, ~m> ) ]
+  --[ Send( $I, $R, ~m ) ]->
+   [ Out( senc(~m, ~k) ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) R_1:
+   [ AgSt( $R, ~k ), In( senc(~m, ~k) ) ]
+  --[ Receive( $R, $I, ~m ), Secret( $R, ~n ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+lemma nonce_secret:
+  all-traces "∀ R m #i #j. ((Secret( R, m ) @ #i) ∧ (K( m ) @ #j)) ⇒ (⊥)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ R m #i #j. (Secret( R, m ) @ #i) ∧ (K( m ) @ #j)"
+*/
+by sorry
+
+lemma functional:
+  exists-trace
+  "∃ I R m #i #j. (Send( I, R, m ) @ #i) ∧ (Receive( R, I, m ) @ #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ I R m #i #j. (Send( I, R, m ) @ #i) ∧ (Receive( R, I, m ) @ #j)"
+*/
+by sorry
+
+/*
+WARNING: the following wellformedness checks failed!
+
+Unbound variables
+=================
+
+  rule `R_1' has unbound variables: 
+    ~n
+
+Message Derivation Checks
+=========================
+
+  The variables of the following rule(s) are not derivable from their premises, you may be performing unintended pattern matching.
+
+Rule R_1: 
+Failed to derive Variable(s): ~n
+*/
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.2.1
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: /mnt/d/论文B/sylph-tr-paper-b/knowledge_base/rag_case_evidence/development/tamarin-firsttimeuser-h7-bound-20261001/inputs/unbound-variable-original.spthy
+
+  processing time: 0.16s
+  
+  WARNING: 2 wellformedness check failed!
+  
+  nonce_secret (all-traces): analysis incomplete (1 steps)
+  functional (exists-trace): analysis incomplete (1 steps)
+
+==============================================================================

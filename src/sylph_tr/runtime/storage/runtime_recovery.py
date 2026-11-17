@@ -427,12 +427,25 @@ def _restore_runtime_state(self, *, _ports: Dependencies) -> None:
                             if raw_input.get("document_contract") is not None else None),
                         fixed_semantic_action_plan=deepcopy(raw_input.get("fixed_semantic_action_plan")),
                         clarification_id=raw_input.get("clarification_id"),
+                        layer1_output=deepcopy(raw_input.get("layer1_output")),
                         repair_policy=validate_policy_input(options.get("repair_policy"),
                             benchmark=bool(options.get("benchmark_mode", False)),
                             task_mode=options.get("task_mode", "synthesize_new"),
                             fixed_plan=raw_input.get("fixed_semantic_action_plan")),
                         provider=str(options.get("provider", "codex_app_cli")),
                         model=str(options.get("model", _ports.DEFAULT_CODEX_APP_MODEL)),
+                        model_call_budget=(
+                            options["model_call_budget"]
+                            if type(options.get("model_call_budget")) is int
+                            and 1 <= options["model_call_budget"] <= 7
+                            else None
+                        ),
+                        tamarin_call_budget=(
+                            options["tamarin_call_budget"]
+                            if type(options.get("tamarin_call_budget")) is int
+                            and 1 <= options["tamarin_call_budget"] <= 24
+                            else None
+                        ),
                         reasoning_effort=str(options.get("reasoning_effort", _ports.DEFAULT_CODEX_REASONING_EFFORT)),
                         model_timeout_seconds=int(options.get("model_timeout_seconds", 1800)),
                         rule_seal_timeout_seconds=int(options.get("rule_seal_timeout_seconds", 180)),
@@ -588,10 +601,13 @@ def _restore_runtime_state(self, *, _ports: Dependencies) -> None:
             if payload.get("accepted") is True or payload.get("state") == "succeeded":
                 if not _ports.workflow_acceptance(result, raw_input):
                     restored_state = "rejected"
-                    restored_error = "workflow recovery rejected: certificate or artifact hash mismatch"
+                    # Legacy evidence lacks the current host acceptance
+                    # context. Its failure is not itself evidence of an
+                    # artifact hash mismatch; preserve any recorded error.
+                    restored_error = payload.get("error")
                     result["accepted"] = False
                     result["route"] = "reject"
-                    result["terminal_reason"] = restored_error
+                    result["terminal_reason"] = "historical workflow requires current host revalidation"
             restored_ablation = str(
                 options.get("search_ablation", "full_verifier_guided_search")
             )

@@ -51,27 +51,6 @@ function proxyAccessAllowed(request: Request) {
   return process.env.SYLPH_TR_PROXY_AUTH_MODE === "platform" && Boolean(request.headers.get("oai-authenticated-user-id")?.trim());
 }
 
-function localAutomaticSessionAvailable(request: Request) {
-  // Opt-in for the loopback-only launcher. This is not authentication for a
-  // shared/hosted deployment, nor protection against programs on this computer.
-  if (process.env.SYLPH_TR_LOCAL_AUTO_LOGIN !== "1"
-    || process.env.SYLPH_TR_PROXY_AUTH_MODE !== "local"
-    || !process.env.SYLPH_TR_LOCAL_SESSION_TOKEN?.trim()
-    || !consoleToken()) return false;
-  if (["forwarded", "x-forwarded-for"].some(name => request.headers.has(name))) return false;
-  try {
-    const incoming = new URL(request.url);
-    // vinext's local Worker supplies this header even without a reverse proxy.
-    // It may only repeat the actual loopback host, never replace its identity.
-    const forwardedHost = request.headers.get("x-forwarded-host");
-    if (forwardedHost !== null && forwardedHost !== incoming.host) return false;
-    return [incoming, new URL(backendUrl())].every(url =>
-      ["http:", "https:"].includes(url.protocol)
-      && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
-      && !url.username && !url.password);
-  } catch { return false; }
-}
-
 async function readLimitedBody(
   stream: ReadableStream<Uint8Array> | null,
   maximumBytes: number,
@@ -110,31 +89,16 @@ async function proxy(request: Request, context: RouteContext) {
     return jsonError(400, "invalid_proxy_path", "后端代理路径不合法。");
   }
 
-  if (path.length === 1 && path[0] === "local-session" && request.method === "GET") {
-    return Response.json({
-      authenticated: proxyAccessAllowed(request),
-      automatic_available: localAutomaticSessionAvailable(request),
-    }, { headers: { "Cache-Control": "no-store" } });
-  }
-
   if (path.length === 1 && path[0] === "local-session" && request.method === "POST") {
     const secret = process.env.SYLPH_TR_LOCAL_SESSION_TOKEN?.trim();
     if (!secret) return jsonError(503, "local_session_unconfigured", "本地会话未配置。");
     if (request.headers.get("origin") !== new URL(request.url).origin) return jsonError(403, "same_origin_required", "请从当前控制台登录。");
     try {
       const body = await readLimitedBody(request.body, 4096, "request");
-      const payload = JSON.parse(new TextDecoder().decode(body));
-      if (payload.automatic === true) {
-        // Origin plus browser-controlled Fetch Metadata blocks cross-site
-        // bootstrap. Never accept an automatic GET, proxy hop or missing metadata.
-        if (!localAutomaticSessionAvailable(request) || request.headers.get("sec-fetch-site") !== "same-origin") {
-          return jsonError(403, "automatic_session_unavailable", "此入口不允许自动建立本机会话。");
-        }
-      } else {
-        const actual = typeof payload.token === "string" ? Buffer.from(payload.token) : Buffer.alloc(0);
-        const expected = Buffer.from(secret);
-        if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return jsonError(401, "invalid_session", "会话口令不正确。");
-      }
+      const supplied = JSON.parse(new TextDecoder().decode(body)).token;
+      const actual = typeof supplied === "string" ? Buffer.from(supplied) : Buffer.alloc(0);
+      const expected = Buffer.from(secret);
+      if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return jsonError(401, "invalid_session", "会话口令不正确。");
       return Response.json({authenticated: true}, {headers: {"Cache-Control": "no-store", "Set-Cookie": `sylph_local_session=${secret}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${new URL(request.url).protocol === "https:" ? "; Secure" : ""}`}});
     } catch { return jsonError(400, "invalid_login", "登录请求不合法。"); }
   }

@@ -1,0 +1,27 @@
+theory PaperBV2AuthPositive
+begin
+
+functions: transcript/1
+
+rule Start:
+  [ Fr(~sid), Fr(~session_key) ]
+  --[ ProtocolStart('initiator','responder',~sid) ]->
+  [ Stage1(~sid, transcript(~sid), ~session_key) ]
+
+rule Send:
+  [ Stage1(sid, transcript_value, session_key) ]
+  --[ MessageSent('initiator','responder',sid,transcript_value) ]->
+  [ Stage2(sid, transcript_value, session_key) ]
+
+rule Running:
+  [ Stage2(sid, transcript_value, session_key) ]
+  --[ Running('responder','initiator',sid,transcript_value,session_key) ]->
+  [ Stage3(sid, transcript_value, session_key) ]
+
+rule Commit:
+  [ Stage3(sid, transcript_value, session_key) ]
+  --[ ProtocolComplete('initiator','responder',sid,transcript_value,session_key),
+      Commit('initiator','responder',sid,transcript_value,session_key) ]->
+  [ ]
+
+end

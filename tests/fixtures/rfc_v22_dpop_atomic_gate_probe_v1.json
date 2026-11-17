@@ -1,0 +1,305 @@
+{
+  "schema_version": "sylph-tr.rfc-v22-dpop-atomic-gate-probe/1.0",
+  "task_id": "dpop_bound_resource_access",
+  "source_sha256": "a714302c737c9c227574404d732fd226849995750ec36c8a07ef2cd1c2edcfae",
+  "source_catalog_sha256": "667890d07ff37a82cbc7307ccf6aeb70b8528c3a44eed325753e46e0f290ea23",
+  "old_source_catalog_sha256": "4ffec88e9badb586a9d797d7f325c9086bc675603fdb858f63bf002d9d526a6d",
+  "candidate_proposal_sha256": "43ee4a489a6ee4a823ad5f3c948ba02daae070f9465f186a54580418e1cf5fa6",
+  "candidate_report_sha256": "ebb143a86a3c2e848a50322fc67d9dd1fc677a78f731ddaed5a0b229207c4291",
+  "gates": [
+    {
+      "id": "single_dpop_header",
+      "source_catalog_version": "2.2",
+      "source_segment_id": "source_0037",
+      "source_span": {
+        "start": 4041,
+        "end": 4108
+      },
+      "source_text": "There is not more than one DPoP HTTP request header field.\n   2.   ",
+      "analyst_clause_anchor": "There is not more than one DPoP HTTP request header field.",
+      "applicability": "always",
+      "old_catalog_aggregate_segment_id": "source_0022",
+      "related_aggregate_fact_ids": [
+        "fact_local_check_dpop"
+      ],
+      "related_atomic_operation_fact_ids": [],
+      "atomic_check_fact_ids": [],
+      "grant_guard_verified": false,
+      "status": "source_present_atomic_representation_missing",
+      "semantic_mapping_reviewed": false
+    },
+    {
+      "id": "well_formed_jwt",
+      "source_catalog_version": "2.2",
+      "source_segment_id": "source_0038",
+      "source_span": {
+        "start": 4108,
+        "end": 4199
+      },
+      "source_text": "The DPoP HTTP request header field value is a single and well-\n        formed JWT.\n   3.   ",
+      "analyst_clause_anchor": "single and well-",
+      "applicability": "always",
+      "old_catalog_aggregate_segment_id": "source_0022",
+      "related_aggregate_fact_ids": [
+        "fact_local_check_dpop"
+      ],
+      "related_atomic_operation_fact_ids": [],
+      "atomic_check_fact_ids": [],
+      "grant_guard_verified": false,
+      "status": "source_present_atomic_representation_missing",
+      "semantic_mapping_reviewed": false
+    },
+    {
+      "id": "required_claims",
+      "source_catalog_version": "2.2",
+      "source_segment_id": "source_0039",
+      "source_span": {
+        "start": 4199,
+        "end": 4269
+      },
+      "source_text": "All required claims per Section 4.2 are contained in the JWT.\n   4.   ",
+      "analyst_clause_anchor": "All required claims per Section 4.2",
+      "applicability": "always",
+      "old_catalog_aggregate_segment_id": "source_0022",
+      "related_aggregate_fact_ids": [
+        "fact_local_check_dpop"
+      ],
+      "related_atomic_operation_fact_ids": [],
+      "atomic_check_fact_ids": [],
+      "grant_guard_verified": false,
+      "status": "source_present_atomic_representation_missing",
+      "semantic_mapping_reviewed": false
+    },
+    {
+      "id": "typ",
+      "source_catalog_version": "2.2",
+      "source_segment_id": "source_0040",
+      "source_span": {
+        "start": 4269,
+        "end": 4331
+      },
+      "source_text": "The typ JOSE Header Parameter has the value dpop+jwt.\n   5.   ",
+      "analyst_clause_anchor": "value dpop+jwt",
+      "applicability": "always",
+      "old_catalog_aggregate_segment_id": "source_0022",
+      "related_aggregate_fact_ids": [
+        "fact_local_check_dpop"
+      ],
+      "related_atomic_operation_fact_ids": [],
+      "atomic_check_fact_ids": [],
+      "grant_guard_verified": false,
+      "status": "source_present_atomic_representation_missing",
+      "semantic_mapping_reviewed": false
+    },
+    {
+      "id": "alg_policy",
+      "source_catalog_version": "2.2",
+      "source_segment_id": "source_0041",
+      "source_span": {
+        "start": 4331,
+        "end": 4555
+      },
+      "source_text": "The alg JOSE Header Parameter indicates a registered asymmetric\n        digital signature algorithm [IANA.JOSE.ALGS], is not none, is\n        supported by the application, and is acceptable per local\n        policy.\n   6.   ",
+      "analyst_clause_anchor": "registered asymmetric",
+      "applicability": "always",
+      "old_catalog_aggregate_segment_id": "source_0022",
+      "related_aggregate_fact_ids": [
+        "fact_local_check_dpop"
+      ],
+      "related_atomic_operation_fact_ids": [],
+      "atomic_check_fact_ids": [],
+      "grant_guard_verified": false,
+      "status": "source_present_atomic_representation_missing",
+      "semantic_mapping_reviewed": false
+    },
+    {
+      "id": "jws_signature",
+      "source_catalog_version": "2.2",
+      "source_segment_id": "source_0042",
+      "source_span": {
+        "start": 4555,
+        "end": 4662
+      },
+      "source_text": "The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter.\n   7.   ",
+      "analyst_clause_anchor": "signature verifies with the public key",
+      "applicability": "always",
+      "old_catalog_aggregate_segment_id": "source_0022",
+      "related_aggregate_fact_ids": [
+        "fact_local_check_dpop"
+      ],
+      "related_atomic_operation_fact_ids": [
+        "fact_operation_verify_dpop"
+      ],
+      "atomic_check_fact_ids": [],
+      "grant_guard_verified": false,
+      "status": "atomic_operation_present_grant_guard_unverified",
+      "semantic_mapping_reviewed": false
+    },
+    {
+      "id": "public_jwk_only",
+      "source_catalog_version": "2.2",
+      "source_segment_id": "source_0043",
+      "source_span": {
+        "start": 4662,
+        "end": 4732
+      },
+      "source_text": "The jwk JOSE Header Parameter does not contain a private key.\n   8.   ",
+      "analyst_clause_anchor": "does not contain a private key",
+      "applicability": "always",
+      "old_catalog_aggregate_segment_id": "source_0022",
+      "related_aggregate_fact_ids": [
+        "fact_local_check_dpop"
+      ],
+      "related_atomic_operation_fact_ids": [],
+      "atomic_check_fact_ids": [],
+      "grant_guard_verified": false,
+      "status": "source_present_atomic_representation_missing",
+      "semantic_mapping_reviewed": false
+    },
+    {
+      "id": "http_method_binding",
+      "source_catalog_version": "2.2",
+      "source_segment_id": "source_0044",
+      "source_span": {
+        "start": 4732,
+        "end": 4802
+      },
+      "source_text": "The htm claim matches the HTTP method of the current request.\n   9.   ",
+      "analyst_clause_anchor": "HTTP method of the current request",
+      "applicability": "always",
+      "old_catalog_aggregate_segment_id": "source_0022",
+      "related_aggregate_fact_ids": [
+        "fact_local_check_dpop"
+      ],
+      "related_atomic_operation_fact_ids": [],
+      "atomic_check_fact_ids": [],
+      "grant_guard_verified": false,
+      "status": "source_present_atomic_representation_missing",
+      "semantic_mapping_reviewed": false
+    },
+    {
+      "id": "http_uri_binding",
+      "source_catalog_version": "2.2",
+      "source_segment_id": "source_0045",
+      "source_span": {
+        "start": 4802,
+        "end": 4958
+      },
+      "source_text": "The htu claim matches the HTTP URI value for the HTTP request in\n        which the JWT was received, ignoring any query and fragment\n        parts.\n   10.  ",
+      "analyst_clause_anchor": "ignoring any query and fragment",
+      "applicability": "always",
+      "old_catalog_aggregate_segment_id": "source_0022",
+      "related_aggregate_fact_ids": [
+        "fact_local_check_dpop"
+      ],
+      "related_atomic_operation_fact_ids": [],
+      "atomic_check_fact_ids": [],
+      "grant_guard_verified": false,
+      "status": "source_present_atomic_representation_missing",
+      "semantic_mapping_reviewed": false
+    },
+    {
+      "id": "server_nonce_binding",
+      "source_catalog_version": "2.2",
+      "source_segment_id": "source_0046",
+      "source_span": {
+        "start": 4958,
+        "end": 5083
+      },
+      "source_text": "If the server provided a nonce value to the client, the nonce\n        claim matches the server-provided nonce value.\n   11.  ",
+      "analyst_clause_anchor": "If the server provided a nonce",
+      "applicability": "only_if_server_provided_nonce",
+      "old_catalog_aggregate_segment_id": "source_0022",
+      "related_aggregate_fact_ids": [
+        "fact_local_check_dpop"
+      ],
+      "related_atomic_operation_fact_ids": [],
+      "atomic_check_fact_ids": [],
+      "grant_guard_verified": false,
+      "status": "source_present_atomic_representation_missing",
+      "semantic_mapping_reviewed": false
+    },
+    {
+      "id": "creation_time_window",
+      "source_catalog_version": "2.2",
+      "source_segment_id": "source_0047",
+      "source_span": {
+        "start": 5083,
+        "end": 5277
+      },
+      "source_text": "The creation time of the JWT, as determined by either the iat\n        claim or a server managed timestamp via the nonce claim, is\n        within an acceptable window (see Section 11.1).\n   12.  ",
+      "analyst_clause_anchor": "within an acceptable window",
+      "applicability": "always",
+      "old_catalog_aggregate_segment_id": "source_0022",
+      "related_aggregate_fact_ids": [
+        "fact_local_check_dpop"
+      ],
+      "related_atomic_operation_fact_ids": [],
+      "atomic_check_fact_ids": [],
+      "grant_guard_verified": false,
+      "status": "source_present_atomic_representation_missing",
+      "semantic_mapping_reviewed": false
+    },
+    {
+      "id": "ath_access_token_hash",
+      "source_catalog_version": "2.2",
+      "source_segment_id": "source_0048",
+      "source_span": {
+        "start": 5277,
+        "end": 5590
+      },
+      "source_text": "If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof.",
+      "analyst_clause_anchor": "value of the ath claim equals the hash",
+      "applicability": "protected_resource_with_access_token",
+      "old_catalog_aggregate_segment_id": "source_0022",
+      "related_aggregate_fact_ids": [
+        "fact_local_check_dpop",
+        "fact_local_check_resource_access"
+      ],
+      "related_atomic_operation_fact_ids": [],
+      "atomic_check_fact_ids": [],
+      "grant_guard_verified": false,
+      "status": "source_present_atomic_representation_missing",
+      "semantic_mapping_reviewed": false
+    },
+    {
+      "id": "verified_token_key_binding",
+      "source_catalog_version": "2.2",
+      "source_segment_id": "source_0048",
+      "source_span": {
+        "start": 5277,
+        "end": 5590
+      },
+      "source_text": "If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof.",
+      "analyst_clause_anchor": "bound matches the public key",
+      "applicability": "protected_resource_with_access_token",
+      "old_catalog_aggregate_segment_id": "source_0022",
+      "related_aggregate_fact_ids": [
+        "fact_local_check_dpop",
+        "fact_local_check_resource_access"
+      ],
+      "related_atomic_operation_fact_ids": [],
+      "atomic_check_fact_ids": [],
+      "grant_guard_verified": false,
+      "status": "source_present_atomic_representation_missing",
+      "semantic_mapping_reviewed": false
+    }
+  ],
+  "summary": {
+    "source_gates": 13,
+    "atomic_check_facts": 0,
+    "atomic_operation_facts": 1,
+    "gates_with_verified_grant_guard": 0,
+    "gates_missing_check_or_guard_evidence": 13,
+    "whole_checklist_fact_is_not_per_gate_evidence": true
+  },
+  "next_host_obligation": "Each applicable gate needs separately traceable evidence that its failure prevents resource grant; verify same-request and trusted-token dependencies.",
+  "scope": "analyst_crosswalk_not_semantic_entailment_or_executable_guard_check",
+  "independent_source_review": false,
+  "correct_layer1_label_issued": false,
+  "runtime_admission_granted": false,
+  "model_calls": 0,
+  "second_layer_calls": 0,
+  "prover_calls": 0,
+  "report_sha256": "3a891ccc861a6d5b6758053663b89e4a32f6e8ba16a8d5203885233f230d88d9"
+}

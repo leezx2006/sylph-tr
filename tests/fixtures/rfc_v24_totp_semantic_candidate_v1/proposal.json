@@ -1,0 +1,1789 @@
+{
+  "schema_version": "sylph-tr.layer1-extraction/2.3",
+  "sections": {
+    "participants": {
+      "text": "The prover (e.g., token, soft token) and verifier (authentication or validation server) are the two roles. The prover generates OTPs and may send the same OTP multiple times within a time-step window; the verifier validates OTPs and must not accept a second attempt after successful validation. The prover's time precision affects clock synchronization frequency.",
+      "citation_ids": [
+        "source_0011",
+        "source_0007",
+        "source_0008",
+        "source_0013"
+      ],
+      "question": "Participants, roles and duties"
+    },
+    "cryptography": {
+      "text": "TOTP is defined as HOTP(K, T), where T is the number of time steps between T0 and current Unix time. The algorithm MUST use HOTP as a key building block. T is computed as T = (Current Unix time - T0) / X using the default floor function. The implementation MUST support T larger than a 32-bit integer beyond year 2038.",
+      "citation_ids": [
+        "source_0003",
+        "source_0014",
+        "source_0010",
+        "source_0004"
+      ],
+      "question": "Cryptographic operations and signed/MACed/transcript fields"
+    },
+    "initial_trust": {
+      "text": "The prover and verifier MUST either share the same secret or knowledge of a secret transformation to generate a shared secret. There MUST be a unique secret (key) for each prover. The system parameters X and T0 are pre-established during provisioning and communicated between prover and verifier as part of the provisioning step; the provisioning flow is out of scope of this document.",
+      "citation_ids": [
+        "source_0001",
+        "source_0002",
+        "source_0005",
+        "source_0006"
+      ],
+      "question": "Initial knowledge, key ownership and trust sources"
+    },
+    "interaction": {
+      "text": "A prover may send the same OTP inside a given time-step window multiple times. The verifier MUST NOT accept the second attempt of the OTP after successful validation of the first, ensuring one-time use. The validation system SHOULD set a policy for an acceptable OTP transmission delay window and should compare OTPs with past timestamps within the transmission delay. At most one time step is RECOMMENDED as the network delay. A default time-step size of 30 seconds is RECOMMENDED.",
+      "citation_ids": [
+        "source_0007",
+        "source_0008",
+        "source_0021",
+        "source_0022",
+        "source_0024",
+        "source_0025"
+      ],
+      "question": "Ordered messages, checks and accept/reject conditions"
+    },
+    "state_and_threat": {
+      "text": "An OTP generated within the same time step will be the same. The validation system does not know the client's exact timestamp when an OTP was generated and may typically use the receiving timestamp for comparison. Due to network latency, the gap between generation and arrival may be large, and the receiving time may not fall within the same time-step window. A larger acceptable delay window exposes a larger window for attacks.",
+      "citation_ids": [
+        "source_0015",
+        "source_0016",
+        "source_0017",
+        "source_0018",
+        "source_0019",
+        "source_0020",
+        "source_0023"
+      ],
+      "question": "State lifecycle, freshness, attacker and compromise conditions"
+    },
+    "goals": {
+      "text": "The prover and verifier MUST know or be able to derive the current Unix time for OTP generation. The prover and verifier MUST use the same time-step value X. The implementation MUST support a time value T larger than a 32-bit integer beyond year 2038. The algorithm MUST use HOTP as a key building block. The prover and verifier MUST either share the same secret or knowledge of a secret transformation. There MUST be a unique secret (key) for each prover. The verifier MUST NOT accept a second OTP attempt after successful validation. A default time-step size of 30 seconds is RECOMMENDED.",
+      "citation_ids": [
+        "source_0011",
+        "source_0009",
+        "source_0004",
+        "source_0014",
+        "source_0001",
+        "source_0002",
+        "source_0008",
+        "source_0025"
+      ],
+      "question": "Functional requirements and requested security properties"
+    }
+  },
+  "structure": {
+    "schema_version": "sylph-tr.layer1-structure/1.2",
+    "objects": [
+      {
+        "id": "role_prover",
+        "kind": "role",
+        "name": "prover",
+        "aliases": [
+          "token",
+          "soft token"
+        ],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the prover role?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0011"
+          ]
+        }
+      },
+      {
+        "id": "role_verifier",
+        "kind": "role",
+        "name": "verifier",
+        "aliases": [
+          "authentication server",
+          "validation server"
+        ],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the verifier role?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0011"
+          ]
+        }
+      },
+      {
+        "id": "key_shared_secret",
+        "kind": "key",
+        "name": "shared secret",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the shared secret?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0001"
+          ]
+        }
+      },
+      {
+        "id": "key_unique_secret",
+        "kind": "key",
+        "name": "unique secret (key) for each prover",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the unique secret?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0002"
+          ]
+        }
+      },
+      {
+        "id": "data_otp",
+        "kind": "data",
+        "name": "OTP",
+        "aliases": [
+          "one-time password"
+        ],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the OTP?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0007",
+            "source_0008"
+          ]
+        }
+      },
+      {
+        "id": "data_time_step_X",
+        "kind": "data",
+        "name": "time-step value X",
+        "aliases": [
+          "X"
+        ],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the time-step value X?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0005",
+            "source_0009"
+          ]
+        }
+      },
+      {
+        "id": "data_initial_counter_time_T0",
+        "kind": "data",
+        "name": "initial counter time T0",
+        "aliases": [
+          "T0"
+        ],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of T0?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0005"
+          ]
+        }
+      },
+      {
+        "id": "data_time_value_T",
+        "kind": "data",
+        "name": "time value T",
+        "aliases": [
+          "T"
+        ],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of T?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0003",
+            "source_0004"
+          ]
+        }
+      },
+      {
+        "id": "data_current_unix_time",
+        "kind": "data",
+        "name": "current Unix time",
+        "aliases": [
+          "Unix time"
+        ],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of current Unix time?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0011"
+          ]
+        }
+      },
+      {
+        "id": "message_otp_submission",
+        "kind": "message",
+        "name": "OTP submission",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the OTP?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0007"
+          ]
+        }
+      },
+      {
+        "id": "data_secret_transformation_knowledge",
+        "kind": "data",
+        "name": "knowledge of a secret transformation",
+        "aliases": [],
+        "scope": {
+          "status": "not_stated",
+          "value": null,
+          "question": "What is the scope of the secret transformation knowledge?"
+        },
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0001"
+          ]
+        }
+      }
+    ],
+    "modules": {
+      "participants": {
+        "facts": [
+          {
+            "id": "fact_participant_prover",
+            "kind": "participant",
+            "fields": {
+              "role": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "What is the role of the prover?"
+              },
+              "duties": {
+                "status": "specified",
+                "value": "Generate OTPs; may send the same OTP multiple times within a time-step window; know or derive current Unix time; use same time-step value X as verifier; share secret or secret transformation with verifier.",
+                "question": "What are the duties of the prover?"
+              },
+              "identity": {
+                "status": "specified",
+                "value": "token or soft token",
+                "question": "What is the identity of the prover?"
+              },
+              "instance_scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the instance scope of the prover?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0011",
+                "source_0007",
+                "source_0009",
+                "source_0001"
+              ]
+            }
+          },
+          {
+            "id": "fact_participant_verifier",
+            "kind": "participant",
+            "fields": {
+              "role": {
+                "status": "specified",
+                "value": "role_verifier",
+                "question": "What is the role of the verifier?"
+              },
+              "duties": {
+                "status": "specified",
+                "value": "Validate OTPs; must not accept second attempt after successful validation; know or derive current Unix time; use same time-step value X as prover; share secret or secret transformation with prover; should set policy for acceptable OTP transmission delay window; should compare OTPs with past timestamps within transmission delay.",
+                "question": "What are the duties of the verifier?"
+              },
+              "identity": {
+                "status": "specified",
+                "value": "authentication or validation server",
+                "question": "What is the identity of the verifier?"
+              },
+              "instance_scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the instance scope of the verifier?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0011",
+                "source_0008",
+                "source_0009",
+                "source_0001",
+                "source_0021",
+                "source_0022"
+              ]
+            }
+          }
+        ]
+      },
+      "cryptography": {
+        "facts": [
+          {
+            "id": "fact_operation_totp",
+            "kind": "operation",
+            "fields": {
+              "primitive": {
+                "status": "specified",
+                "value": "HOTP",
+                "question": "What is the primitive used?"
+              },
+              "actor": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "Who performs the operation?"
+              },
+              "inputs": {
+                "status": "specified",
+                "value": [
+                  "key_shared_secret",
+                  "data_time_value_T"
+                ],
+                "question": "What are the inputs?"
+              },
+              "key": {
+                "status": "specified",
+                "value": "key_shared_secret",
+                "question": "What key is used?"
+              },
+              "outputs": {
+                "status": "specified",
+                "value": [
+                  "data_otp"
+                ],
+                "question": "What are the outputs?"
+              },
+              "binds": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What does the operation bind?"
+              },
+              "composition": {
+                "status": "specified",
+                "value": "TOTP = HOTP(K, T)",
+                "question": "How is the operation composed?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0003",
+                "source_0014"
+              ]
+            }
+          },
+          {
+            "id": "fact_operation_compute_T",
+            "kind": "operation",
+            "fields": {
+              "primitive": {
+                "status": "specified",
+                "value": "floor division",
+                "question": "What is the primitive used?"
+              },
+              "actor": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "Who performs the operation?"
+              },
+              "inputs": {
+                "status": "specified",
+                "value": [
+                  "data_current_unix_time",
+                  "data_initial_counter_time_T0",
+                  "data_time_step_X"
+                ],
+                "question": "What are the inputs?"
+              },
+              "key": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What key is used?"
+              },
+              "outputs": {
+                "status": "specified",
+                "value": [
+                  "data_time_value_T"
+                ],
+                "question": "What are the outputs?"
+              },
+              "binds": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What does the operation bind?"
+              },
+              "composition": {
+                "status": "specified",
+                "value": "T = (Current Unix time - T0) / X",
+                "question": "How is the operation composed?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0010"
+              ]
+            }
+          }
+        ]
+      },
+      "initial_trust": {
+        "facts": [
+          {
+            "id": "fact_key_shared_secret",
+            "kind": "key",
+            "fields": {
+              "key": {
+                "status": "specified",
+                "value": "key_shared_secret",
+                "question": "What is the key?"
+              },
+              "owners": {
+                "status": "not_stated",
+                "value": null,
+                "question": "Who owns the key?"
+              },
+              "knowers": {
+                "status": "not_stated",
+                "value": null,
+                "question": "Who knows the key?"
+              },
+              "knowers_complete": {
+                "status": "not_stated",
+                "value": null,
+                "question": "Is the set of knowers complete?"
+              },
+              "uses": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What is the key used for?"
+              },
+              "key_kind": {
+                "status": "specified",
+                "value": "shared secret",
+                "question": "What kind of key is it?"
+              },
+              "acquisition": {
+                "status": "specified",
+                "value": "shared or derived via secret transformation",
+                "question": "How is the key acquired?"
+              },
+              "trust_basis": {
+                "status": "specified",
+                "value": "shared secret or knowledge of secret transformation",
+                "question": "What is the trust basis?"
+              },
+              "paired_with": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What is the key paired with?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0001"
+              ]
+            }
+          },
+          {
+            "id": "fact_key_unique_secret",
+            "kind": "key",
+            "fields": {
+              "key": {
+                "status": "specified",
+                "value": "key_unique_secret",
+                "question": "What is the key?"
+              },
+              "owners": {
+                "status": "not_stated",
+                "value": null,
+                "question": "Who owns the key?"
+              },
+              "knowers": {
+                "status": "not_stated",
+                "value": null,
+                "question": "Who knows the key?"
+              },
+              "knowers_complete": {
+                "status": "not_stated",
+                "value": null,
+                "question": "Is the set of knowers complete?"
+              },
+              "uses": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What is the key used for?"
+              },
+              "key_kind": {
+                "status": "specified",
+                "value": "unique secret per prover",
+                "question": "What kind of key is it?"
+              },
+              "acquisition": {
+                "status": "not_stated",
+                "value": null,
+                "question": "How is the key acquired?"
+              },
+              "trust_basis": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What is the trust basis?"
+              },
+              "paired_with": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What is the key paired with?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0002"
+              ]
+            }
+          },
+          {
+            "id": "fact_knowledge_time_params",
+            "kind": "knowledge",
+            "fields": {
+              "holder": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "Who holds the knowledge?"
+              },
+              "values": {
+                "status": "specified",
+                "value": [
+                  "data_time_step_X",
+                  "data_initial_counter_time_T0"
+                ],
+                "question": "What are the known values?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "during provisioning process",
+                "question": "When is the knowledge acquired?"
+              },
+              "acquisition": {
+                "status": "specified",
+                "value": "pre-established and communicated between prover and verifier as part of provisioning step",
+                "question": "How is the knowledge acquired?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0005"
+              ]
+            }
+          },
+          {
+            "id": "fact_knowledge_time_params_verifier",
+            "kind": "knowledge",
+            "fields": {
+              "holder": {
+                "status": "specified",
+                "value": "role_verifier",
+                "question": "Who holds the knowledge?"
+              },
+              "values": {
+                "status": "specified",
+                "value": [
+                  "data_time_step_X",
+                  "data_initial_counter_time_T0"
+                ],
+                "question": "What are the known values?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "during provisioning process",
+                "question": "When is the knowledge acquired?"
+              },
+              "acquisition": {
+                "status": "specified",
+                "value": "pre-established and communicated between prover and verifier as part of provisioning step",
+                "question": "How is the knowledge acquired?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0005"
+              ]
+            }
+          }
+        ]
+      },
+      "interaction": {
+        "facts": [
+          {
+            "id": "fact_message_otp",
+            "kind": "message",
+            "fields": {
+              "message": {
+                "status": "specified",
+                "value": "message_otp_submission",
+                "question": "What is the message?"
+              },
+              "sender": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "Who sends the message?"
+              },
+              "receiver": {
+                "status": "specified",
+                "value": "role_verifier",
+                "question": "Who receives the message?"
+              },
+              "contents": {
+                "status": "specified",
+                "value": [
+                  "data_otp"
+                ],
+                "question": "What are the contents?"
+              },
+              "checks": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What checks are performed?"
+              },
+              "on_success": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What happens on success?"
+              },
+              "on_failure": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What happens on failure?"
+              },
+              "repeat_condition": {
+                "status": "specified",
+                "value": "prover may send the same OTP inside a given time-step window multiple times",
+                "question": "What is the repeat condition?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0007"
+              ]
+            }
+          },
+          {
+            "id": "fact_local_check_otp_reuse",
+            "kind": "local_check",
+            "fields": {
+              "actor": {
+                "status": "specified",
+                "value": "role_verifier",
+                "question": "Who performs the check?"
+              },
+              "inputs": {
+                "status": "specified",
+                "value": [
+                  "data_otp"
+                ],
+                "question": "What are the inputs?"
+              },
+              "predicate": {
+                "status": "specified",
+                "value": "second attempt of the OTP after successful validation of first OTP",
+                "question": "What is the predicate?"
+              },
+              "on_success": {
+                "status": "specified",
+                "value": "MUST NOT accept",
+                "question": "What happens on success?"
+              },
+              "on_failure": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What happens on failure?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0008"
+              ]
+            }
+          },
+          {
+            "id": "fact_local_check_delay_window",
+            "kind": "local_check",
+            "fields": {
+              "actor": {
+                "status": "specified",
+                "value": "role_verifier",
+                "question": "Who performs the check?"
+              },
+              "inputs": {
+                "status": "specified",
+                "value": [
+                  "data_otp"
+                ],
+                "question": "What are the inputs?"
+              },
+              "predicate": {
+                "status": "specified",
+                "value": "compare OTPs with receiving timestamp and past timestamps within transmission delay",
+                "question": "What is the predicate?"
+              },
+              "on_success": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What happens on success?"
+              },
+              "on_failure": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What happens on failure?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0022"
+              ]
+            }
+          }
+        ]
+      },
+      "state_and_threat": {
+        "state_facts": [],
+        "threat_facts": [
+          {
+            "id": "fact_threat_delay_window",
+            "kind": "threat",
+            "fields": {
+              "capabilities": {
+                "status": "specified",
+                "value": [
+                  "exploit larger acceptable delay window"
+                ],
+                "question": "What are the capabilities?"
+              },
+              "compromise_targets": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What are the compromise targets?"
+              },
+              "conditions": {
+                "status": "specified",
+                "value": "larger acceptable delay window",
+                "question": "What are the conditions?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0023"
+              ]
+            }
+          }
+        ]
+      },
+      "goals": {
+        "functional_facts": [
+          {
+            "id": "fact_function_derive_unix_time",
+            "kind": "function",
+            "fields": {
+              "subject": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "Who is the subject?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_verifier",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_current_unix_time"
+                ],
+                "question": "What data is involved?"
+              },
+              "behavior": {
+                "status": "specified",
+                "value": "MUST know or be able to derive the current Unix time for OTP generation",
+                "question": "What is the behavior?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "for OTP generation",
+                "question": "When does this apply?"
+              },
+              "exceptions": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What are the exceptions?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0011"
+              ]
+            }
+          },
+          {
+            "id": "fact_function_same_time_step",
+            "kind": "function",
+            "fields": {
+              "subject": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "Who is the subject?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_verifier",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_time_step_X"
+                ],
+                "question": "What data is involved?"
+              },
+              "behavior": {
+                "status": "specified",
+                "value": "MUST use the same time-step value X",
+                "question": "What is the behavior?"
+              },
+              "when": {
+                "status": "not_stated",
+                "value": null,
+                "question": "When does this apply?"
+              },
+              "exceptions": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What are the exceptions?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0009"
+              ]
+            }
+          },
+          {
+            "id": "fact_function_support_large_T",
+            "kind": "function",
+            "fields": {
+              "subject": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "Who is the subject?"
+              },
+              "peer": {
+                "status": "not_stated",
+                "value": null,
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_time_value_T"
+                ],
+                "question": "What data is involved?"
+              },
+              "behavior": {
+                "status": "specified",
+                "value": "MUST support a time value T larger than a 32-bit integer when it is beyond the year 2038",
+                "question": "What is the behavior?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "beyond the year 2038",
+                "question": "When does this apply?"
+              },
+              "exceptions": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What are the exceptions?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0004"
+              ]
+            }
+          },
+          {
+            "id": "fact_function_use_hotp",
+            "kind": "function",
+            "fields": {
+              "subject": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "Who is the subject?"
+              },
+              "peer": {
+                "status": "not_stated",
+                "value": null,
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_otp"
+                ],
+                "question": "What data is involved?"
+              },
+              "behavior": {
+                "status": "specified",
+                "value": "MUST use HOTP as a key building block",
+                "question": "What is the behavior?"
+              },
+              "when": {
+                "status": "not_stated",
+                "value": null,
+                "question": "When does this apply?"
+              },
+              "exceptions": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What are the exceptions?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0014"
+              ]
+            }
+          },
+          {
+            "id": "fact_function_share_secret",
+            "kind": "function",
+            "fields": {
+              "subject": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "Who is the subject?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_verifier",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "key_shared_secret"
+                ],
+                "question": "What data is involved?"
+              },
+              "behavior": {
+                "status": "specified",
+                "value": "MUST either share the same secret or the knowledge of a secret transformation to generate a shared secret",
+                "question": "What is the behavior?"
+              },
+              "when": {
+                "status": "not_stated",
+                "value": null,
+                "question": "When does this apply?"
+              },
+              "exceptions": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What are the exceptions?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0001"
+              ]
+            }
+          },
+          {
+            "id": "fact_function_unique_secret",
+            "kind": "function",
+            "fields": {
+              "subject": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "Who is the subject?"
+              },
+              "peer": {
+                "status": "not_stated",
+                "value": null,
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "key_unique_secret"
+                ],
+                "question": "What data is involved?"
+              },
+              "behavior": {
+                "status": "specified",
+                "value": "MUST have a unique secret (key) for each prover",
+                "question": "What is the behavior?"
+              },
+              "when": {
+                "status": "not_stated",
+                "value": null,
+                "question": "When does this apply?"
+              },
+              "exceptions": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What are the exceptions?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0002"
+              ]
+            }
+          },
+          {
+            "id": "fact_function_reject_reuse",
+            "kind": "function",
+            "fields": {
+              "subject": {
+                "status": "specified",
+                "value": "role_verifier",
+                "question": "Who is the subject?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_otp"
+                ],
+                "question": "What data is involved?"
+              },
+              "behavior": {
+                "status": "specified",
+                "value": "MUST NOT accept the second attempt of the OTP after the successful validation has been issued for the first OTP",
+                "question": "What is the behavior?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "after successful validation of first OTP",
+                "question": "When does this apply?"
+              },
+              "exceptions": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What are the exceptions?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0008"
+              ]
+            }
+          },
+          {
+            "id": "fact_function_default_time_step",
+            "kind": "function",
+            "fields": {
+              "subject": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "Who is the subject?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_verifier",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_time_step_X"
+                ],
+                "question": "What data is involved?"
+              },
+              "behavior": {
+                "status": "specified",
+                "value": "RECOMMEND a default time-step size of 30 seconds",
+                "question": "What is the behavior?"
+              },
+              "when": {
+                "status": "not_stated",
+                "value": null,
+                "question": "When does this apply?"
+              },
+              "exceptions": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What are the exceptions?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0025"
+              ]
+            }
+          }
+        ],
+        "security_facts": [
+          {
+            "id": "fact_security_otp_reuse",
+            "kind": "security",
+            "fields": {
+              "property": {
+                "status": "specified",
+                "value": "one-time only use of an OTP",
+                "question": "What is the property?"
+              },
+              "subject": {
+                "status": "specified",
+                "value": "role_verifier",
+                "question": "Who is the subject?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_prover",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_otp"
+                ],
+                "question": "What data is involved?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "after successful validation of first OTP",
+                "question": "When does this apply?"
+              },
+              "exceptions": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What are the exceptions?"
+              },
+              "threats": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What threats are involved?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0008"
+              ]
+            }
+          },
+          {
+            "id": "fact_security_delay_window",
+            "kind": "security",
+            "fields": {
+              "property": {
+                "status": "specified",
+                "value": "larger acceptable delay window exposes larger window for attacks",
+                "question": "What is the property?"
+              },
+              "subject": {
+                "status": "specified",
+                "value": "role_verifier",
+                "question": "Who is the subject?"
+              },
+              "peer": {
+                "status": "not_stated",
+                "value": null,
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_otp"
+                ],
+                "question": "What data is involved?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "when delay window is larger",
+                "question": "When does this apply?"
+              },
+              "exceptions": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What are the exceptions?"
+              },
+              "threats": {
+                "status": "specified",
+                "value": [
+                  "fact_threat_delay_window"
+                ],
+                "question": "What threats are involved?"
+              }
+            },
+            "source": {
+              "kind": "original_explicit",
+              "citation_ids": [
+                "source_0023"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "relations": [
+      {
+        "id": "rel_prover_verifier_share_secret",
+        "kind": "depends_on",
+        "from_id": "role_prover",
+        "to_id": "key_shared_secret",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0001"
+          ]
+        }
+      },
+      {
+        "id": "rel_verifier_prover_share_secret",
+        "kind": "depends_on",
+        "from_id": "role_verifier",
+        "to_id": "key_shared_secret",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0001"
+          ]
+        }
+      },
+      {
+        "id": "rel_prover_unique_secret",
+        "kind": "depends_on",
+        "from_id": "role_prover",
+        "to_id": "key_unique_secret",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0002"
+          ]
+        }
+      },
+      {
+        "id": "rel_otp_uses_hotp",
+        "kind": "depends_on",
+        "from_id": "data_otp",
+        "to_id": "data_time_value_T",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0003"
+          ]
+        }
+      },
+      {
+        "id": "rel_T_uses_X_T0",
+        "kind": "depends_on",
+        "from_id": "data_time_value_T",
+        "to_id": "data_time_step_X",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0010"
+          ]
+        }
+      },
+      {
+        "id": "rel_T_uses_T0",
+        "kind": "depends_on",
+        "from_id": "data_time_value_T",
+        "to_id": "data_initial_counter_time_T0",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0010"
+          ]
+        }
+      },
+      {
+        "id": "rel_T_uses_unix_time",
+        "kind": "depends_on",
+        "from_id": "data_time_value_T",
+        "to_id": "data_current_unix_time",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0010"
+          ]
+        }
+      }
+    ],
+    "statements": [
+      {
+        "id": "stmt_001",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0001"
+          ]
+        },
+        "fact_ids": [
+          "fact_function_share_secret",
+          "fact_key_shared_secret"
+        ],
+        "status": "unresolved",
+        "note": "R2 states two source alternatives; the logic group preserves their disjunction, but no deployment branch or executable abstraction has been selected."
+      },
+      {
+        "id": "stmt_002",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0002"
+          ]
+        },
+        "fact_ids": [
+          "fact_function_unique_secret",
+          "fact_key_unique_secret"
+        ],
+        "status": "mapped",
+        "note": "R5: There MUST be a unique secret (key) for each prover."
+      },
+      {
+        "id": "stmt_003",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0003"
+          ]
+        },
+        "fact_ids": [
+          "fact_operation_totp"
+        ],
+        "status": "mapped",
+        "note": "TOTP defined as HOTP(K, T), where T is number of time steps between T0 and current Unix time."
+      },
+      {
+        "id": "stmt_004",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0004"
+          ]
+        },
+        "fact_ids": [
+          "fact_function_support_large_T"
+        ],
+        "status": "mapped",
+        "note": "Implementation MUST support T larger than 32-bit integer beyond year 2038."
+      },
+      {
+        "id": "stmt_005",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0005"
+          ]
+        },
+        "fact_ids": [
+          "fact_knowledge_time_params",
+          "fact_knowledge_time_params_verifier"
+        ],
+        "status": "mapped",
+        "note": "System parameters X and T0 are pre-established during provisioning and communicated between prover and verifier."
+      },
+      {
+        "id": "stmt_006",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0006"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Provisioning flow is out of scope; refer to RFC6030."
+      },
+      {
+        "id": "stmt_007",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0007"
+          ]
+        },
+        "fact_ids": [
+          "fact_message_otp"
+        ],
+        "status": "mapped",
+        "note": "Prover may send the same OTP inside a given time-step window multiple times."
+      },
+      {
+        "id": "stmt_008",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0008"
+          ]
+        },
+        "fact_ids": [
+          "fact_local_check_otp_reuse",
+          "fact_function_reject_reuse",
+          "fact_security_otp_reuse"
+        ],
+        "status": "mapped",
+        "note": "Verifier MUST NOT accept second attempt after successful validation of first OTP, ensuring one-time use."
+      },
+      {
+        "id": "stmt_009",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0009"
+          ]
+        },
+        "fact_ids": [
+          "fact_function_same_time_step"
+        ],
+        "status": "mapped",
+        "note": "R4: Prover and verifier MUST use the same time-step value X."
+      },
+      {
+        "id": "stmt_010",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0010"
+          ]
+        },
+        "fact_ids": [
+          "fact_operation_compute_T"
+        ],
+        "status": "mapped",
+        "note": "T = (Current Unix time - T0) / X, using default floor function."
+      },
+      {
+        "id": "stmt_011",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0011"
+          ]
+        },
+        "fact_ids": [
+          "fact_function_derive_unix_time"
+        ],
+        "status": "mapped",
+        "note": "R1: Prover and verifier MUST know or be able to derive current Unix time for OTP generation."
+      },
+      {
+        "id": "stmt_012",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0012"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Reference to [UT] for Unix time definition."
+      },
+      {
+        "id": "stmt_013",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0013"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Prover time precision affects clock synchronization frequency; see Section 6."
+      },
+      {
+        "id": "stmt_014",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0014"
+          ]
+        },
+        "fact_ids": [
+          "fact_function_use_hotp"
+        ],
+        "status": "mapped",
+        "note": "R3: Algorithm MUST use HOTP as a key building block."
+      },
+      {
+        "id": "stmt_015",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0015"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "OTP generated within same time step will be the same."
+      },
+      {
+        "id": "stmt_016",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0016"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Validation system does not know client's exact timestamp when OTP was generated."
+      },
+      {
+        "id": "stmt_017",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0017"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Validation system may typically use receiving timestamp for OTP comparison."
+      },
+      {
+        "id": "stmt_018",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0018"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Due to network latency, gap between generation and arrival may be large."
+      },
+      {
+        "id": "stmt_019",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0019"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Receiving time and actual OTP generation may not fall within same time-step window."
+      },
+      {
+        "id": "stmt_020",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0020"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "OTP generated at end of time-step window likely received in next window."
+      },
+      {
+        "id": "stmt_021",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0021"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Validation system SHOULD set policy for acceptable OTP transmission delay window."
+      },
+      {
+        "id": "stmt_022",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0022"
+          ]
+        },
+        "fact_ids": [
+          "fact_local_check_delay_window"
+        ],
+        "status": "mapped",
+        "note": "Validation system should compare OTPs with receiving timestamp and past timestamps within transmission delay."
+      },
+      {
+        "id": "stmt_023",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0023"
+          ]
+        },
+        "fact_ids": [
+          "fact_threat_delay_window",
+          "fact_security_delay_window"
+        ],
+        "status": "mapped",
+        "note": "Larger acceptable delay window exposes larger window for attacks."
+      },
+      {
+        "id": "stmt_024",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0024"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "RECOMMEND at most one time step allowed as network delay."
+      },
+      {
+        "id": "stmt_025",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0025"
+          ]
+        },
+        "fact_ids": [
+          "fact_function_default_time_step"
+        ],
+        "status": "mapped",
+        "note": "RECOMMEND default time-step size of 30 seconds."
+      },
+      {
+        "id": "stmt_026",
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0026"
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "30-second default selected as balance between security and usability."
+      }
+    ],
+    "logic_groups": [
+      {
+        "id": "logic_r2_secret_acquisition",
+        "operator": "at_least_one",
+        "alternatives": [
+          {
+            "id": "shared_secret",
+            "text": "share the same secret",
+            "object_ids": [
+              "role_prover",
+              "role_verifier",
+              "key_shared_secret"
+            ]
+          },
+          {
+            "id": "secret_transformation",
+            "text": "the knowledge of a secret transformation to generate a shared secret",
+            "object_ids": [
+              "role_prover",
+              "role_verifier",
+              "key_shared_secret",
+              "data_secret_transformation_knowledge"
+            ]
+          }
+        ],
+        "statement_ids": [
+          "stmt_001"
+        ],
+        "source": {
+          "kind": "original_explicit",
+          "citation_ids": [
+            "source_0001"
+          ]
+        }
+      }
+    ]
+  }
+}

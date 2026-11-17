@@ -1,0 +1,13 @@
+{
+  "schema_version": "sylph-tr.knowledge-hierarchy-routing/1.1",
+  "allowed_layers": ["K1", "K2", "K3", "K4"],
+  "phase_layer_order": {
+    "initial": ["K3", "K2", "K1", "K4"],
+    "retry": ["K3", "K2", "K1", "K4"],
+    "repair": ["K4", "K3", "K2", "K1"]
+  },
+  "per_layer_card_limit": {"K1": 2, "K2": 3, "K3": 3, "K4": 2},
+  "module_match": "any",
+  "navigation_mode": "audit_only",
+  "delivery_order": "retrieval_rank"
+}

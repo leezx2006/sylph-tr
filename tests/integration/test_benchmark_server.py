@@ -45,8 +45,8 @@ from sylph_tr.generation import (
 )
 from sylph_tr.hashing import canonical_sha256
 from sylph_tr.rag.graphrag import DeterministicGraphRag
-from tests.test_test_time_search import BASE as SEARCH_BASE, IR as SEARCH_IR, PLAN as SEARCH_PLAN, passed as search_gate, report as search_report, rule_patch
-from tests.test_protocol_dsl import challenge_response
+from unit.test_test_time_search import BASE as SEARCH_BASE, IR as SEARCH_IR, PLAN as SEARCH_PLAN, passed as search_gate, report as search_report, rule_patch
+from unit.test_protocol_dsl import challenge_response
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -116,7 +116,7 @@ class BenchmarkApiTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temp:
             expected = (
-                Path(temp) / "src" / "sylph_tr" / "benchmark" / "server.py"
+                Path(temp) / "src" / "sylph_tr" / "runtime" / "api" / "server.py"
             )
             expected.parent.mkdir(parents=True)
             expected.write_text("# stale or unrelated server\n", encoding="utf-8")
@@ -942,6 +942,50 @@ class BenchmarkApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(any(row["id"] == job.workflow_id for row in history["items"]))
 
+    def test_health_distinguishes_legacy_rag_from_reviewed_cards_and_revocation(self) -> None:
+        runtime = self.server.runtime
+        original = runtime._reviewed_card_runtime
+        original_cache = runtime._readiness_cache
+        revoked = False
+
+        def revalidate() -> None:
+            if revoked:
+                raise ValueError("reviewed release is revoked")
+
+        reviewed = SimpleNamespace(
+            backend="bm25",
+            config={"expected_release_sha256": "a" * 64,
+                    "expected_index_manifest_sha256": None},
+            snapshot=SimpleNamespace(documents=[{"document_id": "reviewed-fixture"}]),
+            revalidate=revalidate,
+        )
+        try:
+            runtime._reviewed_card_runtime = None
+            runtime._readiness_cache = None
+            status, payload, _ = self.request("/api/health")
+            self.assertEqual(status, 200)
+            self.assertTrue(payload["checks"]["rag"]["ready"])
+            self.assertFalse(payload["checks"]["reviewed_card_rag"]["ready"])
+            self.assertTrue(payload["checks"]["reviewed_card_rag"]["disabled"])
+
+            runtime._reviewed_card_runtime = reviewed
+            runtime._readiness_cache = None
+            status, payload, _ = self.request("/api/health")
+            self.assertEqual(status, 200)
+            self.assertTrue(payload["checks"]["reviewed_card_rag"]["ready"])
+            self.assertEqual(payload["checks"]["reviewed_card_rag"]["release_sha256"], "a" * 64)
+
+            revoked = True
+            status, payload, _ = self.request("/api/health")
+            self.assertEqual(status, 503)
+            self.assertTrue(payload["checks"]["rag"]["ready"])
+            self.assertFalse(payload["checks"]["reviewed_card_rag"]["ready"])
+            self.assertEqual(payload["checks"]["reviewed_card_rag"]["blockers"][0]["code"],
+                             "reviewed_card_rag.revalidation_failed")
+        finally:
+            runtime._reviewed_card_runtime = original
+            runtime._readiness_cache = original_cache
+
     def test_rag_runtime_failure_returns_structured_503(self) -> None:
         runtime = self.server.runtime
         original = runtime.rag_payload
@@ -1384,9 +1428,11 @@ class BenchmarkApiTests(unittest.TestCase):
             self.assertEqual(job.result, original_result)
             snapshot_path = root / "generation-workflows" / workflow_id / "workflow.json"
             snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
-            # Historical closure is readable, but no longer grants a current
-            # strict success even before the deliberately injected drift.
-            self.assertEqual(snapshot["state"], "rejected")
+            # Historical execution remains readable, but its public pipeline
+            # and strict verdict reject acceptance before the injected drift.
+            self.assertEqual(snapshot["state"], "succeeded")
+            self.assertEqual(snapshot["execution_state"], "succeeded")
+            self.assertEqual(snapshot["pipeline"]["state"], "rejected")
             self.assertFalse(snapshot["accepted"])
             self.assertEqual(snapshot["acceptance_status"], "legacy_unverified")
             snapshot["model_spthy"] += "// drift"
@@ -1410,6 +1456,7 @@ class BenchmarkApiTests(unittest.TestCase):
                 self.assertEqual(public["acceptance_status"], "legacy_unverified")
                 self.assertTrue(public["needs_revalidation"])
                 self.assertEqual(public["state"], public["pipeline"]["state"])
+                self.assertEqual(public["state"], "rejected")
                 self.assertEqual(public["model_spthy"], model + "// drift")
                 self.assertEqual(public["bound_ir"], bound)
                 self.assertEqual(snapshot_path.read_bytes(), drifted_snapshot_bytes)
@@ -1543,15 +1590,17 @@ end
             timeout_seconds=10,
             lemma_names=["authentication"],
         )
-        self.assertEqual(report["return_code"], 0)
+        self.assertEqual(report["return_code"], 2)
         metadata = report["summary"]["metadata"]
         self.assertEqual(metadata["targeted_lemmas"], ["authentication"])
+        self.assertEqual(report["results"][0]["overall_outcome"], "unknown")
         stages = report["results"][0]["stages"]
         self.assertEqual(stages[1]["details"]["obligations"], [])
         self.assertEqual(
             [item["lemma"] for item in stages[2]["details"]["obligations"]],
             ["authentication"],
         )
+        self.assertEqual(stages[2]["details"]["obligations"][0]["observed"], "verified")
 
     def test_generation_workflow_runs_real_langgraph_closure_loop(self) -> None:
         goal = "Bob only accepts messages sent by Alice"

@@ -22,7 +22,7 @@ function nodeStep(node: string): StepId | undefined {
   if (/repair|regenerat|operator.*search|operator.*composition|semantic_action_plan|protocol_dsl|protocol_sketch|sketch_instance|completion/.test(node)) return "sketch";
   if (/host_elaboration_and_tamarin|tamarin|proof|seal|static_check|verification/.test(node)) return "verification";
   if (/retriev|rag/.test(node)) return "retrieval";
-  if (/requirement|signature_goal|protocol_intent/.test(node)) return "requirements";
+  if (/requirement|signature_goal|protocol_intent|layer1_output/.test(node)) return "requirements";
   if (/compil|typed|dsl_constraint|source_constraint|knowledge|scoped/.test(node)) return "compile";
   if (/intake|admission|input/.test(node)) return "input";
   if (/terminal|complete|accepted|fidelity|audit|closure/.test(node)) return "result";
@@ -43,6 +43,7 @@ export function buildWorkspace(value: unknown) {
   add("requirement_analysis", "需求分析", "requirements", "大语言模型候选");
   add("protocol_intent", "协议意图", "requirements", "大语言模型候选");
   add("requirement_elaboration", "需求展开结果", "requirements", "主机检查");
+  add("layer1_output_alignment", "需求与输出对照报告", "requirements", "主机显式字段检查");
   add("requirement_stage", "需求阶段记录", "requirements", "后端记录");
   add("retrieval", "本次检索证据", "retrieval", "检索器");
   add("sketch", "协议草图与固定骨架", "sketch", "草图库");

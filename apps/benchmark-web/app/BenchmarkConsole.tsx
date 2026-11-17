@@ -1,11 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ensureLocalSession } from "./lib/local-session";
 import { workflowResultDisplay, executionResultDisplay, invalidateCachedVerdict, type StrictVerdictCarrier } from "./lib/strictVerdict";
 import { fileToBase64, SylphApi, textToBase64 } from "./lib/api";
 import { frozenDocumentModelRequest, parseFrozenDocumentModel, type FrozenDocumentModel } from "./lib/frozenDocumentModel";
-import { clarifiedWorkflowInput, reviewedNaturalLanguageInput, type ClarificationRecord } from "./lib/requirementClarification";
+import { clarifiedWorkflowInput, reviewedNaturalLanguageInput, unselectedSourceAlternatives, type ClarificationRecord } from "./lib/requirementClarification";
 import { RequirementClarification } from "./components/RequirementClarification";
 import { ProtocolRequirementReview } from "./components/ProtocolRequirementReview";
 import {
@@ -345,7 +344,6 @@ export function BenchmarkConsole() {
     setConnectionMessage("正在检查 API、Tamarin、RAG 与生成合约...");
     setDiagnosticError("");
     try {
-      await ensureLocalSession();
       const currentHealth = await api.getHealth();
       setHealth(currentHealth);
       const results = await Promise.allSettled([
@@ -413,12 +411,7 @@ export function BenchmarkConsole() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => void connect(), 0);
-    const onSessionReady = () => void connect();
-    window.addEventListener("sylph-local-session-ready", onSessionReady);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("sylph-local-session-ready", onSessionReady);
-    };
+    return () => window.clearTimeout(timer);
   }, [connect]);
 
   useEffect(() => {
@@ -576,6 +569,7 @@ export function BenchmarkConsole() {
   }
 
   const requiresRequirementReview = !hostTaskId.trim() && ["signature_goal", "derive"].includes(semanticActionRequirementMode);
+  const sourceAlternativesPending = requiresRequirementReview && unselectedSourceAlternatives(clarifiedRequirements, semanticActionRequirementMode);
   let requirementReviewReady = !requiresRequirementReview;
   if (requiresRequirementReview) {
     try {
@@ -583,12 +577,18 @@ export function BenchmarkConsole() {
       requirementReviewReady = true;
     } catch { requirementReviewReady = false; }
   }
+  if (semanticActionRequirementMode === "frozen" && clarifiedRequirements && frozenDocumentModel) {
+    try { frozenDocumentModelRequest(frozenDocumentModel, semanticActionProofTimeout, clarifiedRequirements); }
+    catch { requirementReviewReady = false; }
+  }
 
   async function runSemanticActionWorkflow() {
     let clarifiedInput: Record<string, unknown> = {};
     try {
       clarifiedInput = reviewedNaturalLanguageInput(clarifiedRequirements, naturalLanguage, hostTaskId, semanticActionRequirementMode, semanticActionProtocolId);
-      if (clarifiedRequirements) {
+      if (semanticActionRequirementMode === "frozen" && frozenDocumentModel) {
+        clarifiedInput = frozenDocumentModelRequest(frozenDocumentModel, semanticActionProofTimeout, clarifiedRequirements);
+      } else if (clarifiedRequirements) {
         if (semanticActionRequirementMode !== "derive" && !(clarifiedRequirements.review_kind === "protocol_requirement_outline" && semanticActionRequirementMode === "signature_goal")) throw new Error("已应用澄清的需求须使用完整需求语义入口，或显式取消应用后开始其他任务。");
         clarifiedInput = clarifiedWorkflowInput(clarifiedRequirements, naturalLanguage, hostTaskId);
       }
@@ -1314,11 +1314,13 @@ export function BenchmarkConsole() {
                 <div className="panel-heading"><div><span>01 · REQUIREMENT INPUT</span><h2>你希望协议完成什么？</h2></div></div>
                 <p className="studio-input-hint">说明有哪些参与方、需要交换什么信息，以及希望保护的安全目标。默认适用于签名认证协议。</p>
                 <label>自然语言需求<textarea rows={8} value={semanticActionRequirementMode === "frozen" ? frozenDocumentModel?.natural_language ?? "" : naturalLanguage} readOnly={semanticActionRequirementMode === "frozen"} onChange={(event) => setNaturalLanguage(event.target.value)} maxLength={40000} /><small>例如：设备向服务器发送签名请求，服务器核验身份；请求被篡改或重复发送时应拒绝。请将示例改成你的实际需求。</small></label>
-                <ProtocolRequirementReview key={JSON.stringify([naturalLanguage, semanticActionProtocolId, directProvider, semanticActionRequirementMode, hostTaskId])}
-                  api={api} source={naturalLanguage} protocolId={semanticActionProtocolId} provider={directProvider}
+                <ProtocolRequirementReview key={JSON.stringify([naturalLanguage, semanticActionProtocolId, directProvider, semanticActionRequirementMode, hostTaskId, frozenDocumentModel])}
+                  api={api} source={semanticActionRequirementMode === "frozen" ? frozenDocumentModel?.natural_language ?? "" : naturalLanguage}
+                  protocolId={semanticActionRequirementMode === "frozen" ? String(frozenDocumentModel?.requirement_environment.protocol_id ?? "") : semanticActionProtocolId} provider={directProvider}
+                  frozenModel={semanticActionRequirementMode === "frozen" ? frozenDocumentModel : null}
                   model={directProvider === "codex_app_cli" ? health?.capabilities.codex_app_model ?? "gpt-5.6-sol" : health?.capabilities.deepseek_model ?? "deepseek-chat"}
                   reasoning={directReasoningEffort}
-                  disabled={Boolean(hostTaskId.trim()) || ["import", "frozen"].includes(semanticActionRequirementMode) || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}
+                  disabled={Boolean(hostTaskId.trim()) || semanticActionRequirementMode === "import" || (semanticActionRequirementMode === "frozen" && !frozenDocumentModel) || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}
                   onApply={record => { setClarifiedRequirements(record); }} onInvalidate={() => setClarifiedRequirements(null)} />
                 <RequirementClarification api={api} source={naturalLanguage}
                   disabled={Boolean(hostTaskId.trim()) || semanticActionRequirementMode === "frozen" || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}
@@ -1330,7 +1332,7 @@ export function BenchmarkConsole() {
                     setSemanticActionRequirementMode("derive");
                     setSemanticActionEnvironment(null);
                   }} />
-                {clarifiedRequirements && <div><p>当前请求绑定需求记录 {clarifiedRequirements.clarification_id}。{requirementReviewReady ? "需求版本已固定。" : "原文、协议 ID 或入口已改变，请重新确认。"}确认不授予严格成功资格。</p>
+                {clarifiedRequirements && <div><p>当前请求绑定需求记录 {clarifiedRequirements.clarification_id}。{sourceAlternativesPending ? "原文备选尚未选择；需求记录已保存，但当前不能直接生成。" : requirementReviewReady ? "需求版本已固定。" : "原文、协议 ID 或入口已改变，请重新确认。"}确认不授予严格成功资格。</p>
                   <button type="button" onClick={() => setClarifiedRequirements(null)}>取消应用澄清，返回独立草稿</button></div>}
                 <details className="studio-settings" open={["import", "frozen"].includes(semanticActionRequirementMode)}><summary>高级输入 · 导入已有协议或切换建模方式</summary><div className="studio-advanced-fields">
                 <label>需求入口<select value={semanticActionRequirementMode} onChange={(event) => setSemanticActionRequirementMode(event.target.value as "signature_goal" | "derive" | "import" | "frozen")}><option value="signature_goal">签名认证协议（默认）</option><option value="derive">其他协议需求（兼容模式）</option><option value="import">导入论文 A / 专家 Requirement Environment</option><option value="frozen">已有协议：验证固定模型，不自动改写</option></select></label>
@@ -1346,7 +1348,7 @@ export function BenchmarkConsole() {
                 <ErrorNotice message={semanticActionError || semanticActionWorkflow?.error || ""} />
                 <div className="button-row">
                   <button className="primary" type="button" onClick={() => void runSemanticActionWorkflow()} disabled={!requirementReviewReady || (semanticActionRequirementMode === "import" && !semanticActionEnvironment) || (semanticActionRequirementMode === "frozen" && !frozenDocumentModel) || !naturalLanguage.trim() || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}>{semanticActionRequirementMode === "frozen" ? "验证固定模型" : "3. 使用已固定需求生成并验证"}</button>
-                  {!requirementReviewReady && <p role="status">请先完成上方六类需求确认；更改原文或协议 ID 后需要重新确认。</p>}
+                  {!requirementReviewReady && <p role="status">{sourceAlternativesPending ? "原文备选条件还需来源审核和受支持的建模处理；当前不能直接生成。" : "请先完成上方六类需求确认；更改原文或协议 ID 后需要重新确认。"}</p>}
                   <button type="button" onClick={() => void cancelSemanticActionWorkflow()} disabled={!semanticActionWorkflow || !["running", "queued", "cancelling"].includes(semanticActionState)}>取消</button>
                 </div>
               </article>
@@ -1381,8 +1383,7 @@ export function BenchmarkConsole() {
             </div>
             </details></>}
               audit={<><article className="panel status-card">
-                  <div className="panel-heading"><div><span>03 · MODELING / SECURITY</span><h2>建模验收与安全认证</h2></div><StrictResultPill value={semanticActionWorkflow} /></div>
-                  <Notice>{semanticActionVerdict.modeling_label}。安全认证仍单独要求以下三项全部通过。</Notice>
+                  <div className="panel-heading"><div><span>03 · STRICT ENDPOINT</span><h2>唯一成功判定</h2></div><StrictResultPill value={semanticActionWorkflow} /></div>
                   <div className="endpoint-gates" aria-label="Semantic Action 三项安全端点">
                     {([
                       ["语义保真", semanticActionVerdict.semantic_fidelity_passed, "Ed25519 候选绑定证据"],
@@ -1409,9 +1410,9 @@ export function BenchmarkConsole() {
 
             {semanticActionWorkflow?.fidelity_review_available || semanticActionWorkflow?.state === "awaiting_fidelity" ? <article className="panel">
               <div className="panel-heading"><div><span>INDEPENDENT FIDELITY EVIDENCE</span><h2>提交独立评估者签名</h2></div></div>
-              <Notice>签名必须绑定受信任务、需求、Action Plan、Typed IR、最终模型与本次证明报告。后端核验签名并重新核对已保存证据；审核通过不意味着协议安全。</Notice>
+              <Notice>签名必须同时绑定 Requirement、Action Plan、Typed IR、最终模型和评估报告。提交后后端重新运行完整编译、Rule Seal 与 Tamarin 证明。</Notice>
               <label>Ed25519 证据 JSON<textarea className="code-input" rows={10} value={semanticActionFidelityEvidence} onChange={(event) => setSemanticActionFidelityEvidence(event.target.value)} placeholder='{"schema_version":"sylph-tr.semantic-action-fidelity-evidence/1.0", ...}' /></label>
-              <button className="primary" type="button" onClick={() => void submitSemanticActionFidelityEvidence()} disabled={!semanticActionFidelityEvidence.trim()}>验证独立审核与绑定证据</button>
+              <button className="primary" type="button" onClick={() => void submitSemanticActionFidelityEvidence()} disabled={!semanticActionFidelityEvidence.trim()}>验证签名并重跑全部证明</button>
             </article> : null}
             {semanticActionWorkflow ? <div className="raw-grid generation-artifacts">
               <JsonViewer value={semanticActionWorkflow.requirement_semantic_plan ?? null} label="LLM Requirement Semantic Plan" />

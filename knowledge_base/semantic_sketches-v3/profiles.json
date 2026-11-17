@@ -1,0 +1,251 @@
+{
+  "schema_version": "sylph-tr.semantic-profile-source/3.1",
+  "claim_boundary": "Curated semantic decision metadata over signed v2 certified families. Decisions without a diagnostic_profile are online constraints only and do not claim a machine-checked attack pair.",
+  "profiles": [
+    {
+      "family_id": "needham-schroeder-lowe",
+      "title": "Needham-Schroeder-Lowe public-key authentication",
+      "message_fields": {
+        "m1": ["tag1", "initiator_nonce", "initiator_identity"],
+        "m2": ["tag2", "initiator_nonce", "responder_nonce", "responder_identity"],
+        "m3": ["tag3", "responder_nonce"]
+      },
+      "field_producers": {"tag1": "public_constant", "tag2": "public_constant", "tag3": "public_constant", "initiator_nonce": "initiator", "responder_nonce": "responder", "initiator_identity": "initiator", "responder_identity": "responder"},
+      "authenticated_bindings": {"m1_encryption": ["tag1", "initiator_nonce", "initiator_identity"], "m2_encryption": ["tag2", "initiator_nonce", "responder_nonce", "responder_identity"], "m3_encryption": ["tag3", "responder_nonce"]},
+      "transcript_components": ["initiator_identity", "responder_identity", "initiator_nonce", "responder_nonce"],
+      "key_confirmation": "nonce_return",
+      "state_lifecycle": {"owner_fields": ["initiator_identity", "responder_identity"], "session_fields": ["initiator_nonce", "responder_nonce"], "epoch_fields": [], "linear": true, "terminal_state": "committed"},
+      "compromise_policy": "long_term_key_reveal_is_explicit_authentication_exception",
+      "decision_holes": [
+        {"id": "responder_identity_binding", "category": "identity_binding", "values": ["included", "omitted"], "secure_value": "included", "fault_value": "omitted", "constraint_id": "nsl.response_must_bind_responder_identity", "related_fields": ["responder_identity"], "diagnostic_fault_classes": ["reported_attack"]},
+        {"id": "nonce_origin_policy", "category": "freshness", "values": ["fresh_per_session", "reusable"], "secure_value": "fresh_per_session", "fault_value": "reusable", "constraint_id": "nsl.nonces_must_be_fresh", "related_fields": ["initiator_nonce", "responder_nonce"]},
+        {"id": "peer_key_source", "category": "trust_binding", "values": ["certified_registry", "network_input"], "secure_value": "certified_registry", "fault_value": "network_input", "constraint_id": "nsl.peer_keys_must_be_certified", "related_fields": ["initiator_identity", "responder_identity"]}
+      ]
+    },
+    {
+      "family_id": "iso9798-2-4-aead-challenge",
+      "title": "ISO/IEC 9798-2 mechanism 4 authenticated-encryption challenge response",
+      "message_fields": {"challenge": ["responder_nonce", "text1"], "response": ["initiator_nonce", "responder_nonce", "responder_identity", "text2"], "confirmation": ["initiator_nonce", "responder_identity", "text4"]},
+      "field_producers": {"initiator_nonce": "initiator", "responder_nonce": "responder", "responder_identity": "responder", "text1": "application", "text2": "application", "text4": "application", "association_key": "trusted_association"},
+      "authenticated_bindings": {"response_aead": ["initiator_nonce", "responder_nonce", "responder_identity", "text2"], "confirmation_aead": ["initiator_nonce", "responder_identity", "text4"]},
+      "transcript_components": ["initiator_nonce", "responder_nonce", "responder_identity"],
+      "key_confirmation": "bidirectional_challenge_response",
+      "state_lifecycle": {"owner_fields": ["responder_identity"], "session_fields": ["initiator_nonce", "responder_nonce"], "epoch_fields": [], "linear": true, "terminal_state": "mutually_authenticated"},
+      "compromise_policy": "shared_association_key_reveal_is_explicit_authentication_exception",
+      "decision_holes": [
+        {"id": "responder_nonce_origin", "category": "freshness", "values": ["fresh_linear", "global_reusable"], "secure_value": "fresh_linear", "fault_value": "global_reusable", "constraint_id": "iso9798_2.responder_nonce_must_be_fresh", "related_fields": ["responder_nonce"], "diagnostic_fault_classes": ["artifact_derived_variant"]},
+        {"id": "aead_context_binding", "category": "transcript_binding", "values": ["bind_nonce_identity_context", "omit_context"], "secure_value": "bind_nonce_identity_context", "fault_value": "omit_context", "constraint_id": "iso9798_2.aead_must_bind_challenge_and_identity", "related_fields": ["initiator_nonce", "responder_nonce", "responder_identity"]},
+        {"id": "association_key_source", "category": "trust_binding", "values": ["trusted_association", "network_input"], "secure_value": "trusted_association", "fault_value": "network_input", "constraint_id": "iso9798_2.association_key_must_be_trusted", "related_fields": ["association_key"]}
+      ]
+    },
+    {
+      "family_id": "iso9798-3-4-signature-challenge",
+      "title": "ISO/IEC 9798-3 mechanism 4 signature challenge response",
+      "message_fields": {"challenge": ["responder_random", "text1"], "initiator_signature": ["initiator_identity", "initiator_random", "responder_random", "responder_identity", "text2"], "responder_signature": ["responder_identity", "responder_random", "initiator_random", "initiator_identity", "text4"]},
+      "field_producers": {"initiator_identity": "initiator", "responder_identity": "responder", "initiator_random": "initiator", "responder_random": "responder", "text1": "application", "text2": "application", "text4": "application", "verification_keys": "certificate_registry"},
+      "authenticated_bindings": {"initiator_signature": ["initiator_random", "responder_random", "responder_identity", "text2"], "responder_signature": ["responder_random", "initiator_random", "initiator_identity", "text4"]},
+      "transcript_components": ["initiator_identity", "responder_identity", "initiator_random", "responder_random"],
+      "key_confirmation": "mutual_signed_challenge",
+      "state_lifecycle": {"owner_fields": ["initiator_identity", "responder_identity"], "session_fields": ["initiator_random", "responder_random"], "epoch_fields": [], "linear": true, "terminal_state": "mutually_authenticated"},
+      "compromise_policy": "signing_key_reveal_is_explicit_authentication_exception",
+      "decision_holes": [
+        {"id": "responder_random_origin", "category": "freshness", "values": ["fresh_linear", "global_reusable"], "secure_value": "fresh_linear", "fault_value": "global_reusable", "constraint_id": "iso9798_3.responder_random_must_be_fresh", "related_fields": ["responder_random"], "diagnostic_fault_classes": ["artifact_derived_variant"]},
+        {"id": "signature_context_binding", "category": "transcript_binding", "values": ["bind_peer_and_both_randoms", "omit_peer_context"], "secure_value": "bind_peer_and_both_randoms", "fault_value": "omit_peer_context", "constraint_id": "iso9798_3.signature_must_bind_peer_and_challenges", "related_fields": ["initiator_identity", "responder_identity", "initiator_random", "responder_random"]},
+        {"id": "verification_key_source", "category": "trust_binding", "values": ["certificate_registry", "message_supplied"], "secure_value": "certificate_registry", "fault_value": "message_supplied", "constraint_id": "iso9798_3.verification_key_must_be_certified", "related_fields": ["verification_keys"]}
+      ]
+    },
+    {
+      "family_id": "iso9798-4-4-mac-challenge",
+      "title": "ISO/IEC 9798-4 mechanism 4 MAC challenge response",
+      "message_fields": {"challenge": ["responder_random", "text1"], "initiator_mac": ["initiator_random", "responder_random", "responder_identity"], "responder_mac": ["responder_random", "initiator_random"]},
+      "field_producers": {"initiator_random": "initiator", "responder_random": "responder", "responder_identity": "responder", "text1": "application", "shared_mac_key": "trusted_association"},
+      "authenticated_bindings": {"initiator_mac": ["initiator_random", "responder_random", "responder_identity"], "responder_mac": ["responder_random", "initiator_random"]},
+      "transcript_components": ["initiator_random", "responder_random", "responder_identity"],
+      "key_confirmation": "mutual_mac_challenge",
+      "state_lifecycle": {"owner_fields": ["responder_identity"], "session_fields": ["initiator_random", "responder_random"], "epoch_fields": [], "linear": true, "terminal_state": "mutually_authenticated"},
+      "compromise_policy": "shared_mac_key_reveal_is_explicit_authentication_exception",
+      "decision_holes": [
+        {"id": "responder_random_origin", "category": "freshness", "values": ["fresh_linear", "global_reusable"], "secure_value": "fresh_linear", "fault_value": "global_reusable", "constraint_id": "iso9798_4.responder_random_must_be_fresh", "related_fields": ["responder_random"], "diagnostic_fault_classes": ["artifact_derived_variant"]},
+        {"id": "mac_context_binding", "category": "transcript_binding", "values": ["bind_peer_and_both_randoms", "omit_peer_context"], "secure_value": "bind_peer_and_both_randoms", "fault_value": "omit_peer_context", "constraint_id": "iso9798_4.mac_must_bind_peer_and_challenges", "related_fields": ["responder_identity", "initiator_random", "responder_random"]},
+        {"id": "mac_key_source", "category": "trust_binding", "values": ["trusted_association", "network_input"], "secure_value": "trusted_association", "fault_value": "network_input", "constraint_id": "iso9798_4.mac_key_must_be_trusted", "related_fields": ["shared_mac_key"]}
+      ]
+    },
+    {
+      "family_id": "signed-one-pass-authentication",
+      "title": "Signed one-pass authentication with recipient and freshness binding",
+      "message_fields": {"authentication_message": ["signer_identity", "recipient_identity", "verification_window", "payload"]},
+      "field_producers": {"signer_identity": "signer", "recipient_identity": "verifier", "verification_window": "verifier_state", "payload": "signer"},
+      "authenticated_bindings": {"signature": ["signer_identity", "recipient_identity", "verification_window", "payload"]},
+      "transcript_components": ["signer_identity", "recipient_identity", "verification_window", "payload"],
+      "key_confirmation": "one_pass_verifier_acceptance",
+      "state_lifecycle": {"owner_fields": ["signer_identity", "recipient_identity"], "session_fields": ["verification_window"], "epoch_fields": [], "linear": true, "terminal_state": "accepted_once"},
+      "compromise_policy": "signing_key_reveal_is_explicit_authentication_exception",
+      "decision_holes": [
+        {"id": "verification_window_policy", "category": "freshness", "values": ["single_use", "reusable"], "secure_value": "single_use", "fault_value": "reusable", "constraint_id": "onepass.verification_window_must_be_consumed", "related_fields": ["verification_window"], "diagnostic_fault_classes": ["replay_state_lifecycle_error"]},
+        {"id": "recipient_context_binding", "category": "identity_binding", "values": ["included", "omitted"], "secure_value": "included", "fault_value": "omitted", "constraint_id": "onepass.signature_must_bind_recipient", "related_fields": ["recipient_identity"], "diagnostic_fault_classes": ["recipient_identity_binding_missing"]},
+        {"id": "signer_key_source", "category": "trust_binding", "values": ["registered_key", "message_supplied"], "secure_value": "registered_key", "fault_value": "message_supplied", "constraint_id": "onepass.signer_key_must_be_registered", "related_fields": ["signer_identity"]}
+      ]
+    },
+    {
+      "family_id": "ikev2",
+      "title": "IKEv2 authenticated Diffie-Hellman and Child-SA establishment",
+      "message_fields": {"ike_sa_init_request": ["initiator_spi", "initiator_dh_share", "initiator_nonce"], "ike_sa_init_response": ["responder_spi", "responder_dh_share", "responder_nonce"], "ike_auth": ["initiator_identity", "responder_identity", "authenticated_transcript"], "child_sa_confirmation": ["child_sa_key", "traffic_selectors"]},
+      "field_producers": {"initiator_spi": "initiator", "responder_spi": "responder", "initiator_dh_share": "initiator", "responder_dh_share": "responder", "initiator_nonce": "initiator", "responder_nonce": "responder", "initiator_identity": "initiator", "responder_identity": "responder", "authenticated_transcript": "both_roles", "child_sa_key": "key_schedule", "traffic_selectors": "policy"},
+      "authenticated_bindings": {"initiator_auth": ["initiator_identity", "responder_identity", "initiator_spi", "responder_spi", "initiator_dh_share", "responder_dh_share", "initiator_nonce", "responder_nonce"], "responder_auth": ["initiator_identity", "responder_identity", "initiator_spi", "responder_spi", "initiator_dh_share", "responder_dh_share", "initiator_nonce", "responder_nonce"], "child_sa_confirmation": ["child_sa_key", "traffic_selectors"]},
+      "transcript_components": ["initiator_spi", "responder_spi", "initiator_dh_share", "responder_dh_share", "initiator_nonce", "responder_nonce", "initiator_identity", "responder_identity"],
+      "key_confirmation": "mutual_ike_auth_plus_child_sa_confirmation",
+      "state_lifecycle": {"owner_fields": ["initiator_identity", "responder_identity"], "session_fields": ["initiator_spi", "responder_spi", "initiator_nonce", "responder_nonce"], "epoch_fields": [], "linear": true, "terminal_state": "child_sa_established"},
+      "compromise_policy": "static_or_dh_key_reveal_is_explicit_claim_exception",
+      "decision_holes": [
+        {"id": "responder_public_key_source", "category": "trust_binding", "values": ["trusted_registry", "network_input"], "secure_value": "trusted_registry", "fault_value": "network_input", "constraint_id": "ikev2.peer_auth_key_must_be_trusted", "related_fields": ["responder_identity"], "diagnostic_fault_classes": ["injected_benchmark_fault"]},
+        {"id": "ike_auth_transcript_binding", "category": "transcript_binding", "values": ["full_sa_init_transcript", "identity_only"], "secure_value": "full_sa_init_transcript", "fault_value": "identity_only", "constraint_id": "ikev2.auth_must_bind_sa_init", "related_fields": ["authenticated_transcript"]},
+        {"id": "child_sa_confirmation", "category": "key_confirmation", "values": ["required", "omitted"], "secure_value": "required", "fault_value": "omitted", "constraint_id": "ikev2.child_sa_must_be_confirmed", "related_fields": ["child_sa_key", "traffic_selectors"]}
+      ]
+    },
+    {
+      "family_id": "wireguard-noise-ik",
+      "title": "WireGuard Noise IK handshake and first transport message",
+      "message_fields": {"initiation": ["initiator_ephemeral", "encrypted_initiator_static", "timestamp", "mac1"], "response": ["responder_ephemeral", "encrypted_empty", "mac1"], "transport": ["counter", "ciphertext"]},
+      "field_producers": {"initiator_ephemeral": "initiator", "encrypted_initiator_static": "initiator", "timestamp": "initiator", "responder_ephemeral": "responder", "encrypted_empty": "responder", "mac1": "sender", "counter": "transport_state", "ciphertext": "sender", "transport_keys": "noise_key_schedule"},
+      "authenticated_bindings": {"initiation_aead": ["initiator_ephemeral", "encrypted_initiator_static", "timestamp"], "response_aead": ["initiator_ephemeral", "responder_ephemeral"], "transport_aead": ["counter", "ciphertext"]},
+      "transcript_components": ["initiator_ephemeral", "encrypted_initiator_static", "timestamp", "responder_ephemeral"],
+      "key_confirmation": "response_then_first_transport",
+      "state_lifecycle": {"owner_fields": ["encrypted_initiator_static"], "session_fields": ["initiator_ephemeral", "responder_ephemeral", "counter"], "epoch_fields": [], "linear": true, "terminal_state": "transport_active"},
+      "compromise_policy": "pre_completion_endpoint_compromise_is_explicit_forward_secrecy_exception",
+      "decision_holes": [
+        {"id": "initiator_static_key_source", "category": "trust_binding", "values": ["configured_peer_registry", "network_input"], "secure_value": "configured_peer_registry", "fault_value": "network_input", "constraint_id": "wireguard.initiator_key_must_match_configured_peer", "related_fields": ["encrypted_initiator_static"], "diagnostic_fault_classes": ["peer_key_identity_binding_missing"]},
+        {"id": "transport_key_exposure_policy", "category": "secrecy", "values": ["never_output", "network_output"], "secure_value": "never_output", "fault_value": "network_output", "constraint_id": "wireguard.transport_keys_must_not_be_output", "related_fields": ["transport_keys"], "diagnostic_fault_classes": ["session_key_exposure"]},
+        {"id": "handshake_hash_binding", "category": "transcript_binding", "values": ["noise_ik_full_chain", "ephemeral_only"], "secure_value": "noise_ik_full_chain", "fault_value": "ephemeral_only", "constraint_id": "wireguard.handshake_must_bind_static_and_ephemeral_keys", "related_fields": ["initiator_ephemeral", "encrypted_initiator_static", "responder_ephemeral"]}
+      ]
+    },
+    {
+      "family_id": "tls13-certificate-handshake",
+      "title": "TLS 1.3-style signed Diffie-Hellman certificate handshake",
+      "message_fields": {"client_hello": ["client_identity", "server_identity", "client_dh_share", "client_nonce"], "server_flight": ["server_identity", "client_identity", "server_dh_share", "server_nonce", "server_certificate_key", "certificate_verify", "server_finished"], "client_finished": ["client_finished"]},
+      "field_producers": {"client_identity": "client", "server_identity": "server", "client_dh_share": "client", "client_nonce": "client", "server_dh_share": "server", "server_nonce": "server", "server_certificate_key": "server_registry", "certificate_verify": "server", "server_finished": "server", "client_finished": "client", "handshake_key": "key_schedule"},
+      "authenticated_bindings": {"certificate_verify": ["client_identity", "server_identity", "client_dh_share", "server_dh_share", "client_nonce", "server_nonce"], "server_finished": ["client_identity", "server_identity", "client_dh_share", "server_dh_share", "client_nonce", "server_nonce"], "client_finished": ["client_identity", "server_identity", "client_dh_share", "server_dh_share", "client_nonce", "server_nonce"]},
+      "transcript_components": ["client_identity", "server_identity", "client_dh_share", "server_dh_share", "client_nonce", "server_nonce"],
+      "key_confirmation": "mutual_finished",
+      "state_lifecycle": {"owner_fields": ["client_identity", "server_identity"], "session_fields": ["client_nonce", "server_nonce", "client_dh_share", "server_dh_share"], "epoch_fields": [], "linear": true, "terminal_state": "established"},
+      "compromise_policy": "no_long_term_or_session_key_reveal_in_claimed_trace",
+      "decision_holes": [
+        {"id": "server_certificate_key_source", "category": "trust_binding", "values": ["trusted_registry", "network_input"], "secure_value": "trusted_registry", "fault_value": "network_input", "constraint_id": "tls13.trusted_certificate_key_required", "related_fields": ["server_certificate_key"], "diagnostic_fault_classes": ["certificate_trust_binding_missing"]},
+        {"id": "handshake_key_exposure_policy", "category": "secrecy", "values": ["never_output", "network_output"], "secure_value": "never_output", "fault_value": "network_output", "constraint_id": "tls13.handshake_key_must_not_be_output", "related_fields": ["handshake_key"], "diagnostic_fault_classes": ["session_key_exposure"]},
+        {"id": "certificate_verify_transcript", "category": "transcript_binding", "values": ["full_handshake_context", "identity_only"], "secure_value": "full_handshake_context", "fault_value": "identity_only", "constraint_id": "tls13.certificate_verify_must_bind_transcript", "related_fields": ["client_dh_share", "server_dh_share", "client_nonce", "server_nonce"]},
+        {"id": "finished_confirmation", "category": "key_confirmation", "values": ["mutual", "server_only"], "secure_value": "mutual", "fault_value": "server_only", "constraint_id": "tls13.mutual_finished_required", "related_fields": ["server_finished", "client_finished"]}
+      ]
+    },
+    {
+      "family_id": "wpa2-four-way-handshake",
+      "title": "WPA2 four-way handshake",
+      "message_fields": {"m1": ["anonce"], "m2": ["snonce", "m2_mic"], "m3": ["anonce", "m3_mic"], "m4": ["m4_mic"]},
+      "field_producers": {"anonce": "access_point", "snonce": "client", "m2_mic": "client", "m3_mic": "access_point", "m4_mic": "client", "psk": "trusted_association", "ptk": "key_schedule"},
+      "authenticated_bindings": {"m2_mic": ["snonce"], "m3_mic": ["anonce"], "m4_mic": ["m4_mic"]},
+      "transcript_components": ["anonce", "snonce"],
+      "key_confirmation": "four_message_mic_exchange",
+      "state_lifecycle": {"owner_fields": [], "session_fields": ["anonce", "snonce"], "epoch_fields": [], "linear": true, "terminal_state": "ptk_installed"},
+      "compromise_policy": "psk_reveal_is_explicit_key_security_exception",
+      "decision_holes": [
+        {"id": "anonce_origin", "category": "freshness", "values": ["fresh_per_handshake", "global_reusable"], "secure_value": "fresh_per_handshake", "fault_value": "global_reusable", "constraint_id": "wpa2.anonce_must_be_fresh", "related_fields": ["anonce"], "diagnostic_fault_classes": ["artifact_derived_variant"]},
+        {"id": "ptk_context_binding", "category": "transcript_binding", "values": ["bind_roles_and_both_nonces", "bind_nonces_only"], "secure_value": "bind_roles_and_both_nonces", "fault_value": "bind_nonces_only", "constraint_id": "wpa2.ptk_must_bind_roles_and_nonces", "related_fields": ["anonce", "snonce", "ptk"]},
+        {"id": "message_replay_state", "category": "state_lifecycle", "values": ["monotonic_progress", "reinstallable"], "secure_value": "monotonic_progress", "fault_value": "reinstallable", "constraint_id": "wpa2.handshake_state_must_not_regress", "related_fields": ["m3_mic", "ptk"]}
+      ]
+    },
+    {
+      "family_id": "wpa3-sae",
+      "title": "WPA3 SAE commit and confirmation exchange",
+      "message_fields": {"initiator_commit": ["initiator_scalar", "initiator_element"], "responder_commit": ["responder_scalar", "responder_element"], "initiator_confirm": ["initiator_confirm"], "responder_confirm": ["responder_confirm"]},
+      "field_producers": {"initiator_scalar": "initiator", "initiator_element": "initiator", "responder_scalar": "responder", "responder_element": "responder", "initiator_confirm": "initiator", "responder_confirm": "responder", "sae_key": "sae_key_schedule"},
+      "authenticated_bindings": {"initiator_confirm": ["initiator_scalar", "initiator_element", "responder_scalar", "responder_element"], "responder_confirm": ["initiator_scalar", "initiator_element", "responder_scalar", "responder_element"]},
+      "transcript_components": ["initiator_scalar", "initiator_element", "responder_scalar", "responder_element"],
+      "key_confirmation": "bidirectional_confirm",
+      "state_lifecycle": {"owner_fields": [], "session_fields": ["initiator_scalar", "responder_scalar"], "epoch_fields": [], "linear": true, "terminal_state": "sae_accepted"},
+      "compromise_policy": "password_or_endpoint_compromise_is_explicit_secrecy_exception",
+      "decision_holes": [
+        {"id": "initiator_confirmation_check", "category": "key_confirmation", "values": ["verify_equal", "bypass"], "secure_value": "verify_equal", "fault_value": "bypass", "constraint_id": "wpa3.initiator_must_verify_responder_confirm", "related_fields": ["responder_confirm"], "diagnostic_fault_classes": ["key_confirmation_bypass"]},
+        {"id": "sae_key_exposure_policy", "category": "secrecy", "values": ["never_output", "network_output"], "secure_value": "never_output", "fault_value": "network_output", "constraint_id": "wpa3.sae_key_must_not_be_output", "related_fields": ["sae_key"], "diagnostic_fault_classes": ["session_key_disclosure"]},
+        {"id": "confirmation_transcript", "category": "transcript_binding", "values": ["both_commits", "local_commit_only"], "secure_value": "both_commits", "fault_value": "local_commit_only", "constraint_id": "wpa3.confirmation_must_bind_both_commits", "related_fields": ["initiator_scalar", "initiator_element", "responder_scalar", "responder_element"]}
+      ]
+    },
+    {
+      "family_id": "bluetooth-secure-connections-passkey",
+      "title": "Bluetooth Secure Connections passkey association core",
+      "message_fields": {"public_key_exchange": ["initiator_public_key", "responder_public_key"], "commitment": ["passkey_bit", "initiator_nonce", "responder_nonce", "commitment"], "dhkey_check": ["initiator_check", "responder_check"]},
+      "field_producers": {"initiator_public_key": "initiator", "responder_public_key": "responder", "passkey_bit": "user_channel", "initiator_nonce": "initiator", "responder_nonce": "responder", "commitment": "responder", "initiator_check": "initiator", "responder_check": "responder", "link_key": "dhkey_schedule"},
+      "authenticated_bindings": {"commitment": ["passkey_bit", "responder_nonce", "initiator_public_key", "responder_public_key"], "initiator_check": ["initiator_public_key", "responder_public_key", "initiator_nonce", "responder_nonce"], "responder_check": ["initiator_public_key", "responder_public_key", "initiator_nonce", "responder_nonce"]},
+      "transcript_components": ["initiator_public_key", "responder_public_key", "initiator_nonce", "responder_nonce", "passkey_bit"],
+      "key_confirmation": "bidirectional_dhkey_check",
+      "state_lifecycle": {"owner_fields": ["initiator_public_key", "responder_public_key"], "session_fields": ["initiator_nonce", "responder_nonce"], "epoch_fields": [], "linear": true, "terminal_state": "link_key_confirmed"},
+      "compromise_policy": "passkey_or_device_compromise_is_explicit_secrecy_exception",
+      "decision_holes": [
+        {"id": "passkey_commitment_check", "category": "authentication", "values": ["verify_equal", "bypass"], "secure_value": "verify_equal", "fault_value": "bypass", "constraint_id": "bluetooth.passkey_commitment_must_be_verified", "related_fields": ["passkey_bit", "commitment"], "diagnostic_fault_classes": ["passkey_commitment_verification_bypass"]},
+        {"id": "link_key_exposure_policy", "category": "secrecy", "values": ["never_output", "network_output"], "secure_value": "never_output", "fault_value": "network_output", "constraint_id": "bluetooth.link_key_must_not_be_output", "related_fields": ["link_key"], "diagnostic_fault_classes": ["link_key_disclosure"]},
+        {"id": "dhkey_check_transcript", "category": "transcript_binding", "values": ["keys_nonces_and_passkey", "nonces_only"], "secure_value": "keys_nonces_and_passkey", "fault_value": "nonces_only", "constraint_id": "bluetooth.dhkey_check_must_bind_pairing_context", "related_fields": ["initiator_public_key", "responder_public_key", "initiator_nonce", "responder_nonce", "passkey_bit"]}
+      ]
+    },
+    {
+      "family_id": "5g-aka",
+      "title": "5G-AKA serving-network binding and sequence-state core",
+      "message_fields": {"authentication_vector": ["subscriber_identity", "serving_network_identity", "random_challenge", "sequence_number", "autn", "anchor_key"], "ue_response": ["response", "sequence_number"], "serving_network_accept": ["response", "anchor_key"]},
+      "field_producers": {"subscriber_identity": "home_network", "serving_network_identity": "serving_network", "random_challenge": "home_network", "sequence_number": "home_network_state", "autn": "home_network", "anchor_key": "aka_key_schedule", "response": "ue"},
+      "authenticated_bindings": {"autn": ["subscriber_identity", "serving_network_identity", "random_challenge", "sequence_number"], "ue_response": ["random_challenge", "serving_network_identity", "sequence_number"], "anchor_key": ["serving_network_identity", "random_challenge"]},
+      "transcript_components": ["subscriber_identity", "serving_network_identity", "random_challenge", "sequence_number"],
+      "key_confirmation": "ue_response_and_serving_network_acceptance",
+      "state_lifecycle": {"owner_fields": ["subscriber_identity", "serving_network_identity"], "session_fields": ["random_challenge"], "epoch_fields": ["sequence_number"], "linear": true, "terminal_state": "anchor_key_accepted"},
+      "compromise_policy": "home_network_or_subscriber_long_term_key_compromise_is_outside_claim",
+      "decision_holes": [
+        {"id": "serving_network_identity_binding", "category": "identity_binding", "values": ["bound_in_autn_and_key", "omitted"], "secure_value": "bound_in_autn_and_key", "fault_value": "omitted", "constraint_id": "5gaka.serving_network_must_be_bound", "related_fields": ["serving_network_identity", "autn", "anchor_key"], "diagnostic_fault_classes": ["serving_network_identity_binding_missing"]},
+        {"id": "sequence_state_policy", "category": "freshness", "values": ["strictly_advance_once", "reusable"], "secure_value": "strictly_advance_once", "fault_value": "reusable", "constraint_id": "5gaka.sequence_state_must_prevent_replay", "related_fields": ["sequence_number"], "diagnostic_fault_classes": ["sequence_state_replay"]},
+        {"id": "anchor_key_exposure_policy", "category": "secrecy", "values": ["never_output", "network_output"], "secure_value": "never_output", "fault_value": "network_output", "constraint_id": "5gaka.anchor_key_must_not_be_output", "related_fields": ["anchor_key"]}
+      ]
+    },
+    {
+      "family_id": "openid4vci-holder-binding",
+      "title": "OpenID4VCI cross-session holder binding",
+      "message_fields": {"presentation": ["presentation_holder_key", "presentation_session"], "access_token": ["authorization_session", "token_holder_key"], "credential_request": ["credential_proof_key", "access_token"], "credential_response": ["credential_subject", "credential_holder_key"]},
+      "field_producers": {"presentation_holder_key": "wallet", "presentation_session": "authorization_server", "authorization_session": "authorization_server", "token_holder_key": "authorization_server", "credential_proof_key": "wallet", "access_token": "authorization_server", "credential_subject": "credential_issuer", "credential_holder_key": "credential_issuer"},
+      "authenticated_bindings": {"presentation": ["presentation_holder_key", "presentation_session"], "access_token": ["authorization_session", "token_holder_key"], "credential_proof": ["credential_proof_key", "access_token"], "credential_response": ["credential_subject", "credential_holder_key"]},
+      "transcript_components": ["presentation_holder_key", "presentation_session", "authorization_session", "token_holder_key", "credential_proof_key"],
+      "key_confirmation": "credential_proof_of_holder_key",
+      "state_lifecycle": {"owner_fields": ["presentation_holder_key", "credential_holder_key"], "session_fields": ["presentation_session", "authorization_session", "access_token"], "epoch_fields": [], "linear": true, "terminal_state": "credential_issued_to_presenter"},
+      "compromise_policy": "active_web_attacker_without_honest_wallet_long_term_key_compromise",
+      "decision_holes": [
+        {"id": "holder_key_continuity", "category": "identity_binding", "values": ["presentation_equals_credential_proof", "independent_keys"], "secure_value": "presentation_equals_credential_proof", "fault_value": "independent_keys", "constraint_id": "oid4vci.presentation_holder_must_match_issuance_holder", "related_fields": ["presentation_holder_key", "credential_proof_key", "credential_holder_key"], "diagnostic_fault_classes": ["upstream_configuration"]},
+        {"id": "authorization_session_binding", "category": "state_lifecycle", "values": ["single_bound_session", "cross_session_mix"], "secure_value": "single_bound_session", "fault_value": "cross_session_mix", "constraint_id": "oid4vci.issuance_must_follow_bound_authorization_session", "related_fields": ["presentation_session", "authorization_session", "access_token"]},
+        {"id": "credential_response_binding", "category": "key_confirmation", "values": ["holder_key_bound", "subject_only"], "secure_value": "holder_key_bound", "fault_value": "subject_only", "constraint_id": "oid4vci.credential_must_bind_holder_key", "related_fields": ["credential_subject", "credential_holder_key"]}
+      ]
+    },
+    {
+      "family_id": "oauth-dpop-resource-access",
+      "title": "OAuth DPoP sender-constrained resource access",
+      "message_fields": {"bound_token": ["client_key", "access_token"], "challenge": ["server_nonce"], "dpop_proof": ["client_key", "server_nonce", "http_method", "target_uri", "access_token_hash"], "resource_request": ["access_token", "dpop_proof"]},
+      "field_producers": {"client_key": "client", "access_token": "authorization_server", "server_nonce": "resource_server", "http_method": "client_request", "target_uri": "client_request", "access_token_hash": "client", "dpop_proof": "client"},
+      "authenticated_bindings": {"bound_token": ["client_key", "access_token"], "dpop_proof": ["client_key", "server_nonce", "http_method", "target_uri", "access_token_hash"]},
+      "transcript_components": ["client_key", "server_nonce", "http_method", "target_uri", "access_token_hash"],
+      "key_confirmation": "proof_of_possession_at_resource_server",
+      "state_lifecycle": {"owner_fields": ["client_key"], "session_fields": ["access_token", "server_nonce"], "epoch_fields": [], "linear": true, "terminal_state": "resource_request_accepted_once"},
+      "compromise_policy": "token_theft_allowed_but_client_private_key_not_compromised",
+      "decision_holes": [
+        {"id": "server_nonce_policy", "category": "freshness", "values": ["single_use", "reusable"], "secure_value": "single_use", "fault_value": "reusable", "constraint_id": "dpop.server_nonce_must_be_consumed", "related_fields": ["server_nonce"], "diagnostic_fault_classes": ["replay_state_lifecycle_error"]},
+        {"id": "request_target_binding", "category": "transcript_binding", "values": ["method_and_uri", "omitted"], "secure_value": "method_and_uri", "fault_value": "omitted", "constraint_id": "dpop.proof_must_bind_request_target", "related_fields": ["http_method", "target_uri"], "diagnostic_fault_classes": ["request_context_binding_missing"]},
+        {"id": "token_key_binding", "category": "trust_binding", "values": ["proof_key_equals_token_key", "independent_key"], "secure_value": "proof_key_equals_token_key", "fault_value": "independent_key", "constraint_id": "dpop.proof_key_must_match_token_binding", "related_fields": ["client_key", "access_token", "access_token_hash"]}
+      ]
+    },
+    {
+      "family_id": "mls-group-rekey",
+      "title": "MLS-style remove-and-rekey state transition",
+      "message_fields": {"commit": ["group_id", "epoch", "remaining_member", "removed_member", "encrypted_update_remaining", "admin_signature"], "removed_member_update": []},
+      "field_producers": {"group_id": "group_state", "epoch": "admin", "remaining_member": "group_state", "removed_member": "group_state", "encrypted_update_remaining": "admin", "encrypted_update_removed": "admin", "admin_signature": "admin", "epoch_secret": "key_schedule"},
+      "authenticated_bindings": {"admin_signature": ["group_id", "epoch", "remaining_member", "removed_member", "encrypted_update_remaining"]},
+      "transcript_components": ["group_id", "epoch", "remaining_member", "removed_member", "encrypted_update_remaining"],
+      "key_confirmation": "remaining_member_commit_application",
+      "state_lifecycle": {"owner_fields": ["group_id", "remaining_member", "removed_member"], "session_fields": [], "epoch_fields": ["epoch"], "linear": true, "terminal_state": "epoch1_active_removed_member_revoked"},
+      "compromise_policy": "removed_member_long_term_key_may_be_revealed_after_rekey",
+      "decision_holes": [
+        {"id": "removed_member_update_policy", "category": "membership", "values": ["exclude_removed", "include_removed"], "secure_value": "exclude_removed", "fault_value": "include_removed", "constraint_id": "mls.removed_member_must_not_receive_new_epoch_secret", "related_fields": ["removed_member", "encrypted_update_removed"], "diagnostic_fault_classes": ["group_membership_exclusion_failure"]},
+        {"id": "epoch_secret_exposure_policy", "category": "secrecy", "values": ["encrypt_to_remaining_members", "network_output"], "secure_value": "encrypt_to_remaining_members", "fault_value": "network_output", "constraint_id": "mls.epoch_secret_must_not_be_output", "related_fields": ["epoch_secret"], "diagnostic_fault_classes": ["group_epoch_key_exposure"]},
+        {"id": "commit_context_binding", "category": "transcript_binding", "values": ["bind_group_epoch_and_membership", "omit_prior_epoch"], "secure_value": "bind_group_epoch_and_membership", "fault_value": "omit_prior_epoch", "constraint_id": "mls.commit_must_bind_group_context_and_epoch", "related_fields": ["group_id", "epoch", "remaining_member", "removed_member"]}
+      ]
+    }
+  ]
+}

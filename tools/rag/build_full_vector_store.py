@@ -21,6 +21,12 @@ def main() -> int:
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--threads", type=int, default=8)
     parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=ROOT / "knowledge_base" / "vector_store",
+        help="Destination for the generated index; use a separate directory for migration",
+    )
+    parser.add_argument(
         "--model-cache",
         type=Path,
         default=Path(os.environ["SYLPH_TR_VECTOR_MODEL_CACHE"])
@@ -33,17 +39,22 @@ def main() -> int:
         default=None,
         help="ASCII-only temporary directory for FAISS on Windows Unicode paths",
     )
+    parser.add_argument("--checkpoint-dir", type=Path,
+                        help="Stable ASCII-only directory for resumable full builds")
+    parser.add_argument("--checkpoint-every", type=int, default=1024,
+                        help="Save a verified FAISS/SQLite snapshot after this many documents")
     args = parser.parse_args()
-    vector_root = ROOT / "knowledge_base" / "vector_store"
     manifest = build_neural_vector_store(
         chunks_jsonl=ROOT / "knowledge_base/active/chunks.jsonl",
         models_jsonl=ROOT / "knowledge_base/active/models.jsonl",
         templates_jsonl=ROOT / "knowledge_base/security_property_templates/templates.jsonl",
-        output_dir=vector_root,
+        output_dir=args.output_dir,
         model_cache=args.model_cache,
         batch_size=args.batch_size,
         threads=args.threads,
         temporary_parent=args.temporary_parent,
+        checkpoint_dir=args.checkpoint_dir,
+        checkpoint_every=args.checkpoint_every,
     )
     print(json.dumps(manifest, ensure_ascii=False, indent=2))
     return 0

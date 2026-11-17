@@ -1,0 +1,47 @@
+/* 
+Main file for the analysis of Olvid's FRP protocol.
+
+This file includes some setup, and includes external files for the role specifications, additional adversary capabilities, and the property specifications.
+*/
+
+theory FullRatchetProtocol
+begin
+
+/* Tamarin builtins */
+builtins: signing, symmetric-encryption, asymmetric-encryption, hashing, natural-numbers
+
+
+
+/* Functions and equations */
+functions: encaps/3, decaps/2, kempk/1, hkdf/2, PRNG/2
+
+equations:  decaps(encaps(k, kempk(kemsk), rand), kemsk) = k
+
+
+
+/* Predicates */
+predicates: UniqueRandomness(k, ct, kempk, rnd) <=> not Ex rnd2. encaps(k, kempk, rnd2) = ct & not(rnd2=rnd)
+
+
+
+/* Macros */
+macros: identityA() = $A, 
+        identityB() = $B,
+
+        /* Messages */
+        AliceEphemeralKeyMessage(kemepkA, rCA) = <'1', kemepkA, rCA>,
+        BobEphemeralKeyAndK1Message(kemepkB, c1, rCB) = <'2', kemepkB, c1, rCB>,
+        AliceK2Message(c2, rCA) = <'3', c2, rCA>,
+        BobAckMessage(rCB) = <'4', rCB>
+
+
+/* Included files */
+#include "restrictions.splib"
+#include "initprotocol.splib"
+#include "adversary.splib"
+#include "alice.splib"
+#include "bob.splib"
+#include "lemmas.splib"
+#include "oblchannel.splib"
+
+end

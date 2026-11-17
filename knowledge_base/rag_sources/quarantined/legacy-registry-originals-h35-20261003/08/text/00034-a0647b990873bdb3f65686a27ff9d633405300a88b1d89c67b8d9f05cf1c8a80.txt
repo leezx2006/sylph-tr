@@ -1,0 +1,64 @@
+/* 
+Main file for the analysis of Olvid's CCCD protocol.
+
+This file includes some setup, and includes external files for the role specifications, additional adversary capabilities, and the property specifications.
+ */
+
+ theory ChannelCreationwithContactDevice
+begin
+
+/* Tamarin builtins */
+builtins: symmetric-encryption, asymmetric-encryption, hashing, natural-numbers
+
+
+
+/* Functions and equations */
+functions: encaps/3, decaps/2, kempk/1, hkdf/2, PRNG/2, sign/3, mangle/2, true/0
+
+#ifdef HASH
+    functions: verify/3, h/1
+    equations: verify(h(m), m, lk) = true //lk is kept not to change the number of arguments of the function verify, as by default in the version of the model with the signatures verify has 3 arguments
+    macros: signature(dev1, dev2, id1, id2, ltk1) = h(<'channelCreation', dev1, dev2, id1, id2>)
+#else
+    functions: verify/3
+    equations: verify(sign(m, rep, sk), m, pk(sk)) = true
+    macros: signature(dev1, dev2, id1, id2, ltk1) = sign(<'channelCreation', dev1, dev2, id1, id2>, '0', ltk1)  
+#endif
+
+equations: decaps(encaps(k, kempk(kemsk), rand), kemsk) = k, 
+           mangle(sign(m, rep, sk), newrep) = sign(m, newrep, sk)
+
+
+
+/* Predicates */
+predicates: ConditionCiphertext(ctx) <=> Ex k pka r. ctx = encaps(k, pka, r),
+            UniqueRandomness(k, ct, kempk, rnd) <=> not Ex rnd2. encaps(k, kempk, rnd2) = ct & not(rnd2=rnd)
+
+
+
+/* Macros */
+macros: identityA() = $A, 
+        identityB() = $B,
+
+        /* Messages */
+        PingMessage(signatureB, deviceUidB) = <'1', identityB(), deviceUidB, signatureB>,
+        AliceIdentityAndEphemeralKeyMessage(signatureA, deviceUidA, ephemeralPkA) = <'2', identityA(), deviceUidA, signatureA, ephemeralPkA>,
+        BobEphemeralKeyAndK1Message(ephemeralPkB, ciphertext1) = <'3', ephemeralPkB, ciphertext1>,
+        K2Message(ciphertext2) = <'4', ciphertext2>,
+        FirstAckMessage(ack1) = <'5', ack1>,
+        SecondAckMessage(ack2) = <'6', ack2>
+
+
+
+/* Included files */
+#include "restrictions.splib"
+#include "initprotocol.splib"
+#include "lemmas.splib"
+#include "alice.splib"
+#include "bob.splib"
+#include "adversary.splib"
+
+#include "asymchannel.splib"
+#include "oblchannel.splib"
+
+end

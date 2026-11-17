@@ -1,12 +1,42 @@
 param(
     [string]$Python = 'python',
-    [string]$Node = 'node'
+    [string]$Node = 'node',
+    [switch]$VerifyOnly
 )
 
 $ErrorActionPreference = 'Stop'
 $taskRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $taskWeb = Join-Path $taskRoot 'apps/benchmark-web'
 $taskPython = (Get-Command $Python -ErrorAction Stop).Source
+$env:PYTHONPATH = Join-Path $taskRoot 'src'
+$env:PYTHONUTF8 = '1'
+$env:PYTHONIOENCODING = 'utf-8'
+$taskImportRaw = & $taskPython (Join-Path $taskRoot 'tools/environment/verify_repo_import.py') --repository-root $taskRoot
+if ($LASTEXITCODE -ne 0) {
+    throw "Python import path does not resolve to this repository: $($taskImportRaw -join ' ')"
+}
+$taskImport = $taskImportRaw | ConvertFrom-Json
+if (-not $taskImport.passed) {
+    throw 'Python repository import verification did not pass.'
+}
+$taskFaissDrive = [IO.Path]::GetPathRoot([string]$taskImport.package_root)
+$taskFaissCache = Join-Path $taskFaissDrive 'SylphTR-RAG-20260928\temp\faiss-path-cache'
+if ($taskFaissCache -match '[^\x00-\x7F]') {
+    throw 'FAISS path cache must be ASCII-only.'
+}
+if ($VerifyOnly) {
+    [pscustomobject]@{
+        mode = 'verify_only'
+        passed = $true
+        package_root = $taskImport.package_root
+        modules = $taskImport.modules
+        python_executable = $taskImport.python_executable
+        faiss_path_cache = $taskFaissCache
+    } | ConvertTo-Json -Depth 5
+    return
+}
+$env:SYLPH_TR_FAISS_PATH_CACHE = $taskFaissCache
+New-Item -ItemType Directory -Path $taskFaissCache -Force | Out-Null
 $taskNode = (Get-Command $Node -ErrorAction Stop).Source
 foreach ($taskPort in @(3000, 8788)) {
     if (Get-NetTCPConnection -State Listen -LocalPort $taskPort -ErrorAction SilentlyContinue) {
@@ -19,19 +49,13 @@ if (-not (Test-Path (Join-Path $taskWeb 'node_modules/vinext/dist/cli.js'))) {
 $taskLogs = Join-Path $taskRoot ('artifacts/local-console-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $taskLogs | Out-Null
 
-# Stable per-workspace credentials; never put backend tokens in URLs or browser data.
-. (Join-Path $PSScriptRoot 'local_console_secrets.ps1')
-$taskAuth = Join-Path $taskRoot '.local/console-auth'
-$env:SYLPH_TR_CONSOLE_TOKEN = Get-LocalConsoleSecret -Directory $taskAuth -Name 'backend-token.txt'
+# Server-only session credential. Never put it in URLs, arguments or browser data.
+$env:SYLPH_TR_CONSOLE_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 $env:SYLPH_TR_BACKEND_URL = 'http://127.0.0.1:8788'
 $env:SYLPH_TR_PROXY_ALLOW_ANONYMOUS = '0'
-$env:SYLPH_TR_LOCAL_SESSION_TOKEN = Get-LocalConsoleSecret -Directory $taskAuth -Name 'browser-session-token.txt'
-$env:SYLPH_TR_PROXY_AUTH_MODE = 'local'
-# Safe only with the explicit loopback listeners below; hosted mode stays opt-in off.
-$env:SYLPH_TR_LOCAL_AUTO_LOGIN = '1'
-$env:PYTHONPATH = Join-Path $taskRoot 'src'
-$env:PYTHONUTF8 = '1'
-$env:PYTHONIOENCODING = 'utf-8'
+$env:SYLPH_TR_LOCAL_SESSION_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+# Separate browser session secret; never expose the backend bearer credential.
+[IO.File]::WriteAllText((Join-Path $taskLogs 'local-session-token.txt'), $env:SYLPH_TR_LOCAL_SESSION_TOKEN)
 $env:TAMARIN_PROVER = Join-Path $taskRoot 'tools/environment/tamarin-wsl.cmd'
 
 $taskBackend = Start-Process -FilePath $taskPython -WorkingDirectory $taskRoot -WindowStyle Hidden -PassThru `
@@ -46,14 +70,10 @@ $taskFrontend = Start-Process -FilePath $taskNode -WorkingDirectory $taskWeb -Wi
     -RedirectStandardOutput (Join-Path $taskLogs 'frontend.stdout.log') `
     -RedirectStandardError (Join-Path $taskLogs 'frontend.stderr.log')
 
-$taskState = [pscustomobject]@{
-    repository_root = $taskRoot
+[pscustomobject]@{
     backend_pid = $taskBackend.Id
     frontend_pid = $taskFrontend.Id
     logs = $taskLogs
     url = 'http://127.0.0.1:3000/'
-    authentication = 'automatic loopback-only local session plus separate server-only backend bearer token'
-    session_token_file = Join-Path $taskAuth 'browser-session-token.txt'
-}
-$taskState | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskRoot '.local/console-state.json') -Encoding utf8
-$taskState | ConvertTo-Json
+    authentication = 'local session login plus separate server-only backend bearer token'
+} | ConvertTo-Json

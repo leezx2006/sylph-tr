@@ -1,0 +1,295 @@
+{
+  "schema_version": "sylph-tr.observed-totp-source-bridge/2.0",
+  "task_id": "totp_validation_core_shared_secret",
+  "source_sha256": "fe86330a1ae9eff387756321604baae9eb17a1a177dabf5cc8692dbfe2e4b26b",
+  "source_catalog_sha256": "a5b2b370d345928e4a4105a4b8bec48f0caf3023a35a203f4490c3376573f7db",
+  "prior_readiness_sha256": "21f9b3a03a4b3b73c44070c3907269dd357df2798f489dd349767eaa34a88eec",
+  "candidate_draft_sha256": "c28324ecd5e8acf1d609b89ec41a260f010192c88d9a926d8646cf857c97e76e",
+  "candidate_proposal_sha256": "d89a10e8bb5786945a817383eb13b7a01f1b2cfde8e9369901ae3b22027f6b76",
+  "original_response_sha256": "a58a4b91f719852348b4d56fd86b583e8d066a0c9317c499afd3a2b9f01c0659",
+  "status": "incomplete_unconfirmed_source_location_preview",
+  "obligations": [
+    {
+      "obligation_id": "secret_alternatives",
+      "prior_statement_id": "r2_secret_alternatives",
+      "matched_statement_ids": [
+        "stmt_001"
+      ],
+      "matched_statement_statuses": {
+        "stmt_001": "mapped"
+      },
+      "linked_fact_ids": [
+        "fact_function_share_secret",
+        "fact_key_shared_secret"
+      ],
+      "unmapped_statement_ids": [],
+      "location_status": "complete_source_location",
+      "match_authority": "source_location_only_not_semantic_correspondence",
+      "independent_interpretation_review_needed": true
+    },
+    {
+      "obligation_id": "same_x",
+      "prior_statement_id": "same_x_requirement",
+      "matched_statement_ids": [
+        "stmt_009"
+      ],
+      "matched_statement_statuses": {
+        "stmt_009": "mapped"
+      },
+      "linked_fact_ids": [
+        "fact_function_same_time_step"
+      ],
+      "unmapped_statement_ids": [],
+      "location_status": "complete_source_location",
+      "match_authority": "source_location_only_not_semantic_correspondence",
+      "independent_interpretation_review_needed": true
+    },
+    {
+      "obligation_id": "per_prover_unique_secret",
+      "prior_statement_id": "r5_per_prover_uniqueness",
+      "matched_statement_ids": [
+        "stmt_002"
+      ],
+      "matched_statement_statuses": {
+        "stmt_002": "mapped"
+      },
+      "linked_fact_ids": [
+        "fact_function_unique_secret",
+        "fact_key_unique_secret"
+      ],
+      "unmapped_statement_ids": [],
+      "location_status": "complete_source_location",
+      "match_authority": "source_location_only_not_semantic_correspondence",
+      "independent_interpretation_review_needed": true
+    },
+    {
+      "obligation_id": "time_formula",
+      "prior_statement_id": "integer_time_step_count",
+      "matched_statement_ids": [
+        "stmt_010"
+      ],
+      "matched_statement_statuses": {
+        "stmt_010": "mapped"
+      },
+      "linked_fact_ids": [
+        "fact_operation_compute_T"
+      ],
+      "unmapped_statement_ids": [],
+      "location_status": "complete_source_location",
+      "match_authority": "source_location_only_not_semantic_correspondence",
+      "independent_interpretation_review_needed": true
+    },
+    {
+      "obligation_id": "successful_otp_single_use",
+      "prior_statement_id": "otp_second_acceptance_forbidden",
+      "matched_statement_ids": [
+        "stmt_008"
+      ],
+      "matched_statement_statuses": {
+        "stmt_008": "mapped"
+      },
+      "linked_fact_ids": [
+        "fact_local_check_otp_reuse",
+        "fact_function_reject_reuse",
+        "fact_security_otp_reuse",
+        "fact_state_otp_validation"
+      ],
+      "unmapped_statement_ids": [],
+      "location_status": "complete_source_location",
+      "match_authority": "source_location_only_not_semantic_correspondence",
+      "independent_interpretation_review_needed": true
+    },
+    {
+      "obligation_id": "otp_formula",
+      "prior_statement_id": "totp_equation",
+      "matched_statement_ids": [
+        "stmt_003"
+      ],
+      "matched_statement_statuses": {
+        "stmt_003": "mapped"
+      },
+      "linked_fact_ids": [
+        "fact_operation_totp"
+      ],
+      "unmapped_statement_ids": [],
+      "location_status": "complete_source_location",
+      "match_authority": "source_location_only_not_semantic_correspondence",
+      "independent_interpretation_review_needed": true
+    },
+    {
+      "obligation_id": "otp_submission",
+      "prior_statement_id": "otp_retransmission_allowed",
+      "matched_statement_ids": [
+        "stmt_007"
+      ],
+      "matched_statement_statuses": {
+        "stmt_007": "mapped"
+      },
+      "linked_fact_ids": [
+        "fact_message_otp"
+      ],
+      "unmapped_statement_ids": [],
+      "location_status": "complete_source_location",
+      "match_authority": "source_location_only_not_semantic_correspondence",
+      "independent_interpretation_review_needed": true
+    },
+    {
+      "obligation_id": "provisioned_parameters",
+      "prior_statement_id": "provisioned_parameters",
+      "matched_statement_ids": [
+        "stmt_005"
+      ],
+      "matched_statement_statuses": {
+        "stmt_005": "mapped"
+      },
+      "linked_fact_ids": [
+        "fact_knowledge_time_params",
+        "fact_knowledge_time_params_verifier"
+      ],
+      "unmapped_statement_ids": [],
+      "location_status": "complete_source_location",
+      "match_authority": "source_location_only_not_semantic_correspondence",
+      "independent_interpretation_review_needed": true
+    },
+    {
+      "obligation_id": "current_unix_time",
+      "prior_statement_id": "r1_current_unix_time_requirement",
+      "matched_statement_ids": [
+        "stmt_011",
+        "stmt_012",
+        "stmt_013"
+      ],
+      "matched_statement_statuses": {
+        "stmt_011": "mapped",
+        "stmt_012": "unmapped",
+        "stmt_013": "unmapped"
+      },
+      "linked_fact_ids": [
+        "fact_function_derive_unix_time"
+      ],
+      "unmapped_statement_ids": [
+        "stmt_012",
+        "stmt_013"
+      ],
+      "location_status": "complete_source_location",
+      "match_authority": "source_location_only_not_semantic_correspondence",
+      "independent_interpretation_review_needed": true
+    },
+    {
+      "obligation_id": "hotp_building_block",
+      "prior_statement_id": "r3_hotp_building_block",
+      "matched_statement_ids": [
+        "stmt_014"
+      ],
+      "matched_statement_statuses": {
+        "stmt_014": "mapped"
+      },
+      "linked_fact_ids": [
+        "fact_function_use_hotp"
+      ],
+      "unmapped_statement_ids": [],
+      "location_status": "complete_source_location",
+      "match_authority": "source_location_only_not_semantic_correspondence",
+      "independent_interpretation_review_needed": true
+    },
+    {
+      "obligation_id": "validation_delay_window",
+      "prior_statement_id": "validation_delay_window_recommendation",
+      "matched_statement_ids": [
+        "stmt_015",
+        "stmt_016",
+        "stmt_017",
+        "stmt_018",
+        "stmt_019",
+        "stmt_020",
+        "stmt_021",
+        "stmt_022",
+        "stmt_023",
+        "stmt_024"
+      ],
+      "matched_statement_statuses": {
+        "stmt_015": "unmapped",
+        "stmt_016": "unmapped",
+        "stmt_017": "unmapped",
+        "stmt_018": "unmapped",
+        "stmt_019": "unmapped",
+        "stmt_020": "unmapped",
+        "stmt_021": "unmapped",
+        "stmt_022": "mapped",
+        "stmt_023": "mapped",
+        "stmt_024": "unmapped"
+      },
+      "linked_fact_ids": [
+        "fact_local_check_delay_window",
+        "fact_threat_delay_window",
+        "fact_security_delay_window"
+      ],
+      "unmapped_statement_ids": [
+        "stmt_015",
+        "stmt_016",
+        "stmt_017",
+        "stmt_018",
+        "stmt_019",
+        "stmt_020",
+        "stmt_021",
+        "stmt_024"
+      ],
+      "location_status": "complete_source_location",
+      "match_authority": "source_location_only_not_semantic_correspondence",
+      "independent_interpretation_review_needed": true
+    },
+    {
+      "obligation_id": "wide_time_step_support",
+      "prior_statement_id": "time_range_after_2038",
+      "matched_statement_ids": [
+        "stmt_004"
+      ],
+      "matched_statement_statuses": {
+        "stmt_004": "mapped"
+      },
+      "linked_fact_ids": [
+        "fact_function_support_large_T"
+      ],
+      "unmapped_statement_ids": [],
+      "location_status": "complete_source_location",
+      "match_authority": "source_location_only_not_semantic_correspondence",
+      "independent_interpretation_review_needed": true
+    }
+  ],
+  "location_complete_count": 12,
+  "obligations_with_unmapped_statement_count": 2,
+  "prior_blocking_source_obligation_ids": [
+    "secret_alternatives",
+    "same_x",
+    "per_prover_unique_secret",
+    "time_formula",
+    "current_unix_time",
+    "hotp_building_block",
+    "validation_delay_window",
+    "wide_time_step_support"
+  ],
+  "unmapped_candidate_statement_ids": [
+    "stmt_006",
+    "stmt_012",
+    "stmt_013",
+    "stmt_015",
+    "stmt_016",
+    "stmt_017",
+    "stmt_018",
+    "stmt_019",
+    "stmt_020",
+    "stmt_021",
+    "stmt_024",
+    "stmt_026"
+  ],
+  "candidate_consistency_status": "conflict",
+  "candidate_unresolved_diagnostic_count": 60,
+  "semantic_fidelity_passed": false,
+  "correct_layer1_label_issued": false,
+  "normal_generation_eligible": false,
+  "runtime_admission_granted": false,
+  "second_layer_calls": 0,
+  "prover_calls": 0,
+  "proof_authority": "none",
+  "report_sha256": "fa4c650a1c2480f76721548ce3577b2f56ccebe013dbe0ce59d66c98e480afe5"
+}

@@ -476,12 +476,16 @@ class SemanticActionWorkflowPayload:
     proof_timeout_seconds: int
     benchmark_mode: bool
     excluded_family_ids: list[str]
+    # None is reserved for old persisted workflows with no native budget record.
+    model_call_budget: int | None = None
+    tamarin_call_budget: int | None = None
     synthesis_constraints: dict[str, Any] = field(default_factory=dict)
     signature_goal: dict[str, Any] | None = None
     signature_goal_mode: bool = False
     task_mode: str = "synthesize_new"
     document_contract: dict[str, Any] | None = None
     clarification_id: str | None = None
+    layer1_output: dict[str, Any] | None = None
     repair_policy: dict[str, Any] = field(default_factory=dict)
     fixed_semantic_action_plan: dict[str, Any] | None = None
     executable_operator_mode: bool = True
@@ -497,7 +501,7 @@ class SemanticActionWorkflowPayload:
     def fidelity_review_available(self) -> bool:
         result = self.result or {}
         return self.state == "awaiting_fidelity" or (
-            self.task_mode == "model_existing"
+            self.fixed_semantic_action_plan is not None and self.task_mode == "model_existing"
             and self.state == "rejected" and result.get("analysis_complete") is True
             and result.get("attack_found") is True
         )
@@ -517,6 +521,7 @@ class SemanticActionWorkflowPayload:
                 "signature_goal": deepcopy(self.signature_goal),
                 "document_contract": deepcopy(self.document_contract),
                 "clarification_id": self.clarification_id,
+                "layer1_output": deepcopy(self.layer1_output),
                 "fixed_semantic_action_plan": deepcopy(self.fixed_semantic_action_plan),
                 "requirement_checkpoint": deepcopy(self.requirement_checkpoint),
                 "semantic_action_checkpoint": deepcopy(
@@ -526,6 +531,8 @@ class SemanticActionWorkflowPayload:
             "options": {
                 "provider": self.provider,
                 "model": self.model,
+                "model_call_budget": self.model_call_budget,
+                "tamarin_call_budget": self.tamarin_call_budget,
                 "reasoning_effort": self.reasoning_effort,
                 "model_timeout_seconds": self.model_timeout_seconds,
                 "rule_seal_timeout_seconds": self.rule_seal_timeout_seconds,
@@ -555,9 +562,12 @@ class SemanticActionWorkflowPayload:
                 "semantic_fidelity_passed AND executability_proved AND security_goal_proved"
             ),
             "requirement_stage": result.get("requirement_stage"),
+            "requirement_outcome": result.get("status") if result.get("status") in {"needs_clarification", "unsupported"} else None,
+            "clarification_items": deepcopy(result.get("clarification_items", [])),
             "common_goal_review": deepcopy(result.get("common_goal_review")),
             "source_admission": deepcopy(result.get("source_admission")),
             "document_contract_check": deepcopy(result.get("document_contract_check")),
+            "layer1_output_alignment": deepcopy(result.get("layer1_output_alignment")),
             "repair_policy": deepcopy(result.get("repair_policy")),
             "experimental_features": deepcopy(result.get("experimental_features", [])),
             "certification_blockers": deepcopy(result.get("certification_blockers", [])),

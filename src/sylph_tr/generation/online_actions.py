@@ -197,14 +197,6 @@ def _definition(
     gamma: str = "identity",
     sigma: str = "identity",
 ) -> OperationDefinition:
-    if kind == "AddSecurityProperty":
-        other = copy.deepcopy(dict(schema))
-        secrecy = copy.deepcopy(dict(schema))
-        other["properties"]["kind"]["enum"].remove("secrecy")
-        secrecy["properties"]["kind"]["enum"] = ["secrecy"]
-        secrecy["properties"]["events"]["maxItems"] = 1
-        secrecy["properties"]["events"]["description"] = "Exactly one trigger; independent claims require explicitly separate properties."
-        schema = {**schema, "oneOf": [other, secrecy]}
     return OperationDefinition(
         operation_kind=kind,
         parameter_schema=schema,
@@ -328,7 +320,7 @@ OPERATION_REGISTRY: dict[str, OperationDefinition] = {
             },
             ["property_id", "kind", "goal", "events", "compromise_exceptions"],
         ),
-        pre=["property_id is new", "goal exactly equals a semantic anchor", "every event matches an emitted action", "secrecy requires exactly one trigger and a typed secret bound by it"],
+        pre=["property_id is new", "goal exactly equals a semantic anchor", "every event matches an emitted action", "secrecy requires a typed secret"],
         post=["A.security_properties gains an anchored property without changing any goal"],
         affects=["property.coverage"],
     ),
@@ -528,16 +520,6 @@ def operation_registry_contract() -> dict[str, Any]:
 
 
 def _validate_schema(value: Any, schema: Mapping[str, Any], *, path: str) -> None:
-    if "oneOf" in schema:
-        matches = 0
-        for branch in schema["oneOf"]:
-            try:
-                _validate_schema(value, branch, path=path)
-                matches += 1
-            except OnlineOperationError:
-                pass
-        if matches != 1:
-            raise OnlineOperationError(f"{path} must match exactly one schema branch; secrecy requires exactly one event")
     expected = schema.get("type")
     if expected == "object":
         if not isinstance(value, Mapping):
@@ -1306,8 +1288,6 @@ def _apply_primitive(state: dict[str, Any], kind: str, params: Mapping[str, Any]
             _validate_typed_term(term, state, role=transition["role"], allow_input=False)
         transition["emitted_actions"].append({"name": params["name"], "arguments": copy.deepcopy(params["arguments"])})
     elif kind == "AddSecurityProperty":
-        if params["kind"] == "secrecy" and len(params["events"]) != 1:
-            raise OperationPreconditionError("dsl.property.secrecy_event_count at parameters.events: exactly one trigger required; declare independent properties explicitly")
         if any(row.get("id") == params["property_id"] for row in ast["security_properties"]):
             raise OperationPreconditionError("security property id already exists")
         anchored_goals = {str(goal.get("goal")) for goal in ast["semantic_goals"] if isinstance(goal, Mapping) and isinstance(goal.get("goal"), str)}

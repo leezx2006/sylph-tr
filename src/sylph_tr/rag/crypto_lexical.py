@@ -9,6 +9,7 @@ Callers must still apply host provenance/isolation policy BEFORE analysis.
 from __future__ import annotations
 
 from collections.abc import Mapping
+import json
 import re
 from typing import Any
 import unicodedata
@@ -110,3 +111,117 @@ def analyze(value: Any) -> dict[str, list[str]]:
 def tokens(value: Any) -> list[str]:
     """Primary tokens only; fallback/identifier evidence stays distinguishable."""
     return analyze(value)["terms"]
+
+
+LAYER1_QUERY_TEXT_PROJECTION_VERSION = "sylph-tr.layer1-query-text-projection/1.0"
+PUBLIC_CARD_TEXT_PROJECTION_VERSION = "sylph-tr.public-card-text-projection/1.1"
+PUBLIC_CARD_TEXT_PROJECTION_VERSION_12 = "sylph-tr.public-card-text-projection/1.2"
+
+
+def project_public_card_text(card: Mapping[str, Any], *, revision: str = "1.1") -> list[str]:
+    """Index a public card's substantive prose without IDs or provenance text.
+
+    Applicability requirements are checked separately, not treated as lexical
+    evidence. In 1.2, negative conditions remain in the delivered card but
+    cannot independently create a positive lexical match. This projection
+    grants no authority to the card or its claims.
+    """
+    if revision not in {"1.1", "1.2"}:
+        raise ValueError("unsupported public card text projection revision")
+    if not isinstance(card, Mapping) or not isinstance(card.get("knowledge"), Mapping):
+        raise ValueError("public card text projection requires knowledge metadata")
+    fields = ["inputs", "outputs", "preconditions", "state_effects"]
+    if revision == "1.1":
+        fields.append("negative_conditions")
+    fields.extend(("abstractions", "reference_fragment", "usage_notes"))
+    pieces = []
+    intent = card.get("semantic_intent")
+    if isinstance(intent, str) and intent.strip():
+        pieces.append(intent)
+    knowledge = card["knowledge"]
+    for field in fields:
+        value = knowledge.get(field)
+        if value is None:
+            continue
+        if isinstance(value, str):
+            if value.strip():
+                pieces.append(value)
+        elif isinstance(value, list) and all(isinstance(item, str) for item in value):
+            pieces.extend(item for item in value if item.strip())
+        else:
+            raise ValueError(f"public card {field} must contain prose strings")
+    if not pieces:
+        raise ValueError("public card has no semantic text to index")
+    return pieces
+
+
+def project_layer1_query_text(query_text: str) -> list[str]:
+    """Keep semantic query values while discarding serialized transport metadata.
+
+    This is an opt-in ranking input, not a source interpreter or proof checker.
+    Object/fact IDs, origin/status/cause labels, and source positions never
+    become lexical evidence. Historical raw-JSON rankings remain untouched.
+    """
+    from sylph_tr.requirements.layer1_schema import FIELDS
+
+    try:
+        content = json.loads(query_text)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("layer1 query text must be valid structured JSON") from exc
+    required = {"modules", "objects", "facts", "relations", "sections", "modeling_questions"}
+    if (not isinstance(content, dict) or not required <= set(content)
+            or any(not isinstance(content[key], list) for key in required)):
+        raise ValueError("layer1 query text has an unsupported shape")
+
+    pieces: list[str] = []
+    seen: set[str] = set()
+
+    def add(value: Any) -> None:
+        if isinstance(value, str) and value.strip() and value not in seen:
+            seen.add(value)
+            pieces.append(value)
+
+    for row in content["facts"]:
+        if not isinstance(row, dict) or row.get("kind") not in FIELDS or not isinstance(row.get("fields"), dict):
+            raise ValueError("layer1 query text contains an invalid fact")
+        kind = row["kind"]
+        add(kind)
+        for name, descriptor in FIELDS[kind].items():
+            if descriptor not in {"text", "texts"}:
+                continue
+            cell = row["fields"].get(name)
+            if not isinstance(cell, dict) or cell.get("status") != "specified":
+                continue
+            value = cell.get("value")
+            if descriptor == "text":
+                add(value)
+            elif isinstance(value, list):
+                for item in value:
+                    add(item)
+    for row in content["relations"]:
+        if not isinstance(row, dict) or not isinstance(row.get("kind"), str):
+            raise ValueError("layer1 query text contains an invalid relation")
+        add(row["kind"])
+    groups = content.get("logic_groups", [])
+    if not isinstance(groups, list):
+        raise ValueError("layer1 query text contains invalid source alternatives")
+    for group in groups:
+        if (not isinstance(group, dict) or group.get("operator") not in {"at_least_one", "exactly_one"}
+                or not isinstance(group.get("alternatives"), list)
+                or len(group["alternatives"]) < 2):
+            raise ValueError("layer1 query text contains invalid source alternatives")
+        add("at least one source alternative" if group["operator"] == "at_least_one"
+            else "exactly one source alternative")
+        for alternative in group["alternatives"]:
+            if not isinstance(alternative, dict) or not isinstance(alternative.get("text"), str):
+                raise ValueError("layer1 query text contains invalid source alternative text")
+            add(alternative["text"])
+    for row in content["sections"]:
+        if not isinstance(row, dict) or not isinstance(row.get("text"), str):
+            raise ValueError("layer1 query text contains an invalid section")
+        add(row["text"])
+    for row in content["modeling_questions"]:
+        if not isinstance(row, dict) or not isinstance(row.get("text"), str):
+            raise ValueError("layer1 query text contains an invalid modeling question")
+        add(row["text"])
+    return pieces

@@ -103,6 +103,34 @@ def _rag_readiness(self, *, _ports: Dependencies) -> dict[str, Any]:
         return {"ok": False, "installed": bool(persisted), "configured": bool(os.environ.get("SYLPH_TR_VECTOR_MODEL_CACHE") or (self.repository_root / "knowledge_base" / "vector_store" / "model_cache").is_dir()), "ready": False, "disabled": False, "retriever": persisted.get("retriever", "unavailable"), "property_templates": persisted.get("property_template_count", 0), "models": persisted.get("model_count", 0), "chunks": persisted.get("chunk_count", 0), "vectors": persisted.get("neural_documents", 0), "corpus_hash": persisted.get("corpus_hash"), "index_version": persisted.get("corpus_hash"), "governance_corpus_hash": persisted.get("governance_corpus_hash"), "model_level_index_sha256": persisted.get("model_level_index_sha256"), "probe": {"passed": False, "hit_count": 0}, "blockers": [blocker], "message": blocker["code"]}
 
 
+def _reviewed_card_rag_readiness(self) -> dict[str, Any]:
+    """Report the public-card runtime separately from the legacy RAG probe."""
+    runtime = self._reviewed_card_runtime
+    if runtime is None:
+        return {"ok": True, "installed": False, "configured": False, "ready": False,
+                "disabled": True, "namespace": "formal", "backend": None,
+                "release_sha256": None, "index_manifest_sha256": None,
+                "card_count": 0, "blockers": [],
+                "acceptance": "not_assessed_by_health",
+                "message": "reviewed public-card runtime is disabled"}
+    blocker = None
+    try:
+        runtime.revalidate()
+    except Exception as exc:
+        blocker = {"code": "reviewed_card_rag.revalidation_failed",
+                   "message": f"reviewed card runtime revalidation failed ({type(exc).__name__})"}
+    ready = blocker is None
+    return {"ok": ready, "installed": True, "configured": True, "ready": ready,
+            "disabled": False, "namespace": "formal", "backend": runtime.backend,
+            "release_sha256": runtime.config["expected_release_sha256"],
+            "index_manifest_sha256": runtime.config["expected_index_manifest_sha256"],
+            "card_count": len(runtime.snapshot.documents) if ready else 0,
+            "blockers": [] if ready else [blocker],
+            "acceptance": "not_assessed_by_health",
+            "message": "reviewed public-card runtime admission verified" if ready
+                       else "reviewed public-card runtime failed revalidation"}
+
+
 def _codex_app_readiness(self, *, _ports: Dependencies) -> dict[str, Any]:
     configured = bool(self.codex_cli_path)
     try:
@@ -287,6 +315,16 @@ def health(self, *, _ports: Dependencies) -> tuple[HTTPStatus, dict[str, Any]]:
     now = time.monotonic()
     if self._readiness_cache and now - self._readiness_cache[0] < 15:
         payload = deepcopy(self._readiness_cache[1])
+        reviewed = _reviewed_card_rag_readiness(self)
+        payload["checks"]["reviewed_card_rag"] = reviewed
+        payload["capabilities"]["reviewed_card_rag"] = reviewed["ready"]
+        payload["capabilities"]["readiness"]["reviewed_card_rag"] = {
+            "supported": True, "ready": reviewed["ready"],
+            "blockers": [row["code"] for row in reviewed["blockers"]],
+        }
+        base_ready = all(payload["checks"][name]["ready"]
+                         for name in ("tamarin", "rag", "corpus", "release"))
+        payload["status"] = "ok" if base_ready and (not reviewed["configured"] or reviewed["ready"]) else "degraded"
         payload["task_runtime"] = {
             **self._task_executor.stats(),
             "execution_policy": "serialized_tamarin_and_generation",
@@ -295,6 +333,7 @@ def health(self, *, _ports: Dependencies) -> tuple[HTTPStatus, dict[str, Any]]:
         return (HTTPStatus.OK if payload["status"] == "ok" else HTTPStatus.SERVICE_UNAVAILABLE), payload
     tamarin = self._tamarin_readiness()
     rag = self._rag_readiness()
+    reviewed = _reviewed_card_rag_readiness(self)
     codex_app = self._codex_app_readiness()
     try:
         definitions = _ports.load_cases([self.cases_path])
@@ -322,6 +361,7 @@ def health(self, *, _ports: Dependencies) -> tuple[HTTPStatus, dict[str, Any]]:
         "api": {"ok": True, "installed": True, "configured": True, "ready": True, "disabled": False, "message": "Benchmark API is responding"},
         "sylph_tr": {"ok": True, "installed": True, "configured": True, "ready": True, "disabled": False, "version": _ports.__version__, "source_identity": source_identity, "message": f"Sylph-TR {_ports.__version__}"},
         "tamarin": tamarin, "corpus": corpus, "rag": rag,
+        "reviewed_card_rag": reviewed,
         "deepseek": deepseek, "codex_app": codex_app, "agent_callback": agent,
         "lean_kernel": lean_kernel,
     }
@@ -517,11 +557,14 @@ def health(self, *, _ports: Dependencies) -> tuple[HTTPStatus, dict[str, Any]]:
         "candidate_upload": {"supported": True, "ready": tamarin_ready and corpus_ready, "blockers": [] if tamarin_ready and corpus_ready else ["tamarin_or_corpus.not_ready"]},
         "generic_check": {"supported": True, "ready": tamarin_ready, "blockers": [] if tamarin_ready else ["tamarin.not_ready"]},
         "rag": {"supported": True, "ready": rag_ready, "blockers": [] if rag_ready else [row["code"] for row in rag.get("blockers", [])]},
+        "reviewed_card_rag": {"supported": True, "ready": reviewed["ready"],
+                              "blockers": [row["code"] for row in reviewed["blockers"]]},
         "verifier_guided_test_time_search": {"supported": True, "ready": tamarin_ready and rag_ready and direct_provider_ready, "blockers": [code for code, passed in (("tamarin.not_ready", tamarin_ready), ("rag.not_ready", rag_ready), ("generation_provider.not_ready", direct_provider_ready)) if not passed]},
         "direct_tamarin_generation": {"supported": True, "ready": lean_ready and direct_provider_ready, "blockers": [code for code, passed in (("lean.not_ready", lean_ready), ("generation_provider.not_ready", direct_provider_ready)) if not passed], "providers": {"codex_app_cli": codex_ready, "deepseek": deepseek_ready}},
     }
     capabilities = {
         "run_benchmark": detail["run_benchmark"]["ready"], "candidate_upload": detail["candidate_upload"]["ready"], "generic_check": detail["generic_check"]["ready"], "readiness": detail,
+        "reviewed_card_rag": reviewed["ready"],
         "semantic_contract": corpus_ready, "benchmark_layers": 4, "include_variants": True, "live_progress": True, "candidate_extensions": [".spthy", ".zip"], "max_candidate_bytes": _ports.MAX_CANDIDATE_BYTES, "derivcheck_timeout_seconds": _ports.DERIVATION_CHECK_TIMEOUT_SECONDS,
         "obligation_hypergraph": True, "obligation_graph_hash": self.obligations.graph.graph_hash, "trusted_evidence_endpoint": bool(self._external_checker_configured), "semantic_fidelity_trust_configured": bool(self._semantic_fidelity_trust),
         "natural_language_generation": True, "generation_agent_bridge": True, "generation_agent_mode": agent["mode"], "trusted_agent_endpoint": bool(self.agent_token),
@@ -539,7 +582,7 @@ def health(self, *, _ports: Dependencies) -> tuple[HTTPStatus, dict[str, Any]]:
         "direct_tamarin_generation": lean_ready and direct_provider_ready, "direct_dynamic_json_schema": True, "direct_host_owned_contract": True, "direct_lean_kernel_boundary": lean_ready,
         "deterministic_property_ast": True, "knowledge_flow_gate": True, "state_lifecycle_gate": True, "finite_dsl_cegis": True, "protocol_semantic_graphrag": True,
     }
-    ok = tamarin_ready and rag_ready and corpus_ready and release_ready
+    ok = tamarin_ready and rag_ready and corpus_ready and release_ready and (not reviewed["configured"] or reviewed["ready"])
     capabilities["status_matrix"] = capability_status
     capabilities["finite_dsl_cegis"] = capability_status["finite_dsl_cegis"]["functionally_verified"]
     capabilities["protocol_semantic_graphrag"] = capability_status["protocol_semantic_graphrag"]["functionally_verified"]

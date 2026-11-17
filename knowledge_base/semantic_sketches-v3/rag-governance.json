@@ -1,0 +1,27 @@
+{
+  "schema_version": "sylph-tr.semantic-v3-rag-governance/1.0",
+  "default_policy": "deny_unless_public_projection",
+  "allowed_generation_source": "semantic_rag_catalog() public projection only",
+  "blind_benchmark_source": "build_semantic_decision_request(..., blind_benchmark=true) only",
+  "forbidden_paths": [
+    "knowledge_base/semantic_sketches-v3/blind-oracle.json",
+    "knowledge_base/semantic_sketches-v3/profiles.json",
+    "knowledge_base/semantic_sketches-v3/repair-patches/**",
+    "knowledge_base/verified_sketches-v2/families/*/mutant/**",
+    "knowledge_base/verified_sketches-v2/families/*/mutants/**",
+    "knowledge_base/verified_sketches-v2/families/*/repair/**",
+    "knowledge_base/verified_sketches-v2/families/*/repairs/**"
+  ],
+  "forbidden_fields_in_blind_target": [
+    "secure_value",
+    "fault_value",
+    "constraint_id",
+    "diagnostic_fault_classes",
+    "diagnostic_profiles",
+    "mutation_typed_path",
+    "repair_operator",
+    "mutation_operator"
+  ],
+  "required_isolation_unit": "protocol_family",
+  "fail_closed": true
+}

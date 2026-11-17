@@ -1,0 +1,2012 @@
+{
+  "authority": "machine_authored_and_synthetically_confirmed_fixture_not_human_or_model_output",
+  "layer1_output": {
+    "schema_version": "sylph-tr.layer1-requirement-bundle/1.0",
+    "binding": {
+      "protocol_id": "OneShotSessionReceiptProbe",
+      "task_mode": "synthesize_new",
+      "source_sha256": "406f863e35290b22898a92de46afd684a1a5771bfa455398736707132cee3c7c",
+      "draft_sha256": "7bcb2792b85feb7e1175e4a98d53e4cad7694bda9c3befcdaa9efad49484f736",
+      "answers_sha256": "2d088a8ff4b8519fb83486e6dbebb755872c13217d2e77ea8004fb228e25275b",
+      "review_sha256": "6a638a672d1c0013b88f1a25918b7704d9d101b35bb259a35c417e9c765886a7",
+      "review_revision": 1
+    },
+    "sections": {
+      "participants": {
+        "text": "A requester and responder may have multiple concurrent sessions. Each session is identified by a fresh requester nonce.",
+        "retain_unknown": false,
+        "origin": "confirmed_proposal",
+        "proposed_text": "A requester and responder may have multiple concurrent sessions. Each session is identified by a fresh requester nonce.",
+        "proposed_question": "",
+        "proposed_source_spans": [
+          {
+            "start": 204,
+            "end": 323,
+            "quote": "A requester and responder may have multiple concurrent sessions. Each session is identified by a fresh requester nonce."
+          }
+        ]
+      },
+      "cryptography": {
+        "text": "The responder signs a receipt containing requester identity, responder identity, session nonce and requested operation.",
+        "retain_unknown": false,
+        "origin": "confirmed_proposal",
+        "proposed_text": "The responder signs a receipt containing requester identity, responder identity, session nonce and requested operation.",
+        "proposed_question": "",
+        "proposed_source_spans": [
+          {
+            "start": 385,
+            "end": 504,
+            "quote": "The responder signs a receipt containing requester identity, responder identity, session nonce and requested operation."
+          }
+        ]
+      },
+      "initial_trust": {
+        "text": "The requester initially has the responder's authenticated public key, retained for use across sessions. The responder owns the matching private key.",
+        "retain_unknown": false,
+        "origin": "confirmed_proposal",
+        "proposed_text": "The requester initially has the responder's authenticated public key, retained for use across sessions. The responder owns the matching private key.",
+        "proposed_question": "",
+        "proposed_source_spans": [
+          {
+            "start": 557,
+            "end": 705,
+            "quote": "The requester initially has the responder's authenticated public key, retained for use across sessions. The responder owns the matching private key."
+          }
+        ]
+      },
+      "interaction": {
+        "text": "The requester creates a pending-session record and sends its nonce and operation. It accepts a returned receipt only after verifying the matching signature and consuming that session's pending record.",
+        "retain_unknown": false,
+        "origin": "confirmed_proposal",
+        "proposed_text": "The requester creates a pending-session record and sends its nonce and operation. It accepts a returned receipt only after verifying the matching signature and consuming that session's pending record.",
+        "proposed_question": "",
+        "proposed_source_spans": [
+          {
+            "start": 761,
+            "end": 961,
+            "quote": "The requester creates a pending-session record and sends its nonce and operation. It accepts a returned receipt only after verifying the matching signature and consuming that session's pending record."
+          }
+        ]
+      },
+      "state_and_threat": {
+        "text": "Pending-session records are single-use resources; trusted key knowledge is persistent. The attacker can replay a receipt or deliver one session's receipt to another pending session.",
+        "retain_unknown": false,
+        "origin": "confirmed_proposal",
+        "proposed_text": "Pending-session records are single-use resources; trusted key knowledge is persistent. The attacker can replay a receipt or deliver one session's receipt to another pending session.",
+        "proposed_question": "",
+        "proposed_source_spans": [
+          {
+            "start": 1026,
+            "end": 1207,
+            "quote": "Pending-session records are single-use resources; trusted key knowledge is persistent. The attacker can replay a receipt or deliver one session's receipt to another pending session."
+          }
+        ]
+      },
+      "goals": {
+        "text": "Request a unique matching responder action for every requester completion and a reachable honest completion. One completion must consume only its own pending session and preserve trust needed by other sessions.",
+        "retain_unknown": false,
+        "origin": "confirmed_proposal",
+        "proposed_text": "Request a unique matching responder action for every requester completion and a reachable honest completion. One completion must consume only its own pending session and preserve trust needed by other sessions.",
+        "proposed_question": "",
+        "proposed_source_spans": [
+          {
+            "start": 1267,
+            "end": 1477,
+            "quote": "Request a unique matching responder action for every requester completion and a reachable honest completion. One completion must consume only its own pending session and preserve trust needed by other sessions."
+          }
+        ]
+      }
+    },
+    "structure": {
+      "schema_version": "sylph-tr.layer1-structure/1.2",
+      "objects": [
+        {
+          "id": "session",
+          "kind": "session",
+          "name": "session",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 0,
+                "end": 171,
+                "quote": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review."
+              }
+            ]
+          }
+        },
+        {
+          "id": "requester",
+          "kind": "role",
+          "name": "Requester",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "session",
+            "question": ""
+          },
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 0,
+                "end": 171,
+                "quote": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review."
+              }
+            ]
+          }
+        },
+        {
+          "id": "responder",
+          "kind": "role",
+          "name": "Responder",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "session",
+            "question": ""
+          },
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 0,
+                "end": 171,
+                "quote": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review."
+              }
+            ]
+          }
+        },
+        {
+          "id": "nonce",
+          "kind": "data",
+          "name": "SessionNonce",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "session",
+            "question": ""
+          },
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 0,
+                "end": 171,
+                "quote": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review."
+              }
+            ]
+          }
+        },
+        {
+          "id": "operation",
+          "kind": "data",
+          "name": "OperationId",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "session",
+            "question": ""
+          },
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 0,
+                "end": 171,
+                "quote": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review."
+              }
+            ]
+          }
+        },
+        {
+          "id": "receipt_body",
+          "kind": "data",
+          "name": "ReceiptBody",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "session",
+            "question": ""
+          },
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 0,
+                "end": 171,
+                "quote": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review."
+              }
+            ]
+          }
+        },
+        {
+          "id": "receipt_sig",
+          "kind": "data",
+          "name": "ReceiptSignature",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "session",
+            "question": ""
+          },
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 0,
+                "end": 171,
+                "quote": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review."
+              }
+            ]
+          }
+        },
+        {
+          "id": "sk",
+          "kind": "key",
+          "name": "ResponderSk",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "session",
+            "question": ""
+          },
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 0,
+                "end": 171,
+                "quote": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review."
+              }
+            ]
+          }
+        },
+        {
+          "id": "pk",
+          "kind": "key",
+          "name": "ResponderPk",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "session",
+            "question": ""
+          },
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 0,
+                "end": 171,
+                "quote": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review."
+              }
+            ]
+          }
+        },
+        {
+          "id": "request_message",
+          "kind": "message",
+          "name": "RequestMessage",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "session",
+            "question": ""
+          },
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 0,
+                "end": 171,
+                "quote": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review."
+              }
+            ]
+          }
+        },
+        {
+          "id": "receipt_message",
+          "kind": "message",
+          "name": "ReceiptMessage",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "session",
+            "question": ""
+          },
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 0,
+                "end": 171,
+                "quote": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review."
+              }
+            ]
+          }
+        },
+        {
+          "id": "pending",
+          "kind": "state",
+          "name": "PendingSession",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "session",
+            "question": ""
+          },
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 0,
+                "end": 171,
+                "quote": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review."
+              }
+            ]
+          }
+        }
+      ],
+      "modules": {
+        "participants": {
+          "facts": [
+            {
+              "id": "requester_role",
+              "kind": "participant",
+              "fields": {
+                "role": {
+                  "status": "specified",
+                  "value": "requester",
+                  "question": ""
+                },
+                "duties": {
+                  "status": "specified",
+                  "value": "request and accept a session receipt",
+                  "question": ""
+                },
+                "identity": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "instance_scope": {
+                  "status": "specified",
+                  "value": "session",
+                  "question": ""
+                }
+              },
+              "source": {
+                "document_id": "original",
+                "kind": "original_explicit",
+                "spans": [
+                  {
+                    "start": 204,
+                    "end": 323,
+                    "quote": "A requester and responder may have multiple concurrent sessions. Each session is identified by a fresh requester nonce."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "responder_role",
+              "kind": "participant",
+              "fields": {
+                "role": {
+                  "status": "specified",
+                  "value": "responder",
+                  "question": ""
+                },
+                "duties": {
+                  "status": "specified",
+                  "value": "sign a session receipt",
+                  "question": ""
+                },
+                "identity": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "instance_scope": {
+                  "status": "specified",
+                  "value": "session",
+                  "question": ""
+                }
+              },
+              "source": {
+                "document_id": "original",
+                "kind": "original_explicit",
+                "spans": [
+                  {
+                    "start": 204,
+                    "end": 323,
+                    "quote": "A requester and responder may have multiple concurrent sessions. Each session is identified by a fresh requester nonce."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "cryptography": {
+          "facts": [
+            {
+              "id": "sign_receipt",
+              "kind": "operation",
+              "fields": {
+                "primitive": {
+                  "status": "specified",
+                  "value": "sign",
+                  "question": ""
+                },
+                "actor": {
+                  "status": "specified",
+                  "value": "responder",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "receipt_body"
+                  ],
+                  "question": ""
+                },
+                "key": {
+                  "status": "specified",
+                  "value": "sk",
+                  "question": ""
+                },
+                "outputs": {
+                  "status": "specified",
+                  "value": [
+                    "receipt_sig"
+                  ],
+                  "question": ""
+                },
+                "binds": {
+                  "status": "specified",
+                  "value": [
+                    "requester",
+                    "responder",
+                    "nonce",
+                    "operation"
+                  ],
+                  "question": ""
+                },
+                "composition": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "session",
+                  "question": ""
+                }
+              },
+              "source": {
+                "document_id": "original",
+                "kind": "original_explicit",
+                "spans": [
+                  {
+                    "start": 385,
+                    "end": 504,
+                    "quote": "The responder signs a receipt containing requester identity, responder identity, session nonce and requested operation."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "initial_trust": {
+          "facts": [
+            {
+              "id": "signing_key",
+              "kind": "key",
+              "fields": {
+                "key": {
+                  "status": "specified",
+                  "value": "sk",
+                  "question": ""
+                },
+                "owners": {
+                  "status": "specified",
+                  "value": [
+                    "responder"
+                  ],
+                  "question": ""
+                },
+                "knowers": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "knowers_complete": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "uses": {
+                  "status": "specified",
+                  "value": [
+                    "sign"
+                  ],
+                  "question": ""
+                },
+                "key_kind": {
+                  "status": "specified",
+                  "value": "signing_private",
+                  "question": ""
+                },
+                "acquisition": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "trust_basis": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "paired_with": {
+                  "status": "specified",
+                  "value": "pk",
+                  "question": ""
+                }
+              },
+              "source": {
+                "document_id": "original",
+                "kind": "original_explicit",
+                "spans": [
+                  {
+                    "start": 557,
+                    "end": 705,
+                    "quote": "The requester initially has the responder's authenticated public key, retained for use across sessions. The responder owns the matching private key."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "verification_key",
+              "kind": "key",
+              "fields": {
+                "key": {
+                  "status": "specified",
+                  "value": "pk",
+                  "question": ""
+                },
+                "owners": {
+                  "status": "specified",
+                  "value": [
+                    "responder"
+                  ],
+                  "question": ""
+                },
+                "knowers": {
+                  "status": "specified",
+                  "value": [
+                    "requester"
+                  ],
+                  "question": ""
+                },
+                "knowers_complete": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "uses": {
+                  "status": "specified",
+                  "value": [
+                    "verify"
+                  ],
+                  "question": ""
+                },
+                "key_kind": {
+                  "status": "specified",
+                  "value": "verification_public",
+                  "question": ""
+                },
+                "acquisition": {
+                  "status": "specified",
+                  "value": "initial",
+                  "question": ""
+                },
+                "trust_basis": {
+                  "status": "specified",
+                  "value": "authenticated public key",
+                  "question": ""
+                },
+                "paired_with": {
+                  "status": "specified",
+                  "value": "sk",
+                  "question": ""
+                }
+              },
+              "source": {
+                "document_id": "original",
+                "kind": "original_explicit",
+                "spans": [
+                  {
+                    "start": 557,
+                    "end": 705,
+                    "quote": "The requester initially has the responder's authenticated public key, retained for use across sessions. The responder owns the matching private key."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "interaction": {
+          "facts": [
+            {
+              "id": "request_send",
+              "kind": "message",
+              "fields": {
+                "message": {
+                  "status": "specified",
+                  "value": "request_message",
+                  "question": ""
+                },
+                "sender": {
+                  "status": "specified",
+                  "value": "requester",
+                  "question": ""
+                },
+                "receiver": {
+                  "status": "specified",
+                  "value": "responder",
+                  "question": ""
+                },
+                "contents": {
+                  "status": "specified",
+                  "value": [
+                    "nonce",
+                    "operation"
+                  ],
+                  "question": ""
+                },
+                "checks": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "on_success": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "on_failure": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "repeat_condition": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "session",
+                  "question": ""
+                }
+              },
+              "source": {
+                "document_id": "original",
+                "kind": "original_explicit",
+                "spans": [
+                  {
+                    "start": 761,
+                    "end": 961,
+                    "quote": "The requester creates a pending-session record and sends its nonce and operation. It accepts a returned receipt only after verifying the matching signature and consuming that session's pending record."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "receipt_send",
+              "kind": "message",
+              "fields": {
+                "message": {
+                  "status": "specified",
+                  "value": "receipt_message",
+                  "question": ""
+                },
+                "sender": {
+                  "status": "specified",
+                  "value": "responder",
+                  "question": ""
+                },
+                "receiver": {
+                  "status": "specified",
+                  "value": "requester",
+                  "question": ""
+                },
+                "contents": {
+                  "status": "specified",
+                  "value": [
+                    "receipt_sig"
+                  ],
+                  "question": ""
+                },
+                "checks": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "on_success": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "on_failure": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "repeat_condition": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "session",
+                  "question": ""
+                }
+              },
+              "source": {
+                "document_id": "original",
+                "kind": "original_explicit",
+                "spans": [
+                  {
+                    "start": 761,
+                    "end": 961,
+                    "quote": "The requester creates a pending-session record and sends its nonce and operation. It accepts a returned receipt only after verifying the matching signature and consuming that session's pending record."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "receipt_check",
+              "kind": "local_check",
+              "fields": {
+                "actor": {
+                  "status": "specified",
+                  "value": "requester",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "receipt_sig",
+                    "receipt_body",
+                    "pk"
+                  ],
+                  "question": ""
+                },
+                "predicate": {
+                  "status": "specified",
+                  "value": "verify matching signature before accepting and consume the pending session",
+                  "question": ""
+                },
+                "on_success": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "on_failure": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "session",
+                  "question": ""
+                }
+              },
+              "source": {
+                "document_id": "original",
+                "kind": "original_explicit",
+                "spans": [
+                  {
+                    "start": 761,
+                    "end": 961,
+                    "quote": "The requester creates a pending-session record and sends its nonce and operation. It accepts a returned receipt only after verifying the matching signature and consuming that session's pending record."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "state_and_threat": {
+          "state_facts": [
+            {
+              "id": "pending_state",
+              "kind": "state",
+              "fields": {
+                "state": {
+                  "status": "specified",
+                  "value": "pending",
+                  "question": ""
+                },
+                "owner": {
+                  "status": "specified",
+                  "value": "requester",
+                  "question": ""
+                },
+                "lifecycle": {
+                  "status": "specified",
+                  "value": "linear",
+                  "question": ""
+                },
+                "initial": {
+                  "status": "specified",
+                  "value": false,
+                  "question": ""
+                },
+                "contents": {
+                  "status": "specified",
+                  "value": [
+                    "nonce",
+                    "operation"
+                  ],
+                  "question": ""
+                },
+                "initialization": {
+                  "status": "specified",
+                  "value": "created for a fresh session nonce",
+                  "question": ""
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "session",
+                  "question": ""
+                }
+              },
+              "source": {
+                "document_id": "original",
+                "kind": "original_explicit",
+                "spans": [
+                  {
+                    "start": 1026,
+                    "end": 1207,
+                    "quote": "Pending-session records are single-use resources; trusted key knowledge is persistent. The attacker can replay a receipt or deliver one session's receipt to another pending session."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "pending_access",
+              "kind": "state_access",
+              "fields": {
+                "state": {
+                  "status": "specified",
+                  "value": "pending",
+                  "question": ""
+                },
+                "actor": {
+                  "status": "specified",
+                  "value": "requester",
+                  "question": ""
+                },
+                "access": {
+                  "status": "specified",
+                  "value": "consume",
+                  "question": ""
+                },
+                "execution_scope": {
+                  "status": "specified",
+                  "value": "session",
+                  "question": ""
+                },
+                "branch": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "repeat_condition": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                }
+              },
+              "source": {
+                "document_id": "original",
+                "kind": "original_explicit",
+                "spans": [
+                  {
+                    "start": 1026,
+                    "end": 1207,
+                    "quote": "Pending-session records are single-use resources; trusted key knowledge is persistent. The attacker can replay a receipt or deliver one session's receipt to another pending session."
+                  }
+                ]
+              }
+            }
+          ],
+          "threat_facts": [
+            {
+              "id": "network_threat",
+              "kind": "threat",
+              "fields": {
+                "capabilities": {
+                  "status": "specified",
+                  "value": [
+                    "replay",
+                    "cross-session delivery"
+                  ],
+                  "question": ""
+                },
+                "compromise_targets": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "conditions": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "session",
+                  "question": ""
+                }
+              },
+              "source": {
+                "document_id": "original",
+                "kind": "original_explicit",
+                "spans": [
+                  {
+                    "start": 1026,
+                    "end": 1207,
+                    "quote": "Pending-session records are single-use resources; trusted key knowledge is persistent. The attacker can replay a receipt or deliver one session's receipt to another pending session."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "goals": {
+          "functional_facts": [
+            {
+              "id": "honest_completion",
+              "kind": "function",
+              "fields": {
+                "subject": {
+                  "status": "specified",
+                  "value": "requester",
+                  "question": ""
+                },
+                "peer": {
+                  "status": "specified",
+                  "value": "responder",
+                  "question": ""
+                },
+                "data": {
+                  "status": "specified",
+                  "value": [
+                    "nonce",
+                    "operation"
+                  ],
+                  "question": ""
+                },
+                "behavior": {
+                  "status": "specified",
+                  "value": "reachable honest completion preserving other sessions",
+                  "question": ""
+                },
+                "when": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "exceptions": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                }
+              },
+              "source": {
+                "document_id": "original",
+                "kind": "original_explicit",
+                "spans": [
+                  {
+                    "start": 1267,
+                    "end": 1477,
+                    "quote": "Request a unique matching responder action for every requester completion and a reachable honest completion. One completion must consume only its own pending session and preserve trust needed by other sessions."
+                  }
+                ]
+              }
+            }
+          ],
+          "security_facts": [
+            {
+              "id": "unique_receipt",
+              "kind": "security",
+              "fields": {
+                "property": {
+                  "status": "specified",
+                  "value": "injective_agreement",
+                  "question": ""
+                },
+                "subject": {
+                  "status": "specified",
+                  "value": "requester",
+                  "question": ""
+                },
+                "peer": {
+                  "status": "specified",
+                  "value": "responder",
+                  "question": ""
+                },
+                "data": {
+                  "status": "specified",
+                  "value": [
+                    "nonce",
+                    "operation"
+                  ],
+                  "question": ""
+                },
+                "when": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "exceptions": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                },
+                "threats": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Unspecified or unverified in this development interpretation."
+                }
+              },
+              "source": {
+                "document_id": "original",
+                "kind": "original_explicit",
+                "spans": [
+                  {
+                    "start": 1267,
+                    "end": 1477,
+                    "quote": "Request a unique matching responder action for every requester completion and a reachable honest completion. One completion must consume only its own pending session and preserve trust needed by other sessions."
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "relations": [],
+      "statements": [
+        {
+          "id": "participants_statement",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 204,
+                "end": 323,
+                "quote": "A requester and responder may have multiple concurrent sessions. Each session is identified by a fresh requester nonce."
+              }
+            ]
+          },
+          "fact_ids": [
+            "requester_role",
+            "responder_role"
+          ],
+          "status": "mapped",
+          "note": "Machine-authored partial interpretation; source coverage and completeness are not certified."
+        },
+        {
+          "id": "cryptography_statement",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 385,
+                "end": 504,
+                "quote": "The responder signs a receipt containing requester identity, responder identity, session nonce and requested operation."
+              }
+            ]
+          },
+          "fact_ids": [
+            "sign_receipt"
+          ],
+          "status": "mapped",
+          "note": "Machine-authored partial interpretation; source coverage and completeness are not certified."
+        },
+        {
+          "id": "initial_trust_statement",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 557,
+                "end": 705,
+                "quote": "The requester initially has the responder's authenticated public key, retained for use across sessions. The responder owns the matching private key."
+              }
+            ]
+          },
+          "fact_ids": [
+            "signing_key",
+            "verification_key"
+          ],
+          "status": "mapped",
+          "note": "Machine-authored partial interpretation; source coverage and completeness are not certified."
+        },
+        {
+          "id": "interaction_statement",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 761,
+                "end": 961,
+                "quote": "The requester creates a pending-session record and sends its nonce and operation. It accepts a returned receipt only after verifying the matching signature and consuming that session's pending record."
+              }
+            ]
+          },
+          "fact_ids": [
+            "request_send",
+            "receipt_send",
+            "receipt_check"
+          ],
+          "status": "mapped",
+          "note": "Machine-authored partial interpretation; source coverage and completeness are not certified."
+        },
+        {
+          "id": "state_and_threat_statement",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 1026,
+                "end": 1207,
+                "quote": "Pending-session records are single-use resources; trusted key knowledge is persistent. The attacker can replay a receipt or deliver one session's receipt to another pending session."
+              }
+            ]
+          },
+          "fact_ids": [
+            "pending_state",
+            "pending_access",
+            "network_threat"
+          ],
+          "status": "mapped",
+          "note": "Machine-authored partial interpretation; source coverage and completeness are not certified."
+        },
+        {
+          "id": "goals_statement",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 1267,
+                "end": 1477,
+                "quote": "Request a unique matching responder action for every requester completion and a reachable honest completion. One completion must consume only its own pending session and preserve trust needed by other sessions."
+              }
+            ]
+          },
+          "fact_ids": [
+            "honest_completion",
+            "unique_receipt"
+          ],
+          "status": "mapped",
+          "note": "Machine-authored partial interpretation; source coverage and completeness are not certified."
+        }
+      ],
+      "logic_groups": [],
+      "source_versions": {
+        "original": "406f863e35290b22898a92de46afd684a1a5771bfa455398736707132cee3c7c"
+      }
+    },
+    "source_documents": [
+      {
+        "id": "original",
+        "kind": "original",
+        "text": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review.\n\nParticipants, roles and duties\nA requester and responder may have multiple concurrent sessions. Each session is identified by a fresh requester nonce.\n\nCryptographic operations and signed/MACed/transcript fields\nThe responder signs a receipt containing requester identity, responder identity, session nonce and requested operation.\n\nInitial knowledge, key ownership and trust sources\nThe requester initially has the responder's authenticated public key, retained for use across sessions. The responder owns the matching private key.\n\nOrdered messages, checks and accept/reject conditions\nThe requester creates a pending-session record and sends its nonce and operation. It accepts a returned receipt only after verifying the matching signature and consuming that session's pending record.\n\nState lifecycle, freshness, attacker and compromise conditions\nPending-session records are single-use resources; trusted key knowledge is persistent. The attacker can replay a receipt or deliver one session's receipt to another pending session.\n\nFunctional requirements and requested security properties\nRequest a unique matching responder action for every requester completion and a reachable honest completion. One completion must consume only its own pending session and preserve trust needed by other sessions.\n\nDeclared experiment design choices\n- The receipt exchange, chosen roles and fresh nonce are proposed new-protocol choices.\n- Tamarin fact semantics and injective-agreement guidance inform the modeling obligations; they are not a published specification of this protocol.\n\nAbstraction and capability limits requiring review\n- The uniqueness request requires actual event, freshness and state-consumption checks, not a restriction that assumes the desired property.\n- Reachability and each correspondence property remain unproved until the actual generated model is reviewed and run.\n\nEngineering probe assumption\nFor this machine-authored engineering probe only, name the roles Requester and Responder, use one fixed public operation identifier OperationId, and assume ideal symbolic signatures and an active network attacker without key compromise. This additional modeling choice is pending review and does not define the complete original task."
+      }
+    ],
+    "field_sources": {},
+    "unresolved_items": [
+      {
+        "id": "requester_role/identity",
+        "fact_id": "requester_role",
+        "module": "participants",
+        "field": "identity",
+        "path": "/modules/participants/facts/0/fields/identity",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "responder_role/identity",
+        "fact_id": "responder_role",
+        "module": "participants",
+        "field": "identity",
+        "path": "/modules/participants/facts/1/fields/identity",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "sign_receipt/composition",
+        "fact_id": "sign_receipt",
+        "module": "cryptography",
+        "field": "composition",
+        "path": "/modules/cryptography/facts/0/fields/composition",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "signing_key/knowers",
+        "fact_id": "signing_key",
+        "module": "initial_trust",
+        "field": "knowers",
+        "path": "/modules/initial_trust/facts/0/fields/knowers",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "signing_key/knowers_complete",
+        "fact_id": "signing_key",
+        "module": "initial_trust",
+        "field": "knowers_complete",
+        "path": "/modules/initial_trust/facts/0/fields/knowers_complete",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "signing_key/acquisition",
+        "fact_id": "signing_key",
+        "module": "initial_trust",
+        "field": "acquisition",
+        "path": "/modules/initial_trust/facts/0/fields/acquisition",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "signing_key/trust_basis",
+        "fact_id": "signing_key",
+        "module": "initial_trust",
+        "field": "trust_basis",
+        "path": "/modules/initial_trust/facts/0/fields/trust_basis",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "verification_key/knowers_complete",
+        "fact_id": "verification_key",
+        "module": "initial_trust",
+        "field": "knowers_complete",
+        "path": "/modules/initial_trust/facts/1/fields/knowers_complete",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "request_send/checks",
+        "fact_id": "request_send",
+        "module": "interaction",
+        "field": "checks",
+        "path": "/modules/interaction/facts/0/fields/checks",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "request_send/on_success",
+        "fact_id": "request_send",
+        "module": "interaction",
+        "field": "on_success",
+        "path": "/modules/interaction/facts/0/fields/on_success",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "request_send/on_failure",
+        "fact_id": "request_send",
+        "module": "interaction",
+        "field": "on_failure",
+        "path": "/modules/interaction/facts/0/fields/on_failure",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "request_send/repeat_condition",
+        "fact_id": "request_send",
+        "module": "interaction",
+        "field": "repeat_condition",
+        "path": "/modules/interaction/facts/0/fields/repeat_condition",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "receipt_send/checks",
+        "fact_id": "receipt_send",
+        "module": "interaction",
+        "field": "checks",
+        "path": "/modules/interaction/facts/1/fields/checks",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "receipt_send/on_success",
+        "fact_id": "receipt_send",
+        "module": "interaction",
+        "field": "on_success",
+        "path": "/modules/interaction/facts/1/fields/on_success",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "receipt_send/on_failure",
+        "fact_id": "receipt_send",
+        "module": "interaction",
+        "field": "on_failure",
+        "path": "/modules/interaction/facts/1/fields/on_failure",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "receipt_send/repeat_condition",
+        "fact_id": "receipt_send",
+        "module": "interaction",
+        "field": "repeat_condition",
+        "path": "/modules/interaction/facts/1/fields/repeat_condition",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "receipt_check/on_success",
+        "fact_id": "receipt_check",
+        "module": "interaction",
+        "field": "on_success",
+        "path": "/modules/interaction/facts/2/fields/on_success",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "receipt_check/on_failure",
+        "fact_id": "receipt_check",
+        "module": "interaction",
+        "field": "on_failure",
+        "path": "/modules/interaction/facts/2/fields/on_failure",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "pending_access/branch",
+        "fact_id": "pending_access",
+        "module": "state_and_threat",
+        "field": "branch",
+        "path": "/modules/state_and_threat/state_facts/1/fields/branch",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "pending_access/repeat_condition",
+        "fact_id": "pending_access",
+        "module": "state_and_threat",
+        "field": "repeat_condition",
+        "path": "/modules/state_and_threat/state_facts/1/fields/repeat_condition",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "network_threat/compromise_targets",
+        "fact_id": "network_threat",
+        "module": "state_and_threat",
+        "field": "compromise_targets",
+        "path": "/modules/state_and_threat/threat_facts/0/fields/compromise_targets",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "network_threat/conditions",
+        "fact_id": "network_threat",
+        "module": "state_and_threat",
+        "field": "conditions",
+        "path": "/modules/state_and_threat/threat_facts/0/fields/conditions",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "honest_completion/when",
+        "fact_id": "honest_completion",
+        "module": "goals",
+        "field": "when",
+        "path": "/modules/goals/functional_facts/0/fields/when",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "honest_completion/exceptions",
+        "fact_id": "honest_completion",
+        "module": "goals",
+        "field": "exceptions",
+        "path": "/modules/goals/functional_facts/0/fields/exceptions",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "unique_receipt/when",
+        "fact_id": "unique_receipt",
+        "module": "goals",
+        "field": "when",
+        "path": "/modules/goals/security_facts/0/fields/when",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "unique_receipt/exceptions",
+        "fact_id": "unique_receipt",
+        "module": "goals",
+        "field": "exceptions",
+        "path": "/modules/goals/security_facts/0/fields/exceptions",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      },
+      {
+        "id": "unique_receipt/threats",
+        "fact_id": "unique_receipt",
+        "module": "goals",
+        "field": "threats",
+        "path": "/modules/goals/security_facts/0/fields/threats",
+        "status": "not_stated",
+        "value": null,
+        "question": "Unspecified or unverified in this development interpretation."
+      }
+    ],
+    "consistency": {
+      "schema_version": "sylph-tr.layer1-consistency/1.1",
+      "consistent": true,
+      "key_contract_version": "sylph-tr.layer1-key-contract/1.0",
+      "relation_contract_version": "sylph-tr.layer1-relations/1.0",
+      "status": "needs_review",
+      "diagnostics": [
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "requester_role"
+          ],
+          "status": "unknown",
+          "path": "/modules/participants/facts/0/fields/identity",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "responder_role"
+          ],
+          "status": "unknown",
+          "path": "/modules/participants/facts/1/fields/identity",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "sign_receipt"
+          ],
+          "status": "unknown",
+          "path": "/modules/cryptography/facts/0/fields/composition",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "signing_key"
+          ],
+          "status": "unknown",
+          "path": "/modules/initial_trust/facts/0/fields/knowers",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "signing_key"
+          ],
+          "status": "unknown",
+          "path": "/modules/initial_trust/facts/0/fields/knowers_complete",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "signing_key"
+          ],
+          "status": "unknown",
+          "path": "/modules/initial_trust/facts/0/fields/acquisition",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "signing_key"
+          ],
+          "status": "unknown",
+          "path": "/modules/initial_trust/facts/0/fields/trust_basis",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "verification_key"
+          ],
+          "status": "unknown",
+          "path": "/modules/initial_trust/facts/1/fields/knowers_complete",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "request_send"
+          ],
+          "status": "unknown",
+          "path": "/modules/interaction/facts/0/fields/checks",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "request_send"
+          ],
+          "status": "unknown",
+          "path": "/modules/interaction/facts/0/fields/on_success",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "request_send"
+          ],
+          "status": "unknown",
+          "path": "/modules/interaction/facts/0/fields/on_failure",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "request_send"
+          ],
+          "status": "unknown",
+          "path": "/modules/interaction/facts/0/fields/repeat_condition",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "receipt_send"
+          ],
+          "status": "unknown",
+          "path": "/modules/interaction/facts/1/fields/checks",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "receipt_send"
+          ],
+          "status": "unknown",
+          "path": "/modules/interaction/facts/1/fields/on_success",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "receipt_send"
+          ],
+          "status": "unknown",
+          "path": "/modules/interaction/facts/1/fields/on_failure",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "receipt_send"
+          ],
+          "status": "unknown",
+          "path": "/modules/interaction/facts/1/fields/repeat_condition",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "receipt_check"
+          ],
+          "status": "unknown",
+          "path": "/modules/interaction/facts/2/fields/on_success",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "receipt_check"
+          ],
+          "status": "unknown",
+          "path": "/modules/interaction/facts/2/fields/on_failure",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "pending_access"
+          ],
+          "status": "unknown",
+          "path": "/modules/state_and_threat/state_facts/1/fields/branch",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "pending_access"
+          ],
+          "status": "unknown",
+          "path": "/modules/state_and_threat/state_facts/1/fields/repeat_condition",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "network_threat"
+          ],
+          "status": "unknown",
+          "path": "/modules/state_and_threat/threat_facts/0/fields/compromise_targets",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "network_threat"
+          ],
+          "status": "unknown",
+          "path": "/modules/state_and_threat/threat_facts/0/fields/conditions",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "honest_completion"
+          ],
+          "status": "unknown",
+          "path": "/modules/goals/functional_facts/0/fields/when",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "honest_completion"
+          ],
+          "status": "unknown",
+          "path": "/modules/goals/functional_facts/0/fields/exceptions",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "unique_receipt"
+          ],
+          "status": "unknown",
+          "path": "/modules/goals/security_facts/0/fields/when",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "unique_receipt"
+          ],
+          "status": "unknown",
+          "path": "/modules/goals/security_facts/0/fields/exceptions",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "field.not_stated",
+          "fact_ids": [
+            "unique_receipt"
+          ],
+          "status": "unknown",
+          "path": "/modules/goals/security_facts/0/fields/threats",
+          "detail": "Unspecified or unverified in this development interpretation."
+        },
+        {
+          "code": "key.availability_unknown",
+          "fact_ids": [
+            "sign_receipt",
+            "signing_key"
+          ],
+          "status": "unknown",
+          "path": "/modules/cryptography/facts/0/fields/actor",
+          "detail": ""
+        },
+        {
+          "code": "input.no_grounded_producer",
+          "fact_ids": [
+            "sign_receipt"
+          ],
+          "status": "unknown",
+          "path": "/modules/cryptography/facts/0/fields/inputs",
+          "detail": "receipt_body"
+        },
+        {
+          "code": "key.availability_unknown",
+          "fact_ids": [
+            "sign_receipt"
+          ],
+          "status": "unknown",
+          "path": "/modules/cryptography/facts/0/fields/key",
+          "detail": "no grounded key prerequisite before this operation"
+        }
+      ],
+      "input_availability": {
+        "sign_receipt": "unknown"
+      },
+      "semantic_fidelity_passed": false,
+      "security_verified": false,
+      "authority": "explicit_structural_relations_only_not_source_entailment"
+    },
+    "coverage": {
+      "statements": [
+        {
+          "statement_id": "participants_statement",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 204,
+                "end": 323,
+                "quote": "A requester and responder may have multiple concurrent sessions. Each session is identified by a fresh requester nonce."
+              }
+            ]
+          },
+          "fact_ids": [
+            "requester_role",
+            "responder_role"
+          ],
+          "modules": [
+            "participants"
+          ],
+          "relation_ids": [],
+          "logic_group_ids": [],
+          "source_status": "mapped",
+          "output_locations": [],
+          "output_status": "not_aligned"
+        },
+        {
+          "statement_id": "cryptography_statement",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 385,
+                "end": 504,
+                "quote": "The responder signs a receipt containing requester identity, responder identity, session nonce and requested operation."
+              }
+            ]
+          },
+          "fact_ids": [
+            "sign_receipt"
+          ],
+          "modules": [
+            "cryptography"
+          ],
+          "relation_ids": [],
+          "logic_group_ids": [],
+          "source_status": "mapped",
+          "output_locations": [],
+          "output_status": "not_aligned"
+        },
+        {
+          "statement_id": "initial_trust_statement",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 557,
+                "end": 705,
+                "quote": "The requester initially has the responder's authenticated public key, retained for use across sessions. The responder owns the matching private key."
+              }
+            ]
+          },
+          "fact_ids": [
+            "signing_key",
+            "verification_key"
+          ],
+          "modules": [
+            "initial_trust"
+          ],
+          "relation_ids": [],
+          "logic_group_ids": [],
+          "source_status": "mapped",
+          "output_locations": [],
+          "output_status": "not_aligned"
+        },
+        {
+          "statement_id": "interaction_statement",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 761,
+                "end": 961,
+                "quote": "The requester creates a pending-session record and sends its nonce and operation. It accepts a returned receipt only after verifying the matching signature and consuming that session's pending record."
+              }
+            ]
+          },
+          "fact_ids": [
+            "request_send",
+            "receipt_send",
+            "receipt_check"
+          ],
+          "modules": [
+            "interaction"
+          ],
+          "relation_ids": [],
+          "logic_group_ids": [],
+          "source_status": "mapped",
+          "output_locations": [],
+          "output_status": "not_aligned"
+        },
+        {
+          "statement_id": "state_and_threat_statement",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 1026,
+                "end": 1207,
+                "quote": "Pending-session records are single-use resources; trusted key knowledge is persistent. The attacker can replay a receipt or deliver one session's receipt to another pending session."
+              }
+            ]
+          },
+          "fact_ids": [
+            "pending_state",
+            "pending_access",
+            "network_threat"
+          ],
+          "modules": [
+            "state_and_threat"
+          ],
+          "relation_ids": [],
+          "logic_group_ids": [],
+          "source_status": "mapped",
+          "output_locations": [],
+          "output_status": "not_aligned"
+        },
+        {
+          "statement_id": "goals_statement",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 1267,
+                "end": 1477,
+                "quote": "Request a unique matching responder action for every requester completion and a reachable honest completion. One completion must consume only its own pending session and preserve trust needed by other sessions."
+              }
+            ]
+          },
+          "fact_ids": [
+            "honest_completion",
+            "unique_receipt"
+          ],
+          "modules": [
+            "goals"
+          ],
+          "relation_ids": [],
+          "logic_group_ids": [],
+          "source_status": "mapped",
+          "output_locations": [],
+          "output_status": "not_aligned"
+        }
+      ],
+      "unclassified_spans": [
+        {
+          "document_id": "original",
+          "start": 0,
+          "end": 204,
+          "quote": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review.\n\nParticipants, roles and duties\n",
+          "status": "unclassified"
+        },
+        {
+          "document_id": "original",
+          "start": 323,
+          "end": 385,
+          "quote": "\n\nCryptographic operations and signed/MACed/transcript fields\n",
+          "status": "unclassified"
+        },
+        {
+          "document_id": "original",
+          "start": 504,
+          "end": 557,
+          "quote": "\n\nInitial knowledge, key ownership and trust sources\n",
+          "status": "unclassified"
+        },
+        {
+          "document_id": "original",
+          "start": 705,
+          "end": 761,
+          "quote": "\n\nOrdered messages, checks and accept/reject conditions\n",
+          "status": "unclassified"
+        },
+        {
+          "document_id": "original",
+          "start": 961,
+          "end": 1026,
+          "quote": "\n\nState lifecycle, freshness, attacker and compromise conditions\n",
+          "status": "unclassified"
+        },
+        {
+          "document_id": "original",
+          "start": 1207,
+          "end": 1267,
+          "quote": "\n\nFunctional requirements and requested security properties\n",
+          "status": "unclassified"
+        },
+        {
+          "document_id": "original",
+          "start": 1477,
+          "end": 2425,
+          "quote": "\n\nDeclared experiment design choices\n- The receipt exchange, chosen roles and fresh nonce are proposed new-protocol choices.\n- Tamarin fact semantics and injective-agreement guidance inform the modeling obligations; they are not a published specification of this protocol.\n\nAbstraction and capability limits requiring review\n- The uniqueness request requires actual event, freshness and state-consumption checks, not a restriction that assumes the desired property.\n- Reachability and each correspondence property remain unproved until the actual generated model is reviewed and run.\n\nEngineering probe assumption\nFor this machine-authored engineering probe only, name the roles Requester and Responder, use one fixed public operation identifier OperationId, and assume ideal symbolic signatures and an active network attacker without key compromise. This additional modeling choice is pending review and does not define the complete original task.",
+          "status": "unclassified"
+        }
+      ],
+      "semantic_coverage_certified": false
+    },
+    "authority": "reviewed_requirements_not_fidelity_or_security_certificate",
+    "content_sha256": "26bd1c495ad6ace0b40b3c13f57ed180f0b87054863ab4f10e4b33125e977004"
+  },
+  "source_text": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review.\n\nParticipants, roles and duties\nA requester and responder may have multiple concurrent sessions. Each session is identified by a fresh requester nonce.\n\nCryptographic operations and signed/MACed/transcript fields\nThe responder signs a receipt containing requester identity, responder identity, session nonce and requested operation.\n\nInitial knowledge, key ownership and trust sources\nThe requester initially has the responder's authenticated public key, retained for use across sessions. The responder owns the matching private key.\n\nOrdered messages, checks and accept/reject conditions\nThe requester creates a pending-session record and sends its nonce and operation. It accepts a returned receipt only after verifying the matching signature and consuming that session's pending record.\n\nState lifecycle, freshness, attacker and compromise conditions\nPending-session records are single-use resources; trusted key knowledge is persistent. The attacker can replay a receipt or deliver one session's receipt to another pending session.\n\nFunctional requirements and requested security properties\nRequest a unique matching responder action for every requester completion and a reachable honest completion. One completion must consume only its own pending session and preserve trust needed by other sessions.\n\nDeclared experiment design choices\n- The receipt exchange, chosen roles and fresh nonce are proposed new-protocol choices.\n- Tamarin fact semantics and injective-agreement guidance inform the modeling obligations; they are not a published specification of this protocol.\n\nAbstraction and capability limits requiring review\n- The uniqueness request requires actual event, freshness and state-consumption checks, not a restriction that assumes the desired property.\n- Reachability and each correspondence property remain unproved until the actual generated model is reviewed and run.\n\nEngineering probe assumption\nFor this machine-authored engineering probe only, name the roles Requester and Responder, use one fixed public operation identifier OperationId, and assume ideal symbolic signatures and an active network attacker without key compromise. This additional modeling choice is pending review and does not define the complete original task.",
+  "formal_admission": false
+}

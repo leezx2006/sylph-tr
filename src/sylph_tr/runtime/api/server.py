@@ -58,6 +58,7 @@ from sylph_tr.acceptance.strict_verdict import verdict as unverified_verdict
 from sylph_tr.rag.benchmark_rag_isolation import resolve_benchmark_rag_policy
 from sylph_tr.rag.benchmark_rag_isolation import validate_retrieval_for_task
 from sylph_tr.rag.benchmark_rag_isolation import validate_retrieval_context
+from sylph_tr.rag.reviewed_card_runtime import load_reviewed_card_runtime
 from sylph_tr.evaluation.generic import run_generic_check
 from sylph_tr.evaluation.capability_smoke import broken_state_payload_dsl
 from sylph_tr.evaluation.capability_smoke import capability_smoke_analysis
@@ -407,13 +408,7 @@ _SEMANTIC_EXECUTION_STAGE_FILES = tuple(
     for part in ("requirements", "actions", "evaluation", "deterministic", "completion", "ports",
                  "cross_repair", "global_repair", "local_repair", "operator_search")
 )
-_BACKEND_RUNTIME_SOURCE_FILES = migration_source_files() + _SEMANTIC_EXECUTION_STAGE_FILES + (
-    PACKAGE_ROOT / 'requirements' / 'structured_requirement_review.py',
-    PACKAGE_ROOT / 'requirements' / 'requirement_review_correction.py',
-    PACKAGE_ROOT / 'requirements' / 'requirement_relation_analysis.py',
-    PACKAGE_ROOT / 'compiler' / 'semantic_analysis.py',
-    PACKAGE_ROOT / 'compiler' / 'semantic_evidence.py',
-) + tuple(
+_BACKEND_RUNTIME_SOURCE_FILES = migration_source_files() + _SEMANTIC_EXECUTION_STAGE_FILES + tuple(
     source_path(f"sylph_tr.benchmark.runtime_{part}")
     for part in (
         "recovery", "readiness", "requests", "prompts", "provider",
@@ -1357,6 +1352,7 @@ class BenchmarkApiRuntime:
     benchmark_rag_manifest: Mapping[str, Any] | None = None
     public_rag_manifest: Mapping[str, Any] | None = None
     trusted_public_rag_catalog: Sequence[Mapping[str, Any]] | None = None
+    _reviewed_card_runtime: Any = field(default=None, init=False, repr=False)
     allowed_origins: frozenset[str] = field(
         default_factory=lambda: frozenset(DEFAULT_ALLOWED_ORIGINS)
     )
@@ -1370,9 +1366,6 @@ class BenchmarkApiRuntime:
         init=False,
     )
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
-    # Serializes control requests, never worker persistence. Keep lock ordering:
-    # control -> store; workers must not block acquiring this control lock.
-    _proof_control_lock: Any = field(default_factory=threading.RLock, init=False, repr=False)
     _run_lock: threading.Lock = field(default_factory=threading.Lock, init=False)
     _obligations: ObligationService = field(init=False)
     _workflow_checker_token: str = field(init=False, repr=False)
@@ -1417,6 +1410,22 @@ class BenchmarkApiRuntime:
         self.benchmark_rag_manifest = host_configuration(self.benchmark_rag_manifest, "SYLPH_TR_BENCHMARK_RAG_MANIFEST", {})
         self.public_rag_manifest = host_configuration(self.public_rag_manifest, "SYLPH_TR_PUBLIC_RAG_MANIFEST", {})
         self.trusted_public_rag_catalog = host_configuration(self.trusted_public_rag_catalog, "SYLPH_TR_PUBLIC_RAG_CATALOG", None)
+        reviewed_card_config = os.environ.get("SYLPH_TR_REVIEWED_CARD_RUNTIME", "").strip()
+        if reviewed_card_config:
+            if self.public_rag_manifest or self.trusted_public_rag_catalog not in (None, []):
+                raise ValueError("reviewed-card host config conflicts with an independent public catalog")
+            reviewed_config_path = Path(reviewed_card_config)
+            if not reviewed_config_path.is_absolute():
+                raise ValueError("reviewed-card service requires an absolute runtime config path")
+            acceptance_name = os.environ.get("SYLPH_TR_REVIEWED_CARD_ACCEPTANCE", "").strip()
+            if not acceptance_name or not Path(acceptance_name).is_absolute():
+                raise ValueError("reviewed-card service requires an absolute acceptance path")
+            self._reviewed_card_runtime = load_reviewed_card_runtime(
+                reviewed_config_path.resolve(),
+                repository_root=self.repository_root,
+                acceptance_path=Path(acceptance_name).resolve())
+            self.public_rag_manifest = self._reviewed_card_runtime.snapshot.release.manifest
+            self.trusted_public_rag_catalog = self._reviewed_card_runtime.snapshot.documents
         self._contract_store = HostContractStore(self.artifacts_root / "host-trust-v1", self.host_task_registry,
                                                  source_fingerprint=_LOADED_SOURCE_FINGERPRINT)
         self._execution_receipts = {}
@@ -1552,6 +1561,8 @@ class BenchmarkApiRuntime:
 
     def close(self) -> None:
         self._task_executor.close()
+        if self._reviewed_card_runtime is not None:
+            self._reviewed_card_runtime.close()
         for handle in self._workflow_search_budget_leases.values():
             handle.close()  # The OS releases the process-level owner lease.
         self._workflow_search_budget_leases.clear()
@@ -3480,7 +3491,8 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
             response_headers: dict[str, str] = {}
             if path == "/api/requirement-clarifications":
                 response_payload = self.server.runtime.prepare_requirement_clarification(payload)
-                response_status = HTTPStatus.OK
+                response_status = (HTTPStatus.ACCEPTED if response_payload.get('status') in {'queued', 'running'}
+                                   else HTTPStatus.OK)
             elif clarification_match:
                 response_payload = self.server.runtime.resolve_requirement_clarification(clarification_match[1], payload)
                 response_status = HTTPStatus.OK
@@ -3770,7 +3782,9 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
         except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
             self._send_json(
                 HTTPStatus.BAD_REQUEST,
-                {"error": "invalid_request", "message": str(exc)},
+                {"error": "invalid_request", "message": str(exc),
+                 **({'clarification_id': exc.clarification_id, 'candidate_url': exc.candidate_url}
+                    if isinstance(exc, _runtime_clarification.Layer1CandidateError) else {})},
             )
             return
         except RuntimeError as exc:

@@ -96,3 +96,9 @@ def test_cross_layer_repair_delivers_current_candidate_context_and_matching_retr
     assert context["operator_priority"] == ([row["operator_id"] for row in payload["atomic_guidance"]["operators"]] if enabled else [])
     assert "search_root_sha256" not in json.dumps(payload)
     assert done.public_dict()["accepted"] is False
+    from tools.evidence.verify_call_evidence import verify_workflow
+    verification = verify_workflow(runtime.artifacts_root, job.workflow_id)
+    assert verification["passed"], verification
+    assert verification["model_call_count"] == 4
+    assert verification["retrieval_delivery_reports"] == []  # This legacy fixture has no Layer1 handoff.
+    assert verification["retrieval_delivery_status"] == "not_applicable_no_structured_calls"

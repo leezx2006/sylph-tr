@@ -1,0 +1,37 @@
+{
+  "schema_version": "sylph-tr.hidden-property-ast/1.0",
+  "properties": [
+    {
+      "id": "sent_reachable",
+      "lemma_name": "SylphTR_Reach_Sent",
+      "category": "executability",
+      "trace_quantifier": "exists-trace",
+      "expected_reference_verdict": "verified",
+      "source_include": "hidden_reachability.spthy.inc"
+    },
+    {
+      "id": "received_reachable",
+      "lemma_name": "SylphTR_Reach_Received",
+      "category": "executability",
+      "trace_quantifier": "exists-trace",
+      "expected_reference_verdict": "verified",
+      "source_include": "hidden_reachability.spthy.inc"
+    },
+    {
+      "id": "message_secrecy",
+      "lemma_name": "SylphTR_MessageSecrecy",
+      "category": "secrecy",
+      "trace_quantifier": "all-traces",
+      "expected_reference_verdict": "verified",
+      "source_include": "hidden_properties.spthy.inc"
+    },
+    {
+      "id": "receive_authenticity",
+      "lemma_name": "SylphTR_ReceiveAuthenticity",
+      "category": "authentication",
+      "trace_quantifier": "all-traces",
+      "expected_reference_verdict": "verified",
+      "source_include": "hidden_properties.spthy.inc"
+    }
+  ]
+}

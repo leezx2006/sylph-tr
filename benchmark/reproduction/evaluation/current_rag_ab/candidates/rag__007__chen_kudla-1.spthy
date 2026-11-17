@@ -1,0 +1,131 @@
+theory Chen_Kudla_Concatenation
+begin
+
+builtins: bilinear-pairing
+
+functions: kdf/1, hp/1
+
+// Key generation center setup
+rule KGC_Setup:
+  let mpk = pmult(~msk, 'P')
+  in
+  [ Fr(~msk) ]
+  --[ KGCSetup() ]->
+  [ !MSK(~msk)
+  , !MPK(mpk)
+  , Out(mpk)
+  ]
+
+// Long-term key generation for identities
+rule KGC_request:
+  [ !MSK(~msk) ]
+  -->
+  [ !LTK($ID, pmult(~msk, hp($ID))) ]
+
+// Reveal rules
+rule Reveal_ltk:
+  [ !LTK($ID, skID) ]
+  --[ LtkRev($ID) ]->
+  [ Out(skID) ]
+
+rule Reveal_master_key:
+  [ !MSK(~msk) ]
+  --[ MskRev() ]->
+  [ Out(~msk) ]
+
+rule Reveal_session_key:
+  [ !Sessk(~tid, sessKey) ]
+  --[ SesskRev(~tid) ]->
+  [ Out(sessKey) ]
+
+rule Reveal_ephemeral_key:
+  [ !Ephk(~ex) ]
+  --[ EphkRev(~ex) ]->
+  [ Out(~ex) ]
+
+// Protocol rules
+
+// Initiator A generates ephemeral key and sends X
+rule Init_1:
+  let X = pmult(~ex, 'P')
+  in
+  [ Fr(~ex) ]
+  -->
+  [ Init(~ex, $A, $B)
+  , Out(X)
+  , !Ephk(~ex)
+  ]
+
+// Initiator A receives Y and computes session key
+rule Init_2:
+  let skA = pmult(~s1, hp($A))
+      mpk = pmult(~s2, 'P')
+      X   = pmult(~ex, 'P')
+      sessKey = kdf(em(hp($B), mpk)^~ex, em(skA, Y), pmult(~ex, Y), $A, $B, X, Y)
+  in
+  [ Init(~ex, $A, $B)
+  , !MPK(mpk)
+  , !LTK($A, skA)
+  , In(Y)
+  ]
+  --[ Accept(~ex, $A, $B, sessKey)
+    , Sid(~ex, <'Init', $A, $B, X, Y>)
+    , Match(~ex, <'Resp', $B, $A, X, Y>)
+    ]->
+  [ !Sessk(~ex, sessKey) ]
+
+// Responder B receives X, generates Y, computes session key, sends Y
+rule Resp_1:
+  let skB = pmult(~msk, hp($B))
+      mpk = pmult(~msk, 'P')
+      Y   = pmult(~ey, 'P')
+      sessKey = kdf(em(skB, X), em(hp($A), mpk)^~ey, pmult(~ey, X), $A, $B, X, Y)
+  in
+  [ Fr(~ey)
+  , !LTK($B, skB)
+  , !MPK(mpk)
+  , In(X)
+  ]
+  --[ Accept(~ey, $B, $A, sessKey)
+    , Sid(~ey, <'Resp', $B, $A, X, Y>)
+    , Match(~ey, <'Init', $A, $B, X, Y>)
+    ]->
+  [ Out(Y)
+  , !Sessk(~ey, sessKey)
+  , !Ephk(~ey)
+  ]
+
+// Security properties
+
+// Key agreement reachability: both parties can agree on the same session key
+lemma key_agreement_reachable:
+  exists-trace
+  "Ex #i #j A B SID t1 t2 k.
+        Accept(t1, A, B, k) @ i
+      & Match(t1, SID) @ i
+      & Accept(t2, B, A, k) @ j
+      & Sid(t2, SID) @ j"
+
+// Key secrecy: if a session key is known to the adversary, then either
+// the long-term key of one of the parties was revealed before completion,
+// or the master key was revealed, or the session key was revealed
+lemma key_secrecy:
+  "(All #i #j A B k.
+      Accept(~tid, A, B, k) @ i
+      & K(k) @ j
+    ==> (Ex #r. LtkRev(A) @ r & r < i)
+      | (Ex #r. LtkRev(B) @ r & r < i)
+      | (Ex #r. MskRev() @ r & r < i)
+      | (Ex #r. SesskRev(~tid) @ r & r < i))"
+
+// Forward secrecy: if a session key is known to the adversary,
+// then a long-term key must have been revealed before session completion
+lemma forward_secrecy:
+  "(All #i #j A B k.
+      Accept(~tid, A, B, k) @ i
+      & K(k) @ j
+    ==> (Ex #r. LtkRev(A) @ r & r < i)
+      | (Ex #r. LtkRev(B) @ r & r < i)
+      | (Ex #r. MskRev() @ r & r < i))"
+
+end

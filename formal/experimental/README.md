@@ -4,6 +4,11 @@ These modules are specifications and proofs for the ongoing signature/encryption
 refactor, not a second generation pipeline. They are **not included in the
 previous published formal manifest** and do not unlock certification.
 
+`TotpWideTime.lean` is a separate, source-bound arithmetic projection for the
+RFC 6238 wide-time duty. Its seven checked theorems do not establish Python
+refinement, Tamarin trace integration, or full protocol conformance; see the
+[wide-time report](../../docs/development/totp-wide-time-formal-20260924.md).
+
 Latest addition: `SignatureBlock.lean` and its companion tests define and prove
 operational correspondence for finite local constructor blocks with assignments,
 guards, explicit key availability and observations. The target has checked

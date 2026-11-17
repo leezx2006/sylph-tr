@@ -1,5 +1,5 @@
 import vinext from "vinext";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { sites } from "./build/sites-vite-plugin";
 
@@ -33,10 +33,7 @@ const localBindingConfig = {
     : [],
 };
 
-export default defineConfig(async ({ command, mode }) => {
-  const localAutoLogin = command === "serve"
-    ? process.env.SYLPH_TR_LOCAL_AUTO_LOGIN ?? loadEnv(mode, process.cwd(), "SYLPH_TR_LOCAL_AUTO_LOGIN").SYLPH_TR_LOCAL_AUTO_LOGIN ?? "0"
-    : "0";
+export default defineConfig(async ({ command }) => {
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
   process.env.WRANGLER_WRITE_LOGS ??= "false";
@@ -64,8 +61,7 @@ export default defineConfig(async ({ command, mode }) => {
             ? { SYLPH_TR_CONSOLE_TOKEN: process.env.SYLPH_TR_CONSOLE_TOKEN,
                 SYLPH_TR_LOCAL_SESSION_TOKEN: process.env.SYLPH_TR_LOCAL_SESSION_TOKEN ?? "",
                 SYLPH_TR_BACKEND_URL: process.env.SYLPH_TR_BACKEND_URL ?? "http://127.0.0.1:8788",
-                SYLPH_TR_PROXY_AUTH_MODE: process.env.SYLPH_TR_PROXY_AUTH_MODE ?? "local",
-                SYLPH_TR_LOCAL_AUTO_LOGIN: localAutoLogin }
+                SYLPH_TR_PROXY_AUTH_MODE: process.env.SYLPH_TR_PROXY_AUTH_MODE ?? "local" }
             : {},
         },
       }),

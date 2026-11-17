@@ -1,0 +1,27 @@
+{
+  "schema_version": "sylph-tr.mutation-ground-truth/1.0",
+  "mutation_id": "repair-shared-key-message-plaintext-side-channel",
+  "mutation_type": "plaintext_side_channel",
+  "known_vulnerability": "plaintext side channel",
+  "fault_rule_names": [
+    "Send"
+  ],
+  "fault_locations": [
+    {
+      "rule": "Send",
+      "defective_start_line": 10,
+      "defective_end_line": 15
+    }
+  ],
+  "reference_fix_path": "reference-fix.spthy",
+  "fix_patch_path": "fix.patch",
+  "causal_evaluation_unit": "Tamarin rule",
+  "earliest_fault_generation_sequence": null,
+  "expected_tamarin_verdicts": {
+    "SylphTR_Reach_Sent": "verified",
+    "SylphTR_Reach_Received": "verified",
+    "SylphTR_MessageSecrecy": "falsified",
+    "SylphTR_ReceiveAuthenticity": "verified"
+  },
+  "attack_evidence_artifact": "artifacts/paper-b-full/v8-security-benchmark-calibration/repair/repair-shared-key-message-plaintext-side-channel.json"
+}

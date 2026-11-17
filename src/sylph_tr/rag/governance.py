@@ -18,6 +18,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from sylph_tr.acceptance.phase4_contract import benchmark_artifact_fingerprints
 from sylph_tr.acceptance.phase4_contract import normalized_artifact_sha256
+from .template_proof_evidence import bound_pair_evidence, is_sha256
 
 
 SCHEMA_VERSION = "2.0"
@@ -185,6 +186,7 @@ class SourceRegistry:
         raw = json.loads(self.path.read_text(encoding="utf-8"))
         self.captured_at = str(raw.get("captured_at") or raw.get("schema_version") or "unknown")
         self.entries = [dict(row) for row in raw.get("sources", []) if isinstance(row, Mapping)]
+        self.census_entries: list[dict[str, Any]] = []
         # The protocol census is intentionally maintained as a separate,
         # pinned GitHub-source manifest.  Fold its accepted entries into the
         # canonical provenance registry at load time so newly fetched models
@@ -204,7 +206,7 @@ class SourceRegistry:
                 license_id = str(source.get("license") or "").strip()
                 if not (destination and repository and revision and license_id):
                     continue
-                self.entries.append({
+                entry = {
                     "name": str(source.get("source_id") or destination),
                     "url": repository,
                     "revision": revision,
@@ -214,7 +216,9 @@ class SourceRegistry:
                     "role": "pinned GitHub protocol census source",
                     "status": "active pinned",
                     "retrieved_at": audited_at,
-                })
+                }
+                self.entries.append(entry)
+                self.census_entries.append(entry)
 
     def match(self, source_path: str, source_url: str) -> Mapping[str, Any] | None:
         path = _path(source_path).lower()
@@ -249,6 +253,19 @@ class SourceRegistry:
             or f"snapshot:{self.captured_at}"
         )
         registered_license = str(row.get("license") or "unknown")
+        retrieved_at = row.get("retrieved_at")
+        if not retrieved_at:
+            path = _path(source_path).lower()
+            matching_census = [
+                candidate for candidate in self.census_entries
+                if (local := _path(candidate.get("local_path")).lower().rstrip("/"))
+                and (path == local or path.startswith(local + "/"))
+            ]
+            if matching_census:
+                retrieved_at = max(
+                    matching_census,
+                    key=lambda candidate: len(_path(candidate.get("local_path"))),
+                )["retrieved_at"]
         return {
             "source_url": str(row.get("url") or source_url),
             "source_repository": _repository_url(str(row.get("url") or source_url)),
@@ -258,7 +275,7 @@ class SourceRegistry:
                 registered_license != "unknown" and license_id
                 and license_id.lower() in registered_license.lower()
             ),
-            "retrieved_at": str(row.get("retrieved_at") or self.captured_at),
+            "retrieved_at": str(retrieved_at or self.captured_at),
         }
 
 
@@ -377,7 +394,71 @@ def governed_model(
     }
 
 
-def governed_template(template: Mapping[str, Any], root: Path, registry: SourceRegistry) -> dict[str, Any]:
+def _bound_template_fixture_pair(template: Mapping[str, Any], library: Path) -> bool:
+    """Reparse the retained local pair before labeling a template fixture verified."""
+    validation = template.get("validation")
+    if (not isinstance(validation, Mapping)
+            or validation.get("status") != "verified_pair"
+            or validation.get("evidence_file") != "validation_results.jsonl"
+            or not is_sha256(validation.get("tamarin_binary_sha256"))):
+        return False
+    report_path = library / "validation_results.jsonl"
+    if not report_path.is_file():
+        return False
+    try:
+        records: dict[str, dict[str, Any]] = {}
+        for line in report_path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            template_id = record.get("template_id")
+            if not isinstance(template_id, str) or template_id in records:
+                return False
+            records[template_id] = record
+        receipt = records.get(str(template.get("template_id")))
+        return bool(
+            receipt
+            and receipt.get("tamarin_binary_sha256") == validation["tamarin_binary_sha256"]
+            and bound_pair_evidence(dict(template), receipt, library)
+        )
+    except (AttributeError, KeyError, TypeError, ValueError, UnicodeError):
+        return False
+
+
+def _require_current_bound_template_document(
+    document: Mapping[str, Any], library: Path, *, catalog_sha256: str | None = None,
+) -> None:
+    report_path = library / "validation_results.jsonl"
+    templates_path = library / "templates.jsonl"
+    if not report_path.is_file() or not templates_path.is_file():
+        raise ValueError("governance template proof evidence is missing")
+    if catalog_sha256 is not None and sha256_file(templates_path) != catalog_sha256:
+        raise ValueError("governance template proof evidence catalog has drifted")
+    try:
+        catalog: dict[str, dict[str, Any]] = {}
+        for line in templates_path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            item = json.loads(line)
+            template_id = str(item["template_id"])
+            if template_id in catalog:
+                raise ValueError("duplicate template ID")
+            catalog[template_id] = item
+        template_id = str(document["document_id"]).removeprefix("template:")
+        template = catalog.get(template_id)
+        if (template is None
+                or document.get("content_sha256") != sha256_text(canonical_json(template))
+                or document.get("verification_report_sha256") != sha256_file(report_path)
+                or not _bound_template_fixture_pair(template, library)):
+            raise ValueError("bound receipt mismatch")
+    except (AttributeError, KeyError, TypeError, ValueError, UnicodeError) as exc:
+        raise ValueError("governance template proof evidence has drifted") from exc
+
+
+def governed_template(
+    template: Mapping[str, Any], root: Path, registry: SourceRegistry,
+    *, template_library_root: Path | None = None,
+) -> dict[str, Any]:
     sources = [dict(row) for row in template.get("sources", []) if isinstance(row, Mapping)]
     contains_benchmark_source = any(
         is_benchmark_reference(row.get("url"), row.get("kind")) for row in sources
@@ -390,12 +471,14 @@ def governed_template(template: Mapping[str, Any], root: Path, registry: SourceR
     primary = safe_sources[0] if safe_sources else (sources[0] if sources else {})
     source_path = _path(f"knowledge_base/security_property_templates/{template.get('template_id')}")
     provenance = registry.provenance(source_path, str(primary.get("url") or ""), str(primary.get("license") or ""))
-    validation_path = root / "knowledge_base/security_property_templates/validation_results.jsonl"
+    library = (template_library_root or root / "knowledge_base/security_property_templates").resolve()
+    validation_path = library / "validation_results.jsonl"
     report_sha = sha256_file(validation_path) if validation_path.is_file() else None
     validation = template.get("validation", {}) if isinstance(template.get("validation"), Mapping) else {}
-    # A listed binary hash and an existing aggregate report are not an
-    # authenticated proof receipt. Preserve the files, not the promotion.
-    status = "needs_revalidation" if report_sha else "verified_fixture_unbound_binary"
+    # This proves only the fixed positive/negative fixture pair. It does not
+    # certify a generated candidate or the target protocol.
+    bound_pair = _bound_template_fixture_pair(template, library)
+    status = "fixture_pair_verified" if bound_pair else "needs_revalidation"
     semantic = sha256_text(canonical_json({
         "family": template.get("family"), "property_type": template.get("property_type"),
         "formula_shape": re.sub(r"\{\{[^}]+\}\}", "{{VAR}}", str(template.get("formula_shape", ""))),
@@ -427,7 +510,7 @@ def governed_template(template: Mapping[str, Any], root: Path, registry: SourceR
         "tamarin_version": validation.get("tamarin_version"),
         "verification_status": status,
         "verification_report_sha256": report_sha,
-        "trust_tier": "T2_verified_fixture_unbound_binary",
+        "trust_tier": "T2_verified_fixture_pair" if bound_pair else "T2_verified_fixture_unbound_binary",
         "allowed_capabilities": allowed,
         "deprecated": False,
         "supersedes": [],
@@ -443,7 +526,7 @@ def governed_template(template: Mapping[str, Any], root: Path, registry: SourceR
 
 def validate_document(document: Mapping[str, Any]) -> list[str]:
     violations = [f"missing:{field}" for field in REQUIRED_FIELDS if field not in document]
-    if document.get("verification_status") == "locally_verified" and not document.get("verification_report_sha256"):
+    if document.get("verification_status") in {"locally_verified", "fixture_pair_verified"} and not document.get("verification_report_sha256"):
         violations.append("locally_verified_without_report_hash")
     if "generation" in document.get("allowed_capabilities", []) and (
         document.get("benchmark_or_oracle") or not document.get("license_verified")
@@ -479,15 +562,37 @@ def _clusters(documents: Sequence[Mapping[str, Any]], field: str, prefix: str) -
     ]
 
 
-def build_governance(repository_root: Path, output_dir: Path | None = None) -> dict[str, Any]:
+def build_governance(
+    repository_root: Path, output_dir: Path | None = None,
+    *, template_library_root: Path | None = None,
+) -> dict[str, Any]:
     root = repository_root.resolve()
     active = root / "knowledge_base/active"
-    templates_path = root / "knowledge_base/security_property_templates/templates.jsonl"
+    template_library = (template_library_root or root / "knowledge_base/security_property_templates").resolve()
+    if not template_library.is_dir() or template_library.is_symlink():
+        raise ValueError("template library root must be an existing non-symlink directory")
+    templates_path = template_library / "templates.jsonl"
+    template_validation_path = template_library / "validation_results.jsonl"
     registry_path = root / "knowledge_base/source_registry.json"
     output = (output_dir or root / "knowledge_base/governance").resolve()
+    if output.is_dir() and any(output.iterdir()):
+        raise FileExistsError(f"governance output directory is not empty: {output}")
     output.mkdir(parents=True, exist_ok=True)
-    registry = SourceRegistry(registry_path)
     benchmark_path = root / "benchmarks/effectiveness/verifier-search-repair-v1.json"
+    census_manifest_path = root / "knowledge_base/protocol_census/source_manifest.json"
+    input_paths = {
+        "models_jsonl": active / "models.jsonl",
+        "templates_jsonl": templates_path,
+        "source_registry": registry_path,
+    }
+    if template_validation_path.is_file():
+        input_paths["template_validation_results"] = template_validation_path
+    if census_manifest_path.is_file():
+        input_paths["protocol_census_source_manifest"] = census_manifest_path
+    if benchmark_path.is_file():
+        input_paths["phase4_benchmark"] = benchmark_path
+    input_hashes = {name: sha256_file(path) for name, path in input_paths.items()}
+    registry = SourceRegistry(registry_path)
     benchmark_exact: set[str] = set()
     benchmark_normalized: set[str] = set()
     if benchmark_path.is_file():
@@ -503,7 +608,10 @@ def build_governance(repository_root: Path, output_dir: Path | None = None) -> d
         )
         for model in models
     ]
-    documents.extend(governed_template(template, root, registry) for template in templates)
+    documents.extend(
+        governed_template(template, root, registry, template_library_root=template_library)
+        for template in templates
+    )
     documents.sort(key=lambda row: str(row["document_id"]))
     violations = [
         {"document_id": document["document_id"], "violations": found}
@@ -539,13 +647,23 @@ def build_governance(repository_root: Path, output_dir: Path | None = None) -> d
             )
         ).items())),
     }
-    input_hashes = {
-        "models_jsonl": sha256_file(active / "models.jsonl"),
-        "templates_jsonl": sha256_file(templates_path),
-        "source_registry": sha256_file(registry_path),
-    }
-    if benchmark_path.is_file():
-        input_hashes["phase4_benchmark"] = sha256_file(benchmark_path)
+    for name, path in input_paths.items():
+        if not path.is_file() or sha256_file(path) != input_hashes[name]:
+            raise ValueError(f"governance input changed during build: {name}")
+    for name, path in (
+        ("template_validation_results", template_validation_path),
+        ("protocol_census_source_manifest", census_manifest_path),
+        ("phase4_benchmark", benchmark_path),
+    ):
+        if path.is_file() != (name in input_paths):
+            raise ValueError(f"governance input changed during build: {name}")
+    templates_by_id = {str(row.get("template_id")): row for row in templates}
+    for document in documents:
+        if document["document_type"] != "property_template" or document["verification_status"] != "fixture_pair_verified":
+            continue
+        template_id = str(document["document_id"]).removeprefix("template:")
+        if not _bound_template_fixture_pair(templates_by_id[template_id], templates_path.parent):
+            raise ValueError(f"governance template proof evidence changed during build: {template_id}")
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "snapshot_at": registry.captured_at,
@@ -593,8 +711,14 @@ def build_governance(repository_root: Path, output_dir: Path | None = None) -> d
 class KnowledgeGovernanceIndex:
     """Fail-closed policy lookup used by every production retrieval channel."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, template_library_root: Path | None = None) -> None:
         self.root = root.resolve()
+        self.template_library_root = (
+            template_library_root or self.root.parent.parent / "knowledge_base/security_property_templates"
+        ).resolve()
+        if (template_library_root is not None
+                and (not self.template_library_root.is_dir() or self.template_library_root.is_symlink())):
+            raise ValueError("template library root must be an existing non-symlink directory")
         self.manifest = json.loads((self.root / "manifest.json").read_text(encoding="utf-8"))
         contract = self.manifest.get("manifest_contract_sha256")
         if contract is not None and contract != manifest_contract_sha256(self.manifest):
@@ -613,10 +737,15 @@ class KnowledgeGovernanceIndex:
             repository_root = self.root.parent.parent
             input_paths = {
                 "models_jsonl": repository_root / "knowledge_base/active/models.jsonl",
-                "templates_jsonl": repository_root / "knowledge_base/security_property_templates/templates.jsonl",
+                "templates_jsonl": self.template_library_root / "templates.jsonl",
+                "template_validation_results": self.template_library_root / "validation_results.jsonl",
                 "source_registry": repository_root / "knowledge_base/source_registry.json",
+                "protocol_census_source_manifest": repository_root / "knowledge_base/protocol_census/source_manifest.json",
                 "phase4_benchmark": repository_root / "benchmarks/effectiveness/verifier-search-repair-v1.json",
             }
+            if (input_paths["template_validation_results"].is_file()
+                    and "template_validation_results" not in self.manifest.get("input_sha256", {})):
+                raise ValueError("governance manifest missing template_validation_results input hash")
             for name, expected in self.manifest.get("input_sha256", {}).items():
                 path = input_paths.get(str(name))
                 if path is None or not path.is_file() or sha256_file(path) != str(expected):
@@ -633,6 +762,17 @@ class KnowledgeGovernanceIndex:
                 raise ValueError("governance manifest contains policy violations")
             if int(self.manifest.get("benchmark_generation_leakage_count", 0)):
                 raise ValueError("governance manifest permits benchmark generation leakage")
+        verified_templates = [
+            row for row in documents
+            if row.get("document_type") == "property_template"
+            and row.get("verification_status") == "fixture_pair_verified"
+        ]
+        if verified_templates:
+            for document in verified_templates:
+                _require_current_bound_template_document(
+                    document, self.template_library_root,
+                    catalog_sha256=self.manifest.get("input_sha256", {}).get("templates_jsonl"),
+                )
         self.by_id = {str(row["document_id"]): row for row in documents}
         self.by_source = {_path(row["source_path"]): row for row in documents}
 
@@ -655,6 +795,13 @@ class KnowledgeGovernanceIndex:
         document = self.document_for_hit(hit)
         if document is None or capability not in document.get("allowed_capabilities", []):
             return None
+        if (document.get("document_type") == "property_template"
+                and document.get("verification_status") == "fixture_pair_verified"):
+            _require_current_bound_template_document(
+                document,
+                self.template_library_root,
+                catalog_sha256=self.manifest.get("input_sha256", {}).get("templates_jsonl"),
+            )
         return {
             **dict(hit),
             "governance": {
@@ -669,7 +816,11 @@ class KnowledgeGovernanceIndex:
                 "verification_status": ("needs_revalidation" if document["verification_status"] in
                     {"locally_verified", "verified_fixture_unbound_binary"} else document["verification_status"]),
                 "historical_verification_status": document["verification_status"],
-                "verification_scope": "stored source claim only; no live proof queue or current candidate authority",
+                "verification_scope": (
+                    "fixed template fixture pair only; no target-protocol or current-candidate proof"
+                    if document["verification_status"] == "fixture_pair_verified"
+                    else "stored source claim only; no live proof queue or current candidate authority"
+                ),
                 "verification_report_sha256": document["verification_report_sha256"],
                 "allowed_capabilities": document["allowed_capabilities"],
             },

@@ -1,0 +1,32 @@
+{
+  "schema_version": "sylph-tr.mutation-ground-truth/1.0",
+  "mutation_id": "repair-signed-dh-binding-initiator-dh-share-not-bound",
+  "mutation_type": "initiator_dh_share_not_bound",
+  "known_vulnerability": "initiator dh share not bound",
+  "fault_rule_names": [
+    "Responder",
+    "Finish"
+  ],
+  "fault_locations": [
+    {
+      "rule": "Responder",
+      "defective_start_line": 15,
+      "defective_end_line": 20
+    },
+    {
+      "rule": "Finish",
+      "defective_start_line": 20,
+      "defective_end_line": 27
+    }
+  ],
+  "reference_fix_path": "reference-fix.spthy",
+  "fix_patch_path": "fix.patch",
+  "causal_evaluation_unit": "Tamarin rule",
+  "earliest_fault_generation_sequence": null,
+  "expected_tamarin_verdicts": {
+    "SylphTR_Reach_Responder": "verified",
+    "SylphTR_Reach_Commit": "verified",
+    "SylphTR_KeyAgreement": "falsified"
+  },
+  "attack_evidence_artifact": "artifacts/paper-b-full/v8-security-benchmark-calibration/repair/repair-signed-dh-binding-initiator-dh-share-not-bound.json"
+}

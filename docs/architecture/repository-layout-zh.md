@@ -2,7 +2,7 @@
 
 本轮按职责搬迁真实实现，不新增工作流、DSL、协议库或成功判定。旧入口保持兼容，协议规则、性质和预算不因整理而变化。
 
-下图对应本地物理目录 `D:\sylphtr`。这是选择性迁移的工作副本；原仓库与历史材料保留在 C 盘，不被删除或覆盖。
+下图根节点使用项目名称 `sylphtr`；本地物理目录暂保持原路径，以兼容历史证据和运行配置。
 
 ```text
 sylphtr/
@@ -30,12 +30,13 @@ sylphtr/
 ├── tests/{unit,integration,regression,fixtures}/
 ├── examples/                   开发样例
 ├── knowledge_base/             现有知识数据，保持证据绑定路径
-├── benchmarks/                 默认案例及 RAG 隔离所需清单；不含全量冻结实验
+├── benchmarks/                 现有评测任务，公开性由各清单决定
 ├── formal/                     形式化定义与证明，保持原址
 ├── configs/ constraints/ deploy/
 ├── tools/                      命令脚本与维护工具
 ├── docs/{user,architecture,development}/
-└── .local/                     本地迁移清单与新验证结果，不纳入 Git
+├── research/                   研究材料导航，不搬动冻结证据
+└── third_party/                上游依赖与许可证材料
 ```
 
 ## 两层模型接口没有被省略
@@ -50,8 +51,8 @@ sylphtr/
 
 `source_layout.py` 列出迁移映射；运行身份同时覆盖实际实现、兼容文件和包入口。新路径不继承旧版本的证明身份；本轮没有修改旧证书或冻结哈希。源码一致性检测与内容摘要不等于端到端密码学证明。
 
-## 留在原仓库的材料
+## 不移动的材料
 
-原仓库 `C:\Users\Leezx\Documents\ChatGPT\论文B\sylph-tr-paper-b` 保留完整历史。旧 `artifacts/`、`benchmark/`、`data/`、`paper/`、`references/`、研究报告、上游下载目录和带隐藏答案绑定的 v3 库没有复制。普通构建缓存、原 `.git` 与机器密钥也没有复制。
+`artifacts/`、`knowledge_base/`、`benchmarks/`、`benchmark/`、`formal/`、`paper/`、`references/` 和旧研究文档可能被清单或证书绑定，先保持原址。顶层目录并非都已公开；不能整仓递归打包或推送。隐藏答案、密钥、本地配置和冻结实验不因重构而进入公开代码。
 
-当前源代码、测试、形式化源码、检索运行索引、嵌入模型、公开算子和 v1/v2 库材料保持原有相对路径。补齐了服务案例引用的公开漏洞模型及治理索引绑定的 `benchmarks/effectiveness/verifier-search-repair-v1.json`，未改变其字节或校验要求。库内证据不是本工作区的新认证，历史复现实验仍可能需要原仓库。新运行输出在本目录创建，旧信任根和任务资格不会自动继承。
+新研究说明进入 `research/`；旧路径由导航串联。不得为追求目录整齐修改历史成绩或认证状态。

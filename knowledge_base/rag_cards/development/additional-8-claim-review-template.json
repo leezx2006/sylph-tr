@@ -1,0 +1,774 @@
+{
+  "schema_version": "sylph-tr.rag-claim-review-template/1.0",
+  "status": "pending_independent_review",
+  "catalog_sha256": "7fa94ec314dfbe1f5fb79cee6931bf287d3d2aa62263966dedd30f5313c92e00",
+  "claim_reviews": [
+    {
+      "document_id": "knowledge-totp-unique-prover-secret",
+      "reviewable_content_sha256": "adab041ba885b5880d5e5d8b50c380a5415dea5351eed2e217d2d3f2cd063442",
+      "reviewer_id": "",
+      "claims": [
+        {
+          "claim_id": "b0560ead3920bb09d1280f6a5da4b040a4d02779d602b096a210bc376cbb8d84",
+          "field_path": "/semantic_intent",
+          "text": "TOTP prover and verifier use a shared secret or derivable shared secret, with a unique key per prover.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "b808ab477dc5f551a0b666ec259c180f447d8845fabf1ddef56831001a80a2fa",
+          "field_path": "/knowledge/inputs/0",
+          "text": "prover identity",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "afe1f2900ed97de680c6266531a8401050b436d8377b5e7450400642d2654f7d",
+          "field_path": "/knowledge/inputs/1",
+          "text": "verifier identity",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "dfb829027e899405a66eae2e4b2682ac8b339f7ff5a48f92dc21d10f2f745d2c",
+          "field_path": "/knowledge/inputs/2",
+          "text": "shared secret association",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "bde29c943ee3c1beb5634fe2e6bd4b565e606b0a2fad4dfbaa425ee80fe3c375",
+          "field_path": "/knowledge/outputs/0",
+          "text": "scoped key relation",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "ecdb5cd18caccba539fd6f647e1c8a973fbe3971fac16498fbefae77b18a0dfb",
+          "field_path": "/knowledge/preconditions/0",
+          "text": "The reviewed task identifies which prover and verifier share the key.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "301ace80c74b164b3e24a61afbbf58fd6956c2b4fac7d748d0c15fe12a0c992c",
+          "field_path": "/knowledge/state_effects/0",
+          "text": "Provisioning establishes a distinct secret association for each prover.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "bfb8f478a04b468581d22913dbdfb4d978b9447679670ffbb6404d3e3f753b6b",
+          "field_path": "/knowledge/negative_conditions/0",
+          "text": "Do not treat one generic key shared by all provers as the RFC per-prover secret.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "46f88e9e2c0d07de2ab3ee957dd2f68d16640d692ff9a189fab8115f4243bca6",
+          "field_path": "/knowledge/abstractions/0",
+          "text": "The provisioning channel and key-distribution trust are not defined by this requirement excerpt.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "d6d4597fedfa2671668706c5979fde95462c05679976dc7ea3d260121322f219",
+          "field_path": "/knowledge/reference_fragment",
+          "text": "RFC 6238 Section 3 requires a shared or derivable secret and a unique key for each prover.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "7f7523ccfbc5f8c5a61350f98e88487bb863dcadd0a47b00e74e0cb4197833c9",
+          "field_path": "/knowledge/usage_notes",
+          "text": "Model key possession only when the current requirement supplies its origin and scope.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-time-step-parameters",
+      "reviewable_content_sha256": "299d40932567b54a5af2ccf929793ee84ab73271b48accbc2dc6bf5189247f01",
+      "reviewer_id": "",
+      "claims": [
+        {
+          "claim_id": "f5f0a58e1da64cb03d94c399cef72f2d3109deaf763e023a602150b7ec19638c",
+          "field_path": "/semantic_intent",
+          "text": "TOTP uses the integer time-step factor T=floor((current Unix time-T0)/X); X and T0 are pre-established system parameters.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "518b41058f9b2b4d95f2431e4b4127fb9635d7fae62d37b8d340bc4148bd1f8c",
+          "field_path": "/knowledge/inputs/0",
+          "text": "current time",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "8b613f83d5cf022cff10b2a1329faf10383b194ad1c838ba79022a34e8161548",
+          "field_path": "/knowledge/inputs/1",
+          "text": "T0",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "ef78efdee4c72eddc9aacafafa7d9f92256caffa5a2804b0dab6852a12b3aac0",
+          "field_path": "/knowledge/inputs/2",
+          "text": "time-step size X",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "65190f26e5d3dc807affc08836131ddeb775a8fcb88e399bfdbdee9c66557a60",
+          "field_path": "/knowledge/inputs/3",
+          "text": "shared key K",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "283207cd2df20c41ae7bab67c439611d310d932f19c770aa953a9e4d0bcf7547",
+          "field_path": "/knowledge/outputs/0",
+          "text": "HOTP(K,T) input factor",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "fbf4c2682ee1bfc31acd7c8e44b3d870698bc0baa3771dcc07b1688efd682f4c",
+          "field_path": "/knowledge/preconditions/0",
+          "text": "The reviewed task establishes how both parties obtain the same X and T0.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "48c553eb45d6816aec310e29ff9246829e6d1c49fe5e758908b5b4523cbefb69",
+          "field_path": "/knowledge/negative_conditions/0",
+          "text": "Do not substitute an advancing login-attempt counter for the TOTP time-step factor.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "053230dd8b23072d6e07a56266beaa7f629474a1e134fc56f6d12befb7871684",
+          "field_path": "/knowledge/negative_conditions/1",
+          "text": "Do not silently replace task-provided X or T0 with an example default.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "432e5aba6e37f64a20bf559a6f79493b0710e93e154036227f616c612d1f82d8",
+          "field_path": "/knowledge/abstractions/0",
+          "text": "Clock-drift and provisioning transport require separate task policies.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "f152c299d26b67a9834211f58eae66bfc52b4886e6a1a30eb0508f8fc1f8f199",
+          "field_path": "/knowledge/reference_fragment",
+          "text": "RFC 6238 Sections 3 and 4.2 define common X, T0 and the floor time-step computation.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "677e5ea3349866d99709f43b06b8d27997a97bc66e79f7302c3c9c4bf72c5338",
+          "field_path": "/knowledge/usage_notes",
+          "text": "Use symbolic time only within the host's supported abstraction and keep explicit parameters.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-delay-window",
+      "reviewable_content_sha256": "3ebd995eb9675bd19a49e78ccf02ea9d7e947ad77689303e58dc24d0d5cb30b9",
+      "reviewer_id": "",
+      "claims": [
+        {
+          "claim_id": "42e9106020ff902b75ba6fb02b485841ea09012e878546f01d655d33094699fd",
+          "field_path": "/semantic_intent",
+          "text": "TOTP validation may compare a received OTP against nearby past time steps under an explicit transmission-delay policy; a wider window increases attack exposure.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "96c69aac554b914a8ee0ebde8616d3679ef0d0c11f504fea7e3607205d6dc833",
+          "field_path": "/knowledge/inputs/0",
+          "text": "received OTP",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "57f417c414755933a6bb73d43fcc92d54757fcfcc2a648fe739f50f90f9900ba",
+          "field_path": "/knowledge/inputs/1",
+          "text": "receive time",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "c155b12984bafca2141051bc439d0e1a3c912e5413fe87e1b00e54b21e402e73",
+          "field_path": "/knowledge/inputs/2",
+          "text": "allowed delay steps",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "3761527f285ca55bc95d2a1afa7930a33fedf20f8bcb7cb4574f15401deb7b93",
+          "field_path": "/knowledge/outputs/0",
+          "text": "accept or reject comparison",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "7ff6d9d9e9b1d46b9f4baa9589e5ec7621661fc314d24e3c942a0d573cb2dc2a",
+          "field_path": "/knowledge/preconditions/0",
+          "text": "The current verifier has an explicit acceptable-delay policy and task-supported time representation.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "6b5ef91a30f5408f52749a5a9dee76c174051913533d5072bc29c1d6edd3dcdf",
+          "field_path": "/knowledge/negative_conditions/0",
+          "text": "Do not treat every past time step as valid by default.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "e6d43e535a76ff3ebb58c75a1366530547493f3303e372b66544bb008174378c",
+          "field_path": "/knowledge/negative_conditions/1",
+          "text": "Do not infer a universal fixed window from an RFC recommendation alone.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "189df00b2677922aaee82a5ca30f9f9aaf75615684d221297fb2427e20c8a856",
+          "field_path": "/knowledge/abstractions/0",
+          "text": "The source recommends at most one step for network delay and a default 30-second step, but application policy remains a choice.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "f7151414a5093f755a81fd256e365423325a3501febf2d30f7c0fab445424ed3",
+          "field_path": "/knowledge/reference_fragment",
+          "text": "RFC 6238 Section 5.2 explains latency windows and warns that larger accepted windows increase attack exposure.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "5b4e4441a45f8c76798585deee48f186f7f0fe7c6b4aa3fb0eb042a1ab5731e5",
+          "field_path": "/knowledge/usage_notes",
+          "text": "The reviewed current task must supply the chosen acceptance window.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-public-constants",
+      "reviewable_content_sha256": "36ca36fde2429795649b0ffaee8dd8fec698993e972007c6d1bee1193690712f",
+      "reviewer_id": "",
+      "claims": [
+        {
+          "claim_id": "26e4cc735d65ef80b23a017d71c749068efafcff16d9971ccefe1bccad2ae583",
+          "field_path": "/semantic_intent",
+          "text": "Tamarin public constants can represent public identities or labels and are always known by the adversary.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "fffaf50dab2190d3f5472e5f594615ea9c13679e9614470ddaf7e01f690ab9bc",
+          "field_path": "/knowledge/inputs/0",
+          "text": "public identity or protocol label",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "3182d22ac1fc799a2f44aa2a54e84451f58ca50797da02f8ccc74772187b5c1e",
+          "field_path": "/knowledge/outputs/0",
+          "text": "public term",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "ad6b081e2b7f0c7e0b311f6b186cea48cfbf6061ac749ac27c08f8f60af3382a",
+          "field_path": "/knowledge/preconditions/0",
+          "text": "The modeled value is intentionally public.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "1c7b21816dba6e878003ba8f9979ebde8bad52e89350fdcc30b94ffc4a61bb3d",
+          "field_path": "/knowledge/negative_conditions/0",
+          "text": "Do not model a required secret as a public constant.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "46288f04d4c48a12220eb8c4cf3a91ade281b5d6155e69d9e21395edfdc48909",
+          "field_path": "/knowledge/abstractions/0",
+          "text": "Public knowledge of an identifier does not establish control of its private key or actor authenticity.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "5e2b3852dccce3c3a260042fdde4e3f528297b631ded6d965ea1e18f844152a5",
+          "field_path": "/knowledge/reference_fragment",
+          "text": "The Tamarin manual defines public constants as public identities/labels and says they are always known by the adversary.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "7221690a49a4b79b537021d78918029589ca8966595c6736672bca4b4876608e",
+          "field_path": "/knowledge/usage_notes",
+          "text": "Preserve the task's separate trust and key-possession facts.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-fresh-values",
+      "reviewable_content_sha256": "523563487e3642ea7f767726d2c00427a4531b6c197fc18f7abb2cac4588c7d8",
+      "reviewer_id": "",
+      "claims": [
+        {
+          "claim_id": "765d7c52b33a768ef8479ab84e6e45c91141f757328206c3bda1be5ac6656773",
+          "field_path": "/semantic_intent",
+          "text": "A fresh value is usually a more appropriate Tamarin model for a newly generated secret than a private nullary function.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "94f16c92062c4de8e3437274797b7907510364049ed565c71d6e2cf49bef46db",
+          "field_path": "/knowledge/inputs/0",
+          "text": "secret-generation event",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "6a4afc04532688eda98dc43870e71dddc17f6f575fb23d94e62a070e084cbd91",
+          "field_path": "/knowledge/inputs/1",
+          "text": "intended scope",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "44ad53d2a69098feb8639e2f9436d634fa257ef828bf684fb6bdfedab93189eb",
+          "field_path": "/knowledge/outputs/0",
+          "text": "fresh scoped value",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "bc3db29e290d58420f54dd818ceb93afec5f41d7e035d76e64e1f7aabf940c37",
+          "field_path": "/knowledge/preconditions/0",
+          "text": "The current task actually generates a new secret at this point.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "29c1be1adea3076cc87eb221a0b4e5195df2cbc197eb183f2f23760d21555ddd",
+          "field_path": "/knowledge/state_effects/0",
+          "text": "Bind the generated value to the correct role and session scope.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "60008dd1486355d20f9da2bcdb4ffe979ce263f313a5017341c6ef51fce19eb8",
+          "field_path": "/knowledge/negative_conditions/0",
+          "text": "Do not use a public nullary function as a secret value.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "0f612f19dee8ccbe1608e3a5e2c0efc25cc6de08b340cc72337200eb5e41fac5",
+          "field_path": "/knowledge/abstractions/0",
+          "text": "Freshness, secrecy and storage are different claims; generation alone does not prove secrecy.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "6d83a64da7ddbe6d6c3f6b87023428be3e89a54ee26454438cc383aa5b5a4345",
+          "field_path": "/knowledge/reference_fragment",
+          "text": "The Tamarin manual says nullary functions are public by default and that fresh values are usually more appropriate for secrets.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "11cb2bf71166f24e96f81ef16b2b45d1ad0579e2bba2cf2b46a20a199e63f6da",
+          "field_path": "/knowledge/usage_notes",
+          "text": "The host must still validate permission and state use for the actual task.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-universal-lemma-guard",
+      "reviewable_content_sha256": "33f639c3db24b3746a29b082453c970c1a85e5fd0610fa2e0607658794b95975",
+      "reviewer_id": "",
+      "claims": [
+        {
+          "claim_id": "77831dda75abc196566943c190f9146bb9cd414f8f96d91b5d859247dcc3a5d4",
+          "field_path": "/semantic_intent",
+          "text": "A guarded universal Tamarin lemma places each quantified variable in an action constraint and uses an implication at the outermost body level.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "6bbae16bb9375ba1b057f8a2f3292d49f9bf423a2ef62b65ac778c0381f04527",
+          "field_path": "/knowledge/inputs/0",
+          "text": "current task action fact",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "e43b2a660629878ab80768a40c265968fdf2806c0fa2f0d4cce5396f79d8d37a",
+          "field_path": "/knowledge/inputs/1",
+          "text": "quantified variables",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "23ca56890260a6a531e3c9a36a640819c0f0b7bcb45d5d6bc83a96271da53780",
+          "field_path": "/knowledge/outputs/0",
+          "text": "guarded all-traces formula",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "3af10667abbd7dcabc5d8e9fdf56486972f1040749bbebeb2b351b9b54f36f25",
+          "field_path": "/knowledge/preconditions/0",
+          "text": "The action facts refer to the reviewed current property, not a hidden answer.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "f19b8f2c7b6707b16d8cd490f1a7d2276bddc79095fab961a6b3fa90233ac81e",
+          "field_path": "/knowledge/negative_conditions/0",
+          "text": "Do not write an unguarded universal property and interpret parser acceptance as proof.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "3641e3c4a44e0a23765a9e37e31259c6c65b8777cc303c9b2abc4dbb3ed8118d",
+          "field_path": "/knowledge/abstractions/0",
+          "text": "Guarded syntax alone says nothing about event reachability or whether the property is true.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "5f660afa7f1ae4d8cbe0c3fb4f43f908e5454627af699061b943697f2ab78f9a",
+          "field_path": "/knowledge/reference_fragment",
+          "text": "The Tamarin manual's guardedness section specifies action constraints and outer implication for universal variables.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "fe932d8f02bbab7bd05a331e3a8fcf23204e2366fc61b82ee5efc561649249ab",
+          "field_path": "/knowledge/usage_notes",
+          "text": "An independent exist-trace check may still be needed for vacuity.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-existential-lemma-guard",
+      "reviewable_content_sha256": "041cc576e6c5df435807e99158d65226ab22ba459200c59fa26414e506cd8114",
+      "reviewer_id": "",
+      "claims": [
+        {
+          "claim_id": "9e7d1e78291507ccb4de9849c02513c73d5430875c406e73ff0efde5af91c33e",
+          "field_path": "/semantic_intent",
+          "text": "A guarded existential Tamarin lemma places each quantified variable in an action constraint and uses conjunction at the outermost body level.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "6bbae16bb9375ba1b057f8a2f3292d49f9bf423a2ef62b65ac778c0381f04527",
+          "field_path": "/knowledge/inputs/0",
+          "text": "current task action fact",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "e43b2a660629878ab80768a40c265968fdf2806c0fa2f0d4cce5396f79d8d37a",
+          "field_path": "/knowledge/inputs/1",
+          "text": "quantified variables",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "890b62771e65cf1f9406266f4c7d275776c0040d8645293b6b3c3074e11d2bac",
+          "field_path": "/knowledge/outputs/0",
+          "text": "guarded exists-trace formula",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "f0d29269b48f98a8a5ba0be7f5e76c42021a55b2f0bf439f92c7930660600616",
+          "field_path": "/knowledge/preconditions/0",
+          "text": "The target event and variables are taken from the reviewed current requirement.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "4d151d32f1e5e76f8a93654fe9af1506329682a11952ea4091960905831b6f67",
+          "field_path": "/knowledge/negative_conditions/0",
+          "text": "Do not reuse the universal implication shape as the existential guard rule.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "a5f09b5bde85868a6e3109093d1af227d3eb67d1466b4e9b22d59437d6fe3970",
+          "field_path": "/knowledge/abstractions/0",
+          "text": "A witness of execution does not by itself establish secrecy or authentication.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "086c3a8ccbeda02b8616ca82652ea3e6ab546d740ff062bd54ca2e9b7089f0c8",
+          "field_path": "/knowledge/reference_fragment",
+          "text": "The Tamarin manual's guardedness section specifies action constraints and outer conjunction for existential variables.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "41736f05bb9b30e36cc9c0ab7c43da8983e30dae4348b17de1e1970bb75c81b9",
+          "field_path": "/knowledge/usage_notes",
+          "text": "Treat this as syntax guidance for the current goal, not a proven result.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-certificate-verify-position",
+      "reviewable_content_sha256": "543883bcf930ef5bf3d187aa6be4081b67ac9e07bd4a41b7360c07d6a4cab8d9",
+      "reviewer_id": "",
+      "claims": [
+        {
+          "claim_id": "6fbb31d958996a4cf0cd8d8e87feebf42a00a8315113ef489f80f9ce5e1199d7",
+          "field_path": "/semantic_intent",
+          "text": "In certificate-authenticated TLS 1.3, CertificateVerify immediately follows Certificate and immediately precedes Finished.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "a219c4a21ac05c3f047ab118da5b8d94ef718e0fc985816c79401f54f50f9129",
+          "field_path": "/knowledge/inputs/0",
+          "text": "certificate-authenticated handshake",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "fc8af83e5a1e1099f2866f17c0d14eb2d71bbdd3667224499b96743f4031f691",
+          "field_path": "/knowledge/inputs/1",
+          "text": "current role and transcript",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "5efd1d0c6591c87b242d7e9e06b8d940295d68f9c58b6c8c38eeac4ebc105c92",
+          "field_path": "/knowledge/outputs/0",
+          "text": "ordered handshake-stage constraint",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "095374adf7e2f8d5092887c844fc580699288561e34726169583657219d0e221",
+          "field_path": "/knowledge/preconditions/0",
+          "text": "The current handshake uses certificate authentication and includes CertificateVerify.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "2ee966b84f2d9190a1f80e6a675b3296e0445f8c60dfacaab1a3344c143f60a6",
+          "field_path": "/knowledge/negative_conditions/0",
+          "text": "Do not place CertificateVerify after Finished or before Certificate in this flow.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "88e2a5605e9fef999a8b9a6f2fc3eae3e8e0632d3fd0b31cdc6358f85d9ebe1d",
+          "field_path": "/knowledge/abstractions/0",
+          "text": "The exact transcript contents still depend on current handshake context; this order is not a full protocol model.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "92115cc60d0dba71a4b4bb5f87672a050358578a624716c2399196cc8f7dc2ae",
+          "field_path": "/knowledge/reference_fragment",
+          "text": "RFC 8446 Section 4.4.3 specifies the immediate Certificate → CertificateVerify → Finished ordering when sent.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        },
+        {
+          "claim_id": "751cd1a09fbd3ad4bc2395be381e5349c4e5b884d8c40fb8927e6c9cc5519a98",
+          "field_path": "/knowledge/usage_notes",
+          "text": "Check the current role and supported handshake variant before emitting action order.",
+          "decision": "unassessed",
+          "evidence_type": "unassessed",
+          "support_source_ids": [],
+          "review_notes": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "changed_repair_characters": 562,
+  "changed_source_characters": 1061,
+  "claim_boundary": "The patch is a deterministic exact diff from the reviewed mutant to rule-equivalent reviewed repair. It is construction evidence, not a security proof or a unique-root-cause claim.",
+  "mutant_model_sha256": "c0c8474ed7754206ade91b422f5f0a3a81984f91cc7fc994752bad23081e1a57",
+  "operation_count": 11,
+  "operations": [
+    {
+      "after": "",
+      "before": "//   FIXED_NONCE  (NEGATIVE RESULT)  —  nonce binding does not close A1\n// ============================================================================\n\n\n\n// ============================================================================\n//   FIXED  —  holder-key continuity closes A1\n// ============================================================================\n\n\n\n// ============================================================================\n",
+      "end": 19481,
+      "operation": "splice_exact",
+      "source_line_end": 479,
+      "source_line_start": 468,
+      "start": 19036
+    },
+    {
+      "after": "// ============================================================================\n//   FIXED_NONCE  (NEGATIVE RESULT)  —  nonce binding does not close A1\n// ============================================================================\n\n\n\n// ============================================================================\n//   FIXED  —  holder-key continuity closes A1\n// ============================================================================\n\n",
+      "before": "lemma a1_attack_witness [heuristic={a1_witness_tactic}]:\n  exists-trace\n  \"Ex CI authSess Wid pkH_pres sub nonce pkH_cred cred skH\n      #v #pres #iss #adv #k.\n        VictimKeyFresh(Wid, skH, pkH_pres) @ v\n      & Victim_Presented(Wid, CI, pkH_pres, sub, nonce) @ pres\n      & CI_Issued(CI, authSess, pkH_pres, sub, pkH_cred, cred) @ iss\n      & AdversaryKey(pkH_cred) @ adv\n      & K(cred) @ k\n      & not (pkH_cred = pkH_pres)\n      & (not (Ex c #r. Reveal_CI(c) @ r))\n      & (not (Ex W p #r. Reveal_HolderKey(W, p) @ r))\"\n",
+      "end": 18619,
+      "operation": "splice_exact",
+      "source_line_end": 455,
+      "source_line_start": 444,
+      "start": 18092
+    },
+    {
+      "after": "",
+      "before": "\n// -------- FIXED_NONCE (NEGATIVE): key-proof binds the presentation nonce -----\n\n\n",
+      "end": 14860,
+      "operation": "splice_exact",
+      "source_line_end": 340,
+      "source_line_start": 337,
+      "start": 14776
+    },
+    {
+      "after": "      Eq(pkH_cred, pkH_pres),\n",
+      "before": "",
+      "end": 14651,
+      "operation": "splice_exact",
+      "source_line_end": 333,
+      "source_line_start": 334,
+      "start": 14651
+    },
+    {
+      "after": "\n// -------- FIXED_NONCE (NEGATIVE): key-proof binds the presentation nonce -----\n\n\n",
+      "before": "",
+      "end": 14245,
+      "operation": "splice_exact",
+      "source_line_end": 323,
+      "source_line_start": 324,
+      "start": 14245
+    },
+    {
+      "after": "",
+      "before": "\n",
+      "end": 13498,
+      "operation": "splice_exact",
+      "source_line_end": 302,
+      "source_line_start": 302,
+      "start": 13497
+    },
+    {
+      "after": "\n",
+      "before": "",
+      "end": 13142,
+      "operation": "splice_exact",
+      "source_line_end": 292,
+      "source_line_start": 293,
+      "start": 13142
+    },
+    {
+      "after": "",
+      "before": "\n\n",
+      "end": 12204,
+      "operation": "splice_exact",
+      "source_line_end": 267,
+      "source_line_start": 266,
+      "start": 12202
+    },
+    {
+      "after": "\n\n",
+      "before": "",
+      "end": 11766,
+      "operation": "splice_exact",
+      "source_line_end": 252,
+      "source_line_start": 253,
+      "start": 11766
+    },
+    {
+      "after": "",
+      "before": "\n\n",
+      "end": 11531,
+      "operation": "splice_exact",
+      "source_line_end": 249,
+      "source_line_start": 248,
+      "start": 11529
+    },
+    {
+      "after": "\n\n",
+      "before": "",
+      "end": 10869,
+      "operation": "splice_exact",
+      "source_line_end": 229,
+      "source_line_start": 230,
+      "start": 10869
+    }
+  ],
+  "repair_model_sha256": "cdae3b9577245473e2973ac63358d24c8392e46dd6d0db0a95a75503e12866cc",
+  "reviewed_repair_model_sha256": "dbe625649ff330568bf3a4b8ad6a3e4ee6d6cf66df726e5d73c5a0f4e90136c8",
+  "schema_version": "sylph-tr.deterministic-repair-patch/2.0",
+  "theory_name_normalized_before_diff": true,
+  "typed_path": [
+    "reviewed_variant",
+    "oid4vci-a1-holder-binding"
+  ]
+}

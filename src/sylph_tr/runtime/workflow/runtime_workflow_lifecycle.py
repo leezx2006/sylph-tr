@@ -12,7 +12,6 @@ import uuid
 from copy import deepcopy
 from typing import Any, Mapping
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
-from sylph_tr.runtime.workflow.runtime_proof_control import serialized_proof_control
 
 
 @dataclass(frozen=True)
@@ -218,8 +217,6 @@ def retry_generation_workflow(
     if original is None:
         raise KeyError(workflow_id)
     if original.workflow_kind == "semantic_action":
-        if self._workflow_verdict(original.payload).get("modeling_accepted") is True:
-            raise ValueError("modeling.already_analyzed: retain the reviewed model and attack; a design revision requires a new authorized contract")
         if original.state in {"queued", "running", "cancelling"}:
             raise RuntimeError("active workflow cannot be retried")
         retry_payload: dict[str, Any] = {
@@ -227,6 +224,7 @@ def retry_generation_workflow(
             "task_mode": original.task_mode,
             "document_contract": deepcopy(original.document_contract),
             "clarification_id": original.clarification_id,
+            "layer1_output": deepcopy(original.layer1_output),
             "repair_policy": deepcopy(original.repair_policy),
             "fixed_semantic_action_plan": deepcopy(original.fixed_semantic_action_plan),
             "executable_operator_mode": original.executable_operator_mode,
@@ -243,22 +241,6 @@ def retry_generation_workflow(
             "excluded_family_ids": original.excluded_family_ids,
             "operator_cegis_enabled": original.operator_cegis_enabled,
         }
-        if original.clarification_id is not None:
-            from sylph_tr.runtime.api.runtime_clarification import bind_clarification
-            # A generated environment may contain host scheduling additions.
-            # Retry starts from the authenticated review, never reverse-engineers
-            # a weaker requirement or attaches an old candidate's proof.
-            bound = bind_clarification(self, {
-                "clarification_id": original.clarification_id,
-                "natural_language": original.natural_language,
-                "task_mode": original.task_mode,
-                "benchmark_mode": original.benchmark_mode,
-            })
-            if bound.get("requirement_environment"):
-                retry_payload.pop("fixed_semantic_action_plan", None)
-                return self.start_semantic_action_workflow(
-                    {**retry_payload, **bound}, retry_of=workflow_id,
-                )
         if original.fixed_semantic_action_plan is not None:
             return self.start_semantic_action_workflow(
                 {**retry_payload, "requirement_environment": deepcopy(original.requirement_environment)},
@@ -394,7 +376,6 @@ def retry_generation_workflow(
     return self.start_generation_workflow(payload, retry_of=workflow_id)
 
 
-@serialized_proof_control
 def cancel_generation_workflow(
     self,
     workflow_id: str,
@@ -406,10 +387,10 @@ def cancel_generation_workflow(
         raise KeyError(workflow_id)
     if job.workflow_kind == "online":
         return self.cancel_direct_generation_workflow(workflow_id)
-    if job.state in {"succeeded", "completed", "awaiting_fidelity", "rejected", "failed", "cancelled", "interrupted", "timeout"}:
+    if job.state in {"succeeded", "awaiting_fidelity", "rejected", "failed", "cancelled", "interrupted", "timeout"}:
         return job, True
     outcome = self._task_executor.cancel(f"workflow:{workflow_id}")
-    if outcome in {None, "finished"} and job.workflow_kind == "semantic_action" and job.state == "paused":
+    if outcome is None and job.workflow_kind == "semantic_action" and job.state == "paused":
         result = dict(job.result or {})
         manifest = result.get("proof_queue", result.get("proof_progress", {}))
         self._queue_for_job(job).cancel(manifest["run_id"])

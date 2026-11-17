@@ -1,0 +1,61 @@
+{
+  "schema_version": "sylph-tr.novel-protocol-composition-pilot/1.0",
+  "status": "frozen_exploratory",
+  "purpose": "Evaluate whether cross-family semantic sketch retrieval helps generate protocols whose families and complete solutions are absent from the sketch library.",
+  "controls": {
+    "same_model": "gpt-5.6-sol",
+    "same_reasoning_effort": "low",
+    "same_generation_rounds": 1,
+    "same_online_repair": false,
+    "same_broad_rag": false,
+    "treatment_only_difference": "top-k public semantic-v3 cross-family sketch units in modeling_notes"
+  },
+  "tasks": [
+    {
+      "task_id": "novel-delegated-device-recovery-01",
+      "protocol_family": "delegated_device_recovery",
+      "natural_language": "Design a three-party delegated account-recovery protocol between Owner, RecoveryDevice, and Service. Owner authorizes RecoveryDevice for exactly one recovery session. RecoveryDevice must prove possession of its signing key. Service issues a fresh challenge and accepts only an authorization that binds Owner identity, RecoveryDevice identity, Service identity, session identifier, challenge, recovery request, and the device public key. The authorization state is linear and must be consumed on success so replay cannot create a second accepted recovery. Establish a fresh recovery session key that remains secret unless an explicitly modeled long-term signing key is compromised. Emit authentication events only after the relevant signature and complete binding have been checked.",
+      "security_properties": [
+        "executability",
+        "injective_agreement",
+        "secrecy"
+      ],
+      "retrieval_hints": [
+        "holder binding proof of possession",
+        "one-time stateful authorization",
+        "transcript-bound signature",
+        "key confirmation"
+      ],
+      "hidden_contract": {
+        "required_roles": ["Owner", "RecoveryDevice", "Service"],
+        "minimum_message_steps": 3,
+        "required_property_kinds": ["exists_trace", "injective_agreement", "secrecy"],
+        "required_concepts": ["linear authorization state", "fresh challenge", "device proof of possession", "full context binding"]
+      }
+    },
+    {
+      "task_id": "novel-cross-domain-workload-join-02",
+      "protocol_family": "cross_domain_workload_join",
+      "natural_language": "Design a three-party cross-domain workload-join protocol between Workload, HomeAuthority, and ForeignGateway. Workload and ForeignGateway contribute fresh ephemeral Diffie-Hellman shares. HomeAuthority authorizes this Workload to join the foreign domain using a signed one-time capability. The authenticated transcript must bind all three identities, both domain identifiers, both ephemeral shares, a fresh gateway nonce, the requested service, and the negotiated algorithm suite. ForeignGateway consumes the capability once, confirms possession of the derived session key, and emits Commit only after verifying the authority signature and key confirmation. The session key must be secret unless an explicitly modeled long-term signing key is compromised, and both peers must agree on the same key and transcript.",
+      "security_properties": [
+        "executability",
+        "injective_agreement",
+        "secrecy",
+        "session_key_consistency"
+      ],
+      "retrieval_hints": [
+        "signed ephemeral Diffie-Hellman",
+        "cross-domain capability",
+        "one-time state consumption",
+        "transcript binding",
+        "key confirmation"
+      ],
+      "hidden_contract": {
+        "required_roles": ["Workload", "HomeAuthority", "ForeignGateway"],
+        "minimum_message_steps": 4,
+        "required_property_kinds": ["exists_trace", "injective_agreement", "secrecy", "session_key_consistency"],
+        "required_concepts": ["two ephemeral shares", "one-time capability", "algorithm binding", "key confirmation"]
+      }
+    }
+  ]
+}

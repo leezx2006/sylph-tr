@@ -1,0 +1,132 @@
+theory OnePassUM
+begin
+
+builtins: diffie-hellman
+
+/* Protocol-specific constants */
+functions: sid/3
+
+/* Define the message space */
+section{message}
+
+/* 
+ * Protocol roles and rules
+ */
+
+/* Key registration for participants */
+rule Register_Key:
+  [ Fr(~ea) ]
+  -->
+  [ !LongTermKey($A, ~ea)
+  , !PublicKey($A, 'g'^~ea)
+  , Out('g'^~ea)
+  ]
+
+/* A initiates the protocol */
+rule Init_A_Start:
+  let
+    pkA = 'g'^~ea
+    X = 'g'^~ex
+    sid = <$A, $B, X>
+  in
+  [ Fr(~ex)
+  , !LongTermKey($A, ~ea)
+  , !PublicKey($B, pkB)
+  ]
+  --[ 
+    Init_A_Start($A, $B, ~ex, sid)
+  , Unique_Session_ID(sid)
+  ]->
+  [ State_A_Init($A, $B, ~ea, ~ex, pkB, sid)
+  , Out(X)
+  ]
+
+/* A completes the protocol */
+rule Init_A_Complete:
+  let
+    pkA = 'g'^~ea
+    X = 'g'^~ex
+    sid = <$A, $B, X>
+    k = (pkB^~ea)*(pkB^~ex)
+  in
+  [ State_A_Init($A, $B, ~ea, ~ex, pkB, sid) ]
+  --[ 
+    Init_A_Complete($A, $B, ~ex, sid, k)
+  , SessionKey($A, $B, k, sid)
+  ]->
+  [ !SessionKey($A, $B, k, sid)
+  , !SessionState($A, $B, ~ex, sid)
+  ]
+
+/* A expires the session */
+rule Init_A_Expire:
+  [ !SessionState($A, $B, ~ex, sid) ]
+  --[ Expire($A, sid) ]->
+  [ ]
+
+/* B completes the protocol */
+rule Resp_B_Complete:
+  let
+    pkB = 'g'^~eb
+    sid = <$A, $B, X>
+    k = (X^~eb)*(pkA^~eb)
+  in
+  [ In(X)
+  , !LongTermKey($B, ~eb)
+  , !PublicKey($A, pkA)
+  ]
+  --[ 
+    Resp_B_Complete($B, $A, sid, k)
+  , SessionKey($B, $A, k, sid)
+  , Unique_Session_ID(sid)
+  ]->
+  [ !SessionKey($B, $A, k, sid)
+  , !SessionState($B, $A, sid)
+  ]
+
+/* B expires the session */
+rule Resp_B_Expire:
+  [ !SessionState($B, $A, sid) ]
+  --[ Expire($B, sid) ]->
+  [ ]
+
+/* Adversary capabilities */
+rule Reveal_SessionKey:
+  [ !SessionKey($A, $B, k, sid) ]
+  --[ Reveal_SessionKey($A, $B, sid) ]->
+  [ Out(k) ]
+
+rule Reveal_SessionState:
+  [ !SessionState($A, $B, ~ex, sid) ]
+  --[ Reveal_SessionState($A, sid) ]->
+  [ Out(~ex) ]
+
+rule Reveal_LongTermKey:
+  [ !LongTermKey($A, ~ea) ]
+  --[ Corrupt($A) ]->
+  [ Out(~ea) ]
+
+/* Restrictions */
+restriction Unique_Session_IDs:
+  "All sid #i #j. Unique_Session_ID(sid)@i & Unique_Session_ID(sid)@j ==> #i = #j"
+
+restriction Single_Key_Registration:
+  "All A ea1 ea2 #i #j. 
+   !LongTermKey(A, ea1)@i & !LongTermKey(A, ea2)@j ==> ea1 = ea2"
+
+/* Lemmas for security properties */
+lemma key_agreement_reachability:
+  exists-trace
+  "Ex A B k sid #i #j.
+   SessionKey(A, B, k, sid)@i & SessionKey(B, A, k, sid)@j"
+
+lemma session_key_confidentiality:
+  "All A B k sid #i.
+   SessionKey(A, B, k, sid)@i & K(k)@j ==>
+   (Ex #r. Reveal_SessionKey(A, B, sid)@r) |
+   (Ex #r. Reveal_SessionKey(B, A, sid)@r) |
+   (Ex #r. Corrupt(A)@r) |
+   (Ex #r. Corrupt(B)@r) |
+   (Ex ex #r. State_A_Init(A, B, ex, sid)@r & K(ex)@_)"
+
+end

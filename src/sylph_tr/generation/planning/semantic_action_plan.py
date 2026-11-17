@@ -230,6 +230,19 @@ def project_semantic_action_plan_to_protocol_dsl(
                     "result_type": "signature",
                 })
                 record_knowledge_effect(output, "derived")
+            elif kind == "verify_received_signature":
+                output = str(op["output_ref"])
+                let_bindings.append({
+                    "name": output,
+                    "term": {
+                        "kind": "signature_verify",
+                        "message": value_term(str(op["message_ref"])),
+                        "signature": value_term(str(op["signature_ref"])),
+                        "key": value_term(str(op["public_key_ref"])),
+                    },
+                    "result_type": "boolean",
+                })
+                record_knowledge_effect(output, "derived")
             elif kind == "verify_registered_signature":
                 output = str(op["output_ref"])
                 private_id = verification_to_private[str(op["key_ref"])]
@@ -414,6 +427,10 @@ def project_semantic_action_plan_to_protocol_dsl(
     for goal in env.security_goals:
         kind = str(goal["kind"])
         if kind == "exists_trace":
+            if "execution_witness" in goal:
+                properties.append({"id": str(goal["id"]), "kind": "exists_trace",
+                    "events": deepcopy(event_sequence), "compromise_exceptions": [],
+                    "execution_witness": deepcopy(goal["execution_witness"])})
             continue
         if kind == "authentication_evidence":
             properties.append({"id": str(goal["id"]), "kind": kind, "evidence": deepcopy(goal["evidence"])})
@@ -511,6 +528,13 @@ def project_semantic_action_plan_to_protocol_dsl(
         "security_properties": properties,
         "ambiguities": [],
     }
+    from sylph_tr.compiler.execution_witness import validate_dsl_execution_witness
+    for prop in properties:
+        if "execution_witness" in prop:
+            try:
+                validate_dsl_execution_witness(prop, dsl)
+            except (ValueError, TypeError, KeyError) as exc:
+                raise SemanticActionError("projection.execution_witness", f"security_goals.{prop['id']}", str(exc)) from exc
     return {
         "schema_version": "sylph-tr.semantic-action-dsl-projection/1.0",
         "typed_action_ir": typed_ir,

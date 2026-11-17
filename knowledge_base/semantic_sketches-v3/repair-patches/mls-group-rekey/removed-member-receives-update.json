@@ -1,0 +1,28 @@
+{
+  "changed_repair_characters": 48,
+  "changed_source_characters": 161,
+  "claim_boundary": "The patch is a deterministic exact diff from the reviewed mutant to rule-equivalent reviewed repair. It is construction evidence, not a security proof or a unique-root-cause claim.",
+  "mutant_model_sha256": "199178c94e255b453d8a15631a46a5f65a4e2c329cd166edcfaba0d74b91fc67",
+  "operation_count": 1,
+  "operations": [
+    {
+      "after": "    Out(<G, 'epoch1', A, B, updateA, commit>) ]\n",
+      "before": "    Out(<G, 'epoch1', A, B, updateA, commit>),\n    Out(aenc(<'path-secret', ~epoch1key, context>, pk(skB))) ] // MUTATION: removed member receives epoch1 secret\n",
+      "end": 1246,
+      "operation": "splice_exact",
+      "source_line_end": 30,
+      "source_line_start": 29,
+      "start": 1085
+    }
+  ],
+  "repair_model_sha256": "a7ab1305f675548d20d8e15d8b2fb11a25d359714246f1dcc532a1cac93e3418",
+  "reviewed_repair_model_sha256": "a7ab1305f675548d20d8e15d8b2fb11a25d359714246f1dcc532a1cac93e3418",
+  "schema_version": "sylph-tr.deterministic-repair-patch/2.0",
+  "theory_name_normalized_before_diff": true,
+  "typed_path": [
+    "rules",
+    "Commit_Remove_And_Rekey",
+    "update_path",
+    "removed_member"
+  ]
+}

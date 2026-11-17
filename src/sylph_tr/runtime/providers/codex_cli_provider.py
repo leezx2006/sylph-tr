@@ -398,6 +398,7 @@ class CodexCliProvider:
             "conversation and return exactly the required JSON envelope.\n"
             + json.dumps(prompt_payload, ensure_ascii=False, sort_keys=True)
         )
+        stdin_bytes = prompt.encode("utf-8")
         command = [
             str(self.cli_path),
             "exec",
@@ -452,10 +453,7 @@ class CodexCliProvider:
         try:
             completed = subprocess.run(
                 command,
-                input=prompt,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
+                input=stdin_bytes,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 timeout=max(1, timeout_seconds),
@@ -463,8 +461,10 @@ class CodexCliProvider:
                 **child_options,
             )
             return_code = completed.returncode
-            stdout = completed.stdout
-            stderr = completed.stderr
+            stdout = (completed.stdout.decode("utf-8", "replace")
+                      if isinstance(completed.stdout, bytes) else completed.stdout)
+            stderr = (completed.stderr.decode("utf-8", "replace")
+                      if isinstance(completed.stderr, bytes) else completed.stderr)
         except subprocess.TimeoutExpired as exc:
             timed_out = True
             return_code = None
@@ -541,6 +541,9 @@ class CodexCliProvider:
             "tool_call_count": len(tool_items),
             "tool_calls": tool_items,
             "prompt_sha256": _canonical_sha256(prompt_payload),
+            "stdin_encoding": "utf-8",
+            "stdin_sha256": hashlib.sha256(stdin_bytes).hexdigest(),
+            "stdin_utf8_bytes": len(stdin_bytes),
             "retrieval_sha256": _canonical_sha256(retrieval_snapshot),
             "host_schema_sha256": _canonical_sha256(response_schema),
             "transport_schema_sha256": _canonical_sha256(schema),

@@ -16,9 +16,6 @@ from dataclasses import dataclass
 import json
 from typing import Any, Callable, Mapping, Protocol
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import GenerationHost
-from sylph_tr.generation.repair.semantic_repair_authority import (
-    build_repair_authority, validate_repair_candidate, RepairAuthorityError,
-)
 
 class Dependencies(Protocol):
     _make_semantic_action_checkpoint: Callable[..., Any]
@@ -53,7 +50,6 @@ def run_global_repair(host: GenerationHost, *,
     result: dict[str, Any],
     workflow_id: str,
     _ports: Dependencies,
-    host_contract: Mapping[str, Any] | None = None,
 ) -> GlobalRepairResult:
     while (
         operator_repair_decision is None
@@ -82,15 +78,6 @@ def run_global_repair(host: GenerationHost, *,
             })
             break
         global_repair_fingerprints.add(fingerprint)
-        candidate_id = f"{workflow_id}:{_ports.canonical_sha256(plan)}"
-        authority = build_repair_authority(plan, environment, action_diagnostic,
-            job=job, candidate_id=candidate_id, phase="global", host_contract=host_contract,
-            result=result, previous=global_repair_attempts[-1].get("repair_authority") if global_repair_attempts else None)
-        if not authority["repair_allowed"]:
-            global_repair_attempts.append({"accepted": False, "status": authority["decision"],
-                "repair_authority": authority, "diagnostic": dict(action_diagnostic)})
-            result = {**result, "repair_disposition": authority["decision"], "repair_authority": authority}
-            break
         repair_policy.begin(phase="global", attempt=len(global_repair_attempts),
             plan=plan, result=result, environment=environment.normalized,
             cancelled=cancel_event.is_set(), checkpoint_allowed=True)
@@ -123,7 +110,6 @@ def run_global_repair(host: GenerationHost, *,
             requirement_environment=environment.normalized, plan=plan)
         host._model_call_context.retrieval_payload = action_retrieval
         cycle_request = {
-            "repair_authority": authority,
             "natural_language_requirement": job.natural_language,
             "public_requirement_environment": public_environment,
             **host._workflow_prompt_guidance(job, action_retrieval),
@@ -134,13 +120,12 @@ def run_global_repair(host: GenerationHost, *,
             },
             "instruction": (
                 "Return one complete replacement Semantic Action Plan that is acyclic under all "
-                "listed host dependency edges. Only reorder or redistribute unchanged operations "
-                "among the existing steps of the same role, inside repair_authority. Preserve step "
-                "IDs and metadata, all messages, state operations, transcript bindings, verification "
-                "and security events. This request does not authorize new steps, operations, "
-                "messages or state declarations. If those changes are necessary, retain the candidate "
-                "for host escalation instead of inventing permission. Never weaken goals, make a "
-                "secret public/initial, or emit variables, types, terms, Tamarin rules or proof claims."
+                "listed host dependency edges. Preserve every role, message, state, transcript "
+                "binding, cryptographic verification, security event, and security intent. Move "
+                "Running before its matching Commit by adding or reordering explicit public "
+                "message/state phases when necessary; never merely delete an event, weaken a "
+                "goal, make a secret public/initial, or emit variables, types, terms, Tamarin "
+                "rules, lemmas, or proof claims."
             ),
         }
         if terminal_completion:
@@ -181,8 +166,6 @@ def run_global_repair(host: GenerationHost, *,
             else dict(repaired_response)
         )
         attempt = {
-            "repair_authority": authority,
-            "repair_authority_sha256": authority["scope_sha256"],
             "attempt": len(global_repair_attempts) + 1,
             "diagnostic": dict(action_diagnostic),
             "plan_sha256_before": _ports.canonical_sha256(plan),
@@ -217,14 +200,6 @@ def run_global_repair(host: GenerationHost, *,
                 global_repair_attempts.append(attempt)
                 repair_policy.finish(plan=plan, result=result, environment=environment.normalized, outcome="patch_rejected")
                 break
-        try:
-            attempt["patch_authority_check"] = validate_repair_candidate(authority, plan, candidate,
-                environment, action_diagnostic, job=job, candidate_id=candidate_id, host_contract=host_contract)
-        except RepairAuthorityError as exc:
-            attempt.update(status="patch_not_authorized", patch_diagnostic=exc.to_data())
-            global_repair_attempts.append(attempt)
-            repair_policy.finish(plan=plan, result=result, environment=environment.normalized, outcome="patch_rejected")
-            break
         plan = candidate
         host._update_workflow_job(
             workflow_id,

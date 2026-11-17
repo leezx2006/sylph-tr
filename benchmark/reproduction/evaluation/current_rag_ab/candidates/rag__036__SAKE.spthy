@@ -1,0 +1,105 @@
+theory SAKE
+begin
+
+builtins: hashing, diffie-hellman, multiset
+
+// Function for checksum (abstracted as a hash-like function)
+functions: cksum/1
+
+// Protocol rules
+
+// Verifier initialization
+rule V_init:
+  [ Fr(~a)
+  , Fr(~sid)
+  ]
+  -->
+  [ VState(~sid, ~a, 'v0', 'v1', 'v2', 'c')
+  , Out(<~sid, h(h(exp(g, ~a))))>)
+  ]
+  --[ VStart(~sid, ~a) ]->
+
+// Device receives v2 and responds
+rule D_response:
+  [ Fr(~sid)
+  , In(<~sid, v2>)
+  , Fr(~r)
+  , Fr(~b)
+  ]
+  -->
+  [ DState(~sid, v2, ~r, ~b, h(cksum(v2)), h(h(h(cksum(v2), ~r))), h(h(cksum(v2), ~r)), exp(g, ~b))
+  , Out(<~sid, h(h(h(cksum(v2), ~r))), mac(cksum(v2), h(h(h(cksum(v2), ~r))))>)
+  ]
+  --[ DRunning(~sid, v2, ~r, ~b) ]->
+
+// Verifier receives response, checks MAC, sends v1
+rule V_verify1:
+  [ VState(~sid, ~a, 'v0', 'v1', 'v2', 'c')
+  , In(<~sid, w2, mac_c_w2>)
+  ]
+  --[ VCheck1(~sid, w2, mac_c_w2) ]->
+  [ VState1(~sid, ~a, 'v0', 'v1', 'v2', 'c', w2)
+  , Out(<~sid, h(exp(g, ~a)))>)
+  ]
+
+// Device receives v1, checks hash, sends w1, k, mac(w2,k)
+rule D_verify1:
+  [ DState(~sid, v2, ~r, ~b, c, w0, w1, w2, k)
+  , In(<~sid, v1>)
+  ]
+  --[ DCheck1(~sid, v2, v1) ]->
+  [ DState1(~sid, v2, ~r, ~b, c, w0, w1, w2, k, v1)
+  , Out(<~sid, w1, k, mac(w2, k)>)
+  ]
+
+// Verifier receives w1, k, mac(w2,k), checks MAC and hash, sends v0
+rule V_verify2:
+  [ VState1(~sid, ~a, 'v0', 'v1', 'v2', 'c', w2)
+  , In(<~sid, w1, k, mac_w2_k>)
+  ]
+  --[ VCheck2(~sid, w2, w1, k, mac_w2_k) ]->
+  [ VState2(~sid, ~a, 'v0', 'v1', 'v2', 'c', w2, w1, k)
+  , Out(<~sid, exp(g, ~a))>)
+  ]
+
+// Device receives v0, checks hash, computes shared secret, sends w0
+rule D_verify2:
+  [ DState1(~sid, v2, ~r, ~b, c, w0, w1, w2, k, v1)
+  , In(<~sid, v0>)
+  ]
+  --[ DCheck2(~sid, v1, v0)
+   , DCommit(~sid, v0, ~b, exp(v0, ~b))
+  ]->
+  [ Out(<~sid, w0>)
+  ]
+
+// Verifier receives w0, checks hash, confirms shared secret
+rule V_verify3:
+  [ VState2(~sid, ~a, 'v0', 'v1', 'v2', 'c', w2, w1, k)
+  , In(<~sid, w0>)
+  ]
+  --[ VCheck3(~sid, w1, w0)
+   , VCommit(~sid, k, ~a, exp(k, ~a))
+  ]->
+
+// Secrecy of shared key
+lemma secrecy_shared_key:
+  "All sid key #i. DCommit(sid, key) @ i
+   ==> not (Ex #j. K(key) @ j)"
+
+// Authentication: Verifier commits only if Device committed
+lemma verifier_authentication:
+  "All sid key #i. VCommit(sid, key) @ i
+   ==> (Ex #j. DCommit(sid, key) @ j & j < i)"
+
+// Authentication: Device commits only if Verifier started
+lemma device_authentication:
+  "All sid key #i. DCommit(sid, key) @ i
+   ==> (Ex #j. VStart(sid) @ j & j < i)"
+
+// Executability
+lemma executable:
+  exists-trace
+  "Ex sid key #i #j. DCommit(sid, key) @ i & VCommit(sid, key) @ j"
+
+end

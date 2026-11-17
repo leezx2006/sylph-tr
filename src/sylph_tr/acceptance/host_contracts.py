@@ -26,6 +26,23 @@ _RESERVED_TASK_KEYS = {"workflow_id", "task_id", "schema_version", "acceptance_p
                        "benchmark_rag_manifest"}
 
 
+def _clarification_stage(stage):
+    return stage in {'draft', 'draft-prepared', 'resolution', 'object-registry', 'manual-revision-1',
+                     'registry-manual-revision-1', 'registry-lineage',
+                     'source-revision-1', 'source-lineage', 'source-version', 'source-manifest-2',
+                     'screen-recovery-1', 'extraction-raw', 'format-probe', 'shape-probe',
+                     'shape-adoption', 'async-submission', 'async-started', 'async-result',
+                     'source-screen-request', 'source-screen-result',
+                     'registry-proposal-request', 'registry-proposal-result',
+                     'extraction-request', 'extraction-result',
+                     'rag-evaluation-arm', 'rag-evaluation-slot',
+                     'rag-evaluation-slot-claim',
+                     'rag-evaluation-layer1-slot'} or bool(
+        re.fullmatch(r'source-review-[1-9][0-9]{0,2}|working-review-[1-9][0-9]{0,2}|source-repair-[12]|repair-budget-[12]|'
+                     r'object-registry-repair-[12]|'
+                     r'repair-op-[0-9a-f]{24}-(?:intent|prepared|failed|ready|committed|generation-(?:request|result)|screen-[12]-(?:request|result))', stage))
+
+
 def _identifier(value: str) -> str:
     if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", value):
         raise ValueError("invalid host task identifier")
@@ -38,6 +55,39 @@ def _write_new(path: Path, value: Mapping) -> None:
         json.dump(value, handle, ensure_ascii=False, indent=2)
         handle.flush()
         os.fsync(handle.fileno())
+
+
+def _publish_new_record(path: Path, value: Mapping) -> None:
+    """Publish complete bytes exclusively; never expose a partial final file."""
+    # Keep the temporary in the same directory for atomic publication, but do
+    # not repeat a long stage name: the final record may fit Windows MAX_PATH
+    # while an expanded temporary filename does not.
+    temporary = path.with_name('.tmp-' + secrets.token_hex(12))
+    try:
+        _write_new(temporary, value)
+        # Linking is an atomic, no-replace publish on the local NTFS/POSIX
+        # store. Unlike replace(), a competing immutable record cannot be lost.
+        os.link(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _publish_host_key(path: Path) -> None:
+    """Expose the first host key only after its complete bytes are durable."""
+    temporary = path.with_name('.' + path.name + '.' + secrets.token_hex(12) + '.tmp')
+    try:
+        with temporary.open('xb') as handle:
+            handle.write(secrets.token_bytes(32))
+            handle.flush()
+            os.fsync(handle.fileno())
+        temporary.chmod(0o600)
+        try:
+            os.link(temporary, path)
+        except FileExistsError:
+            # Another initializer published its complete key first.
+            pass
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def required_targets(properties: Any) -> list[dict[str, str]]:
@@ -128,12 +178,7 @@ class HostContractStore:
         if not key_file.exists():
             if (self.root / "contracts").exists():
                 raise ValueError("host evidence key missing; do not regenerate over existing contracts")
-            try:
-                with key_file.open("xb") as handle:
-                    handle.write(secrets.token_bytes(32))
-                key_file.chmod(0o600)
-            except FileExistsError:
-                pass
+            _publish_host_key(key_file)
         self._key = key_file.read_bytes()
         if len(self._key) != 32 or key_file.is_symlink():
             raise ValueError("invalid host evidence key")
@@ -145,17 +190,16 @@ class HostContractStore:
         """Authenticate an immutable console record, never expert approval.
 
         Existing host key and local-account trust boundary; no new trust root.
-        Exclusive creation also prevents cross-process overwriting. A partial
-        interrupted write fails closed on read, it is not auto-repaired.
+        Exclusive publication prevents overwrites and hides interrupted writes.
         """
-        if stage not in {"draft", "resolution"}:
+        if not _clarification_stage(stage):
             raise ValueError("invalid clarification stage")
         body = {"clarification_id": _identifier(identity), "stage": stage, "record": deepcopy(dict(record))}
         path = self.root / "clarifications" / identity / f"{stage}.json"
-        _write_new(path, {**body, "authentication": self._tag(body)})
+        _publish_new_record(path, {**body, "authentication": self._tag(body)})
 
     def load_clarification(self, identity: str, stage: str) -> dict | None:
-        if stage not in {"draft", "resolution"}:
+        if not _clarification_stage(stage):
             raise ValueError("invalid clarification stage")
         path = self.root / "clarifications" / _identifier(identity) / f"{stage}.json"
         if not path.exists():
@@ -172,6 +216,58 @@ class HostContractStore:
             raise ValueError("clarification.authentication: invalid host record; create a new review draft") from exc
         return deepcopy(body["record"])
 
+    def save_extraction_attempt(self, identity: str, round_index: int, record: Mapping) -> None:
+        """Save a first-pass or bounded repair record before a draft can exist."""
+        if type(round_index) is not int or not 0 <= round_index <= 2 or not isinstance(record, Mapping):
+            raise ValueError("extraction.attempt: invalid round or record")
+        if ("attempt_sha256" in record and record["attempt_sha256"] != canonical_sha256(
+                {key: value for key, value in record.items() if key != "attempt_sha256"})):
+            raise ValueError("extraction.attempt: self hash differs from immutable record")
+        identity = _identifier(identity)
+        body = {"clarification_id": identity, "round_index": round_index,
+                "record": deepcopy(dict(record))}
+        path = self.root / "clarifications" / identity / f"extraction-{round_index}.json"
+        _publish_new_record(path, {**body, "authentication": self._tag(body)})
+
+    def load_extraction_attempt(self, identity: str, round_index: int) -> dict | None:
+        if type(round_index) is not int or not 0 <= round_index <= 2:
+            raise ValueError("extraction.attempt: invalid round")
+        identity = _identifier(identity)
+        path = self.root / "clarifications" / identity / f"extraction-{round_index}.json"
+        if not path.exists():
+            return None
+        try:
+            envelope = json.loads(path.read_text(encoding="utf-8"))
+            body = {k: v for k, v in envelope.items() if k != "authentication"}
+            if (path.is_symlink() or path.parent.is_symlink() or set(body) !=
+                    {"clarification_id", "round_index", "record"}
+                    or body["clarification_id"] != identity or body["round_index"] != round_index
+                    or not isinstance(body["record"], dict)
+                    or ("attempt_sha256" in body["record"] and body["record"]["attempt_sha256"] !=
+                        canonical_sha256({key: value for key, value in body["record"].items()
+                                          if key != "attempt_sha256"}))
+                    or not hmac.compare_digest(str(envelope.get("authentication", "")), self._tag(body))):
+                raise ValueError("invalid record")
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("extraction.authentication: invalid immutable attempt") from exc
+        record = deepcopy(body["record"])
+        if round_index == 0:
+            raw = self.load_clarification(identity, "extraction-raw")
+            if (raw is not None and (record.get("original_response_sha256") != raw.get("original_response_sha256")
+                    or record.get("source_sha256") != raw.get("source_sha256")
+                    or record.get("original_response") != raw.get("original_response"))):
+                raise ValueError("extraction.binding: first attempt differs from preserved raw response")
+        if record.get("schema_version") == "sylph-tr.layer1-extraction-attempt/1.0" and round_index > 0:
+            parent = self.load_extraction_attempt(identity, round_index - 1)
+            context = record.get("context")
+            if (parent is None or not isinstance(context, dict)
+                    or record.get("parent_attempt_sha256") != parent.get("attempt_sha256")
+                    or context.get("parent_attempt_sha256") != parent.get("attempt_sha256")
+                    or context.get("parent_candidate_sha256") != parent.get("candidate_sha256")
+                    or context.get("original_response_sha256") != parent.get("original_response_sha256")):
+                raise ValueError("extraction.binding: immutable repair ancestry differs")
+        return record
+
     def resolve_input(self, task_id: str, source: Mapping, *, parent_workflow_id: str | None = None) -> dict:
         """Project public requirements only; never return targets, review data or answers.
 
@@ -183,7 +279,6 @@ class HostContractStore:
             raise ValueError("task_id is not registered by the host or differs from parent")
         if source.get("natural_language") != task.get("natural_language"):
             raise ValueError("request differs from frozen host natural_language")
-        self._validate_modeling_identity(task, source)
         environment = task["requirement_environment"]
         for key, expected in (("protocol_id", environment["protocol_id"]),
                               ("requirement_version", task.get("requirement_version")),
@@ -191,29 +286,6 @@ class HostContractStore:
             if key in source and source[key] is not None and source[key] != expected:
                 raise ValueError(f"request differs from frozen host {key}")
         return deepcopy(environment)
-
-    @staticmethod
-    def _validate_modeling_identity(task: Mapping, source: Mapping) -> None:
-        """Mode and public source contract belong to the host, not the candidate.
-
-        Older tasks stay readable; absence never grants modeling acceptance.
-        Omission in a request asks the host to supply its registered values.
-        Explicit null is a change, not permission to fall back to design mode.
-        """
-        for field in ("task_mode", "document_contract"):
-            if field in task and field in source and source[field] != task[field]:
-                raise ValueError(f"request differs from frozen host {field}")
-        if "task_mode" not in task:
-            return
-        from sylph_tr.requirements.protocol_document_contract import validate_document_contract
-        from sylph_tr.generation.planning.signature_source_admission import validate_task_mode
-        validate_task_mode(task["task_mode"])
-        document = task.get("document_contract")
-        if document is not None:
-            validated = validate_document_contract(document, source_text=task["natural_language"])
-            if (validated["task_mode"] != task["task_mode"]
-                    or validated["protocol_id"] != task["requirement_environment"]["protocol_id"]):
-                raise ValueError("frozen host document_contract does not match task identity")
 
     def inherit(self, workflow_id: str, parent_workflow_id: str) -> dict:
         parent = self.load(parent_workflow_id)
@@ -224,35 +296,10 @@ class HostContractStore:
         _write_new(self.root / "contracts" / f"{workflow_id}.json", {"contract": body, "authentication": self._tag(body)})
         return body
 
-    def _validate_authorized_revision(self, workflow_id: str, task: Mapping) -> None:
-        """Only a registered host task may authorize a separate design revision.
-
-        This binds contract lineage, not the parent's proof or review. Every new
-        candidate still needs its own complete evidence. Nothing is migrated.
-        """
-        if "authorized_revision" not in task:
-            return
-        revision = task["authorized_revision"]
-        if (not isinstance(revision, Mapping)
-                or set(revision) != {"parent_workflow_id", "parent_contract_sha256"}
-                or task.get("task_mode") != "synthesize_new"
-                or not isinstance(task.get("document_contract"), Mapping)):
-            raise ValueError("authorized_revision requires a host-registered design contract and exact parent identity")
-        parent_id = revision["parent_workflow_id"]
-        if not isinstance(parent_id, str) or parent_id == workflow_id:
-            raise ValueError("authorized_revision cannot refer to its own workflow")
-        parent = self.load(parent_id)
-        if parent is None or canonical_sha256(parent) != revision["parent_contract_sha256"]:
-            raise ValueError("authorized_revision parent contract is missing or mismatched")
-
     def freeze(self, workflow_id: str, task_id: str, source: Mapping, *, benchmark_rag_manifest: Mapping | None = None) -> dict:
         task = self.registry["tasks"].get(task_id)
         if not isinstance(task, Mapping):
             raise ValueError("task_id is not registered by the host")
-        self._validate_modeling_identity(task, source)
-        self._validate_authorized_revision(workflow_id, task)
-        if "authorized_revision" in source and source["authorized_revision"] != task.get("authorized_revision"):
-            raise ValueError("candidate cannot change host authorized_revision")
         if _RESERVED_TASK_KEYS & set(task):
             raise ValueError("host task cannot override reserved contract identity fields")
         required = {"natural_language", "requirement_environment", "threat_model", "property_ast", "review_scope", "interpretation_status"}
@@ -307,7 +354,6 @@ class HostContractStore:
         if (targets != body.get("required_lemmas")
                 or canonical_sha256(body["property_ast"]["properties"]) != body.get("property_ast_sha256")):
             raise ValueError("host contract property identity or target coverage changed")
-        self._validate_authorized_revision(workflow_id, body)
         return body
 
     def execution_receipt(self, workflow_id: str, result: Mapping) -> dict:

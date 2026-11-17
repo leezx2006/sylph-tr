@@ -1,0 +1,98 @@
+\section{Problem Formulation}
+
+\subsection{Direct fragment}
+Let $x{:}\sigma$ range over typed variables and $c$ over public constants. The
+term language contains variables, constants, pairing, and applications of
+declared unary or binary free functions. An occurrence is
+$o=(q,n,\bar t,p,r)$: rule identifier $q$, fact name $n$, argument vector
+$\bar t$, persistence flag $p$, and a premise, action, or conclusion position.
+Ordinary facts
+have declared arity and persistence. The distinguished Tamarin facts
+$\mathsf{Fr}$, $\mathsf{In}$, and $\mathsf{Out}$ have fixed shape and legal
+positions. A rule has local binders and finite occurrence lists.
+
+This representation is deliberately not raw \texttt{.spthy}. The model cannot
+submit identifiers outside the current schema, arbitrary term strings, theory
+headers, embedded lemmas, or host contract actions. Thus parsing is removed
+from the semantic boundary, while the final renderer remains responsible for
+producing concrete Tamarin source.
+
+\subsection{Partial state and extension}
+We write a state as
+\[
+S=(D,R_d,R_s,\Gamma,\mathcal O,C,H),
+\]
+where $D$ is the signature table, $R_d$ is the optional draft, $R_s$ is the
+sequence of sealed rules, $\Gamma$ contains rule-local binders and sorts,
+$\mathcal O$ is the set of open obligations, $C$ is a host-owned required-action
+contract, and $H$ is a content-addressed evidence history.
+
+The completion order $S\preceq T$ preserves every committed occurrence and
+binder. For a sealed rule it additionally preserves fact and binder membership
+in both directions: a completion cannot silently add a binder, fresh origin, or
+provider premise to repair a sealed rule. Draft content is excluded from this
+freezing relation because it remains editable. This distinction is essential:
+several errors become extension-stable only after sealing.
+
+The action domain contains declarations, rule opening, binder declaration,
+premise/action/conclusion insertion, rule sealing, and completion. The online
+interface is
+\[
+\mathsf{Check}(S,a)=(d,S',\mathcal C',\mathcal O,E),
+\]
+where $d$ distinguishes acceptance, proposal rejection, stable branch
+rejection, and completion readiness; $\mathcal C'$ is the next dynamic schema;
+and $E$ contains diagnostics or a stable certificate.
+
+\subsection{Static goodness and viability}
+For a complete theory $T$, $\StaticGood(T)$ is the conjunction of nine finite
+conditions:
+\begin{enumerate}
+  \item equal fact names have uniform arity and persistence;
+  \item each occurrence carries exactly the declared number of arguments;
+  \item ordinary and distinguished facts occur only in legal positions;
+  \item every used variable has a rule-local binder;
+  \item action facts are ordinary and non-persistent;
+  \item each fresh variable has a same-rule $\mathsf{Fr}$ premise origin;
+  \item each action or conclusion variable is supplied by a same-rule premise;
+  \item $\mathsf{Fr}$, $\mathsf{In}$, and $\mathsf{Out}$ have their fixed
+  arity and persistence; and
+  \item every linear premise name has at least one conclusion producer before
+  completion.
+\end{enumerate}
+The last condition is a bounded producer-coverage approximation, not full
+linear-resource reachability under Tamarin's trace semantics.
+
+For a partial state, define
+\[
+\mathsf{StaticViable}(S)\triangleq
+\exists T.\;S\preceq T\land\StaticGood(T).
+\]
+For a finite additional goal $g$, $\mathsf{ViableFor}(g,S)$ additionally requires
+$g(T)$. This definition is bounded and fragment-relative; it is not a decision
+procedure for arbitrary recursive Tamarin theories.
+
+We distinguish three negative outcomes. A \emph{proposal rejection} says that
+one action is malformed or currently unauthorized; it leaves $S$ unchanged.
+A \emph{repairable obligation} blocks Finish but permits later actions. A
+\emph{stable rejection} is accompanied by a certificate $c$ satisfying
+\[
+ \mathsf{VerifyCert}(S,c)\Rightarrow
+ \forall T.\;S\preceq T\Rightarrow\neg\StaticGood(T).
+\]
+Only the last outcome permits permanent pruning. In particular, the absence of
+a future producer is not stable: another rule may provide it.
+
+\subsection{Primary endpoint}
+For a task-owned security-goal set $G$, the V6 empirical primary endpoint is
+\[
+ \mathsf{ExecProved}(T,C)\land
+ \bigwedge_{g\in G}\mathsf{SecurityProved}(T,g).
+\]
+The backend deterministically lowers the frozen event interface to a typed
+property AST and reserved Tamarin lemmas. A verdict counts only when Tamarin
+reports every mandatory lemma as verified; falsification, timeout, tool error,
+unknown, or a missing proof fails closed. Static goodness, contract coverage,
+and base Tamarin acceptance form a diagnostic funnel rather than the primary
+claim. The endpoint is event-level and does not assert that the task interface
+is a complete oracle for the natural-language protocol.

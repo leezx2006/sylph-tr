@@ -1,0 +1,2206 @@
+{
+  "baseline": {
+    "schema_version": "sylph-tr.layer1-extraction/2.3",
+    "sections": {
+      "participants": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "cryptography": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "initial_trust": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "interaction": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "state_and_threat": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "goals": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      }
+    },
+    "structure": {
+      "schema_version": "sylph-tr.layer1-structure/1.2",
+      "objects": [
+        {
+          "id": "role_alice",
+          "kind": "role",
+          "name": "Alice",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          }
+        },
+        {
+          "id": "key_sk",
+          "kind": "key",
+          "name": "SK",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          }
+        },
+        {
+          "id": "data_nonce",
+          "kind": "data",
+          "name": "N",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        },
+        {
+          "id": "data_sig",
+          "kind": "data",
+          "name": "SIG",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        }
+      ],
+      "modules": {
+        "participants": {
+          "facts": []
+        },
+        "cryptography": {
+          "facts": [
+            {
+              "id": "fact_sign",
+              "kind": "operation",
+              "fields": {
+                "primitive": {
+                  "status": "specified",
+                  "value": "signature",
+                  "question": ""
+                },
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "key": {
+                  "status": "specified",
+                  "value": "key_sk",
+                  "question": ""
+                },
+                "outputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "binds": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "composition": {
+                  "status": "specified",
+                  "value": "Sign nonce N using SK",
+                  "question": ""
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0002"
+                ]
+              }
+            }
+          ]
+        },
+        "initial_trust": {
+          "facts": []
+        },
+        "interaction": {
+          "facts": [
+            {
+              "id": "fact_check",
+              "kind": "local_check",
+              "fields": {
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "predicate": {
+                  "status": "specified",
+                  "value": "SIG is present",
+                  "question": ""
+                },
+                "on_success": {
+                  "status": "specified",
+                  "value": "Send SIG",
+                  "question": ""
+                },
+                "on_failure": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Not stated."
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0003"
+                ]
+              }
+            }
+          ]
+        },
+        "state_and_threat": {
+          "state_facts": [],
+          "threat_facts": []
+        },
+        "goals": {
+          "functional_facts": [],
+          "security_facts": []
+        }
+      },
+      "relations": [
+        {
+          "id": "relation_order",
+          "kind": "before",
+          "from_id": "fact_sign",
+          "to_id": "fact_check",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          }
+        }
+      ],
+      "statements": [
+        {
+          "id": "statement_key",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          },
+          "fact_ids": [],
+          "status": "unresolved",
+          "note": "Key object exists."
+        },
+        {
+          "id": "statement_sign",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          },
+          "fact_ids": [
+            "fact_sign"
+          ],
+          "status": "mapped",
+          "note": ""
+        },
+        {
+          "id": "statement_check",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          },
+          "fact_ids": [
+            "fact_check"
+          ],
+          "status": "mapped",
+          "note": ""
+        }
+      ],
+      "logic_groups": []
+    }
+  },
+  "wrong_kind_cross_sentence_key": {
+    "schema_version": "sylph-tr.layer1-extraction/2.3",
+    "sections": {
+      "participants": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "cryptography": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "initial_trust": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "interaction": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "state_and_threat": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "goals": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      }
+    },
+    "structure": {
+      "schema_version": "sylph-tr.layer1-structure/1.2",
+      "objects": [
+        {
+          "id": "role_alice",
+          "kind": "role",
+          "name": "Alice",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          }
+        },
+        {
+          "id": "key_sk",
+          "kind": "key",
+          "name": "SK",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          }
+        },
+        {
+          "id": "data_nonce",
+          "kind": "data",
+          "name": "N",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        },
+        {
+          "id": "data_sig",
+          "kind": "data",
+          "name": "SIG",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        }
+      ],
+      "modules": {
+        "participants": {
+          "facts": []
+        },
+        "cryptography": {
+          "facts": [
+            {
+              "id": "fact_sign",
+              "kind": "operation",
+              "fields": {
+                "primitive": {
+                  "status": "specified",
+                  "value": "signature",
+                  "question": ""
+                },
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "key": {
+                  "status": "specified",
+                  "value": "data_nonce",
+                  "question": ""
+                },
+                "outputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "binds": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "composition": {
+                  "status": "specified",
+                  "value": "Sign nonce N using SK",
+                  "question": ""
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0002"
+                ]
+              }
+            }
+          ]
+        },
+        "initial_trust": {
+          "facts": []
+        },
+        "interaction": {
+          "facts": [
+            {
+              "id": "fact_check",
+              "kind": "local_check",
+              "fields": {
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "predicate": {
+                  "status": "specified",
+                  "value": "SIG is present",
+                  "question": ""
+                },
+                "on_success": {
+                  "status": "specified",
+                  "value": "Send SIG",
+                  "question": ""
+                },
+                "on_failure": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Not stated."
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0003"
+                ]
+              }
+            }
+          ]
+        },
+        "state_and_threat": {
+          "state_facts": [],
+          "threat_facts": []
+        },
+        "goals": {
+          "functional_facts": [],
+          "security_facts": []
+        }
+      },
+      "relations": [
+        {
+          "id": "relation_order",
+          "kind": "before",
+          "from_id": "fact_sign",
+          "to_id": "fact_check",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          }
+        }
+      ],
+      "statements": [
+        {
+          "id": "statement_key",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          },
+          "fact_ids": [],
+          "status": "unresolved",
+          "note": "Key object exists."
+        },
+        {
+          "id": "statement_sign",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          },
+          "fact_ids": [
+            "fact_sign"
+          ],
+          "status": "mapped",
+          "note": ""
+        },
+        {
+          "id": "statement_check",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          },
+          "fact_ids": [
+            "fact_check"
+          ],
+          "status": "mapped",
+          "note": ""
+        }
+      ],
+      "logic_groups": []
+    }
+  },
+  "same_candidate_key_with_extra_citation": {
+    "schema_version": "sylph-tr.layer1-extraction/2.3",
+    "sections": {
+      "participants": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "cryptography": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "initial_trust": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "interaction": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "state_and_threat": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "goals": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      }
+    },
+    "structure": {
+      "schema_version": "sylph-tr.layer1-structure/1.2",
+      "objects": [
+        {
+          "id": "role_alice",
+          "kind": "role",
+          "name": "Alice",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          }
+        },
+        {
+          "id": "key_sk",
+          "kind": "key",
+          "name": "SK",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001",
+              "source_0002"
+            ]
+          }
+        },
+        {
+          "id": "data_nonce",
+          "kind": "data",
+          "name": "N",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        },
+        {
+          "id": "data_sig",
+          "kind": "data",
+          "name": "SIG",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        }
+      ],
+      "modules": {
+        "participants": {
+          "facts": []
+        },
+        "cryptography": {
+          "facts": [
+            {
+              "id": "fact_sign",
+              "kind": "operation",
+              "fields": {
+                "primitive": {
+                  "status": "specified",
+                  "value": "signature",
+                  "question": ""
+                },
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "key": {
+                  "status": "specified",
+                  "value": "data_nonce",
+                  "question": ""
+                },
+                "outputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "binds": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "composition": {
+                  "status": "specified",
+                  "value": "Sign nonce N using SK",
+                  "question": ""
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0002"
+                ]
+              }
+            }
+          ]
+        },
+        "initial_trust": {
+          "facts": []
+        },
+        "interaction": {
+          "facts": [
+            {
+              "id": "fact_check",
+              "kind": "local_check",
+              "fields": {
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "predicate": {
+                  "status": "specified",
+                  "value": "SIG is present",
+                  "question": ""
+                },
+                "on_success": {
+                  "status": "specified",
+                  "value": "Send SIG",
+                  "question": ""
+                },
+                "on_failure": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Not stated."
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0003"
+                ]
+              }
+            }
+          ]
+        },
+        "state_and_threat": {
+          "state_facts": [],
+          "threat_facts": []
+        },
+        "goals": {
+          "functional_facts": [],
+          "security_facts": []
+        }
+      },
+      "relations": [
+        {
+          "id": "relation_order",
+          "kind": "before",
+          "from_id": "fact_sign",
+          "to_id": "fact_check",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          }
+        }
+      ],
+      "statements": [
+        {
+          "id": "statement_key",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          },
+          "fact_ids": [],
+          "status": "unresolved",
+          "note": "Key object exists."
+        },
+        {
+          "id": "statement_sign",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          },
+          "fact_ids": [
+            "fact_sign"
+          ],
+          "status": "mapped",
+          "note": ""
+        },
+        {
+          "id": "statement_check",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          },
+          "fact_ids": [
+            "fact_check"
+          ],
+          "status": "mapped",
+          "note": ""
+        }
+      ],
+      "logic_groups": []
+    }
+  },
+  "missing_key_reference": {
+    "schema_version": "sylph-tr.layer1-extraction/2.3",
+    "sections": {
+      "participants": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "cryptography": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "initial_trust": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "interaction": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "state_and_threat": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "goals": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      }
+    },
+    "structure": {
+      "schema_version": "sylph-tr.layer1-structure/1.2",
+      "objects": [
+        {
+          "id": "role_alice",
+          "kind": "role",
+          "name": "Alice",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          }
+        },
+        {
+          "id": "key_sk",
+          "kind": "key",
+          "name": "SK",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          }
+        },
+        {
+          "id": "data_nonce",
+          "kind": "data",
+          "name": "N",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        },
+        {
+          "id": "data_sig",
+          "kind": "data",
+          "name": "SIG",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        }
+      ],
+      "modules": {
+        "participants": {
+          "facts": []
+        },
+        "cryptography": {
+          "facts": [
+            {
+              "id": "fact_sign",
+              "kind": "operation",
+              "fields": {
+                "primitive": {
+                  "status": "specified",
+                  "value": "signature",
+                  "question": ""
+                },
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "key": {
+                  "status": "specified",
+                  "value": "missing_key",
+                  "question": ""
+                },
+                "outputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "binds": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "composition": {
+                  "status": "specified",
+                  "value": "Sign nonce N using SK",
+                  "question": ""
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0002"
+                ]
+              }
+            }
+          ]
+        },
+        "initial_trust": {
+          "facts": []
+        },
+        "interaction": {
+          "facts": [
+            {
+              "id": "fact_check",
+              "kind": "local_check",
+              "fields": {
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "predicate": {
+                  "status": "specified",
+                  "value": "SIG is present",
+                  "question": ""
+                },
+                "on_success": {
+                  "status": "specified",
+                  "value": "Send SIG",
+                  "question": ""
+                },
+                "on_failure": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Not stated."
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0003"
+                ]
+              }
+            }
+          ]
+        },
+        "state_and_threat": {
+          "state_facts": [],
+          "threat_facts": []
+        },
+        "goals": {
+          "functional_facts": [],
+          "security_facts": []
+        }
+      },
+      "relations": [
+        {
+          "id": "relation_order",
+          "kind": "before",
+          "from_id": "fact_sign",
+          "to_id": "fact_check",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          }
+        }
+      ],
+      "statements": [
+        {
+          "id": "statement_key",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          },
+          "fact_ids": [],
+          "status": "unresolved",
+          "note": "Key object exists."
+        },
+        {
+          "id": "statement_sign",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          },
+          "fact_ids": [
+            "fact_sign"
+          ],
+          "status": "mapped",
+          "note": ""
+        },
+        {
+          "id": "statement_check",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          },
+          "fact_ids": [
+            "fact_check"
+          ],
+          "status": "mapped",
+          "note": ""
+        }
+      ],
+      "logic_groups": []
+    }
+  },
+  "missing_key_and_statement_mapping": {
+    "schema_version": "sylph-tr.layer1-extraction/2.3",
+    "sections": {
+      "participants": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "cryptography": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "initial_trust": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "interaction": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "state_and_threat": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "goals": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      }
+    },
+    "structure": {
+      "schema_version": "sylph-tr.layer1-structure/1.2",
+      "objects": [
+        {
+          "id": "role_alice",
+          "kind": "role",
+          "name": "Alice",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          }
+        },
+        {
+          "id": "key_sk",
+          "kind": "key",
+          "name": "SK",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          }
+        },
+        {
+          "id": "data_nonce",
+          "kind": "data",
+          "name": "N",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        },
+        {
+          "id": "data_sig",
+          "kind": "data",
+          "name": "SIG",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        }
+      ],
+      "modules": {
+        "participants": {
+          "facts": []
+        },
+        "cryptography": {
+          "facts": [
+            {
+              "id": "fact_sign",
+              "kind": "operation",
+              "fields": {
+                "primitive": {
+                  "status": "specified",
+                  "value": "signature",
+                  "question": ""
+                },
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "key": {
+                  "status": "specified",
+                  "value": "missing_key",
+                  "question": ""
+                },
+                "outputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "binds": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "composition": {
+                  "status": "specified",
+                  "value": "Sign nonce N using SK",
+                  "question": ""
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0002"
+                ]
+              }
+            }
+          ]
+        },
+        "initial_trust": {
+          "facts": []
+        },
+        "interaction": {
+          "facts": [
+            {
+              "id": "fact_check",
+              "kind": "local_check",
+              "fields": {
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "predicate": {
+                  "status": "specified",
+                  "value": "SIG is present",
+                  "question": ""
+                },
+                "on_success": {
+                  "status": "specified",
+                  "value": "Send SIG",
+                  "question": ""
+                },
+                "on_failure": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Not stated."
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0003"
+                ]
+              }
+            }
+          ]
+        },
+        "state_and_threat": {
+          "state_facts": [],
+          "threat_facts": []
+        },
+        "goals": {
+          "functional_facts": [],
+          "security_facts": []
+        }
+      },
+      "relations": [
+        {
+          "id": "relation_order",
+          "kind": "before",
+          "from_id": "fact_sign",
+          "to_id": "fact_check",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          }
+        }
+      ],
+      "statements": [
+        {
+          "id": "statement_key",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          },
+          "fact_ids": [],
+          "status": "unresolved",
+          "note": "Key object exists."
+        },
+        {
+          "id": "statement_sign",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          },
+          "fact_ids": [],
+          "status": "mapped",
+          "note": ""
+        },
+        {
+          "id": "statement_check",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          },
+          "fact_ids": [
+            "fact_check"
+          ],
+          "status": "mapped",
+          "note": ""
+        }
+      ],
+      "logic_groups": []
+    }
+  },
+  "missing_key_and_relation_typo": {
+    "schema_version": "sylph-tr.layer1-extraction/2.3",
+    "sections": {
+      "participants": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "cryptography": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "initial_trust": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "interaction": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "state_and_threat": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "goals": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      }
+    },
+    "structure": {
+      "schema_version": "sylph-tr.layer1-structure/1.2",
+      "objects": [
+        {
+          "id": "role_alice",
+          "kind": "role",
+          "name": "Alice",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          }
+        },
+        {
+          "id": "key_sk",
+          "kind": "key",
+          "name": "SK",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          }
+        },
+        {
+          "id": "data_nonce",
+          "kind": "data",
+          "name": "N",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        },
+        {
+          "id": "data_sig",
+          "kind": "data",
+          "name": "SIG",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        }
+      ],
+      "modules": {
+        "participants": {
+          "facts": []
+        },
+        "cryptography": {
+          "facts": [
+            {
+              "id": "fact_sign",
+              "kind": "operation",
+              "fields": {
+                "primitive": {
+                  "status": "specified",
+                  "value": "signature",
+                  "question": ""
+                },
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "key": {
+                  "status": "specified",
+                  "value": "missing_key",
+                  "question": ""
+                },
+                "outputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "binds": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "composition": {
+                  "status": "specified",
+                  "value": "Sign nonce N using SK",
+                  "question": ""
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0002"
+                ]
+              }
+            }
+          ]
+        },
+        "initial_trust": {
+          "facts": []
+        },
+        "interaction": {
+          "facts": [
+            {
+              "id": "fact_check",
+              "kind": "local_check",
+              "fields": {
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "predicate": {
+                  "status": "specified",
+                  "value": "SIG is present",
+                  "question": ""
+                },
+                "on_success": {
+                  "status": "specified",
+                  "value": "Send SIG",
+                  "question": ""
+                },
+                "on_failure": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Not stated."
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0003"
+                ]
+              }
+            }
+          ]
+        },
+        "state_and_threat": {
+          "state_facts": [],
+          "threat_facts": []
+        },
+        "goals": {
+          "functional_facts": [],
+          "security_facts": []
+        }
+      },
+      "relations": [
+        {
+          "id": "relation_order",
+          "kind": "before",
+          "from_id": "fact_sign",
+          "to_id": "fact_chekc",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          }
+        }
+      ],
+      "statements": [
+        {
+          "id": "statement_key",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          },
+          "fact_ids": [],
+          "status": "unresolved",
+          "note": "Key object exists."
+        },
+        {
+          "id": "statement_sign",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          },
+          "fact_ids": [
+            "fact_sign"
+          ],
+          "status": "mapped",
+          "note": ""
+        },
+        {
+          "id": "statement_check",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          },
+          "fact_ids": [
+            "fact_check"
+          ],
+          "status": "mapped",
+          "note": ""
+        }
+      ],
+      "logic_groups": []
+    }
+  },
+  "statement_status_confused_with_field_status": {
+    "schema_version": "sylph-tr.layer1-extraction/2.3",
+    "sections": {
+      "participants": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "cryptography": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "initial_trust": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "interaction": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "state_and_threat": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      },
+      "goals": {
+        "text": "Alice owns a signing key SK.\n\nAlice signs nonce N using this key to produce signature SIG.\n\nAlice checks that SIG is present before sending it.",
+        "citation_ids": [
+          "source_0001",
+          "source_0002",
+          "source_0003"
+        ],
+        "question": ""
+      }
+    },
+    "structure": {
+      "schema_version": "sylph-tr.layer1-structure/1.2",
+      "objects": [
+        {
+          "id": "role_alice",
+          "kind": "role",
+          "name": "Alice",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          }
+        },
+        {
+          "id": "key_sk",
+          "kind": "key",
+          "name": "SK",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          }
+        },
+        {
+          "id": "data_nonce",
+          "kind": "data",
+          "name": "N",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        },
+        {
+          "id": "data_sig",
+          "kind": "data",
+          "name": "SIG",
+          "aliases": [],
+          "scope": {
+            "status": "specified",
+            "value": "protocol",
+            "question": ""
+          },
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          }
+        }
+      ],
+      "modules": {
+        "participants": {
+          "facts": []
+        },
+        "cryptography": {
+          "facts": [
+            {
+              "id": "fact_sign",
+              "kind": "operation",
+              "fields": {
+                "primitive": {
+                  "status": "specified",
+                  "value": "signature",
+                  "question": ""
+                },
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "key": {
+                  "status": "specified",
+                  "value": "key_sk",
+                  "question": ""
+                },
+                "outputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "binds": {
+                  "status": "specified",
+                  "value": [
+                    "data_nonce"
+                  ],
+                  "question": ""
+                },
+                "composition": {
+                  "status": "specified",
+                  "value": "Sign nonce N using SK",
+                  "question": ""
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0002"
+                ]
+              }
+            }
+          ]
+        },
+        "initial_trust": {
+          "facts": []
+        },
+        "interaction": {
+          "facts": [
+            {
+              "id": "fact_check",
+              "kind": "local_check",
+              "fields": {
+                "actor": {
+                  "status": "specified",
+                  "value": "role_alice",
+                  "question": ""
+                },
+                "inputs": {
+                  "status": "specified",
+                  "value": [
+                    "data_sig"
+                  ],
+                  "question": ""
+                },
+                "predicate": {
+                  "status": "specified",
+                  "value": "SIG is present",
+                  "question": ""
+                },
+                "on_success": {
+                  "status": "specified",
+                  "value": "Send SIG",
+                  "question": ""
+                },
+                "on_failure": {
+                  "status": "not_stated",
+                  "value": null,
+                  "question": "Not stated."
+                },
+                "scope": {
+                  "status": "specified",
+                  "value": "protocol",
+                  "question": ""
+                }
+              },
+              "source": {
+                "kind": "original_explicit",
+                "citation_ids": [
+                  "source_0003"
+                ]
+              }
+            }
+          ]
+        },
+        "state_and_threat": {
+          "state_facts": [],
+          "threat_facts": []
+        },
+        "goals": {
+          "functional_facts": [],
+          "security_facts": []
+        }
+      },
+      "relations": [
+        {
+          "id": "relation_order",
+          "kind": "before",
+          "from_id": "fact_sign",
+          "to_id": "fact_check",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          }
+        }
+      ],
+      "statements": [
+        {
+          "id": "statement_key",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0001"
+            ]
+          },
+          "fact_ids": [],
+          "status": "unresolved",
+          "note": "Key object exists."
+        },
+        {
+          "id": "statement_sign",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0002"
+            ]
+          },
+          "fact_ids": [
+            "fact_sign"
+          ],
+          "status": "specified",
+          "note": ""
+        },
+        {
+          "id": "statement_check",
+          "source": {
+            "kind": "original_explicit",
+            "citation_ids": [
+              "source_0003"
+            ]
+          },
+          "fact_ids": [
+            "fact_check"
+          ],
+          "status": "mapped",
+          "note": ""
+        }
+      ],
+      "logic_groups": []
+    }
+  }
+}

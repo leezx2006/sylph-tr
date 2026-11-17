@@ -1,0 +1,281 @@
+{
+  "schema_version": "sylph-tr.development-authored-capability-probe/0.1",
+  "authority": "machine_authored_development_environment_and_plan_not_actual_Layer1_or_Layer2",
+  "author_id": "current Codex assistant",
+  "reviewer_id": "",
+  "source_seed": {
+    "path": "D:\\论文B\\sylph-tr-paper-b\\benchmarks\\rag_experiment_drafts\\source-grounded-designs-v1-20261002.json",
+    "sha256": "a6448a963da056a74bfdf8662d0ce8bd6bdbe332bacdfd7f2819c81da2862f29"
+  },
+  "source_task_id": "one_shot_session_receipt",
+  "source_task_sha256": "74d67ccce957e1159510f49b5bac894b6c2dd3f9ece53414159854ee1afe0a77",
+  "additional_assumptions": [
+    "For this machine-authored engineering probe only, name the roles Requester and Responder, use one fixed public operation identifier OperationId, and assume ideal symbolic signatures and an active network attacker without key compromise. This additional modeling choice is pending review and does not define the complete original task."
+  ],
+  "source_text": "This is a proposed new-protocol synthesis experiment. The six sections below define its requested scope. Preserve unresolved facts and unsupported requirements for review.\n\nParticipants, roles and duties\nA requester and responder may have multiple concurrent sessions. Each session is identified by a fresh requester nonce.\n\nCryptographic operations and signed/MACed/transcript fields\nThe responder signs a receipt containing requester identity, responder identity, session nonce and requested operation.\n\nInitial knowledge, key ownership and trust sources\nThe requester initially has the responder's authenticated public key, retained for use across sessions. The responder owns the matching private key.\n\nOrdered messages, checks and accept/reject conditions\nThe requester creates a pending-session record and sends its nonce and operation. It accepts a returned receipt only after verifying the matching signature and consuming that session's pending record.\n\nState lifecycle, freshness, attacker and compromise conditions\nPending-session records are single-use resources; trusted key knowledge is persistent. The attacker can replay a receipt or deliver one session's receipt to another pending session.\n\nFunctional requirements and requested security properties\nRequest a unique matching responder action for every requester completion and a reachable honest completion. One completion must consume only its own pending session and preserve trust needed by other sessions.\n\nDeclared experiment design choices\n- The receipt exchange, chosen roles and fresh nonce are proposed new-protocol choices.\n- Tamarin fact semantics and injective-agreement guidance inform the modeling obligations; they are not a published specification of this protocol.\n\nAbstraction and capability limits requiring review\n- The uniqueness request requires actual event, freshness and state-consumption checks, not a restriction that assumes the desired property.\n- Reachability and each correspondence property remain unproved until the actual generated model is reviewed and run.\n\nEngineering probe assumption\nFor this machine-authored engineering probe only, name the roles Requester and Responder, use one fixed public operation identifier OperationId, and assume ideal symbolic signatures and an active network attacker without key compromise. This additional modeling choice is pending review and does not define the complete original task.",
+  "requirement_environment": {
+    "schema_version": "sylph-tr.requirement-environment/1.0",
+    "protocol_id": "OneShotSessionReceiptProbe",
+    "roles": [
+      {
+        "id": "Requester",
+        "initial_values": []
+      },
+      {
+        "id": "Responder",
+        "initial_values": []
+      }
+    ],
+    "values": [
+      {
+        "id": "requester_id",
+        "type": {
+          "kind": "Agent"
+        },
+        "creator": null,
+        "public": true
+      },
+      {
+        "id": "responder_id",
+        "type": {
+          "kind": "Agent"
+        },
+        "creator": null,
+        "public": true
+      },
+      {
+        "id": "OperationId",
+        "type": {
+          "kind": "Request"
+        },
+        "creator": null,
+        "public": true
+      },
+      {
+        "id": "SessionNonce",
+        "type": {
+          "kind": "Nonce"
+        },
+        "creator": "Requester",
+        "public": false
+      },
+      {
+        "id": "ReceiptBody",
+        "type": {
+          "kind": "Transcript"
+        },
+        "creator": null,
+        "public": false
+      },
+      {
+        "id": "ReceiptSignature",
+        "type": {
+          "kind": "Signature",
+          "signer": "Responder",
+          "message_type": {
+            "kind": "Transcript"
+          }
+        },
+        "creator": null,
+        "public": false
+      },
+      {
+        "id": "VerifiedReceipt",
+        "type": {
+          "kind": "Verified",
+          "message_type": {
+            "kind": "Transcript"
+          }
+        },
+        "creator": null,
+        "public": false
+      }
+    ],
+    "keys": [
+      {
+        "id": "ResponderSk",
+        "kind": "signing_private",
+        "owner": "Responder",
+        "owners": [],
+        "trust_source": "initial"
+      },
+      {
+        "id": "ResponderPk",
+        "kind": "verification_public",
+        "owner": "Responder",
+        "owners": [],
+        "trust_source": "registered"
+      }
+    ],
+    "messages": [
+      {
+        "id": "RequestMessage",
+        "sender": "Requester",
+        "receiver": "Responder",
+        "fields": [
+          "SessionNonce",
+          "OperationId"
+        ]
+      },
+      {
+        "id": "ReceiptMessage",
+        "sender": "Responder",
+        "receiver": "Requester",
+        "fields": [
+          "ReceiptSignature"
+        ]
+      }
+    ],
+    "states": [
+      {
+        "id": "PendingSession",
+        "owner": "Requester",
+        "access_roles": [
+          "Requester"
+        ],
+        "persistent": false,
+        "initial": false,
+        "fields": [
+          "SessionNonce",
+          "OperationId"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "ResponderRunning",
+        "kind": "running",
+        "arguments": [
+          "requester_id",
+          "responder_id",
+          "SessionNonce",
+          "OperationId",
+          "ReceiptBody"
+        ],
+        "guard_verified": []
+      },
+      {
+        "id": "RequesterCommit",
+        "kind": "commit",
+        "arguments": [
+          "requester_id",
+          "responder_id",
+          "SessionNonce",
+          "OperationId",
+          "ReceiptBody"
+        ],
+        "guard_verified": [
+          "VerifiedReceipt"
+        ]
+      }
+    ],
+    "security_goals": [
+      {
+        "id": "ReceiptInjectiveAgreement",
+        "kind": "injective_agreement",
+        "running_event": "ResponderRunning",
+        "commit_event": "RequesterCommit",
+        "secret_ref": null
+      }
+    ]
+  },
+  "semantic_action_plan": {
+    "schema_version": "sylph-tr.semantic-action-plan/1.0",
+    "protocol_id": "OneShotSessionReceiptProbe",
+    "steps": [
+      {
+        "step_id": "Request",
+        "role": "Requester",
+        "operations": [
+          {
+            "kind": "fresh_value",
+            "value_ref": "SessionNonce"
+          },
+          {
+            "kind": "create_state",
+            "state_id": "PendingSession"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "RequestMessage"
+          }
+        ]
+      },
+      {
+        "step_id": "IssueReceipt",
+        "role": "Responder",
+        "operations": [
+          {
+            "kind": "receive_message",
+            "message_id": "RequestMessage"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "ReceiptBody",
+            "components": [
+              "requester_id",
+              "responder_id",
+              "SessionNonce",
+              "OperationId"
+            ]
+          },
+          {
+            "kind": "sign_registered",
+            "key_ref": "ResponderSk",
+            "message_ref": "ReceiptBody",
+            "output_ref": "ReceiptSignature"
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "ResponderRunning"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "ReceiptMessage"
+          }
+        ]
+      },
+      {
+        "step_id": "AcceptReceipt",
+        "role": "Requester",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "state_id": "PendingSession"
+          },
+          {
+            "kind": "receive_message",
+            "message_id": "ReceiptMessage"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "ReceiptBody",
+            "components": [
+              "requester_id",
+              "responder_id",
+              "SessionNonce",
+              "OperationId"
+            ]
+          },
+          {
+            "kind": "verify_registered_signature",
+            "key_ref": "ResponderPk",
+            "message_ref": "ReceiptBody",
+            "signature_ref": "ReceiptSignature",
+            "output_ref": "VerifiedReceipt"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "RequesterCommit"
+          },
+          {
+            "kind": "terminate"
+          }
+        ]
+      }
+    ]
+  },
+  "scope": "one authored symbolic operation; complete source semantics and multi-session reachability remain unreviewed",
+  "formal_admission": false,
+  "model_calls_authorized": false
+}

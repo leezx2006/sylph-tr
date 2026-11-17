@@ -1,0 +1,94 @@
+theory Chen_Kudla_Protocol_Concatenation
+begin
+
+builtins: diffie-hellman, bilinear-pairing
+
+// Public key infrastructure and long-term keys
+functions: h/1
+
+// Protocol-specific rules
+rule Setup:
+    [ Fr(~msk) ]
+    -->
+    [ !MasterKey(~msk), !MPK('g'^~msk), Out('g'^~msk) ]
+
+rule Request_LTK:
+    [ !MasterKey(~msk), In(id) ]
+    -->
+    [ !LTK(id, h(id)^~msk) ]
+
+rule Reveal_MSK:
+    [ !MasterKey(~msk) ]
+    --[ RevealMSK() ]->
+    [ Out(~msk) ]
+
+rule Reveal_LTK:
+    [ !LTK(id, ltk) ]
+    --[ RevealLTK(id) ]->
+    [ Out(ltk) ]
+
+rule Init_1:
+    [ Fr(~ex) ]
+    -->
+    [ Init_1($A, ~ex), Out('g'^~ex) ]
+
+rule Init_2:
+    [ Init_1($A, ~ex), !LTK($A, skA), In(Y) ]
+    --[ SessKeyA($A, $B, <'g'^~ex, Y, e(Y, skA), e(h($B)^~ex, 'g'^~msk)>) ]->
+    [ !SessKey($A, $B, <'g'^~ex, Y, e(Y, skA), e(h($B)^~ex, 'g'^~msk)>) ]
+
+rule Resp_1:
+    [ In(X), Fr(~ey), !LTK($B, skB) ]
+    --[ SessKeyB($B, $A, <X, 'g'^~ey, e(X, skB), e(h($A)^~ey, 'g'^~msk)>) ]->
+    [ Out('g'^~ey), 
+      !SessKey($B, $A, <X, 'g'^~ey, e(X, skB), e(h($A)^~ey, 'g'^~msk)>) ]
+
+rule Reveal_EphKey:
+    [ Init_1($A, ~ex) ]
+    --[ RevealEphKey($A) ]->
+    [ Out(~ex) ]
+
+rule Reveal_SessKey:
+    [ !SessKey(A, B, sk) ]
+    --[ RevealSessKey(A, B) ]->
+    [ Out(sk) ]
+
+// Lemmas for protocol verification
+lemma key_agreement_reachability:
+    exists-trace
+    "Ex A B sessKeyA sessKeyB #i #j.
+        SessKeyA(A, B, sessKeyA) @ #i &
+        SessKeyB(B, A, sessKeyB) @ #j &
+        sessKeyA = sessKeyB"
+
+// Key secrecy lemma - the session key remains secret unless explicitly revealed
+lemma key_secrecy:
+    "All A B sessKey #i.
+        SessKeyA(A, B, sessKey) @ #i ==>
+        (not Ex #j. K(sessKey) @ #j) |
+        (Ex #r. RevealLTK(A) @ #r) |
+        (Ex #r. RevealLTK(B) @ #r) |
+        (Ex #r. RevealEphKey(A) @ #r) |
+        (Ex #r. RevealMSK() @ #r)"
+
+// Perfect forward secrecy - even if long-term keys are compromised later,
+// previous session keys remain secure if ephemeral keys weren't compromised
+lemma perfect_forward_secrecy:
+    "All A B sessKey #i.
+        SessKeyA(A, B, sessKey) @ #i ==>
+        (not Ex #j. K(sessKey) @ #j) |
+        (Ex #r. RevealLTK(A) @ #r & #r < #i) |
+        (Ex #r. RevealLTK(B) @ #r & #r < #i) |
+        (Ex #r. RevealEphKey(A) @ #r) |
+        (Ex #r. RevealMSK() @ #r & #r < #i)"
+
+// KCI resistance - key compromise impersonation resistance
+lemma key_compromise_impersonation_resistance:
+    "All A B sessKey #i.
+        SessKeyA(A, B, sessKey) @ #i ==>
+        (not Ex #j. K(sessKey) @ #j) |
+        (Ex #r. RevealLTK(A) @ #r) |
+        (Ex #r. RevealEphKey(A) @ #r) |
+        (Ex #r. RevealMSK() @ #r)"
+
+end

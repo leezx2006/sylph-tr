@@ -1,17 +1,5 @@
 # sylphtr
 
-## 本地工作目录
-
-当前工作副本位于 **`D:\sylphtr`**，从原仓库的实际工作区选择性复制，包含未提交的代码修改，不是旧 Git HEAD 的完整检出。
-
-- 日常开发看 `src/`，前端看 `apps/benchmark-web/`，测试看 `tests/`，知识数据看 `knowledge_base/`。
-- 保留现有目录相对关系、兼容导入、知识来源和库内证据；没有重新签发证书或继承旧任务验收资格。
-- 历史实验、论文、下载副本、隐藏答案和旧任务存储仍在 `C:\Users\Leezx\Documents\ChatGPT\论文B\sylph-tr-paper-b`，原仓库未删除。依赖这些材料的历史复现实验应在原仓库进行。
-- DeepSeek 配置已存入被 Git 忽略、限当前用户访问的 `.local/console-auth/provider.env`，不进入前端。SSH 私钥、旧任务注册和审核信任配置没有复制，新工作区不继承旧任务的验收资格。
-- 当前 3000/8788 服务已切换至 D 盘。启动入口为 `tools/environment/start_local_console.ps1`，它不会抢占已有端口；重启复用本工作区口令，进程与日志位置记录在 `.local/console-state.json`。
-- 前端访问 `http://127.0.0.1:3000/`，后端只监听本机 `8788`。本地启动器启用自动会话，无需手动登录；后端 Bearer 鉴权仍启用。自动会话仅限本机同源页面，不适用于共享或远程部署，也不防御同一电脑上的恶意程序。手动口令保留在 `.local/console-auth/browser-session-token.txt`，不要放入 URL 或提交 Git。远程部署须关闭 `SYLPH_TR_LOCAL_AUTO_LOGIN` 并使用独立认证。
-- 本目录不是可直接整包上传的公开发布物。复制清单与校验记录放在 `.local/migration-20260912/`，不纳入 Git。
-
 **以 LLM 语义解译为起点，面向 Tamarin 的密码协议建模、形式验证与反馈修复研究原型。**
 
 sylphtr is a research prototype for LLM-assisted security protocol modeling in Tamarin, combining semantic interpretation, structured action planning, deterministic compilation, and verifier-guided repair.

@@ -1,0 +1,58 @@
+# Overview
+
+This folder contains source code for replicating the PoC of side-channeling the scalar multiplication function.  
+
+To replicate the experiment, you will need to:  
+1. Install graalvm to compile the java code into native binary; 
+2. Compile the java program and use gdb debugger to find the offset of the vulnerable branch;  
+3. Update the `attacker.c` file with the found offset;  
+4. Change the pinned core for victim process and spy process in `auto_run.bash`;
+5. run `bash auto_run.bash` to automatically run the PoC.
+
+
+`Hello.java` contains the vulnerable scalar multiplication function and attacker.c contains the attacker code.
+
+
+# Auto-setup
+
+Three scripts automate the compiler installation, the branch detection and the demo attack:
+
+1. `bash setup_graalvm.sh` — installs the required packages and GraalVM (`javac` / `native-image`) and sets up the environment.
+2. `bash find_offset.sh` — compiles `Hello.java` and automatically extracts the vulnerable branch offset, patching `BRANCH_OFFSET` in `attacker.c`.
+3. `bash auto_run.bash` — runs the PoC (optionally `bash auto_run.bash <spy_core> <victim_core>`; the default setting is spy=1, victim=7).
+
+# Manual steps
+Here describes the manual setups if one wants to try the PoC out of the Docker container. 
+
+## Install graalvm
+Download the tar file and the change the path in `~/.bashrc` to set the environment, if you are using bash.  
+A nice instruction about how to install it can be found at the official website of graalvm: https://www.graalvm.org/latest/getting-started/linux/
+
+
+## Compile Java to Native Binary 
+Run `bash compile.bash`.
+
+## Locate Vulnerable Branch
+1. Run `gdb ./hello`;
+2. Type `run` and type inputs to run the program;
+3. After running the program, all information should be collected by gdb;
+4. Type `info line Hello.java:41` to know the address of the branch. It should return you a range of locations;
+5. Type `disassemble location_start, location_end` to show the location of the **je** which is the vulnerable branch;  
+6. Now, we need to compute the offset of the branch in the binary. By typing `info files`, we will know the entry point, which is also the start of section *.text*;
+7. We can find the offset of *.text* in the disassembled binary (`objdump -d hello > tmp.asm`); 
+8. Now we get the offset of **je** in the binary by computing (gdb location of je - gdb entry_point) + disassembled_entry_point, you should find the code snippet in the disassembled file which is the same as what you see in the gdb.  
+
+## Update files
+1. Change variable `BRANCH_OFFSET` in the attacker.c file to monitor the correct branch location;  
+2. Change the pinned core (`takset -c xx`) for victim and spy process. 
+
+
+## Execute the program 
+1. Simply execute the script `bash auto_run.bash`.
+
+# DEBUG 
+Different processors have different frequency and cache behavior. Therefore, you will need to change 
+the *wait_interval* and *threshold* in the C file to find a suitable gap for flush and reload.
+
+# SAMPLE Output
+We have provided a sample output (raw results, plot script and the figure) obtained on i7-10710U with exact script provided in this artifact. Once the parameters are fine-truned for the target device, you are expected to obtain similar result.

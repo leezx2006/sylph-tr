@@ -1,0 +1,1677 @@
+{
+  "schema_version": "sylph-tr.rfc-task-readiness/7.0",
+  "candidate_revision": "v12",
+  "model_gate_matrix_sha256": "aaf4a88ee68bb3bc26314e5780e67d668385cca5b3e682731312401b86d903eb",
+  "review_status": "analyst_scope_pending_independent_review",
+  "purpose": "task_specific_source_and_model_checklist_not_a_runtime_scope",
+  "tasks": {
+    "totp_validation_core_shared_secret": {
+      "source_candidate": {
+        "case_id": "rfc6238_fragment",
+        "source_sha256": "fe86330a1ae9eff387756321604baae9eb17a1a177dabf5cc8692dbfe2e4b26b",
+        "proposal_sha256": "b59f376f1d6b232e631bad89eb98eeb0b2b61e948c709776cf93f47904225a7e",
+        "draft_sha256": "fe915663192c0e0d8f693bb25bde43a85b124aa7e7f3910d17d12cd16990a87e"
+      },
+      "task_scope_review_status": "analyst_proposal_pending_independent_review",
+      "profiles": [
+        "T1",
+        "T2"
+      ],
+      "source_obligations": [
+        {
+          "id": "secret_alternatives",
+          "kind": "validation_gate",
+          "fact_ids": [
+            "shared_secret_requirement"
+          ],
+          "statement_id": "r2_secret_alternatives",
+          "source_status": "unresolved",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 0,
+                "end": 141,
+                "quote": "R2: The prover and verifier MUST either share the same secret or the\n       knowledge of a secret transformation to generate a shared secret."
+              }
+            ]
+          },
+          "source_quote": "R2: The prover and verifier MUST either share the same secret or the\n       knowledge of a secret transformation to generate a shared secret.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "shared_secret_requirement/key_kind",
+            "shared_secret_requirement/knowers",
+            "shared_secret_requirement/knowers_complete",
+            "shared_secret_requirement/owners",
+            "shared_secret_requirement/paired_with",
+            "shared_secret_requirement/trust_basis",
+            "shared_secret_requirement/uses"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "same_x",
+          "kind": "validation_gate",
+          "fact_ids": [
+            "same_time_step"
+          ],
+          "statement_id": "same_x_requirement",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 1115,
+                "end": 1179,
+                "quote": "R4: The prover and verifier MUST use the same time-step value X."
+              }
+            ]
+          },
+          "source_quote": "R4: The prover and verifier MUST use the same time-step value X.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "same_time_step/exceptions",
+            "same_time_step/when"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "per_prover_unique_secret",
+          "kind": "validation_gate",
+          "fact_ids": [
+            "per_prover_key_unique"
+          ],
+          "statement_id": "r5_per_prover_uniqueness",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 143,
+                "end": 199,
+                "quote": "R5: There MUST be a unique secret (key) for each prover."
+              }
+            ]
+          },
+          "source_quote": "R5: There MUST be a unique secret (key) for each prover.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "per_prover_key_unique/exceptions",
+            "per_prover_key_unique/peer",
+            "per_prover_key_unique/when"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "time_formula",
+          "kind": "validation_gate",
+          "fact_ids": [
+            "time_step_computation"
+          ],
+          "statement_id": "integer_time_step_count",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 1181,
+                "end": 1297,
+                "quote": "More specifically, T = (Current Unix time - T0) / X, where the\n   default floor function is used in the computation."
+              }
+            ]
+          },
+          "source_quote": "More specifically, T = (Current Unix time - T0) / X, where the\n   default floor function is used in the computation.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "time_step_computation/actor",
+            "time_step_computation/binds",
+            "time_step_computation/key",
+            "time_step_computation/scope"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "successful_otp_single_use",
+          "kind": "validation_gate",
+          "fact_ids": [
+            "reject_second_acceptance"
+          ],
+          "statement_id": "otp_second_acceptance_forbidden",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 936,
+                "end": 1113,
+                "quote": "The verifier MUST NOT accept\n   the second attempt of the OTP after the successful validation has\n   been issued for the first OTP, which ensures one-time only use of an\n   OTP."
+              }
+            ]
+          },
+          "source_quote": "The verifier MUST NOT accept\n   the second attempt of the OTP after the successful validation has\n   been issued for the first OTP, which ensures one-time only use of an\n   OTP.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "reject_second_acceptance/on_failure",
+            "reject_second_acceptance/on_success",
+            "reject_second_acceptance/scope"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "otp_formula",
+          "kind": "source_workflow",
+          "fact_ids": [
+            "totp_computation"
+          ],
+          "statement_id": "totp_equation",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 230,
+                "end": 247,
+                "quote": "TOTP = HOTP(K, T)"
+              }
+            ]
+          },
+          "source_quote": "TOTP = HOTP(K, T)",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "totp_computation/actor",
+            "totp_computation/binds",
+            "totp_computation/scope"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "otp_submission",
+          "kind": "source_workflow",
+          "fact_ids": [
+            "otp_submission"
+          ],
+          "statement_id": "otp_retransmission_allowed",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 829,
+                "end": 934,
+                "quote": "Note that a prover may send the same OTP inside a given time-step\n   window multiple times to a verifier."
+              }
+            ]
+          },
+          "source_quote": "Note that a prover may send the same OTP inside a given time-step\n   window multiple times to a verifier.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "otp_submission/checks",
+            "otp_submission/on_failure",
+            "otp_submission/on_success",
+            "otp_submission/scope"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "provisioned_parameters",
+          "kind": "source_workflow",
+          "fact_ids": [
+            "parameters_Prover",
+            "parameters_Verifier"
+          ],
+          "statement_id": "provisioned_parameters",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 512,
+                "end": 697,
+                "quote": "The\n   value of the system parameters X and T0 are pre-established during\n   the provisioning process and communicated between a prover and\n   verifier as part of the provisioning step."
+              }
+            ]
+          },
+          "source_quote": "The\n   value of the system parameters X and T0 are pre-established during\n   the provisioning process and communicated between a prover and\n   verifier as part of the provisioning step.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [],
+          "source_review_needed": false,
+          "field_scope_review_needed": false,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "current_unix_time",
+          "kind": "source_requirement",
+          "fact_ids": [
+            "current_unix_time_requirement"
+          ],
+          "statement_id": "r1_current_unix_time_requirement",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 1299,
+                "end": 1778,
+                "quote": "R1: The prover (e.g., token, soft token) and verifier (authentication\n       or validation server) MUST know or be able to derive the current\n       Unix time (i.e., the number of seconds elapsed since midnight UTC\n       of January 1, 1970) for OTP generation.  See [UT] for a more\n       detailed definition of the commonly known \"Unix time\".  The\n       precision of the time used by the prover affects how often the\n       clock synchronization should be done; see Section 6."
+              }
+            ]
+          },
+          "source_quote": "R1: The prover (e.g., token, soft token) and verifier (authentication\n       or validation server) MUST know or be able to derive the current\n       Unix time (i.e., the number of seconds elapsed since midnight UTC\n       of January 1, 1970) for OTP generation.  See [UT] for a more\n       detailed definition of the commonly known \"Unix time\".  The\n       precision of the time used by the prover affects how often the\n       clock synchronization should be done; see Section 6.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "current_unix_time_requirement/exceptions"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "hotp_building_block",
+          "kind": "source_requirement",
+          "fact_ids": [
+            "totp_computation"
+          ],
+          "statement_id": "r3_hotp_building_block",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 1780,
+                "end": 1846,
+                "quote": "R3: The algorithm MUST use HOTP [RFC4226] as a key building block."
+              }
+            ]
+          },
+          "source_quote": "R3: The algorithm MUST use HOTP [RFC4226] as a key building block.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "totp_computation/actor",
+            "totp_computation/binds",
+            "totp_computation/scope"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "validation_delay_window",
+          "kind": "source_requirement",
+          "fact_ids": [
+            "validation_delay_window_policy"
+          ],
+          "statement_id": "validation_delay_window_recommendation",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 1848,
+                "end": 3082,
+                "quote": "An OTP generated within the same time step will be the same.  When an\n   OTP is received at a validation system, it doesn't know a client's\n   exact timestamp when an OTP was generated.  The validation system may\n   typically use the timestamp when an OTP is received for OTP\n   comparison.  Due to network latency, the gap (as measured by T, that\n   is, the number of time steps since T0) between the time that the OTP\n   was generated and the time that the OTP arrives at the receiving\n   system may be large.  The receiving time at the validation system and\n   the actual OTP generation may not fall within the same time-step\n   window that produced the same OTP.  When an OTP is generated at the\n   end of a time-step window, the receiving time most likely falls into\n   the next time-step window.  A validation system SHOULD typically set\n   a policy for an acceptable OTP transmission delay window for\n   validation.  The validation system should compare OTPs not only with\n   the receiving timestamp but also the past timestamps that are within\n   the transmission delay.  A larger acceptable delay window would\n   expose a larger window for attacks.  We RECOMMEND that at most one\n   time step is allowed as the network delay."
+              }
+            ]
+          },
+          "source_quote": "An OTP generated within the same time step will be the same.  When an\n   OTP is received at a validation system, it doesn't know a client's\n   exact timestamp when an OTP was generated.  The validation system may\n   typically use the timestamp when an OTP is received for OTP\n   comparison.  Due to network latency, the gap (as measured by T, that\n   is, the number of time steps since T0) between the time that the OTP\n   was generated and the time that the OTP arrives at the receiving\n   system may be large.  The receiving time at the validation system and\n   the actual OTP generation may not fall within the same time-step\n   window that produced the same OTP.  When an OTP is generated at the\n   end of a time-step window, the receiving time most likely falls into\n   the next time-step window.  A validation system SHOULD typically set\n   a policy for an acceptable OTP transmission delay window for\n   validation.  The validation system should compare OTPs not only with\n   the receiving timestamp but also the past timestamps that are within\n   the transmission delay.  A larger acceptable delay window would\n   expose a larger window for attacks.  We RECOMMEND that at most one\n   time step is allowed as the network delay.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "validation_delay_window_policy/exceptions",
+            "validation_delay_window_policy/peer"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "wide_time_step_support",
+          "kind": "source_requirement",
+          "fact_ids": [],
+          "statement_id": "time_range_after_2038",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 381,
+                "end": 510,
+                "quote": "The implementation of this algorithm MUST support a time value T\n   larger than a 32-bit integer when it is beyond the year 2038."
+              }
+            ]
+          },
+          "source_quote": "The implementation of this algorithm MUST support a time value T\n   larger than a 32-bit integer when it is beyond the year 2038.",
+          "condition": "algorithm_supports_wide_time_step",
+          "unresolved_fact_fields_for_review": [],
+          "source_review_needed": true,
+          "field_scope_review_needed": false,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        }
+      ],
+      "advisory_source_obligations": [
+        {
+          "id": "default_time_step",
+          "kind": "source_requirement",
+          "fact_ids": [
+            "default_time_step_recommendation"
+          ],
+          "statement_id": "default_time_step_policy_statement",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 3084,
+                "end": 3233,
+                "quote": "We RECOMMEND a default time-step size of 30 seconds.  This default\n   value of 30 seconds is selected as a balance between security and\n   usability."
+              }
+            ]
+          },
+          "source_quote": "We RECOMMEND a default time-step size of 30 seconds.  This default\n   value of 30 seconds is selected as a balance between security and\n   usability.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "default_time_step_recommendation/exceptions"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        }
+      ],
+      "profile_specific_source_obligations": [],
+      "structure_relation_audit": {
+        "declared_relation_count": 5,
+        "cross_module_relation_count": 3,
+        "cross_module_relation_ids": [
+          "rel_totp_requires_provisioned_parameters",
+          "rel_validation_window_uses_time_step",
+          "rel_totp_requires_verifier_parameters"
+        ],
+        "requires_review": true,
+        "authority": "presence_check_only_interpreted_relations_pending_review"
+      },
+      "external_model_contracts": [
+        {
+          "id": "trusted_secret_provisioning",
+          "status": "unreviewed_external_boundary",
+          "source_fact": false,
+          "purpose": "choose shared-K branch and establish one credential per prover"
+        },
+        {
+          "id": "verifier_unix_time_source",
+          "status": "unreviewed_external_boundary",
+          "source_fact": false,
+          "purpose": "supply current Unix time with an explicit clock/sync assumption"
+        }
+      ],
+      "blocking_source_obligation_ids": [
+        "secret_alternatives",
+        "same_x",
+        "per_prover_unique_secret",
+        "time_formula",
+        "current_unix_time",
+        "hotp_building_block",
+        "validation_delay_window",
+        "wide_time_step_support"
+      ],
+      "blocking_profile_source_obligation_ids": [],
+      "field_scope_review_obligation_ids": [
+        "secret_alternatives",
+        "same_x",
+        "per_prover_unique_secret",
+        "time_formula",
+        "successful_otp_single_use",
+        "otp_formula",
+        "otp_submission",
+        "current_unix_time",
+        "hotp_building_block",
+        "validation_delay_window"
+      ],
+      "blocking_model_obligation_ids": [
+        "secret_alternatives",
+        "same_x",
+        "per_prover_unique_secret",
+        "time_formula",
+        "successful_otp_single_use",
+        "otp_formula",
+        "otp_submission",
+        "provisioned_parameters",
+        "current_unix_time",
+        "hotp_building_block",
+        "validation_delay_window",
+        "wide_time_step_support"
+      ],
+      "status": "incomplete",
+      "not_an_audit_task_scope": true,
+      "source_relations": [
+        {
+          "id": "rel_totp_requires_time_step",
+          "kind": "depends_on",
+          "from_id": "totp_computation",
+          "to_id": "time_step_computation",
+          "source": {
+            "document_id": "original",
+            "kind": "model_interpretation",
+            "spans": [
+              {
+                "start": 230,
+                "end": 247,
+                "quote": "TOTP = HOTP(K, T)"
+              },
+              {
+                "start": 1181,
+                "end": 1297,
+                "quote": "More specifically, T = (Current Unix time - T0) / X, where the\n   default floor function is used in the computation."
+              }
+            ]
+          },
+          "source_statement_ids": [
+            "totp_equation",
+            "integer_time_step_count"
+          ],
+          "cross_module": false,
+          "review_status": "pending_independent_semantic_review",
+          "machine_enforced": false
+        },
+        {
+          "id": "rel_totp_requires_provisioned_parameters",
+          "kind": "depends_on",
+          "from_id": "totp_computation",
+          "to_id": "parameters_Prover",
+          "source": {
+            "document_id": "original",
+            "kind": "model_interpretation",
+            "spans": [
+              {
+                "start": 230,
+                "end": 247,
+                "quote": "TOTP = HOTP(K, T)"
+              },
+              {
+                "start": 1181,
+                "end": 1297,
+                "quote": "More specifically, T = (Current Unix time - T0) / X, where the\n   default floor function is used in the computation."
+              },
+              {
+                "start": 512,
+                "end": 697,
+                "quote": "The\n   value of the system parameters X and T0 are pre-established during\n   the provisioning process and communicated between a prover and\n   verifier as part of the provisioning step."
+              }
+            ]
+          },
+          "source_statement_ids": [
+            "totp_equation",
+            "integer_time_step_count",
+            "provisioned_parameters"
+          ],
+          "cross_module": true,
+          "review_status": "pending_independent_semantic_review",
+          "machine_enforced": false
+        },
+        {
+          "id": "rel_validation_window_uses_time_step",
+          "kind": "depends_on",
+          "from_id": "validation_delay_window_policy",
+          "to_id": "time_step_computation",
+          "source": {
+            "document_id": "original",
+            "kind": "model_interpretation",
+            "spans": [
+              {
+                "start": 1848,
+                "end": 3082,
+                "quote": "An OTP generated within the same time step will be the same.  When an\n   OTP is received at a validation system, it doesn't know a client's\n   exact timestamp when an OTP was generated.  The validation system may\n   typically use the timestamp when an OTP is received for OTP\n   comparison.  Due to network latency, the gap (as measured by T, that\n   is, the number of time steps since T0) between the time that the OTP\n   was generated and the time that the OTP arrives at the receiving\n   system may be large.  The receiving time at the validation system and\n   the actual OTP generation may not fall within the same time-step\n   window that produced the same OTP.  When an OTP is generated at the\n   end of a time-step window, the receiving time most likely falls into\n   the next time-step window.  A validation system SHOULD typically set\n   a policy for an acceptable OTP transmission delay window for\n   validation.  The validation system should compare OTPs not only with\n   the receiving timestamp but also the past timestamps that are within\n   the transmission delay.  A larger acceptable delay window would\n   expose a larger window for attacks.  We RECOMMEND that at most one\n   time step is allowed as the network delay."
+              },
+              {
+                "start": 1181,
+                "end": 1297,
+                "quote": "More specifically, T = (Current Unix time - T0) / X, where the\n   default floor function is used in the computation."
+              }
+            ]
+          },
+          "source_statement_ids": [
+            "validation_delay_window_recommendation",
+            "integer_time_step_count"
+          ],
+          "cross_module": true,
+          "review_status": "pending_independent_semantic_review",
+          "machine_enforced": false
+        },
+        {
+          "id": "rel_repeat_acceptance_follows_submission",
+          "kind": "depends_on",
+          "from_id": "reject_second_acceptance",
+          "to_id": "otp_submission",
+          "source": {
+            "document_id": "original",
+            "kind": "model_interpretation",
+            "spans": [
+              {
+                "start": 936,
+                "end": 1113,
+                "quote": "The verifier MUST NOT accept\n   the second attempt of the OTP after the successful validation has\n   been issued for the first OTP, which ensures one-time only use of an\n   OTP."
+              },
+              {
+                "start": 829,
+                "end": 934,
+                "quote": "Note that a prover may send the same OTP inside a given time-step\n   window multiple times to a verifier."
+              }
+            ]
+          },
+          "source_statement_ids": [
+            "otp_second_acceptance_forbidden",
+            "otp_retransmission_allowed"
+          ],
+          "cross_module": false,
+          "review_status": "pending_independent_semantic_review",
+          "machine_enforced": false
+        },
+        {
+          "id": "rel_totp_requires_verifier_parameters",
+          "kind": "depends_on",
+          "from_id": "totp_computation",
+          "to_id": "parameters_Verifier",
+          "source": {
+            "document_id": "original",
+            "kind": "model_interpretation",
+            "spans": [
+              {
+                "start": 230,
+                "end": 247,
+                "quote": "TOTP = HOTP(K, T)"
+              },
+              {
+                "start": 512,
+                "end": 697,
+                "quote": "The\n   value of the system parameters X and T0 are pre-established during\n   the provisioning process and communicated between a prover and\n   verifier as part of the provisioning step."
+              }
+            ]
+          },
+          "source_statement_ids": [
+            "totp_equation",
+            "provisioned_parameters"
+          ],
+          "cross_module": true,
+          "review_status": "pending_independent_semantic_review",
+          "machine_enforced": false
+        }
+      ],
+      "blocking_relation_ids": [
+        "rel_totp_requires_time_step",
+        "rel_totp_requires_provisioned_parameters",
+        "rel_validation_window_uses_time_step",
+        "rel_repeat_acceptance_follows_submission",
+        "rel_totp_requires_verifier_parameters"
+      ],
+      "blocking_interpretation_review_obligation_ids": [
+        "secret_alternatives",
+        "same_x",
+        "per_prover_unique_secret",
+        "time_formula",
+        "successful_otp_single_use",
+        "otp_formula",
+        "otp_submission",
+        "provisioned_parameters",
+        "current_unix_time",
+        "hotp_building_block",
+        "validation_delay_window",
+        "wide_time_step_support"
+      ],
+      "blocking_profile_interpretation_review_obligation_ids": [],
+      "advisory_interpretation_review_obligation_ids": [
+        "default_time_step"
+      ]
+    },
+    "dpop_bound_resource_access": {
+      "source_candidate": {
+        "case_id": "rfc9449_fragment",
+        "source_sha256": "a714302c737c9c227574404d732fd226849995750ec36c8a07ef2cd1c2edcfae",
+        "proposal_sha256": "1d773351e09ac40fec5768055cbdf20b00c783b140b29fc7fd6437935d987e5b",
+        "draft_sha256": "bbc4a2e98b3078400495144411e0819a45c688519d2eba6187c8ecb403081fdb"
+      },
+      "task_scope_review_status": "analyst_proposal_pending_independent_review",
+      "profiles": [
+        "D0",
+        "D1",
+        "D2",
+        "D3",
+        "D4"
+      ],
+      "source_obligations": [
+        {
+          "id": "receiver_check_1",
+          "kind": "receiver_check",
+          "fact_ids": [
+            "dpop_check_1"
+          ],
+          "statement_id": "source_check_1",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 4036,
+                "end": 4099,
+                "quote": "1.   There is not more than one DPoP HTTP request header field."
+              }
+            ]
+          },
+          "source_quote": "1.   There is not more than one DPoP HTTP request header field.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "dpop_check_1/on_failure",
+            "dpop_check_1/on_success",
+            "dpop_check_1/scope"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "receiver_check_2",
+          "kind": "receiver_check",
+          "fact_ids": [
+            "dpop_check_2"
+          ],
+          "statement_id": "source_check_2",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 4103,
+                "end": 4190,
+                "quote": "2.   The DPoP HTTP request header field value is a single and well-\n        formed JWT."
+              }
+            ]
+          },
+          "source_quote": "2.   The DPoP HTTP request header field value is a single and well-\n        formed JWT.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "dpop_check_2/on_failure",
+            "dpop_check_2/on_success",
+            "dpop_check_2/scope"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "receiver_check_3",
+          "kind": "receiver_check",
+          "fact_ids": [
+            "dpop_check_3"
+          ],
+          "statement_id": "source_check_3",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 4194,
+                "end": 4260,
+                "quote": "3.   All required claims per Section 4.2 are contained in the JWT."
+              }
+            ]
+          },
+          "source_quote": "3.   All required claims per Section 4.2 are contained in the JWT.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "dpop_check_3/on_failure",
+            "dpop_check_3/on_success",
+            "dpop_check_3/scope"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "receiver_check_4",
+          "kind": "receiver_check",
+          "fact_ids": [
+            "dpop_check_4"
+          ],
+          "statement_id": "source_check_4",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 4264,
+                "end": 4322,
+                "quote": "4.   The typ JOSE Header Parameter has the value dpop+jwt."
+              }
+            ]
+          },
+          "source_quote": "4.   The typ JOSE Header Parameter has the value dpop+jwt.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "dpop_check_4/on_failure",
+            "dpop_check_4/on_success",
+            "dpop_check_4/scope"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "receiver_check_5",
+          "kind": "receiver_check",
+          "fact_ids": [
+            "dpop_check_5"
+          ],
+          "statement_id": "source_check_5",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 4326,
+                "end": 4546,
+                "quote": "5.   The alg JOSE Header Parameter indicates a registered asymmetric\n        digital signature algorithm [IANA.JOSE.ALGS], is not none, is\n        supported by the application, and is acceptable per local\n        policy."
+              }
+            ]
+          },
+          "source_quote": "5.   The alg JOSE Header Parameter indicates a registered asymmetric\n        digital signature algorithm [IANA.JOSE.ALGS], is not none, is\n        supported by the application, and is acceptable per local\n        policy.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "dpop_check_5/on_failure",
+            "dpop_check_5/on_success",
+            "dpop_check_5/scope"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "receiver_check_6",
+          "kind": "receiver_check",
+          "fact_ids": [
+            "jwt_signature_check"
+          ],
+          "statement_id": "jwt_signature_key",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 4550,
+                "end": 4653,
+                "quote": "6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter."
+              }
+            ]
+          },
+          "source_quote": "6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "jwt_signature_check/on_failure",
+            "jwt_signature_check/on_success",
+            "jwt_signature_check/scope"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "receiver_check_7",
+          "kind": "receiver_check",
+          "fact_ids": [
+            "dpop_check_7"
+          ],
+          "statement_id": "source_check_7",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 4657,
+                "end": 4723,
+                "quote": "7.   The jwk JOSE Header Parameter does not contain a private key."
+              }
+            ]
+          },
+          "source_quote": "7.   The jwk JOSE Header Parameter does not contain a private key.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "dpop_check_7/on_failure",
+            "dpop_check_7/on_success",
+            "dpop_check_7/scope"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "receiver_check_8",
+          "kind": "receiver_check",
+          "fact_ids": [
+            "dpop_check_8"
+          ],
+          "statement_id": "source_check_8",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 4727,
+                "end": 4793,
+                "quote": "8.   The htm claim matches the HTTP method of the current request."
+              }
+            ]
+          },
+          "source_quote": "8.   The htm claim matches the HTTP method of the current request.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "dpop_check_8/on_failure",
+            "dpop_check_8/on_success",
+            "dpop_check_8/scope"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "receiver_check_9",
+          "kind": "receiver_check",
+          "fact_ids": [
+            "dpop_check_9"
+          ],
+          "statement_id": "source_check_9",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 4797,
+                "end": 4949,
+                "quote": "9.   The htu claim matches the HTTP URI value for the HTTP request in\n        which the JWT was received, ignoring any query and fragment\n        parts."
+              }
+            ]
+          },
+          "source_quote": "9.   The htu claim matches the HTTP URI value for the HTTP request in\n        which the JWT was received, ignoring any query and fragment\n        parts.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "dpop_check_9/on_failure",
+            "dpop_check_9/on_success",
+            "dpop_check_9/scope"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "receiver_check_10",
+          "kind": "receiver_check",
+          "fact_ids": [
+            "dpop_check_10"
+          ],
+          "statement_id": "source_check_10",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 4953,
+                "end": 5074,
+                "quote": "10.  If the server provided a nonce value to the client, the nonce\n        claim matches the server-provided nonce value."
+              }
+            ]
+          },
+          "source_quote": "10.  If the server provided a nonce value to the client, the nonce\n        claim matches the server-provided nonce value.",
+          "condition": "server_provided_nonce",
+          "unresolved_fact_fields_for_review": [
+            "dpop_check_10/on_failure",
+            "dpop_check_10/on_success",
+            "dpop_check_10/scope"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "receiver_check_11",
+          "kind": "receiver_check",
+          "fact_ids": [
+            "dpop_check_11"
+          ],
+          "statement_id": "source_check_11",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 5078,
+                "end": 5268,
+                "quote": "11.  The creation time of the JWT, as determined by either the iat\n        claim or a server managed timestamp via the nonce claim, is\n        within an acceptable window (see Section 11.1)."
+              }
+            ]
+          },
+          "source_quote": "11.  The creation time of the JWT, as determined by either the iat\n        claim or a server managed timestamp via the nonce claim, is\n        within an acceptable window (see Section 11.1).",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "dpop_check_11/on_failure",
+            "dpop_check_11/on_success",
+            "dpop_check_11/scope"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "receiver_check_12a",
+          "kind": "receiver_check",
+          "fact_ids": [
+            "dpop_check_12a"
+          ],
+          "statement_id": "source_check_12a",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 5272,
+                "end": 5590,
+                "quote": "12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof."
+              }
+            ]
+          },
+          "source_quote": "12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof.",
+          "condition": "protected_resource_with_access_token",
+          "unresolved_fact_fields_for_review": [
+            "dpop_check_12a/on_failure",
+            "dpop_check_12a/on_success",
+            "dpop_check_12a/scope"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "receiver_check_12b",
+          "kind": "receiver_check",
+          "fact_ids": [
+            "dpop_check_12b"
+          ],
+          "statement_id": "source_check_12b",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 5272,
+                "end": 5590,
+                "quote": "12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof."
+              }
+            ]
+          },
+          "source_quote": "12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof.",
+          "condition": "protected_resource_with_access_token",
+          "unresolved_fact_fields_for_review": [
+            "dpop_check_12b/on_failure",
+            "dpop_check_12b/on_success",
+            "dpop_check_12b/scope"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "honest_client_jti_generation",
+          "kind": "client_generation",
+          "fact_ids": [
+            "client_jti_generation_uniqueness"
+          ],
+          "statement_id": "client_jti_generation_requirement",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 32,
+                "end": 180,
+                "quote": "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below)."
+              },
+              {
+                "start": 876,
+                "end": 1135,
+                "quote": "jti:  Unique identifier for the DPoP proof JWT.  The value MUST be\n      assigned such that there is a negligible probability that the same\n      value will be assigned to any other DPoP proof used in the same\n      context during the time window of validity."
+              }
+            ]
+          },
+          "source_quote": "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).\n\njti:  Unique identifier for the DPoP proof JWT.  The value MUST be\n      assigned such that there is a negligible probability that the same\n      value will be assigned to any other DPoP proof used in the same\n      context during the time window of validity.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "client_jti_generation_uniqueness/exceptions",
+            "client_jti_generation_uniqueness/peer"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "dpop_bound_token_authorization_scheme",
+          "kind": "resource_submission",
+          "fact_ids": [
+            "client_dpop_authorization_scheme"
+          ],
+          "statement_id": "resource_dpop_authorization_scheme",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 8451,
+                "end": 9087,
+                "quote": "A DPoP-bound access token is sent using the Authorization request\n   header field per Section 11.6.2 of [RFC9110] with an authentication\n   scheme of DPoP.  The syntax of the Authorization header field for the\n   DPoP scheme uses the token68 syntax defined in Section 11.2 of\n   [RFC9110] for credentials and is repeated below for ease of\n   reference.  The ABNF notation syntax for DPoP authentication scheme\n   credentials is as follows:\n\n   token68    = 1*( ALPHA / DIGIT /\n                    \"-\" / \".\" / \"_\" / \"~\" / \"+\" / \"/\" ) *\"=\"\n\n   credentials = \"DPoP\" 1*SP token68\n\n                 Figure 12: DPoP Authentication Scheme ABNF"
+              }
+            ]
+          },
+          "source_quote": "A DPoP-bound access token is sent using the Authorization request\n   header field per Section 11.6.2 of [RFC9110] with an authentication\n   scheme of DPoP.  The syntax of the Authorization header field for the\n   DPoP scheme uses the token68 syntax defined in Section 11.2 of\n   [RFC9110] for credentials and is repeated below for ease of\n   reference.  The ABNF notation syntax for DPoP authentication scheme\n   credentials is as follows:\n\n   token68    = 1*( ALPHA / DIGIT /\n                    \"-\" / \".\" / \"_\" / \"~\" / \"+\" / \"/\" ) *\"=\"\n\n   credentials = \"DPoP\" 1*SP token68\n\n                 Figure 12: DPoP Authentication Scheme ABNF",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "client_dpop_authorization_scheme/exceptions",
+            "client_dpop_authorization_scheme/peer"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "all_applicable_checks_conjoined",
+          "kind": "acceptance_rule",
+          "fact_ids": [
+            "dpop_check_1",
+            "dpop_check_2",
+            "dpop_check_3",
+            "dpop_check_4",
+            "dpop_check_5",
+            "jwt_signature_check",
+            "dpop_check_7",
+            "dpop_check_8",
+            "dpop_check_9",
+            "dpop_check_10",
+            "dpop_check_11",
+            "dpop_check_12a",
+            "dpop_check_12b"
+          ],
+          "statement_id": "resource_all_checks_required",
+          "source_status": "unsupported",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 8021,
+                "end": 8449,
+                "quote": "For such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6.\n\n   The resource server MUST NOT grant access to the resource unless all\n   checks are successful."
+              }
+            ]
+          },
+          "source_quote": "For such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6.\n\n   The resource server MUST NOT grant access to the resource unless all\n   checks are successful.",
+          "condition": "protected_resource_with_dpop_bound_token",
+          "unresolved_fact_fields_for_review": [
+            "dpop_check_1/on_failure",
+            "dpop_check_1/on_success",
+            "dpop_check_1/scope",
+            "dpop_check_10/on_failure",
+            "dpop_check_10/on_success",
+            "dpop_check_10/scope",
+            "dpop_check_11/on_failure",
+            "dpop_check_11/on_success",
+            "dpop_check_11/scope",
+            "dpop_check_12a/on_failure",
+            "dpop_check_12a/on_success",
+            "dpop_check_12a/scope",
+            "dpop_check_12b/on_failure",
+            "dpop_check_12b/on_success",
+            "dpop_check_12b/scope",
+            "dpop_check_2/on_failure",
+            "dpop_check_2/on_success",
+            "dpop_check_2/scope",
+            "dpop_check_3/on_failure",
+            "dpop_check_3/on_success",
+            "dpop_check_3/scope",
+            "dpop_check_4/on_failure",
+            "dpop_check_4/on_success",
+            "dpop_check_4/scope",
+            "dpop_check_5/on_failure",
+            "dpop_check_5/on_success",
+            "dpop_check_5/scope",
+            "dpop_check_7/on_failure",
+            "dpop_check_7/on_success",
+            "dpop_check_7/scope",
+            "dpop_check_8/on_failure",
+            "dpop_check_8/on_success",
+            "dpop_check_8/scope",
+            "dpop_check_9/on_failure",
+            "dpop_check_9/on_success",
+            "dpop_check_9/scope",
+            "jwt_signature_check/on_failure",
+            "jwt_signature_check/on_success",
+            "jwt_signature_check/scope"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "proof_key_network_origin",
+          "kind": "trust_boundary",
+          "fact_ids": [
+            "proof_public_key"
+          ],
+          "statement_id": "jwt_signature_key",
+          "source_statement_ids": [
+            "jwt_signature_key",
+            "resource_all_checks_required"
+          ],
+          "source_status": "mapped",
+          "source_kind": "model_interpretation",
+          "source": {
+            "document_id": "original",
+            "kind": "model_interpretation",
+            "spans": [
+              {
+                "start": 4550,
+                "end": 4653,
+                "quote": "6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter."
+              },
+              {
+                "start": 8021,
+                "end": 8449,
+                "quote": "For such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6.\n\n   The resource server MUST NOT grant access to the resource unless all\n   checks are successful."
+              }
+            ]
+          },
+          "source_quote": "6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter.\n\nFor such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6.\n\n   The resource server MUST NOT grant access to the resource unless all\n   checks are successful.",
+          "condition": "proof_jwk_is_received_not_token_trust_root",
+          "unresolved_fact_fields_for_review": [
+            "proof_public_key/knowers",
+            "proof_public_key/knowers_complete",
+            "proof_public_key/owners",
+            "proof_public_key/paired_with",
+            "proof_public_key/uses"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "separately_validated_token_key_required": true,
+          "machine_enforced": false,
+          "independent_interpretation_review_needed": true
+        }
+      ],
+      "advisory_source_obligations": [],
+      "profile_specific_source_obligations": [
+        {
+          "id": "server_jti_tracking",
+          "kind": "profile_condition",
+          "fact_ids": [
+            "server_jti_tracking"
+          ],
+          "statement_id": "server_jti_tracking_context",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 6293,
+                "end": 6851,
+                "quote": "In the context of the target URI, servers can store the jti value of\n   each DPoP proof for the time window in which the respective DPoP\n   proof JWT would be accepted to prevent multiple uses of the same DPoP\n   proof.  HTTP requests to the same URI for which the jti value has\n   been seen before would be declined.  When strictly enforced, such a\n   single-use check provides a very strong protection against DPoP proof\n   replay, but it may not always be feasible in practice, e.g., when\n   multiple servers behind a single endpoint have no shared state."
+              }
+            ]
+          },
+          "source_quote": "In the context of the target URI, servers can store the jti value of\n   each DPoP proof for the time window in which the respective DPoP\n   proof JWT would be accepted to prevent multiple uses of the same DPoP\n   proof.  HTTP requests to the same URI for which the jti value has\n   been seen before would be declined.  When strictly enforced, such a\n   single-use check provides a very strong protection against DPoP proof\n   replay, but it may not always be feasible in practice, e.g., when\n   multiple servers behind a single endpoint have no shared state.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "server_jti_tracking/peer"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "profiles": [
+            "D1",
+            "D2",
+            "D4"
+          ],
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "client_nonce_reuse",
+          "kind": "profile_condition",
+          "fact_ids": [
+            "client_nonce_reuse"
+          ],
+          "statement_id": "client_nonce_reuse_permission",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 7744,
+                "end": 7812,
+                "quote": "it is acceptable for clients to use the same nonce multiple\n   times"
+              }
+            ]
+          },
+          "source_quote": "it is acceptable for clients to use the same nonce multiple\n   times",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "client_nonce_reuse/exceptions",
+            "client_nonce_reuse/peer",
+            "client_nonce_reuse/when"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "profiles": [
+            "D2",
+            "D3"
+          ],
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "server_nonce_reuse",
+          "kind": "profile_condition",
+          "fact_ids": [
+            "nonce_reuse"
+          ],
+          "statement_id": "server_nonce_reuse_permission",
+          "source_status": "mapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 7817,
+                "end": 7872,
+                "quote": "for the server to accept the same nonce multiple times."
+              }
+            ]
+          },
+          "source_quote": "for the server to accept the same nonce multiple times.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "nonce_reuse/exceptions",
+            "nonce_reuse/when"
+          ],
+          "source_review_needed": false,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "profiles": [
+            "D2",
+            "D3"
+          ],
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "conditional_token_replay",
+          "kind": "profile_condition",
+          "fact_ids": [
+            "nonce_replay_condition"
+          ],
+          "statement_id": "conditional_token_replay_statement",
+          "source_status": "unresolved",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 7874,
+                "end": 8019,
+                "quote": "As\n   long as the jti value is tracked and duplicates are rejected for the\n   lifetime of the nonce, there is no additional risk of token replay."
+              }
+            ]
+          },
+          "source_quote": "As\n   long as the jti value is tracked and duplicates are rejected for the\n   lifetime of the nonce, there is no additional risk of token replay.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [
+            "nonce_replay_condition/exceptions",
+            "nonce_replay_condition/peer",
+            "nonce_replay_condition/subject",
+            "nonce_replay_condition/threats"
+          ],
+          "source_review_needed": true,
+          "field_scope_review_needed": true,
+          "machine_enforced": false,
+          "profiles": [
+            "D2"
+          ],
+          "independent_interpretation_review_needed": true
+        },
+        {
+          "id": "server_nonce_replay_mitigation",
+          "kind": "profile_condition",
+          "fact_ids": [],
+          "statement_id": "server_nonce_replay_mitigation",
+          "source_status": "unmapped",
+          "source": {
+            "document_id": "original",
+            "kind": "original_explicit",
+            "spans": [
+              {
+                "start": 7595,
+                "end": 7710,
+                "quote": "Server-provided nonces are an effective means for further reducing\n   the chances for successful DPoP proof replay."
+              }
+            ]
+          },
+          "source_quote": "Server-provided nonces are an effective means for further reducing\n   the chances for successful DPoP proof replay.",
+          "condition": "always",
+          "unresolved_fact_fields_for_review": [],
+          "source_review_needed": true,
+          "field_scope_review_needed": false,
+          "machine_enforced": false,
+          "profiles": [
+            "D2",
+            "D3"
+          ],
+          "independent_interpretation_review_needed": true
+        }
+      ],
+      "structure_relation_audit": {
+        "declared_relation_count": 4,
+        "cross_module_relation_count": 1,
+        "cross_module_relation_ids": [
+          "rel_ath_uses_submitted_token"
+        ],
+        "requires_review": true,
+        "authority": "presence_check_only_interpreted_relations_pending_review"
+      },
+      "external_model_contracts": [
+        {
+          "id": "trusted_token_validation",
+          "status": "unreviewed_external_boundary",
+          "source_fact": false,
+          "purpose": "derive token validity and bound key from trusted issuer evidence"
+        },
+        {
+          "id": "http_jws_jwt_parsing",
+          "status": "unreviewed_external_boundary",
+          "source_fact": false,
+          "purpose": "bind parsed header, claims, signature and URI to the same request"
+        },
+        {
+          "id": "nonce_issuance_policy",
+          "status": "unreviewed_external_boundary",
+          "source_fact": false,
+          "purpose": "record whether a server nonce was provided for each request"
+        }
+      ],
+      "blocking_source_obligation_ids": [
+        "receiver_check_10",
+        "receiver_check_12a",
+        "receiver_check_12b",
+        "honest_client_jti_generation",
+        "dpop_bound_token_authorization_scheme",
+        "all_applicable_checks_conjoined",
+        "proof_key_network_origin"
+      ],
+      "blocking_profile_source_obligation_ids": [
+        "conditional_token_replay",
+        "server_nonce_replay_mitigation"
+      ],
+      "field_scope_review_obligation_ids": [
+        "receiver_check_1",
+        "receiver_check_2",
+        "receiver_check_3",
+        "receiver_check_4",
+        "receiver_check_5",
+        "receiver_check_6",
+        "receiver_check_7",
+        "receiver_check_8",
+        "receiver_check_9",
+        "receiver_check_10",
+        "receiver_check_11",
+        "receiver_check_12a",
+        "receiver_check_12b",
+        "honest_client_jti_generation",
+        "dpop_bound_token_authorization_scheme",
+        "all_applicable_checks_conjoined",
+        "proof_key_network_origin"
+      ],
+      "blocking_model_obligation_ids": [
+        "receiver_check_1",
+        "receiver_check_2",
+        "receiver_check_3",
+        "receiver_check_4",
+        "receiver_check_5",
+        "receiver_check_6",
+        "receiver_check_7",
+        "receiver_check_8",
+        "receiver_check_9",
+        "receiver_check_10",
+        "receiver_check_11",
+        "receiver_check_12a",
+        "receiver_check_12b",
+        "honest_client_jti_generation",
+        "dpop_bound_token_authorization_scheme",
+        "all_applicable_checks_conjoined",
+        "proof_key_network_origin"
+      ],
+      "status": "incomplete",
+      "not_an_audit_task_scope": true,
+      "source_relations": [
+        {
+          "id": "rel_signature_check_uses_proof_jwk",
+          "kind": "depends_on",
+          "from_id": "jwt_signature_check",
+          "to_id": "proof_public_key",
+          "source": {
+            "document_id": "original",
+            "kind": "model_interpretation",
+            "spans": [
+              {
+                "start": 4550,
+                "end": 4653,
+                "quote": "6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter."
+              }
+            ]
+          },
+          "source_statement_ids": [
+            "jwt_signature_key"
+          ],
+          "cross_module": false,
+          "review_status": "pending_independent_semantic_review",
+          "machine_enforced": false
+        },
+        {
+          "id": "rel_token_binding_uses_proof_jwk",
+          "kind": "depends_on",
+          "from_id": "dpop_check_12b",
+          "to_id": "proof_public_key",
+          "source": {
+            "document_id": "original",
+            "kind": "model_interpretation",
+            "spans": [
+              {
+                "start": 5272,
+                "end": 5590,
+                "quote": "12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof."
+              },
+              {
+                "start": 4550,
+                "end": 4653,
+                "quote": "6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter."
+              }
+            ]
+          },
+          "source_statement_ids": [
+            "source_check_12b",
+            "jwt_signature_key"
+          ],
+          "cross_module": false,
+          "review_status": "pending_independent_semantic_review",
+          "machine_enforced": false
+        },
+        {
+          "id": "rel_ath_uses_submitted_token",
+          "kind": "depends_on",
+          "from_id": "dpop_check_12a",
+          "to_id": "client_dpop_authorization_scheme",
+          "source": {
+            "document_id": "original",
+            "kind": "model_interpretation",
+            "spans": [
+              {
+                "start": 5272,
+                "end": 5590,
+                "quote": "12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof."
+              },
+              {
+                "start": 8451,
+                "end": 9087,
+                "quote": "A DPoP-bound access token is sent using the Authorization request\n   header field per Section 11.6.2 of [RFC9110] with an authentication\n   scheme of DPoP.  The syntax of the Authorization header field for the\n   DPoP scheme uses the token68 syntax defined in Section 11.2 of\n   [RFC9110] for credentials and is repeated below for ease of\n   reference.  The ABNF notation syntax for DPoP authentication scheme\n   credentials is as follows:\n\n   token68    = 1*( ALPHA / DIGIT /\n                    \"-\" / \".\" / \"_\" / \"~\" / \"+\" / \"/\" ) *\"=\"\n\n   credentials = \"DPoP\" 1*SP token68\n\n                 Figure 12: DPoP Authentication Scheme ABNF"
+              }
+            ]
+          },
+          "source_statement_ids": [
+            "source_check_12a",
+            "resource_dpop_authorization_scheme"
+          ],
+          "cross_module": true,
+          "review_status": "pending_independent_semantic_review",
+          "machine_enforced": false
+        },
+        {
+          "id": "rel_nonce_replay_claim_requires_jti_tracking",
+          "kind": "depends_on",
+          "from_id": "nonce_replay_condition",
+          "to_id": "server_jti_tracking",
+          "source": {
+            "document_id": "original",
+            "kind": "model_interpretation",
+            "spans": [
+              {
+                "start": 7874,
+                "end": 8019,
+                "quote": "As\n   long as the jti value is tracked and duplicates are rejected for the\n   lifetime of the nonce, there is no additional risk of token replay."
+              },
+              {
+                "start": 6293,
+                "end": 6851,
+                "quote": "In the context of the target URI, servers can store the jti value of\n   each DPoP proof for the time window in which the respective DPoP\n   proof JWT would be accepted to prevent multiple uses of the same DPoP\n   proof.  HTTP requests to the same URI for which the jti value has\n   been seen before would be declined.  When strictly enforced, such a\n   single-use check provides a very strong protection against DPoP proof\n   replay, but it may not always be feasible in practice, e.g., when\n   multiple servers behind a single endpoint have no shared state."
+              }
+            ]
+          },
+          "source_statement_ids": [
+            "conditional_token_replay_statement",
+            "server_jti_tracking_context"
+          ],
+          "cross_module": false,
+          "review_status": "pending_independent_semantic_review",
+          "machine_enforced": false
+        }
+      ],
+      "blocking_relation_ids": [
+        "rel_signature_check_uses_proof_jwk",
+        "rel_token_binding_uses_proof_jwk",
+        "rel_ath_uses_submitted_token",
+        "rel_nonce_replay_claim_requires_jti_tracking"
+      ],
+      "blocking_interpretation_review_obligation_ids": [
+        "receiver_check_1",
+        "receiver_check_2",
+        "receiver_check_3",
+        "receiver_check_4",
+        "receiver_check_5",
+        "receiver_check_6",
+        "receiver_check_7",
+        "receiver_check_8",
+        "receiver_check_9",
+        "receiver_check_10",
+        "receiver_check_11",
+        "receiver_check_12a",
+        "receiver_check_12b",
+        "honest_client_jti_generation",
+        "dpop_bound_token_authorization_scheme",
+        "all_applicable_checks_conjoined",
+        "proof_key_network_origin"
+      ],
+      "blocking_profile_interpretation_review_obligation_ids": [
+        "server_jti_tracking",
+        "client_nonce_reuse",
+        "server_nonce_reuse",
+        "conditional_token_replay",
+        "server_nonce_replay_mitigation"
+      ],
+      "advisory_interpretation_review_obligation_ids": []
+    }
+  },
+  "runtime_admission_granted": false,
+  "normal_generation_eligible": false,
+  "semantic_fidelity_verified": false,
+  "model_calls": 0,
+  "prover_calls": 0,
+  "previous_report_sha256": "e39e3e4b1e750709aabe02cdae5c341fdae612f90e1de91eadc37ded3f8e2c78",
+  "source_verification_sha256": "be29e0d87e75b4860b6d5ebafbb44ecbcb2b25ba1cb4b6683ad703bd3acd0b60",
+  "report_sha256": "21f9b3a03a4b3b73c44070c3907269dd357df2798f489dd349767eaa34a88eec"
+}

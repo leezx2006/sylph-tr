@@ -1,0 +1,28 @@
+{
+  "changed_repair_characters": 75,
+  "changed_source_characters": 92,
+  "claim_boundary": "The patch is a deterministic exact diff from the reviewed mutant to rule-equivalent reviewed repair. It is construction evidence, not a security proof or a unique-root-cause claim.",
+  "mutant_model_sha256": "8971ae824d34b24c0902a164d5a755179f95d9978851c2ee5f7d9b8f7febbcb4",
+  "operation_count": 1,
+  "operations": [
+    {
+      "after": "    !LtpK(a, pkI),                            // long-term public key of a\n",
+      "before": "    In(<a, pkI>),                              // MUTATION: attacker-selected initiator key\n",
+      "end": 6687,
+      "operation": "splice_exact",
+      "source_line_end": 221,
+      "source_line_start": 221,
+      "start": 6595
+    }
+  ],
+  "repair_model_sha256": "2198e84ac13d32d8b3bcdd695a4c3cd068ccaca164fc0d57b144548d3268de36",
+  "reviewed_repair_model_sha256": "2198e84ac13d32d8b3bcdd695a4c3cd068ccaca164fc0d57b144548d3268de36",
+  "schema_version": "sylph-tr.deterministic-repair-patch/2.0",
+  "theory_name_normalized_before_diff": true,
+  "typed_path": [
+    "rules",
+    "Handshake_St_Resp_1",
+    "premises",
+    "initiator_public_key"
+  ]
+}

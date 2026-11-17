@@ -1,0 +1,83 @@
+theory AbstractIBE
+begin
+
+builtins: symmetric-encryption
+
+// Public key infrastructure
+functions: pk/1, sk/1
+
+// Identity-based encryption functions
+functions: masterPk/1, masterSk/1, extractSk/2
+
+// Protocol rules
+rule Setup:
+  [ Fr(~msk) ]
+  -->
+  [ !MasterKey(~msk), !MasterPublicKey(masterPk(~msk)), Out(masterPk(~msk)) ]
+
+rule Extract:
+  [ !MasterKey(msk), Fr(~id) ]
+  -->
+  [ !Identity(~id, extractSk(msk, ~id)), !PublicID(~id), Out(~id) ]
+
+rule Alice_sends:
+  [ Fr(~challenge), !Identity(~idA, skA), !PublicID(~idB) ]
+  -->
+  [ Alice_sent(~idA, ~idB, ~challenge), 
+    Out(senc(~challenge, ~idB)) ]
+
+rule Bob_receives:
+  [ In(senc(challenge, idB)), 
+    !Identity(idB, skB), 
+    !PublicID(idA),
+    Fr(~response) ]
+  -->
+  [ Bob_received(idB, idA, challenge, ~response),
+    Out(senc(<challenge, ~response>, idA)) ]
+
+rule Alice_receives:
+  [ In(senc(<challenge, response>, idA)),
+    Alice_sent(idA, idB, challenge),
+    !Identity(idA, skA) ]
+  -->
+  [ Alice_completed(idA, idB, challenge, response) ]
+
+// Compromise rules
+rule Reveal_master_key:
+  [ !MasterKey(msk) ]
+  -->
+  [ Out(msk), RevealedMasterKey() ]
+
+rule Reveal_identity_key:
+  [ !Identity(id, sk) ]
+  -->
+  [ Out(sk), RevealedID(id) ]
+
+// Restrictions
+restriction Equality:
+  "All x y #i. Eq(x,y)@i ==> x = y"
+
+// Lemmas
+lemma secrecy_challenge:
+  "All idA idB challenge #i.
+    Alice_completed(idA, idB, challenge, response)@i ==>
+    (Ex #r. RevealedID(idB)@r) |
+    (Ex #r. RevealedMasterKey()@r) |
+    not (Ex #j. K(challenge)@j)"
+
+lemma non_injective_agreement:
+  "All idA idB challenge response #i.
+    Alice_completed(idA, idB, challenge, response)@i ==>
+    (Ex #j. Bob_received(idB, idA, challenge, response)@j) |
+    (Ex #r. RevealedID(idB)@r) |
+    (Ex #r. RevealedMasterKey()@r)"
+
+lemma sanity_check:
+  exists-trace
+  "Ex idA idB challenge response #i.
+    Alice_completed(idA, idB, challenge, response)@i &
+    not (Ex #r. RevealedID(idA)@r) &
+    not (Ex #r. RevealedID(idB)@r) &
+    not (Ex #r. RevealedMasterKey()@r)"
+
+end

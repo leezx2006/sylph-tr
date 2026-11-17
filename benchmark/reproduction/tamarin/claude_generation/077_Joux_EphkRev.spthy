@@ -1,0 +1,146 @@
+theory Joux_Protocol
+begin
+
+builtins: bilinear-pairing, signing, multiset
+
+section{* Joux Protocol: A One-Round Tripartite Diffie-Hellman *}
+
+/*
+ * Protocol:    Joux Tripartite Diffie-Hellman
+ * Author:      A. Joux
+ * Modeler:     Benedikt Schmidt
+ * Date:        July 2012
+ * Source:      A One Round Protocol for Tripartite Diffie-Hellman
+ * Status:      Working
+ */
+
+/* 
+ * Protocol description:
+ * This protocol allows three parties to establish a shared session key
+ * with Perfect Forward Secrecy (PFS) in a single round of communication.
+ */
+
+// Public key infrastructure
+rule Register_pk:
+    [ Fr(~ltk) ]
+  -->
+    [ !Ltk($A, ~ltk), !Pk($A, 'g'^~ltk), Out('g'^~ltk) ]
+
+// Reveals for the adversary
+rule Reveal_ltk:
+    [ !Ltk(A, ltk) ]
+  --[ RevealLtk(A) ]->
+    [ Out(ltk) ]
+
+// Step 1: Participant A generates and sends ephemeral key
+rule Proto1:
+    [ Fr(~ekA),  // Fresh ephemeral key
+      !Ltk(A, ltkA), !Pk(B, pkB), !Pk(C, pkC) ]
+  --[ Step1(A, B, C, ~ekA) ]->
+    [ Proto1_State(A, B, C, ~ekA, ltkA), 
+      Out(<A, 'g'^~ekA, sign{'g'^~ekA, A, B, C}ltkA>) ]
+
+// Step 2: Participant B receives message from A and generates ephemeral key
+rule Proto2:
+    [ In(<A, hkA, signature>),
+      Fr(~ekB),
+      !Ltk(B, ltkB), !Pk(A, pkA), !Pk(C, pkC),
+      !Pk(A, 'g'^ltkA) ]
+  --[ Eq(verify(signature, {'g'^~ekA, A, B, C}, 'g'^ltkA), true),
+      Step2(A, B, C, ~ekB) ]->
+    [ Proto2_State(A, B, C, hkA, ~ekB, ltkB),
+      Out(<B, 'g'^~ekB, sign{'g'^~ekB, A, B, C}ltkB>) ]
+
+// Step 3: Participant C receives messages from A and B, computes session key
+rule Proto3:
+    [ In(<A, hkA, sigA>), In(<B, hkB, sigB>),
+      Fr(~ekC),
+      !Ltk(C, ltkC), !Pk(A, pkA), !Pk(B, pkB),
+      !Pk(A, 'g'^ltkA), !Pk(B, 'g'^ltkB) ]
+  --[ Eq(verify(sigA, {hkA, A, B, C}, 'g'^ltkA), true),
+      Eq(verify(sigB, {hkB, A, B, C}, 'g'^ltkB), true),
+      Step3(A, B, C, ~ekC),
+      SessionKey(A, B, C, e(hkA, hkB)^~ekC) ]->
+    [ Proto3_State(A, B, C, hkA, hkB, ~ekC, ltkC, e(hkA, hkB)^~ekC),
+      Out(<C, 'g'^~ekC, sign{'g'^~ekC, A, B, C}ltkC>) ]
+
+// A and B compute the session key after receiving all messages
+rule ProtoA_Key:
+    [ Proto1_State(A, B, C, ekA, ltkA),
+      In(<B, hkB, sigB>), In(<C, hkC, sigC>),
+      !Pk(B, 'g'^ltkB), !Pk(C, 'g'^ltkC) ]
+  --[ Eq(verify(sigB, {hkB, A, B, C}, 'g'^ltkB), true),
+      Eq(verify(sigC, {hkC, A, B, C}, 'g'^ltkC), true),
+      SessionKey(A, B, C, e(hkB, hkC)^ekA),
+      Honest(A), Honest(B), Honest(C),
+      SessionKeyEstablished(A, B, C) ]->
+    [ ProtoA_Key_State(A, B, C, e(hkB, hkC)^ekA) ]
+
+rule ProtoB_Key:
+    [ Proto2_State(A, B, C, hkA, ekB, ltkB),
+      In(<C, hkC, sigC>),
+      !Pk(A, 'g'^ltkA), !Pk(C, 'g'^ltkC) ]
+  --[ Eq(verify(sigC, {hkC, A, B, C}, 'g'^ltkC), true),
+      SessionKey(A, B, C, e(hkA, hkC)^ekB),
+      Honest(A), Honest(B), Honest(C),
+      SessionKeyEstablished(B, A, C) ]->
+    [ ProtoB_Key_State(A, B, C, e(hkA, hkC)^ekB) ]
+
+// Ephemeral key reveal
+rule EphkRev:
+    [ Proto1_State(A, B, C, ekA, ltkA) ]
+  --[ RevealEphk(A) ]->
+    [ Out(ekA) ]
+
+// Helper lemmas
+lemma types [sources]:
+  " (All A B C sk #i.
+      SessionKey(A, B, C, sk) @ #i
+        ==> (Ex #j. Step1(A, B, C, sk) @ #j & j < i)
+            | (Ex #j. Step2(A, B, C, sk) @ #j & j < i)
+            | (Ex #j. Step3(A, B, C, sk) @ #j & j < i)
+    )
+  "
+
+// Session key establishment
+lemma session_key_establish [existence]:
+  " Ex A B C #i #j #k sk1 sk2 sk3.
+      SessionKey(A, B, C, sk1) @ #i &
+      SessionKey(B, A, C, sk2) @ #j &
+      SessionKey(C, A, B, sk3) @ #k &
+      not (Ex #r. RevealLtk(A) @ #r & #r < #i) &
+      not (Ex #r. RevealLtk(B) @ #r & #r < #j) &
+      not (Ex #r. RevealLtk(C) @ #r & #r < #k) &
+      sk1 = sk2 & sk2 = sk3
+  "
+
+// Session key secrecy
+lemma session_key_secrecy:
+  " All A B C sk #i.
+      SessionKey(A, B, C, sk) @ #i &
+      not (Ex #r. RevealLtk(A) @ #r & #r < #i) &
+      not (Ex #r. RevealLtk(B) @ #r & #r < #i) &
+      not (Ex #r. RevealLtk(C) @ #r & #r < #i) &
+      not (Ex #r. RevealEphk(A) @ #r) &
+      not (Ex #r. RevealEphk(B) @ #r) &
+      not (Ex #r. RevealEphk(C) @ #r) &
+      Honest(A) @ #i & Honest(B) @ #i & Honest(C) @ #i
+    ==> not (Ex #j. K(sk) @ #j)
+  "
+
+// Perfect Forward Secrecy (PFS)
+lemma perfect_forward_secrecy:
+  " All A B C sk #i #j.
+      SessionKeyEstablished(A, B, C) @ #i &
+      K(sk) @ #j &
+      SessionKey(A, B, C, sk) @ #i &
+      not (Ex #r. RevealEphk(A) @ #r) &
+      not (Ex #r. RevealEphk(B) @ #r) &
+      not (Ex #r. RevealEphk(C) @ #r) &
+      Honest(A) @ #i & Honest(B) @ #i & Honest(C) @ #i
+    ==> (Ex #r. RevealLtk(A) @ #r & #r < #i) |
+        (Ex #r. RevealLtk(B) @ #r & #r < #i) |
+        (Ex #r. RevealLtk(C) @ #r & #r < #i)
+  "
+
+end

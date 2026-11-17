@@ -415,7 +415,7 @@ def test_goal_review_checks_action_projection_even_for_legal_witness_reordering(
     assert review["passed"] is False
 
 
-def test_signer_origin_witness_can_be_well_typed_without_certifying_replay_safety() -> None:
+def test_signer_origin_witness_with_linear_continuation_is_not_a_security_proof() -> None:
     from sylph_tr.benchmark.signature_knowledge_review import review_signature_knowledge_witness
 
     goal = signature_goal()
@@ -432,7 +432,12 @@ def test_signer_origin_witness_can_be_well_typed_without_certifying_replay_safet
         signature_goal=goal, operator_composition=composition, evaluator="goal-reviewer"
     )
     assert fidelity["checks"]["cryptographic_bindings_preserved"] is True
-    assert fidelity["passed"] is False  # No linear verifier continuation; not a security proof.
+    assert fidelity["checks"]["state_lifecycle_preserved"] is True
+    assert fidelity["passed"] is True
+    assert fidelity["evidence"]["state_schedule_review"]["scope"] == (
+        "finite_rule_local_state_and_provenance_replay_not_trace_refinement"
+    )
+    assert fidelity["review_scope"] == "structured_signature_goal_to_candidate_not_natural_language_review"
 
 
 def test_goal_review_accepts_optional_signed_field_without_expanding_agreement_claim():

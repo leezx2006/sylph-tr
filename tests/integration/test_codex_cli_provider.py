@@ -132,10 +132,10 @@ def test_json_string_fallback_still_sends_action_schema_without_private_annotati
         "x-sylph-tr-private-oracle":"DO_NOT_SEND"}
     provider=CodexCliProvider(Path(sys.executable), tmp_path)
     def external(command, **kwargs):
-        payload=json.loads(kwargs["input"].split("\n",1)[1])
+        payload=json.loads(kwargs["input"].decode("utf-8").split("\n",1)[1])
         assert payload["result_json_schema"]["properties"]["operation"]["enum"] == ["send_message"]
         assert payload["result_json_schema"]["required"] == ["operation"]
-        assert "DO_NOT_SEND" not in kwargs["input"]
+        assert "DO_NOT_SEND" not in kwargs["input"].decode("utf-8")
         Path(command[command.index("--output-last-message")+1]).write_text(
             json.dumps({"result_json":json.dumps({"operation":"send_message"})}),encoding="utf-8")
         return subprocess.CompletedProcess(command,0,'{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":4}}\n',"")

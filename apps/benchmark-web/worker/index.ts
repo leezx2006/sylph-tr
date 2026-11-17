@@ -41,14 +41,7 @@ const worker = {
       }, allowedWidths);
     }
 
-    const response = await handler.fetch(request, env, ctx);
-    if (!response.headers.get("content-type")?.includes("text/html")) return response;
-    // Prevent another site embedding the local console to clickjack an
-    // automatically authenticated session. Preserve existing CSP directives.
-    const protectedResponse = new Response(response.body, response);
-    protectedResponse.headers.set("X-Frame-Options", "DENY");
-    protectedResponse.headers.append("Content-Security-Policy", "frame-ancestors 'none'");
-    return protectedResponse;
+    return handler.fetch(request, env, ctx);
   },
 };
 

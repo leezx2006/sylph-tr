@@ -33,7 +33,7 @@ export function TaskStudio({ workflow, lane, state, setup, audit, onCancel, onDo
   const data = buildWorkspace(workflow);
   const repaired = data.repairs.length > 0;
   const awaitingReview = verdict.status === "awaiting_fidelity" || state === "awaiting_fidelity";
-  const nextStep = verdict.accepted ? "可以下载已验收模型，也可以查看生成过程和引用的知识。" : verdict.modeling_accepted ? "已保留忠实模型与分析结论。发现攻击不代表建模失败；修改协议设计需要显式授权的新合同与新候选，不能继续把原模型修到安全。" : awaitingReview ? "请由独立评估者检查需求与模型是否一致，并在下方提交审核签名。完成审核前，任务尚未通过严格验收。" : ["running", "queued", "submitting", "cancelling"].includes(state) ? "任务仍在处理，请在查看进度中等待更新。" : "打开验证记录查看未通过或未完成的原因；修正模型需要原文或确认合同依据，修改协议设计需要新的授权。";
+  const nextStep = verdict.accepted ? "可以下载已验收模型，也可以查看生成过程和引用的知识。" : awaitingReview ? "请由独立评估者检查需求与模型是否一致，并在下方提交审核签名。完成审核前，任务尚未通过严格验收。" : ["running", "queued", "submitting", "cancelling"].includes(state) ? "任务仍在处理，请在查看进度中等待更新。" : "打开验证记录查看未通过或未完成的原因；需要修改需求时，返回第一步调整后重新运行。";
   const canCancel = Boolean(id && onCancel && ["running", "queued"].includes(state));
   const choose = (panel: StudioPanel) => setSelection({ key, panel });
   const inspect = (panel: string) => { setEvidence({ key, panel }); choose("run"); };
@@ -58,7 +58,7 @@ export function TaskStudio({ workflow, lane, state, setup, audit, onCancel, onDo
       <div className="studio-setup" hidden={panel !== "setup"}>{id ? <p className="studio-draft-note">这里保留任务配置。编辑草稿不会改变正在查看的运行记录；再次提交会创建新任务。</p> : null}{setup}</div>
       <div className="studio-run" hidden={panel !== "run"}>{id ? <WorkflowWorkspace key={`${key}:${evidence?.key === key ? evidence.panel : "follow"}`} initialPanel={evidence?.key === key ? evidence.panel : undefined} workflow={workflow} lane={lane} /> : <div className="studio-run-empty"><EmptyState title={state === "submitting" ? "正在提交任务" : "等待本次运行"} detail={state === "submitting" ? "任务创建后，这里会自动显示进度，无需重复提交。" : "先填写协议需求，再点击开始生成并验证。"} /><button type="button" onClick={() => choose("setup")}>返回填写需求</button></div>}</div>
       {panel === "audit" ? id ? <div className="studio-audit">
-        <article className="studio-review-summary"><div><span>本次任务结果</span><h2>{verdict.modeling_accepted ? verdict.modeling_label : verdict.label}</h2><p>{verdict.reason}</p><div className="studio-next-step"><strong>下一步</strong><p>{nextStep}</p></div></div>{verdict.accepted && onDownload ? <button type="button" className="primary" onClick={onDownload}>下载已验收模型</button> : <button type="button" onClick={() => inspect("verification")}>查看验证记录</button>}</article>
+        <article className="studio-review-summary"><div><span>本次任务结果</span><h2>{verdict.label}</h2><p>{verdict.reason}</p><div className="studio-next-step"><strong>下一步</strong><p>{nextStep}</p></div></div>{verdict.accepted && onDownload ? <button type="button" className="primary" onClick={onDownload}>下载已验收模型</button> : <button type="button" onClick={() => inspect("verification")}>查看验证记录</button>}</article>
         <div className="result-evidence-links" aria-label="本次任务的生成与证据">
           <button type="button" onClick={() => inspect("requirements")}><strong>模型生成了什么</strong><small>需求理解与生成内容</small></button>
           <button type="button" onClick={() => inspect("retrieval")}><strong>参考了哪些知识</strong><small>{data.knowledge.length} 条检索记录 · 查看来源与使用情况</small></button>

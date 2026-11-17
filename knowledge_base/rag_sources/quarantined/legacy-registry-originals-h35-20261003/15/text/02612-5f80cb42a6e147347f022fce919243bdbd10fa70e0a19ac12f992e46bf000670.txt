@@ -1,0 +1,60 @@
+theory server___tg
+begin
+
+builtins: multiset, symmetric-encryption
+
+rule S_27___NoneTo1ToMany:
+    [ Fr(~pid)
+    , Init_21(role_22, ka_24, kb_23)
+    ]
+  --[ 
+    ]->
+    [ StB(~pid, 'tgk2', <ka_24, kb_23, role_22>)
+    ]
+
+rule S_27___2To3To6___role_A:
+  [StB(~pid, 'tgk2', <tgc_ka_0, tgc_kb_0, 'A'>)]--[]->[StF(~pid, 'tgk6', <tgc_ka_0>)]
+
+rule S_27___ManyTo6To6:
+    [ StF(~pid, 'tgk6', <tgc_ka_0>)
+    , In(m_25)
+    ]
+  --[ 
+    ]->
+    [ StF(~pid, 'tgk6', <tgc_ka_0>)
+    , Out(senc(m_25, tgc_ka_0))
+    ]
+
+rule S_27___2To8ToMany___role_B:
+  [StB(~pid, 'tgk2', <tgc_ka_0, tgc_kb_0, 'B'>)]--[]->[StB(~pid, 'tgk8', <'0', tgc_kb_0>)]
+
+rule S_27___8To9To12:
+  [StB(~pid, 'tgk8', <tgc_i_0, tgc_kb_0>)]--[TgCellNeq(tgc_i_0, '5')]->[StF(
+~pid, 'tgk12', <tgc_i_0, tgc_kb_0>)]
+
+rule S_27___13To9To12:
+  [StB(~pid, 'tgk13', <tgc_i_0, tgc_kb_0>)]--[TgCellNeq(tgc_i_0, '5')]->[StF(
+~pid, 'tgk12', <tgc_i_0, tgc_kb_0>)]
+
+rule S_27___8To10ToNone:
+  [StB(~pid, 'tgk8', <'5', tgc_kb_0>)]--[]->[]
+
+rule S_27___13To10ToNone:
+  [StB(~pid, 'tgk13', <'5', tgc_kb_0>)]--[]->[]
+
+rule S_27___ManyTo12ToMany:
+    [ StF(~pid, 'tgk12', <tgc_i_0, tgc_kb_0>)
+    , In(m_26)
+    ]
+  --[ 
+    ]->
+    [ StB(~pid, 'tgk13', <((tgc_i_0) + ('1')), tgc_kb_0>)
+    , Out(senc(m_26, tgc_kb_0))
+    ]
+
+restriction tg_cell_neq_restriction:
+  "not Ex x_29 #i_28 .
+         TgCellNeq(x_29, x_29) @ #i_28"
+
+end
+

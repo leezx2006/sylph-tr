@@ -1,0 +1,133 @@
+theory Secure_Communication_Protocol
+/*
+ * Protocol: Secure Communication Protocol between Alice and Bob
+ * Modeler: Claude
+ * Date: June 9, 2025
+ * Status: Development
+ */
+
+begin
+
+builtins: hashing, symmetric-encryption
+
+// Function definitions for public/private key pairs
+functions: pk/1, sk/1, senc/2, sdec/2
+
+// Equations for symmetric encryption/decryption
+equations: sdec(senc(m, k), k) = m
+
+// Rules for key setup and message exchange
+
+// Public key infrastructure
+rule Generate_Key_Pair:
+    [ Fr(~ltkA) ]
+  -->
+    [ !LtK($A, ~ltkA), !PK($A, pk(~ltkA)) ]
+
+// Symmetric key establishment
+rule Establish_Symmetric_Key:
+    [ Fr(~k_A_B) ]
+  -->
+    [ !SharedKey($A, $B, ~k_A_B) ]
+
+// Alice initiates the protocol (Message 1)
+rule Alice_1:
+    let 
+        msg1 = senc(<$A, $B, ~N, h(~N)>, k_A_B)
+    in
+    [ Fr(~N),
+      !LtK($A, ltkA),
+      !PK($B, pkB),
+      !SharedKey($A, $B, k_A_B) ]
+  -->
+    [ Alice_1_State($A, $B, ~N, k_A_B),
+      Out(msg1) ]
+
+// Bob receives Message 1 from Alice
+rule Bob_1:
+    let 
+        msg1 = senc(<A, $B, N, h(N)>, k_A_B)
+    in
+    [ In(msg1),
+      !LtK($B, ltkB),
+      !PK(A, pkA),
+      !SharedKey(A, $B, k_A_B) ]
+  -->
+    [ Bob_1_State($B, A, N, k_A_B) ]
+
+// Bob sends Message 2 to Alice
+rule Bob_2:
+    let 
+        msg2 = senc(~M, k_A_B)
+    in
+    [ Bob_1_State($B, A, N, k_A_B),
+      Fr(~M) ]
+  -->
+    [ Bob_2_State($B, A, N, ~M, k_A_B),
+      Out(msg2) ]
+
+// Alice receives Message 2 from Bob
+rule Alice_2:
+    let 
+        msg2 = senc(M, k_A_B)
+    in
+    [ Alice_1_State($A, $B, N, k_A_B),
+      In(msg2) ]
+  -->
+    [ Alice_2_State($A, $B, N, M, k_A_B) ]
+
+// Alice sends Message 3 to Bob
+rule Alice_3:
+    let 
+        msg3 = senc(h(M), k_A_B)
+    in
+    [ Alice_2_State($A, $B, N, M, k_A_B) ]
+  -->
+    [ Alice_3_State($A, $B, N, M, k_A_B),
+      Out(msg3) ]
+
+// Bob receives Message 3 from Alice
+rule Bob_3:
+    let 
+        msg3 = senc(h(M), k_A_B)
+    in
+    [ Bob_2_State($B, A, N, M, k_A_B),
+      In(msg3) ]
+  -->
+    [ Bob_3_State($B, A, N, M, k_A_B),
+      Secret(A, $B, M),
+      Secret($B, A, N) ]
+
+// Security properties
+
+// Secrecy of Bob's message M
+lemma secrecy_message:
+    "All A B M #i.
+        Secret(A, B, M) @i ==>
+        not (Ex #j. K(M) @j)
+        | (Ex C #r. Reveal(C) @r & (C = A | C = B))"
+
+// Authentication: If Bob believes he has completed the protocol with Alice,
+// then Alice must have been running the protocol with Bob
+lemma auth_Bob_to_Alice:
+    "All B A N M k #i.
+        Bob_3_State(B, A, N, M, k) @i ==>
+        (Ex #j. Alice_1_State(A, B, N, k) @j & j < i)
+        | (Ex X #r. Reveal(X) @r & (X = A | X = B))"
+
+// Authentication: If Alice believes she has completed the protocol with Bob,
+// then Bob must have been running the protocol with Alice
+lemma auth_Alice_to_Bob:
+    "All A B N M k #i.
+        Alice_3_State(A, B, N, M, k) @i ==>
+        (Ex #j. Bob_2_State(B, A, N, M, k) @j & j < i)
+        | (Ex X #r. Reveal(X) @r & (X = A | X = B))"
+
+// Executability: check if the protocol can be executed
+lemma protocol_execution:
+    exists-trace
+    "Ex A B N M k #i #j.
+        Alice_3_State(A, B, N, M, k) @i &
+        Bob_3_State(B, A, N, M, k) @j"
+
+end

@@ -16,13 +16,16 @@ def review_signature_state_schedule(goal, environment, plan, witness, schedule):
         if not condition:
             raise SemanticActionError("fidelity.state_schedule_invalid", "state_plan", message)
     check(isinstance(schedule, Mapping), "state schedule is required")
-    check(set(schedule) == {"schema_version", "blocks", "frontier", "state_policy", "knowledge_witness_sha256",
-          "stored_field_count", "proof_authority", "found", "plan_sha256", "expanded_nodes", "generated_nodes"},
+    schedule_fields = {"schema_version", "blocks", "frontier", "state_policy", "knowledge_witness_sha256",
+                       "stored_field_count", "proof_authority", "found", "plan_sha256", "expanded_nodes", "generated_nodes"}
+    check(set(schedule) in (schedule_fields, schedule_fields | {"budget_report"}),
           "unknown or missing schedule fields")
     check(schedule["schema_version"] == "sylph-tr.rule-state-schedule/1" and schedule["found"] is True
           and schedule["proof_authority"] == "none", "invalid schedule authority")
     check(schedule["state_policy"] in {"linear", "persistent"}, "unknown state policy")
-    body = {k:v for k,v in schedule.items() if k not in {"found", "plan_sha256", "expanded_nodes", "generated_nodes"}}
+    # Search-budget accounting is attached after the schedule digest is made;
+    # it is diagnostic data, not part of the independently replayed plan.
+    body = {k:v for k,v in schedule.items() if k not in {"found", "plan_sha256", "expanded_nodes", "generated_nodes", "budget_report"}}
     check(canonical_sha256(body) == schedule["plan_sha256"], "schedule hash mismatch")
     check(schedule["knowledge_witness_sha256"] == witness["witness_sha256"], "schedule binds another knowledge witness")
 

@@ -1,0 +1,152 @@
+theory PR_1_protocol
+begin
+
+builtins: hashing, asymmetric-encryption, signing
+
+// Facts for protocol state
+facts:
+    !Pk, !Ltk, !State, !BallotRecorded, !VoteTallied, !VoteSent, !BallotForwarded,
+    !ServerReceived, !ServerVerified, !ServerResponded, !VoterSent, !PartiallyTrustedReceived,
+    !PartiallyTrustedForwarded, !ServerProcessed, !ResultPublished, !SetupDone,
+    !VoterKey, !ServerKey, !PartiallyTrustedKey, !VoterHonest, !ServerHonest,
+    !PartiallyTrustedHonest, !VoterCompromised, !ServerCompromised, !PartiallyTrustedCompromised,
+    !VoteRecorded, !VoteCounted, !FaultyBehavior, !AuthViolation
+
+// Action facts for lemmas
+actions:
+    Setup, VoteSent, BallotForwarded, ServerReceived, ServerVerified, ServerResponded,
+    BallotRecorded, VoteTallied, ResultPublished, Faulty, AuthViolation
+
+// Rule: Setup phase - generate keys for voter, server, and partially trusted party
+rule Setup:
+    [ Fr(~voterPriv), Fr(~serverPriv), Fr(~partiallyTrustedPriv) ]
+    -->
+    [ !Ltk($V, ~voterPriv), !Pk($V, pk(~voterPriv)),
+      !Ltk($S, ~serverPriv), !Pk($S, pk(~serverPriv)),
+      !Ltk($P, ~partiallyTrustedPriv), !Pk($P, pk(~partiallyTrustedPriv)),
+      !SetupDone($V, $S, $P),
+      !VoterKey($V), !ServerKey($S), !PartiallyTrustedKey($P),
+      !VoterHonest($V), !ServerHonest($S), !PartiallyTrustedHonest($P),
+      Setup($V, $S, $P) ]
+
+// Rule: Voter sends ballot to partially trusted party
+rule VoterSendsBallot:
+    [ !Ltk($V, ~voterPriv), !Pk($P, ~partiallyTrustedPub), !SetupDone($V, $S, $P),
+      Fr(~ballot) ]
+    -->
+    [ Out( <$V, $P, ~ballot, sign(~ballot, ~voterPriv) > ),
+      !VoteSent($V, $P, ~ballot),
+      VoteSent($V, $P, ~ballot) ]
+
+// Rule: Partially trusted party forwards ballot to server
+rule PartiallyTrustedForwardsBallot:
+    [ In( <$V, $P, ~ballot, ~signature> ),
+      !Pk($V, ~voterPub), !Ltk($P, ~partiallyTrustedPriv), !SetupDone($V, $S, $P),
+      // Verify signature
+      Verify(~signature, ~ballot, ~voterPub) = true
+    ]
+    -->
+    [ Out( <$V, $S, ~ballot, ~signature> ),
+      !BallotForwarded($V, $S, ~ballot),
+      BallotForwarded($V, $S, ~ballot) ]
+
+// Rule: Server receives ballot from partially trusted party
+rule ServerReceivesBallot:
+    [ In( <$V, $S, ~ballot, ~signature> ),
+      !Ltk($S, ~serverPriv), !Pk($V, ~voterPub), !SetupDone($V, $S, $P),
+      // Verify signature
+      Verify(~signature, ~ballot, ~voterPub) = true
+    ]
+    -->
+    [ !ServerReceived($V, $S, ~ballot),
+      ServerReceived($V, $S, ~ballot) ]
+
+// Rule: Server verifies ballot format and generates status messages
+rule ServerVerifiesAndResponds:
+    [ !ServerReceived($V, $S, ~ballot),
+      !Ltk($S, ~serverPriv), !Pk($V, ~voterPub), !SetupDone($V, $S, $P),
+      Fr(~bs), Fr(~vs)
+    ]
+    -->
+    [ Out( <$S, $V, ~bs, ~vs, sign(<~bs, ~vs>, ~serverPriv)> ),
+      !ServerVerified($V, $S, ~ballot),
+      !ServerResponded($V, $S, ~ballot, ~bs, ~vs),
+      ServerVerified($V, $S, ~ballot),
+      ServerResponded($V, $S, ~ballot, ~bs, ~vs) ]
+
+// Rule: Server records ballot and tallies vote
+rule ServerRecordsAndTallies:
+    [ !ServerVerified($V, $S, ~ballot),
+      !Ltk($S, ~serverPriv), !SetupDone($V, $S, $P)
+    ]
+    -->
+    [ !BallotRecorded($V, $S, ~ballot),
+      !VoteTallied($V, $S, ~ballot),
+      !VoteRecorded($V, $S, ~ballot),
+      !VoteCounted($V, $S, ~ballot),
+      BallotRecorded($V, $S, ~ballot),
+      VoteTallied($V, $S, ~ballot) ]
+
+// Rule: Server publishes results
+rule ServerPublishesResults:
+    [ !VoteTallied($V, $S, ~ballot),
+      !Ltk($S, ~serverPriv), !SetupDone($V, $S, $P),
+      Fr(~result)
+    ]
+    -->
+    [ Out( <$S, ~result, sign(~result, ~serverPriv)> ),
+      !ResultPublished($S, ~result),
+      ResultPublished($S, ~result) ]
+
+// Rule: Faulty behavior - adversary creates fake evidence
+rule FaultyBehavior:
+    [ Fr(~fakeBallot), Fr(~fakeSig), !SetupDone($V, $S, $P) ]
+    -->
+    [ !FaultyBehavior($V, $S, ~fakeBallot),
+      Faulty($V, $S, ~fakeBallot) ]
+
+// Rule: Auth violation - server processes unverified ballot
+rule AuthViolation:
+    [ In( <$V, $S, ~ballot, ~signature> ),
+      !Ltk($S, ~serverPriv), !SetupDone($V, $S, $P),
+      // No verification check - this is the violation
+    ]
+    -->
+    [ !AuthViolation($V, $S, ~ballot),
+      AuthViolation($V, $S, ~ballot) ]
+
+// Lemma: Functional lemma - there exists a trace with recorded ballot and tallied vote
+lemma functional:
+    exists-trace
+    "Ex V S ballot.
+        BallotRecorded(V, S, ballot) & VoteTallied(V, S, ballot)"
+
+// Lemma: AuthP lemma - if server is honest, no faulty behavior occurs
+lemma authP:
+    all-traces
+    "All V S ballot.
+        (ServerHonest(S) & BallotRecorded(V, S, ballot))
+        ==> not (Faulty(V, S, ballot))"
+
+// Lemma: Vote integrity - every tallied vote was sent by the voter
+lemma vote_integrity:
+    all-traces
+    "All V S ballot.
+        VoteTallied(V, S, ballot)
+        ==> (VoteSent(V, P, ballot) & BallotForwarded(V, S, ballot))"
+
+// Lemma: Server authentication - server only processes verified ballots
+lemma server_authentication:
+    all-traces
+    "All V S ballot.
+        ServerReceived(V, S, ballot)
+        ==> (exists signature. Verify(signature, ballot, pk(~voterPriv)) = true)"
+
+// Lemma: No faulty behavior when server is honest
+lemma no_faulty_when_server_honest:
+    all-traces
+    "All S.
+        ServerHonest(S)
+        ==> not (exists V ballot. Faulty(V, S, ballot))"
+
+end

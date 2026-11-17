@@ -758,9 +758,6 @@ export type SemanticActionWorkflow = StrictVerdictCarrier & {
   fidelity_review_available?: boolean;
   analysis_complete?: boolean;
   attack_found?: boolean;
-  modeling_accepted?: boolean;
-  modeling_status?: string;
-  modeling_reason?: string;
   proof_outcome_counts?: Record<string, number>;
   unresolved_lemmas?: string[];
   experimental_features?: string[];

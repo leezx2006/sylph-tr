@@ -1,3 +1,5 @@
+import type { ClarificationRecord } from "./requirementClarification";
+
 export type FrozenDocumentModel = {
   task_mode: "model_existing";
   natural_language: string;
@@ -27,12 +29,26 @@ export function parseFrozenDocumentModel(value: unknown): FrozenDocumentModel {
   return structuredClone(value) as FrozenDocumentModel;
 }
 
-export function frozenDocumentModelRequest(value: FrozenDocumentModel, proofTimeout: number): Record<string, unknown> {
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (object(value)) return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonical(value[key])}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+
+export function frozenDocumentModelRequest(value: FrozenDocumentModel, proofTimeout: number, review?: ClarificationRecord | null): Record<string, unknown> {
   if (!Number.isInteger(proofTimeout) || proofTimeout < 10 || proofTimeout > 86400) {
     throw new Error("单引理时限必须是 10–86400 秒的整数。");
   }
+  const frozen = parseFrozenDocumentModel(value);
+  if (review && (review.schema_version !== "sylph-tr.requirement-clarification/1.0" || review.review_kind !== "protocol_requirement_outline"
+      || review.status !== "resolved_requires_fidelity_review" || !/^[0-9a-f]{24}$/.test(review.clarification_id)
+      || review.original_source !== frozen.natural_language || review.generation_input?.protocol_id !== frozen.requirement_environment.protocol_id
+      || Object.entries(frozen).some(([key, expected]) => canonical((review.generation_input as unknown as Record<string, unknown>)?.[key]) !== canonical(expected)))) {
+    throw new Error("需求审核尚未完成或属于另一份原文、固定模型或来源合同，请重新核对。");
+  }
   return {
-    ...parseFrozenDocumentModel(value),
+    ...frozen,
+    ...(review ? {clarification_id: review.clarification_id} : {}),
     executable_operator_mode: false,
     operator_cegis_enabled: false,
     text_rag_enabled: false,

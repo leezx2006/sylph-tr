@@ -37,6 +37,7 @@ def _static_operation_domains(operations, env, role=None):
         "bind_context": {"output_ref": {"Transcript"}, "transcript_ref": {"Transcript"}, "context_ref": {"Request", "Payload", "SessionId"}},
         "sign_registered": {"output_ref": {"Signature"}},
         "verify_registered_signature": {"signature_ref": {"Signature"}, "output_ref": {"Verified"}, "public_key_ref": {"VerificationKey"}},
+        "verify_received_signature": {"signature_ref": {"Signature"}, "output_ref": {"SignatureValid"}, "public_key_ref": {"VerificationKey"}},
         "derive_public_key": {"output_ref": {"VerificationKey"}},
         "encrypt_registered": {"output_ref": {"Ciphertext"}},
         "decrypt_owned": {"ciphertext_ref": {"Ciphertext"}},
@@ -50,7 +51,7 @@ def _static_operation_domains(operations, env, role=None):
         "hash_value": {"output_ref": {"Hash"}},
     }
     key_kinds = {"sign_registered": "signing_private", "derive_public_key": "signing_private",
-                 "verify_registered_signature": "verification_public", "encrypt_registered": "encryption_public",
+                 "verify_registered_signature": "verification_public", "verify_received_signature": "verification_public", "encrypt_registered": "encryption_public",
                  "decrypt_owned": "decryption_private", "compute_mac": "shared", "verify_mac": "shared"}
     result = []
     for original in operations:
@@ -67,7 +68,9 @@ def _static_operation_domains(operations, env, role=None):
             for ref, key in env.keys.items():
                 if key["kind"] != key_kinds[kind]:
                     continue
-                if key["kind"] in {"verification_public", "encryption_public"} and key["trust_source"] not in {"initial", "registered", "certificate"}:
+                if kind == "verify_received_signature" and key["trust_source"] != "network":
+                    continue
+                if kind != "verify_received_signature" and key["kind"] in {"verification_public", "encryption_public"} and key["trust_source"] not in {"initial", "registered", "certificate"}:
                     continue
                 if role is not None and (key["kind"] in {"signing_private", "decryption_private"} and key["owner"] != role
                     or key["kind"] == "shared" and role not in key["owners"]):
@@ -162,6 +165,7 @@ def semantic_action_plan_contract(environment: RequirementEnvironment | Mapping[
         op("project_pair", {"pair_ref": value_ref, "index": {"type": "integer", "enum": [0, 1]}, "output_ref": value_ref}, ["pair_ref", "index", "output_ref"]),
         op("derive_public_key", {"key_ref": key_ref, "output_ref": value_ref}, ["key_ref", "output_ref"]),
         op("verify_registered_signature", {"key_ref": key_ref, "message_ref": value_ref, "signature_ref": value_ref, "output_ref": value_ref, "public_key_ref": value_ref}, ["key_ref", "message_ref", "signature_ref", "output_ref"]),
+        op("verify_received_signature", {"key_ref": key_ref, "message_ref": value_ref, "signature_ref": value_ref, "output_ref": value_ref, "public_key_ref": value_ref}, ["key_ref", "public_key_ref", "message_ref", "signature_ref", "output_ref"]),
         op("compute_mac", {"key_ref": key_ref, "message_ref": value_ref, "output_ref": value_ref}, ["key_ref", "message_ref", "output_ref"]),
         op("verify_mac", {"key_ref": key_ref, "message_ref": value_ref, "mac_ref": value_ref, "output_ref": value_ref}, ["key_ref", "message_ref", "mac_ref", "output_ref"]),
         op("contribute_dh_share", {"exponent_ref": value_ref, "output_ref": value_ref}, ["exponent_ref", "output_ref"]),

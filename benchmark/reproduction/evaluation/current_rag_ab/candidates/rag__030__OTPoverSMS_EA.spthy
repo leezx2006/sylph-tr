@@ -1,0 +1,147 @@
+theory OTP_over_SMS
+begin
+
+/*
+============
+INTRODUCTION
+============
+* Protocol: OTP over SMS
+* Modeler: Lara Schmid
+* Date: March 2020
+* Source: "Advancing the Formal Foundations for Voting Protocols", Lara Schmid, PhD Thesis, ETH Zürich.
+*/
+
+/*============
+SPECIFICATION:
+==============*/
+
+builtins: hashing, symmetric-encryption, asymmetric-encryption
+
+/*============
+FUNCTIONS:
+==============*/
+
+// No custom functions needed
+
+/*============
+RULES:
+==============*/
+
+// Setup: Human agent initializes identity and establishes keys with device and server
+rule Setup_Human:
+  [ Fr(~hId) ]
+  -->
+  [ !HumanKey(~hId, ~hKey)
+  , Out(~hId)
+  ]
+
+rule Setup_Device:
+  [ Fr(~dId)
+  , !HumanKey(~hId, ~hKey)
+  ]
+  -->
+  [ !DeviceKey(~dId, ~hId, ~dKey)
+  , !SecureChannel(~dId, ~hId, ~dKey)
+  , Out(~dId)
+  ]
+
+rule Setup_Server:
+  [ Fr(~sId)
+  , !HumanKey(~hId, ~hKey)
+  ]
+  -->
+  [ !ServerKey(~sId, ~hId, ~sKey)
+  , !SecureChannel(~sId, ~hId, ~sKey)
+  , Out(~sId)
+  ]
+
+// Server generates OTP and sends it securely to device
+rule Server_Send_OTP:
+  [ !ServerKey(~sId, ~hId, ~sKey)
+  , !SecureChannel(~sId, ~hId, ~sKey)
+  , Fr(~otp)
+  ]
+  -->
+  [ !StoredOTP(~hId, ~otp)
+  , SecureSend(~sId, ~dId, ~otp)
+  , ServerSent(~sId, ~hId, ~otp) @ server_sent
+  ]
+
+// Device receives OTP via secure channel
+rule Device_Receive_OTP:
+  [ SecureSend(~sId, ~dId, ~otp)
+  , !DeviceKey(~dId, ~hId, ~dKey)
+  , !SecureChannel(~dId, ~hId, ~dKey)
+  ]
+  -->
+  [ !DeviceOTP(~dId, ~hId, ~otp)
+  , DeviceReceived(~dId, ~hId, ~otp) @ device_received
+  ]
+
+// Human agent receives OTP from device (insecure channel)
+rule Human_Receive_OTP:
+  [ !DeviceOTP(~dId, ~hId, ~otp)
+  ]
+  -->
+  [ !HumanOTP(~hId, ~otp)
+  , HumanReceived(~hId, ~otp) @ human_received
+  ]
+
+// Human agent sends OTP back to server (insecure channel)
+rule Human_Send_OTP_Back:
+  [ !HumanOTP(~hId, ~otp)
+  , !HumanKey(~hId, ~hKey)
+  ]
+  -->
+  [ Out(~hId, ~otp)
+  , HumanSent(~hId, ~otp) @ human_sent
+  ]
+
+// Server receives OTP from human agent and verifies
+rule Server_Verify_OTP:
+  [ In(~hId, ~otp)
+  , !StoredOTP(~hId, ~otp)
+  , !ServerKey(~sId, ~hId, ~sKey)
+  ]
+  -->
+  [ ServerAuthenticated(~sId, ~hId, ~otp) @ server_authenticated
+  , DeviceAuthenticated(~sId, ~dId, ~otp) @ device_authenticated
+  ]
+
+/*============
+LEMMAS:
+==============*/
+
+// Functionality Lemma: Setup phase is unique for each agent
+lemma functionality:
+  exists-trace
+  "Ex ~hId ~dId ~sId #i #j #k.
+    Setup_Human(~hId) @ #i
+    & Setup_Device(~dId, ~hId) @ #j
+    & Setup_Server(~sId, ~hId) @ #k
+    & #i < #j & #j < #k"
+
+// Entity Authentication Lemma: Human agent can authenticate to server
+lemma entity_authentication:
+  "All sId hId otp #i.
+    ServerAuthenticated(sId, hId, otp) @ #i
+    ==> (Ex #j. HumanSent(hId, otp) @ #j & #j < #i)"
+
+// Device Authentication Lemma: Server can authenticate the device
+lemma device_authentication:
+  "All sId dId hId otp #i.
+    DeviceAuthenticated(sId, dId, otp) @ #i
+    ==> (Ex #j. DeviceReceived(dId, hId, otp) @ #j & #j < #i)"
+
+// Executability lemma: Full protocol run is possible
+lemma executable:
+  exists-trace
+  "Ex sId hId dId otp #i #j #k #l #m.
+    ServerSent(sId, hId, otp) @ #i
+    & DeviceReceived(dId, hId, otp) @ #j
+    & HumanReceived(hId, otp) @ #k
+    & HumanSent(hId, otp) @ #l
+    & ServerAuthenticated(sId, hId, otp) @ #m
+    & #i < #j & #j < #k & #k < #l & #l < #m"
+
+end

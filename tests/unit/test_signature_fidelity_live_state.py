@@ -4,13 +4,17 @@ from copy import deepcopy
 import threading
 from unittest.mock import patch
 
+import pytest
+
 from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
-from sylph_tr.benchmark.semantic_action_pipeline import _bind_executable_operator_provenance
+from sylph_tr.benchmark.semantic_action_pipeline import (
+    SemanticActionPipelineConfig, _bind_executable_operator_provenance,
+)
 from integration.test_semantic_action_server_adapter import _runtime
 from unit.test_signature_goal_negative_contract import explicit_goal
 
 
-def test_natural_goal_fidelity_rechecks_the_same_compilable_candidate(tmp_path):
+def test_natural_goal_live_state_rechecks_the_same_compilable_candidate(tmp_path):
     # Break caught: writing attributes on CanonicalWorkflowJob shadows the later
     # payload update, so the live recheck sees pre-search state while GET does not.
     runtime = _runtime(tmp_path)
@@ -49,7 +53,20 @@ def test_natural_goal_fidelity_rechecks_the_same_compilable_candidate(tmp_path):
             assert ready.state == "awaiting_fidelity", ready.error
             public_before = deepcopy(ready.public_dict())
             runtime._semantic_fidelity_trust = {"test": "transport-test-only"}
-            done = runtime.submit_semantic_action_fidelity(job.workflow_id, {})
+            with pytest.raises(ValueError, match="legacy/unregistered task"):
+                runtime.submit_semantic_action_fidelity(job.workflow_id, {})
+            runtime._run_bound_semantic_pipeline(
+                ready, run_id=f"{job.workflow_id}-binding-recheck",
+                requirement_environment=ready.requirement_environment,
+                semantic_action_plan=ready.result["semantic_action_plan"],
+                operator_composition=ready.result["operator_composition"],
+                document_contract=ready.document_contract,
+                source_text=ready.natural_language,
+                cancelled=lambda: False,
+                config=SemanticActionPipelineConfig(tamarin=runtime.tamarin,
+                    artifact_dir=tmp_path / "binding-recheck"),
+            )
+            done = runtime.get_generation_workflow(job.workflow_id)
         assert len(model_hashes) == 2
         assert model_hashes[0] == model_hashes[1]
         assert done.state == "awaiting_fidelity"

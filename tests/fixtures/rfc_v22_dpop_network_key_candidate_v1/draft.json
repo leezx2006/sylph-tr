@@ -1,0 +1,2563 @@
+{
+  "schema_version": "sylph-tr.requirement-clarification/1.0",
+  "review_kind": "protocol_requirement_outline",
+  "status": "needs_outline_confirmation",
+  "input": {
+    "natural_language": "4.2.  DPoP Proof JWT Syntax\n\n   A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:\n\n   typ:  A field with the value dpop+jwt, which explicitly types the\n      DPoP proof JWT as recommended in Section 3.11 of [RFC8725].\n\n   alg:  An identifier for a JWS asymmetric digital signature algorithm\n      from [IANA.JOSE.ALGS].  It MUST NOT be none or an identifier for a\n      symmetric algorithm (Message Authentication Code (MAC)).\n\n   jwk:  Represents the public key chosen by the client in JSON Web Key\n      (JWK) [RFC7517] format as defined in Section 4.1.3 of [RFC7515].\n      It MUST NOT contain a private key.\n\n   The payload of a DPoP proof MUST contain at least the following\n   claims:\n\n   jti:  Unique identifier for the DPoP proof JWT.  The value MUST be\n      assigned such that there is a negligible probability that the same\n      value will be assigned to any other DPoP proof used in the same\n      context during the time window of validity.  Such uniqueness can\n      be accomplished by encoding (base64url or any other suitable\n      encoding) at least 96 bits of pseudorandom data or by using a\n      version 4 Universally Unique Identifier (UUID) string according to\n      [RFC4122].  The jti can be used by the server for replay detection\n      and prevention; see Section 11.1.\n\n   htm:  The value of the HTTP method (Section 9.1 of [RFC9110]) of the\n      request to which the JWT is attached.\n\n   htu:  The HTTP target URI (Section 7.1 of [RFC9110]) of the request\n      to which the JWT is attached, without query and fragment parts.\n\n   iat:  Creation timestamp of the JWT (Section 4.1.6 of [RFC7519]).\n\n   When the DPoP proof is used in conjunction with the presentation of\n   an access token in protected resource access (see Section 7), the\n   DPoP proof MUST also contain the following claim:\n\n   ath:  Hash of the access token.  The value MUST be the result of a\n      base64url encoding (as defined in Section 2 of [RFC7515]) the\n      SHA-256 [SHS] hash of the ASCII encoding of the associated access\n      token's value.\n\n   When the authentication server or resource server provides a DPoP-\n   Nonce HTTP header in a response (see Sections 8 and 9), the DPoP\n   proof MUST also contain the following claim:\n\n   nonce:  A recent nonce provided via the DPoP-Nonce HTTP header.\n\n   A DPoP proof MAY contain other JOSE Header Parameters or claims as\n   defined by extension, profile, or deployment-specific requirements.\n\n   Figure 4 is a conceptual example showing the decoded content of the\n   DPoP proof in Figure 2.  The JSON of the JWT header and payload are\n   shown, but the signature part is omitted.  As usual, line breaks and\n   extra spaces are included for formatting and readability.\n\n   {\n     \"typ\":\"dpop+jwt\",\n     \"alg\":\"ES256\",\n     \"jwk\": {\n       \"kty\":\"EC\",\n       \"x\":\"l8tFrhx-34tV3hRICRDY9zCkDlpBhF42UQUfWVAWBFs\",\n       \"y\":\"9VE4jf_Ok_o64zbTTlcuNJajHmt6v9TDVrU0CdvGRDA\",\n       \"crv\":\"P-256\"\n     }\n   }\n   .\n   {\n     \"jti\":\"-BwC3ESc6acc2lTc\",\n     \"htm\":\"POST\",\n     \"htu\":\"https://server.example.com/token\",\n     \"iat\":1562262616\n   }\n\n               Figure 4: Example JWT Content of a DPoP Proof\n\n   Of the HTTP request, only the HTTP method and URI are included in the\n   DPoP JWT; therefore, only these two message parts are covered by the\n   DPoP proof.  The idea is to sign just enough of the HTTP data to\n   provide reasonable proof of possession with respect to the HTTP\n   request.  This design approach of using only a minimal subset of the\n   HTTP header data is to avoid the substantial difficulties inherent in\n   attempting to normalize HTTP messages.  Nonetheless, DPoP proofs can\n   be extended to contain other information of the HTTP request (see\n   also Section 11.7).\n\n4.3.  Checking DPoP Proofs\n\n   To validate a DPoP proof, the receiving server MUST ensure the\n   following:\n\n   1.   There is not more than one DPoP HTTP request header field.\n   2.   The DPoP HTTP request header field value is a single and well-\n        formed JWT.\n   3.   All required claims per Section 4.2 are contained in the JWT.\n   4.   The typ JOSE Header Parameter has the value dpop+jwt.\n   5.   The alg JOSE Header Parameter indicates a registered asymmetric\n        digital signature algorithm [IANA.JOSE.ALGS], is not none, is\n        supported by the application, and is acceptable per local\n        policy.\n   6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter.\n   7.   The jwk JOSE Header Parameter does not contain a private key.\n   8.   The htm claim matches the HTTP method of the current request.\n   9.   The htu claim matches the HTTP URI value for the HTTP request in\n        which the JWT was received, ignoring any query and fragment\n        parts.\n   10.  If the server provided a nonce value to the client, the nonce\n        claim matches the server-provided nonce value.\n   11.  The creation time of the JWT, as determined by either the iat\n        claim or a server managed timestamp via the nonce claim, is\n        within an acceptable window (see Section 11.1).\n   12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof.\n\n   To reduce the likelihood of false negatives, servers SHOULD employ\n   syntax-based normalization (Section 6.2.2 of [RFC3986]) and scheme-\n   based normalization (Section 6.2.3 of [RFC3986]) before comparing the\n   htu claim.\n\n   These checks may be performed in any order.\n\n11.1.  DPoP Proof Replay\n\n   If an adversary is able to get hold of a DPoP proof JWT, the\n   adversary could replay that token at the same endpoint (the HTTP\n   endpoint and method are enforced via the respective claims in the\n   JWTs).  To limit this, servers MUST only accept DPoP proofs for a\n   limited time after their creation (preferably only for a relatively\n   brief period on the order of seconds or minutes).\n\n   In the context of the target URI, servers can store the jti value of\n   each DPoP proof for the time window in which the respective DPoP\n   proof JWT would be accepted to prevent multiple uses of the same DPoP\n   proof.  HTTP requests to the same URI for which the jti value has\n   been seen before would be declined.  When strictly enforced, such a\n   single-use check provides a very strong protection against DPoP proof\n   replay, but it may not always be feasible in practice, e.g., when\n   multiple servers behind a single endpoint have no shared state.\n\n   In order to guard against memory exhaustion attacks, a server that is\n   tracking jti values should reject DPoP proof JWTs with unnecessarily\n   large jti values or store only a hash thereof.\n\n   Note: To accommodate for clock offsets, the server MAY accept DPoP\n   proofs that carry an iat time in the reasonably near future (on the\n   order of seconds or minutes).  Because clock skews between servers\n   and clients may be large, servers MAY limit DPoP proof lifetimes by\n   using server-provided nonce values containing the time at the server\n   rather than comparing the client-supplied iat time to the time at the\n   server.  Nonces created in this way yield the same result even in the\n   face of arbitrarily large clock skews.\n\n   Server-provided nonces are an effective means for further reducing\n   the chances for successful DPoP proof replay.  Unlike cryptographic\n   nonces, it is acceptable for clients to use the same nonce multiple\n   times and for the server to accept the same nonce multiple times.  As\n   long as the jti value is tracked and duplicates are rejected for the\n   lifetime of the nonce, there is no additional risk of token replay.\n\nFor such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6.\n\n   The resource server MUST NOT grant access to the resource unless all\n   checks are successful.\n\nA DPoP-bound access token is sent using the Authorization request\n   header field per Section 11.6.2 of [RFC9110] with an authentication\n   scheme of DPoP.  The syntax of the Authorization header field for the\n   DPoP scheme uses the token68 syntax defined in Section 11.2 of\n   [RFC9110] for credentials and is repeated below for ease of\n   reference.  The ABNF notation syntax for DPoP authentication scheme\n   credentials is as follows:\n\n   token68    = 1*( ALPHA / DIGIT /\n                    \"-\" / \".\" / \"_\" / \"~\" / \"+\" / \"/\" ) *\"=\"\n\n   credentials = \"DPoP\" 1*SP token68\n\n                 Figure 12: DPoP Authentication Scheme ABNF",
+    "protocol_id": "RFC9449Fragment",
+    "task_mode": "model_existing"
+  },
+  "source_sha256": "a714302c737c9c227574404d732fd226849995750ec36c8a07ef2cd1c2edcfae",
+  "sections": {
+    "participants": {
+      "text": "The client chooses a private key and includes the corresponding public key in the DPoP proof JWT. The receiving server validates DPoP proofs. A resource server checks DPoP proofs and access tokens for protected resource access.",
+      "question": "Participants, roles and duties",
+      "quotes": [
+        "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:",
+        "jwk:  Represents the public key chosen by the client in JSON Web Key\n      (JWK) [RFC7517] format as defined in Section 4.1.3 of [RFC7515].\n      It MUST NOT contain a private key.",
+        "To validate a DPoP proof, the receiving server MUST ensure the\n   following:",
+        "For such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6."
+      ],
+      "status": "proposed",
+      "source_spans": [
+        {
+          "start": 32,
+          "end": 262,
+          "quote": "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:"
+        },
+        {
+          "start": 612,
+          "end": 792,
+          "quote": "jwk:  Represents the public key chosen by the client in JSON Web Key\n      (JWK) [RFC7517] format as defined in Section 4.1.3 of [RFC7515].\n      It MUST NOT contain a private key."
+        },
+        {
+          "start": 3955,
+          "end": 4031,
+          "quote": "To validate a DPoP proof, the receiving server MUST ensure the\n   following:"
+        },
+        {
+          "start": 8021,
+          "end": 8350,
+          "quote": "For such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6."
+        }
+      ]
+    },
+    "cryptography": {
+      "text": "A DPoP proof is a JWT signed with a private key chosen by the client using JWS. The JOSE header must contain typ with value dpop+jwt, alg with an asymmetric digital signature algorithm (not none or symmetric), and jwk with the client's public key (no private key). The payload must contain jti, htm, htu, iat; additionally ath when used with an access token, and nonce when a DPoP-Nonce header is provided. The ath claim is the base64url-encoded SHA-256 hash of the ASCII encoding of the access token's value.",
+      "question": "Cryptographic operations and signed/MACed/transcript fields",
+      "quotes": [
+        "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:",
+        "typ:  A field with the value dpop+jwt, which explicitly types the\n      DPoP proof JWT as recommended in Section 3.11 of [RFC8725].",
+        "alg:  An identifier for a JWS asymmetric digital signature algorithm\n      from [IANA.JOSE.ALGS].  It MUST NOT be none or an identifier for a\n      symmetric algorithm (Message Authentication Code (MAC)).",
+        "jwk:  Represents the public key chosen by the client in JSON Web Key\n      (JWK) [RFC7517] format as defined in Section 4.1.3 of [RFC7515].\n      It MUST NOT contain a private key.",
+        "The payload of a DPoP proof MUST contain at least the following\n   claims:",
+        "jti:  Unique identifier for the DPoP proof JWT.  The value MUST be\n      assigned such that there is a negligible probability that the same\n      value will be assigned to any other DPoP proof used in the same\n      context during the time window of validity.  Such uniqueness can\n      be accomplished by encoding (base64url or any other suitable\n      encoding) at least 96 bits of pseudorandom data or by using a\n      version 4 Universally Unique Identifier (UUID) string according to\n      [RFC4122].  The jti can be used by the server for replay detection\n      and prevention; see Section 11.1.",
+        "htm:  The value of the HTTP method (Section 9.1 of [RFC9110]) of the\n      request to which the JWT is attached.",
+        "htu:  The HTTP target URI (Section 7.1 of [RFC9110]) of the request\n      to which the JWT is attached, without query and fragment parts.",
+        "iat:  Creation timestamp of the JWT (Section 4.1.6 of [RFC7519]).",
+        "ath:  Hash of the access token.  The value MUST be the result of a\n      base64url encoding (as defined in Section 2 of [RFC7515]) the\n      SHA-256 [SHS] hash of the ASCII encoding of the associated access\n      token's value.",
+        "nonce:  A recent nonce provided via the DPoP-Nonce HTTP header."
+      ],
+      "status": "proposed",
+      "source_spans": [
+        {
+          "start": 32,
+          "end": 262,
+          "quote": "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:"
+        },
+        {
+          "start": 267,
+          "end": 398,
+          "quote": "typ:  A field with the value dpop+jwt, which explicitly types the\n      DPoP proof JWT as recommended in Section 3.11 of [RFC8725]."
+        },
+        {
+          "start": 403,
+          "end": 607,
+          "quote": "alg:  An identifier for a JWS asymmetric digital signature algorithm\n      from [IANA.JOSE.ALGS].  It MUST NOT be none or an identifier for a\n      symmetric algorithm (Message Authentication Code (MAC))."
+        },
+        {
+          "start": 612,
+          "end": 792,
+          "quote": "jwk:  Represents the public key chosen by the client in JSON Web Key\n      (JWK) [RFC7517] format as defined in Section 4.1.3 of [RFC7515].\n      It MUST NOT contain a private key."
+        },
+        {
+          "start": 797,
+          "end": 871,
+          "quote": "The payload of a DPoP proof MUST contain at least the following\n   claims:"
+        },
+        {
+          "start": 876,
+          "end": 1477,
+          "quote": "jti:  Unique identifier for the DPoP proof JWT.  The value MUST be\n      assigned such that there is a negligible probability that the same\n      value will be assigned to any other DPoP proof used in the same\n      context during the time window of validity.  Such uniqueness can\n      be accomplished by encoding (base64url or any other suitable\n      encoding) at least 96 bits of pseudorandom data or by using a\n      version 4 Universally Unique Identifier (UUID) string according to\n      [RFC4122].  The jti can be used by the server for replay detection\n      and prevention; see Section 11.1."
+        },
+        {
+          "start": 1482,
+          "end": 1594,
+          "quote": "htm:  The value of the HTTP method (Section 9.1 of [RFC9110]) of the\n      request to which the JWT is attached."
+        },
+        {
+          "start": 1599,
+          "end": 1736,
+          "quote": "htu:  The HTTP target URI (Section 7.1 of [RFC9110]) of the request\n      to which the JWT is attached, without query and fragment parts."
+        },
+        {
+          "start": 1741,
+          "end": 1806,
+          "quote": "iat:  Creation timestamp of the JWT (Section 4.1.6 of [RFC7519])."
+        },
+        {
+          "start": 2005,
+          "end": 2232,
+          "quote": "ath:  Hash of the access token.  The value MUST be the result of a\n      base64url encoding (as defined in Section 2 of [RFC7515]) the\n      SHA-256 [SHS] hash of the ASCII encoding of the associated access\n      token's value."
+        },
+        {
+          "start": 2424,
+          "end": 2487,
+          "quote": "nonce:  A recent nonce provided via the DPoP-Nonce HTTP header."
+        }
+      ]
+    },
+    "initial_trust": {
+      "text": "The client chooses the private key used to sign the DPoP proof JWT.",
+      "question": "What independent trust or verified token binding, if any, authorizes the received proof public key?",
+      "quotes": [
+        "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:"
+      ],
+      "status": "proposed",
+      "source_spans": [
+        {
+          "start": 32,
+          "end": 262,
+          "quote": "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:"
+        }
+      ]
+    },
+    "interaction": {
+      "text": "The receiving server validates a DPoP proof by ensuring: at most one DPoP header field; the header value is a single well-formed JWT; all required claims are present; typ is dpop+jwt; alg is a registered asymmetric algorithm, not none, supported and acceptable; the signature verifies with the jwk public key; jwk contains no private key; htm matches the HTTP method; htu matches the HTTP URI ignoring query and fragment; if a nonce was provided, the nonce claim matches; the creation time is within an acceptable window; and if presented with an access token, the ath claim equals the hash of the access token and the public key bound to the access token matches the DPoP proof public key. Servers SHOULD normalize htu before comparison. Checks may be performed in any order. A resource server MUST NOT grant access unless all checks are successful.",
+      "question": "Ordered messages, checks and accept/reject conditions",
+      "quotes": [
+        "To validate a DPoP proof, the receiving server MUST ensure the\n   following:",
+        "1.   There is not more than one DPoP HTTP request header field.\n   2.   The DPoP HTTP request header field value is a single and well-\n        formed JWT.\n   3.   All required claims per Section 4.2 are contained in the JWT.\n   4.   The typ JOSE Header Parameter has the value dpop+jwt.\n   5.   The alg JOSE Header Parameter indicates a registered asymmetric\n        digital signature algorithm [IANA.JOSE.ALGS], is not none, is\n        supported by the application, and is acceptable per local\n        policy.\n   6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter.\n   7.   The jwk JOSE Header Parameter does not contain a private key.\n   8.   The htm claim matches the HTTP method of the current request.\n   9.   The htu claim matches the HTTP URI value for the HTTP request in\n        which the JWT was received, ignoring any query and fragment\n        parts.\n   10.  If the server provided a nonce value to the client, the nonce\n        claim matches the server-provided nonce value.\n   11.  The creation time of the JWT, as determined by either the iat\n        claim or a server managed timestamp via the nonce claim, is\n        within an acceptable window (see Section 11.1).\n   12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof.",
+        "To reduce the likelihood of false negatives, servers SHOULD employ\n   syntax-based normalization (Section 6.2.2 of [RFC3986]) and scheme-\n   based normalization (Section 6.2.3 of [RFC3986]) before comparing the\n   htu claim.",
+        "These checks may be performed in any order.",
+        "For such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6.",
+        "The resource server MUST NOT grant access to the resource unless all\n   checks are successful."
+      ],
+      "status": "proposed",
+      "source_spans": [
+        {
+          "start": 3955,
+          "end": 4031,
+          "quote": "To validate a DPoP proof, the receiving server MUST ensure the\n   following:"
+        },
+        {
+          "start": 4036,
+          "end": 5590,
+          "quote": "1.   There is not more than one DPoP HTTP request header field.\n   2.   The DPoP HTTP request header field value is a single and well-\n        formed JWT.\n   3.   All required claims per Section 4.2 are contained in the JWT.\n   4.   The typ JOSE Header Parameter has the value dpop+jwt.\n   5.   The alg JOSE Header Parameter indicates a registered asymmetric\n        digital signature algorithm [IANA.JOSE.ALGS], is not none, is\n        supported by the application, and is acceptable per local\n        policy.\n   6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter.\n   7.   The jwk JOSE Header Parameter does not contain a private key.\n   8.   The htm claim matches the HTTP method of the current request.\n   9.   The htu claim matches the HTTP URI value for the HTTP request in\n        which the JWT was received, ignoring any query and fragment\n        parts.\n   10.  If the server provided a nonce value to the client, the nonce\n        claim matches the server-provided nonce value.\n   11.  The creation time of the JWT, as determined by either the iat\n        claim or a server managed timestamp via the nonce claim, is\n        within an acceptable window (see Section 11.1).\n   12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof."
+        },
+        {
+          "start": 5595,
+          "end": 5819,
+          "quote": "To reduce the likelihood of false negatives, servers SHOULD employ\n   syntax-based normalization (Section 6.2.2 of [RFC3986]) and scheme-\n   based normalization (Section 6.2.3 of [RFC3986]) before comparing the\n   htu claim."
+        },
+        {
+          "start": 5824,
+          "end": 5867,
+          "quote": "These checks may be performed in any order."
+        },
+        {
+          "start": 8021,
+          "end": 8350,
+          "quote": "For such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6."
+        },
+        {
+          "start": 8355,
+          "end": 8449,
+          "quote": "The resource server MUST NOT grant access to the resource unless all\n   checks are successful."
+        }
+      ]
+    },
+    "state_and_threat": {
+      "text": "An adversary who obtains a DPoP proof JWT could replay it at the same endpoint. Servers MUST only accept DPoP proofs for a limited time after creation. Servers can store jti values for the acceptance window to prevent multiple uses; requests with a previously seen jti would be declined. This single-use check may not be feasible when multiple servers share no state. Servers should reject unnecessarily large jti values or store only a hash to guard against memory exhaustion. Servers MAY accept iat in the near future for clock offsets, and MAY use server-provided nonces containing server time to limit proof lifetimes. Nonces may be reused multiple times by clients and servers; as long as jti is tracked and duplicates rejected for the nonce lifetime, there is no additional replay risk.",
+      "question": "State lifecycle, freshness, attacker and compromise conditions",
+      "quotes": [
+        "If an adversary is able to get hold of a DPoP proof JWT, the\n   adversary could replay that token at the same endpoint (the HTTP\n   endpoint and method are enforced via the respective claims in the\n   JWTs).  To limit this, servers MUST only accept DPoP proofs for a\n   limited time after their creation (preferably only for a relatively\n   brief period on the order of seconds or minutes).",
+        "In the context of the target URI, servers can store the jti value of\n   each DPoP proof for the time window in which the respective DPoP\n   proof JWT would be accepted to prevent multiple uses of the same DPoP\n   proof.  HTTP requests to the same URI for which the jti value has\n   been seen before would be declined.  When strictly enforced, such a\n   single-use check provides a very strong protection against DPoP proof\n   replay, but it may not always be feasible in practice, e.g., when\n   multiple servers behind a single endpoint have no shared state.",
+        "In order to guard against memory exhaustion attacks, a server that is\n   tracking jti values should reject DPoP proof JWTs with unnecessarily\n   large jti values or store only a hash thereof.",
+        "Note: To accommodate for clock offsets, the server MAY accept DPoP\n   proofs that carry an iat time in the reasonably near future (on the\n   order of seconds or minutes).  Because clock skews between servers\n   and clients may be large, servers MAY limit DPoP proof lifetimes by\n   using server-provided nonce values containing the time at the server\n   rather than comparing the client-supplied iat time to the time at the\n   server.  Nonces created in this way yield the same result even in the\n   face of arbitrarily large clock skews.",
+        "Server-provided nonces are an effective means for further reducing\n   the chances for successful DPoP proof replay.  Unlike cryptographic\n   nonces, it is acceptable for clients to use the same nonce multiple\n   times and for the server to accept the same nonce multiple times.  As\n   long as the jti value is tracked and duplicates are rejected for the\n   lifetime of the nonce, there is no additional risk of token replay."
+      ],
+      "status": "proposed",
+      "source_spans": [
+        {
+          "start": 5898,
+          "end": 6288,
+          "quote": "If an adversary is able to get hold of a DPoP proof JWT, the\n   adversary could replay that token at the same endpoint (the HTTP\n   endpoint and method are enforced via the respective claims in the\n   JWTs).  To limit this, servers MUST only accept DPoP proofs for a\n   limited time after their creation (preferably only for a relatively\n   brief period on the order of seconds or minutes)."
+        },
+        {
+          "start": 6293,
+          "end": 6851,
+          "quote": "In the context of the target URI, servers can store the jti value of\n   each DPoP proof for the time window in which the respective DPoP\n   proof JWT would be accepted to prevent multiple uses of the same DPoP\n   proof.  HTTP requests to the same URI for which the jti value has\n   been seen before would be declined.  When strictly enforced, such a\n   single-use check provides a very strong protection against DPoP proof\n   replay, but it may not always be feasible in practice, e.g., when\n   multiple servers behind a single endpoint have no shared state."
+        },
+        {
+          "start": 6856,
+          "end": 7047,
+          "quote": "In order to guard against memory exhaustion attacks, a server that is\n   tracking jti values should reject DPoP proof JWTs with unnecessarily\n   large jti values or store only a hash thereof."
+        },
+        {
+          "start": 7052,
+          "end": 7590,
+          "quote": "Note: To accommodate for clock offsets, the server MAY accept DPoP\n   proofs that carry an iat time in the reasonably near future (on the\n   order of seconds or minutes).  Because clock skews between servers\n   and clients may be large, servers MAY limit DPoP proof lifetimes by\n   using server-provided nonce values containing the time at the server\n   rather than comparing the client-supplied iat time to the time at the\n   server.  Nonces created in this way yield the same result even in the\n   face of arbitrarily large clock skews."
+        },
+        {
+          "start": 7595,
+          "end": 8019,
+          "quote": "Server-provided nonces are an effective means for further reducing\n   the chances for successful DPoP proof replay.  Unlike cryptographic\n   nonces, it is acceptable for clients to use the same nonce multiple\n   times and for the server to accept the same nonce multiple times.  As\n   long as the jti value is tracked and duplicates are rejected for the\n   lifetime of the nonce, there is no additional risk of token replay."
+        }
+      ]
+    },
+    "goals": {
+      "text": "Define the syntax of a DPoP proof JWT and the rules for checking DPoP proofs. The DPoP proof provides proof of possession of a private key with respect to an HTTP request. Servers must validate DPoP proofs and reject invalid ones. Replay of DPoP proofs must be limited.",
+      "question": "Functional requirements and requested security properties",
+      "quotes": [
+        "4.2.  DPoP Proof JWT Syntax",
+        "Of the HTTP request, only the HTTP method and URI are included in the\n   DPoP JWT; therefore, only these two message parts are covered by the\n   DPoP proof.  The idea is to sign just enough of the HTTP data to\n   provide reasonable proof of possession with respect to the HTTP\n   request.  This design approach of using only a minimal subset of the\n   HTTP header data is to avoid the substantial difficulties inherent in\n   attempting to normalize HTTP messages.  Nonetheless, DPoP proofs can\n   be extended to contain other information of the HTTP request (see\n   also Section 11.7).",
+        "4.3.  Checking DPoP Proofs",
+        "To validate a DPoP proof, the receiving server MUST ensure the\n   following:",
+        "If an adversary is able to get hold of a DPoP proof JWT, the\n   adversary could replay that token at the same endpoint (the HTTP\n   endpoint and method are enforced via the respective claims in the\n   JWTs).  To limit this, servers MUST only accept DPoP proofs for a\n   limited time after their creation (preferably only for a relatively\n   brief period on the order of seconds or minutes)."
+      ],
+      "status": "proposed",
+      "source_spans": [
+        {
+          "start": 0,
+          "end": 27,
+          "quote": "4.2.  DPoP Proof JWT Syntax"
+        },
+        {
+          "start": 3337,
+          "end": 3922,
+          "quote": "Of the HTTP request, only the HTTP method and URI are included in the\n   DPoP JWT; therefore, only these two message parts are covered by the\n   DPoP proof.  The idea is to sign just enough of the HTTP data to\n   provide reasonable proof of possession with respect to the HTTP\n   request.  This design approach of using only a minimal subset of the\n   HTTP header data is to avoid the substantial difficulties inherent in\n   attempting to normalize HTTP messages.  Nonetheless, DPoP proofs can\n   be extended to contain other information of the HTTP request (see\n   also Section 11.7)."
+        },
+        {
+          "start": 3924,
+          "end": 3950,
+          "quote": "4.3.  Checking DPoP Proofs"
+        },
+        {
+          "start": 3955,
+          "end": 4031,
+          "quote": "To validate a DPoP proof, the receiving server MUST ensure the\n   following:"
+        },
+        {
+          "start": 5898,
+          "end": 6288,
+          "quote": "If an adversary is able to get hold of a DPoP proof JWT, the\n   adversary could replay that token at the same endpoint (the HTTP\n   endpoint and method are enforced via the respective claims in the\n   JWTs).  To limit this, servers MUST only accept DPoP proofs for a\n   limited time after their creation (preferably only for a relatively\n   brief period on the order of seconds or minutes)."
+        }
+      ]
+    }
+  },
+  "accepted": false,
+  "semantic_fidelity_passed": false,
+  "coverage": "model_proposal_requires_user_review_not_exhaustive_or_certified",
+  "ready_to_resolve": true,
+  "structure": {
+    "schema_version": "sylph-tr.layer1-structure/1.1",
+    "objects": [
+      {
+        "id": "role_client",
+        "kind": "role",
+        "name": "client",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the client role?"
+        },
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 32,
+              "end": 262,
+              "quote": "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:"
+            }
+          ]
+        }
+      },
+      {
+        "id": "role_server",
+        "kind": "role",
+        "name": "receiving server",
+        "aliases": [
+          "server"
+        ],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the server role?"
+        },
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 3955,
+              "end": 4031,
+              "quote": "To validate a DPoP proof, the receiving server MUST ensure the\n   following:"
+            }
+          ]
+        }
+      },
+      {
+        "id": "role_resource_server",
+        "kind": "role",
+        "name": "resource server",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the resource server role?"
+        },
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 8021,
+              "end": 8350,
+              "quote": "For such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6."
+            }
+          ]
+        }
+      },
+      {
+        "id": "key_client_private",
+        "kind": "key",
+        "name": "client private key",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the client private key?"
+        },
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 32,
+              "end": 262,
+              "quote": "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:"
+            }
+          ]
+        }
+      },
+      {
+        "id": "key_client_public",
+        "kind": "key",
+        "name": "client public key",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the client public key?"
+        },
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 612,
+              "end": 792,
+              "quote": "jwk:  Represents the public key chosen by the client in JSON Web Key\n      (JWK) [RFC7517] format as defined in Section 4.1.3 of [RFC7515].\n      It MUST NOT contain a private key."
+            }
+          ]
+        }
+      },
+      {
+        "id": "data_dpop_proof",
+        "kind": "data",
+        "name": "DPoP proof JWT",
+        "aliases": [
+          "DPoP proof"
+        ],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the DPoP proof?"
+        },
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 32,
+              "end": 262,
+              "quote": "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:"
+            }
+          ]
+        }
+      },
+      {
+        "id": "data_access_token",
+        "kind": "data",
+        "name": "access token",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the access token?"
+        },
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 1811,
+              "end": 2000,
+              "quote": "When the DPoP proof is used in conjunction with the presentation of\n   an access token in protected resource access (see Section 7), the\n   DPoP proof MUST also contain the following claim:"
+            }
+          ]
+        }
+      },
+      {
+        "id": "data_nonce",
+        "kind": "data",
+        "name": "nonce",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the nonce?"
+        },
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 2424,
+              "end": 2487,
+              "quote": "nonce:  A recent nonce provided via the DPoP-Nonce HTTP header."
+            }
+          ]
+        }
+      },
+      {
+        "id": "state_jti_tracking",
+        "kind": "state",
+        "name": "jti tracking state",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the jti tracking state?"
+        },
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 6293,
+              "end": 6851,
+              "quote": "In the context of the target URI, servers can store the jti value of\n   each DPoP proof for the time window in which the respective DPoP\n   proof JWT would be accepted to prevent multiple uses of the same DPoP\n   proof.  HTTP requests to the same URI for which the jti value has\n   been seen before would be declined.  When strictly enforced, such a\n   single-use check provides a very strong protection against DPoP proof\n   replay, but it may not always be feasible in practice, e.g., when\n   multiple servers behind a single endpoint have no shared state."
+            }
+          ]
+        }
+      },
+      {
+        "id": "message_dpop_request",
+        "kind": "message",
+        "name": "HTTP request carrying a DPoP proof",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the DPoP proof?"
+        },
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 8021,
+              "end": 8350,
+              "quote": "For such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6."
+            }
+          ]
+        }
+      },
+      {
+        "id": "data_jti",
+        "kind": "data",
+        "name": "DPoP jti claim value",
+        "aliases": [],
+        "scope": {
+          "status": "specified",
+          "value": "protocol",
+          "question": "What is the scope of the DPoP proof?"
+        },
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 876,
+              "end": 1477,
+              "quote": "jti:  Unique identifier for the DPoP proof JWT.  The value MUST be\n      assigned such that there is a negligible probability that the same\n      value will be assigned to any other DPoP proof used in the same\n      context during the time window of validity.  Such uniqueness can\n      be accomplished by encoding (base64url or any other suitable\n      encoding) at least 96 bits of pseudorandom data or by using a\n      version 4 Universally Unique Identifier (UUID) string according to\n      [RFC4122].  The jti can be used by the server for replay detection\n      and prevention; see Section 11.1."
+            }
+          ]
+        }
+      }
+    ],
+    "modules": {
+      "participants": {
+        "facts": [
+          {
+            "id": "fact_participant_client",
+            "kind": "participant",
+            "fields": {
+              "role": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "What role does the client play?"
+              },
+              "duties": {
+                "status": "specified",
+                "value": "Chooses a private key and signs the DPoP proof JWT with it; includes the corresponding public key in the jwk header parameter.",
+                "question": "What are the client's duties?"
+              },
+              "identity": {
+                "status": "specified",
+                "value": "The client is the entity that chooses the private key and constructs the DPoP proof.",
+                "question": "What is the client's identity?"
+              },
+              "instance_scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the instance scope of the client?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 32,
+                  "end": 262,
+                  "quote": "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:"
+                },
+                {
+                  "start": 612,
+                  "end": 792,
+                  "quote": "jwk:  Represents the public key chosen by the client in JSON Web Key\n      (JWK) [RFC7517] format as defined in Section 4.1.3 of [RFC7515].\n      It MUST NOT contain a private key."
+                }
+              ]
+            }
+          },
+          {
+            "id": "fact_participant_server",
+            "kind": "participant",
+            "fields": {
+              "role": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "What role does the server play?"
+              },
+              "duties": {
+                "status": "specified",
+                "value": "Validates DPoP proofs according to the rules in Section 4.3.",
+                "question": "What are the server's duties?"
+              },
+              "identity": {
+                "status": "specified",
+                "value": "The receiving server that validates DPoP proofs.",
+                "question": "What is the server's identity?"
+              },
+              "instance_scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the instance scope of the server?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 3955,
+                  "end": 4031,
+                  "quote": "To validate a DPoP proof, the receiving server MUST ensure the\n   following:"
+                }
+              ]
+            }
+          },
+          {
+            "id": "fact_participant_resource_server",
+            "kind": "participant",
+            "fields": {
+              "role": {
+                "status": "specified",
+                "value": "role_resource_server",
+                "question": "What role does the resource server play?"
+              },
+              "duties": {
+                "status": "specified",
+                "value": "Checks that a DPoP proof was received in the DPoP header field, checks the DPoP proof according to Section 4.3, and checks that the public key of the DPoP proof matches the public key to which the access token is bound. Must not grant access unless all checks are successful.",
+                "question": "What are the resource server's duties?"
+              },
+              "identity": {
+                "status": "specified",
+                "value": "The resource server that protects resources and validates DPoP proofs with access tokens.",
+                "question": "What is the resource server's identity?"
+              },
+              "instance_scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the instance scope of the resource server?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 8021,
+                  "end": 8350,
+                  "quote": "For such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6."
+                },
+                {
+                  "start": 8355,
+                  "end": 8449,
+                  "quote": "The resource server MUST NOT grant access to the resource unless all\n   checks are successful."
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "cryptography": {
+        "facts": [
+          {
+            "id": "fact_operation_sign_dpop",
+            "kind": "operation",
+            "fields": {
+              "primitive": {
+                "status": "specified",
+                "value": "JWS asymmetric digital signature",
+                "question": "What is the signing primitive?"
+              },
+              "actor": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "Who signs the DPoP proof?"
+              },
+              "inputs": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What are the inputs to signing?"
+              },
+              "key": {
+                "status": "specified",
+                "value": "key_client_private",
+                "question": "Which key is used for signing?"
+              },
+              "outputs": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What is the output of signing?"
+              },
+              "binds": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What does the signature bind?"
+              },
+              "composition": {
+                "status": "specified",
+                "value": "The DPoP proof JWT is signed with the client's private key using JWS.",
+                "question": "How is the signature composed?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the signing operation?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 32,
+                  "end": 262,
+                  "quote": "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:"
+                }
+              ]
+            }
+          },
+          {
+            "id": "fact_operation_verify_dpop",
+            "kind": "operation",
+            "fields": {
+              "primitive": {
+                "status": "specified",
+                "value": "JWS signature verification",
+                "question": "What is the verification primitive?"
+              },
+              "actor": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who verifies the DPoP proof?"
+              },
+              "inputs": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What are the inputs to verification?"
+              },
+              "key": {
+                "status": "specified",
+                "value": "key_client_public",
+                "question": "Which key is used for verification?"
+              },
+              "outputs": {
+                "status": "specified",
+                "value": [],
+                "question": "What are the outputs of verification?"
+              },
+              "binds": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What does verification bind?"
+              },
+              "composition": {
+                "status": "specified",
+                "value": "The JWT signature verifies with the public key contained in the jwk JOSE Header Parameter.",
+                "question": "How is verification composed?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the verification operation?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 4036,
+                  "end": 5590,
+                  "quote": "1.   There is not more than one DPoP HTTP request header field.\n   2.   The DPoP HTTP request header field value is a single and well-\n        formed JWT.\n   3.   All required claims per Section 4.2 are contained in the JWT.\n   4.   The typ JOSE Header Parameter has the value dpop+jwt.\n   5.   The alg JOSE Header Parameter indicates a registered asymmetric\n        digital signature algorithm [IANA.JOSE.ALGS], is not none, is\n        supported by the application, and is acceptable per local\n        policy.\n   6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter.\n   7.   The jwk JOSE Header Parameter does not contain a private key.\n   8.   The htm claim matches the HTTP method of the current request.\n   9.   The htu claim matches the HTTP URI value for the HTTP request in\n        which the JWT was received, ignoring any query and fragment\n        parts.\n   10.  If the server provided a nonce value to the client, the nonce\n        claim matches the server-provided nonce value.\n   11.  The creation time of the JWT, as determined by either the iat\n        claim or a server managed timestamp via the nonce claim, is\n        within an acceptable window (see Section 11.1).\n   12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof."
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "initial_trust": {
+        "facts": [
+          {
+            "id": "fact_key_client_private",
+            "kind": "key",
+            "fields": {
+              "key": {
+                "status": "specified",
+                "value": "key_client_private",
+                "question": "What is the key?"
+              },
+              "owners": {
+                "status": "specified",
+                "value": [
+                  "role_client"
+                ],
+                "question": "Who owns the private key?"
+              },
+              "knowers": {
+                "status": "specified",
+                "value": [
+                  "role_client"
+                ],
+                "question": "Who knows the private key?"
+              },
+              "knowers_complete": {
+                "status": "specified",
+                "value": true,
+                "question": "Is the set of knowers complete?"
+              },
+              "uses": {
+                "status": "specified",
+                "value": [
+                  "Signing the DPoP proof JWT"
+                ],
+                "question": "What is the key used for?"
+              },
+              "key_kind": {
+                "status": "specified",
+                "value": "asymmetric private key",
+                "question": "What kind of key is it?"
+              },
+              "acquisition": {
+                "status": "specified",
+                "value": "Chosen by the client.",
+                "question": "How is the key acquired?"
+              },
+              "trust_basis": {
+                "status": "specified",
+                "value": "The client chooses the private key.",
+                "question": "What is the trust basis?"
+              },
+              "paired_with": {
+                "status": "specified",
+                "value": "key_client_public",
+                "question": "What is the private key paired with?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 32,
+                  "end": 262,
+                  "quote": "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "interaction": {
+        "facts": [
+          {
+            "id": "fact_message_dpop_proof",
+            "kind": "message",
+            "fields": {
+              "message": {
+                "status": "specified",
+                "value": "message_dpop_request",
+                "question": "What is the message?"
+              },
+              "sender": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "Who sends the DPoP proof?"
+              },
+              "receiver": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who receives the DPoP proof?"
+              },
+              "contents": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What are the contents of the message?"
+              },
+              "checks": {
+                "status": "specified",
+                "value": [
+                  "fact_local_check_dpop"
+                ],
+                "question": "What checks are performed on the message?"
+              },
+              "on_success": {
+                "status": "specified",
+                "value": "The DPoP proof is accepted.",
+                "question": "What happens on success?"
+              },
+              "on_failure": {
+                "status": "specified",
+                "value": "The DPoP proof is rejected.",
+                "question": "What happens on failure?"
+              },
+              "repeat_condition": {
+                "status": "specified",
+                "value": "None specified.",
+                "question": "What is the repeat condition?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the message?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 3955,
+                  "end": 4031,
+                  "quote": "To validate a DPoP proof, the receiving server MUST ensure the\n   following:"
+                },
+                {
+                  "start": 4036,
+                  "end": 5590,
+                  "quote": "1.   There is not more than one DPoP HTTP request header field.\n   2.   The DPoP HTTP request header field value is a single and well-\n        formed JWT.\n   3.   All required claims per Section 4.2 are contained in the JWT.\n   4.   The typ JOSE Header Parameter has the value dpop+jwt.\n   5.   The alg JOSE Header Parameter indicates a registered asymmetric\n        digital signature algorithm [IANA.JOSE.ALGS], is not none, is\n        supported by the application, and is acceptable per local\n        policy.\n   6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter.\n   7.   The jwk JOSE Header Parameter does not contain a private key.\n   8.   The htm claim matches the HTTP method of the current request.\n   9.   The htu claim matches the HTTP URI value for the HTTP request in\n        which the JWT was received, ignoring any query and fragment\n        parts.\n   10.  If the server provided a nonce value to the client, the nonce\n        claim matches the server-provided nonce value.\n   11.  The creation time of the JWT, as determined by either the iat\n        claim or a server managed timestamp via the nonce claim, is\n        within an acceptable window (see Section 11.1).\n   12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof."
+                }
+              ]
+            }
+          },
+          {
+            "id": "fact_local_check_dpop",
+            "kind": "local_check",
+            "fields": {
+              "actor": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who performs the check?"
+              },
+              "inputs": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What are the inputs to the check?"
+              },
+              "predicate": {
+                "status": "specified",
+                "value": "The DPoP proof satisfies all validation rules in Section 4.3.",
+                "question": "What is the predicate?"
+              },
+              "on_success": {
+                "status": "specified",
+                "value": "The DPoP proof is accepted.",
+                "question": "What happens on success?"
+              },
+              "on_failure": {
+                "status": "specified",
+                "value": "The DPoP proof is rejected.",
+                "question": "What happens on failure?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the check?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 3955,
+                  "end": 4031,
+                  "quote": "To validate a DPoP proof, the receiving server MUST ensure the\n   following:"
+                },
+                {
+                  "start": 4036,
+                  "end": 5590,
+                  "quote": "1.   There is not more than one DPoP HTTP request header field.\n   2.   The DPoP HTTP request header field value is a single and well-\n        formed JWT.\n   3.   All required claims per Section 4.2 are contained in the JWT.\n   4.   The typ JOSE Header Parameter has the value dpop+jwt.\n   5.   The alg JOSE Header Parameter indicates a registered asymmetric\n        digital signature algorithm [IANA.JOSE.ALGS], is not none, is\n        supported by the application, and is acceptable per local\n        policy.\n   6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter.\n   7.   The jwk JOSE Header Parameter does not contain a private key.\n   8.   The htm claim matches the HTTP method of the current request.\n   9.   The htu claim matches the HTTP URI value for the HTTP request in\n        which the JWT was received, ignoring any query and fragment\n        parts.\n   10.  If the server provided a nonce value to the client, the nonce\n        claim matches the server-provided nonce value.\n   11.  The creation time of the JWT, as determined by either the iat\n        claim or a server managed timestamp via the nonce claim, is\n        within an acceptable window (see Section 11.1).\n   12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof."
+                }
+              ]
+            }
+          },
+          {
+            "id": "fact_local_check_resource_access",
+            "kind": "local_check",
+            "fields": {
+              "actor": {
+                "status": "specified",
+                "value": "role_resource_server",
+                "question": "Who performs the check?"
+              },
+              "inputs": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof",
+                  "data_access_token"
+                ],
+                "question": "What are the inputs to the check?"
+              },
+              "predicate": {
+                "status": "specified",
+                "value": "A DPoP proof was received in the DPoP header field, the DPoP proof passes Section 4.3 checks, and the public key of the DPoP proof matches the public key to which the access token is bound.",
+                "question": "What is the predicate?"
+              },
+              "on_success": {
+                "status": "specified",
+                "value": "Access to the resource may be granted.",
+                "question": "What happens on success?"
+              },
+              "on_failure": {
+                "status": "specified",
+                "value": "Access to the resource MUST NOT be granted.",
+                "question": "What happens on failure?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the check?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 8021,
+                  "end": 8350,
+                  "quote": "For such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6."
+                },
+                {
+                  "start": 8355,
+                  "end": 8449,
+                  "quote": "The resource server MUST NOT grant access to the resource unless all\n   checks are successful."
+                }
+              ]
+            }
+          },
+          {
+            "id": "fact_key_client_public",
+            "kind": "key",
+            "fields": {
+              "key": {
+                "status": "specified",
+                "value": "key_client_public",
+                "question": "What is the key?"
+              },
+              "owners": {
+                "status": "specified",
+                "value": [
+                  "role_client"
+                ],
+                "question": "Who owns the public key?"
+              },
+              "knowers": {
+                "status": "specified",
+                "value": [
+                  "role_client",
+                  "role_server"
+                ],
+                "question": "Who knows the public key?"
+              },
+              "knowers_complete": {
+                "status": "specified",
+                "value": false,
+                "question": "Is the set of knowers complete?"
+              },
+              "uses": {
+                "status": "specified",
+                "value": [
+                  "Verifying the DPoP proof JWT signature"
+                ],
+                "question": "What is the key used for?"
+              },
+              "key_kind": {
+                "status": "specified",
+                "value": "asymmetric public key",
+                "question": "What kind of key is it?"
+              },
+              "acquisition": {
+                "status": "specified",
+                "value": "network",
+                "question": "How is the key acquired?"
+              },
+              "trust_basis": {
+                "status": "not_stated",
+                "value": null,
+                "question": "What independent trust or verified token binding, if any, authorizes this received key?"
+              },
+              "paired_with": {
+                "status": "specified",
+                "value": "key_client_private",
+                "question": "What is the public key paired with?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 612,
+                  "end": 792,
+                  "quote": "jwk:  Represents the public key chosen by the client in JSON Web Key\n      (JWK) [RFC7517] format as defined in Section 4.1.3 of [RFC7515].\n      It MUST NOT contain a private key."
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "state_and_threat": {
+        "state_facts": [
+          {
+            "id": "fact_state_jti_tracking",
+            "kind": "state",
+            "fields": {
+              "state": {
+                "status": "specified",
+                "value": "state_jti_tracking",
+                "question": "What is the state?"
+              },
+              "owner": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who owns the state?"
+              },
+              "lifecycle": {
+                "status": "specified",
+                "value": "Stored for the time window in which the DPoP proof JWT would be accepted.",
+                "question": "What is the lifecycle of the state?"
+              },
+              "initial": {
+                "status": "specified",
+                "value": false,
+                "question": "Is the state initially present?"
+              },
+              "contents": {
+                "status": "specified",
+                "value": [
+                  "data_jti"
+                ],
+                "question": "What does the state contain?"
+              },
+              "initialization": {
+                "status": "specified",
+                "value": "Initialized when a DPoP proof is received.",
+                "question": "How is the state initialized?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the state?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 6293,
+                  "end": 6851,
+                  "quote": "In the context of the target URI, servers can store the jti value of\n   each DPoP proof for the time window in which the respective DPoP\n   proof JWT would be accepted to prevent multiple uses of the same DPoP\n   proof.  HTTP requests to the same URI for which the jti value has\n   been seen before would be declined.  When strictly enforced, such a\n   single-use check provides a very strong protection against DPoP proof\n   replay, but it may not always be feasible in practice, e.g., when\n   multiple servers behind a single endpoint have no shared state."
+                }
+              ]
+            }
+          },
+          {
+            "id": "fact_state_access_jti",
+            "kind": "state_access",
+            "fields": {
+              "state": {
+                "status": "specified",
+                "value": "state_jti_tracking",
+                "question": "Which state is accessed?"
+              },
+              "actor": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who accesses the state?"
+              },
+              "access": {
+                "status": "specified",
+                "value": "Store and check jti values.",
+                "question": "What is the access operation?"
+              },
+              "execution_scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the execution scope?"
+              },
+              "branch": {
+                "status": "specified",
+                "value": "If the jti value has been seen before, the request is declined.",
+                "question": "What is the branch condition?"
+              },
+              "repeat_condition": {
+                "status": "specified",
+                "value": "For each DPoP proof received.",
+                "question": "What is the repeat condition?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 6293,
+                  "end": 6851,
+                  "quote": "In the context of the target URI, servers can store the jti value of\n   each DPoP proof for the time window in which the respective DPoP\n   proof JWT would be accepted to prevent multiple uses of the same DPoP\n   proof.  HTTP requests to the same URI for which the jti value has\n   been seen before would be declined.  When strictly enforced, such a\n   single-use check provides a very strong protection against DPoP proof\n   replay, but it may not always be feasible in practice, e.g., when\n   multiple servers behind a single endpoint have no shared state."
+                }
+              ]
+            }
+          }
+        ],
+        "threat_facts": [
+          {
+            "id": "fact_threat_replay",
+            "kind": "threat",
+            "fields": {
+              "capabilities": {
+                "status": "specified",
+                "value": [
+                  "Obtain a DPoP proof JWT",
+                  "Replay the token at the same endpoint"
+                ],
+                "question": "What are the adversary's capabilities?"
+              },
+              "compromise_targets": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What does the adversary compromise?"
+              },
+              "conditions": {
+                "status": "specified",
+                "value": "The adversary is able to get hold of a DPoP proof JWT.",
+                "question": "What are the conditions for the threat?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the threat?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 5898,
+                  "end": 6288,
+                  "quote": "If an adversary is able to get hold of a DPoP proof JWT, the\n   adversary could replay that token at the same endpoint (the HTTP\n   endpoint and method are enforced via the respective claims in the\n   JWTs).  To limit this, servers MUST only accept DPoP proofs for a\n   limited time after their creation (preferably only for a relatively\n   brief period on the order of seconds or minutes)."
+                }
+              ]
+            }
+          },
+          {
+            "id": "fact_threat_memory_exhaustion",
+            "kind": "threat",
+            "fields": {
+              "capabilities": {
+                "status": "specified",
+                "value": [
+                  "Send DPoP proof JWTs with unnecessarily large jti values"
+                ],
+                "question": "What are the adversary's capabilities?"
+              },
+              "compromise_targets": {
+                "status": "specified",
+                "value": [
+                  "state_jti_tracking"
+                ],
+                "question": "What does the adversary compromise?"
+              },
+              "conditions": {
+                "status": "specified",
+                "value": "The server is tracking jti values.",
+                "question": "What are the conditions for the threat?"
+              },
+              "scope": {
+                "status": "specified",
+                "value": "protocol",
+                "question": "What is the scope of the threat?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 6856,
+                  "end": 7047,
+                  "quote": "In order to guard against memory exhaustion attacks, a server that is\n   tracking jti values should reject DPoP proof JWTs with unnecessarily\n   large jti values or store only a hash thereof."
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "goals": {
+        "functional_facts": [
+          {
+            "id": "fact_function_dpop_proof",
+            "kind": "function",
+            "fields": {
+              "subject": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "Who performs the function?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What data is involved?"
+              },
+              "behavior": {
+                "status": "specified",
+                "value": "Construct a DPoP proof JWT with required header parameters and claims, signed with the client's private key.",
+                "question": "What is the behavior?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "When making an HTTP request that requires DPoP proof.",
+                "question": "When is the function performed?"
+              },
+              "exceptions": {
+                "status": "specified",
+                "value": "None specified.",
+                "question": "What are the exceptions?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 32,
+                  "end": 262,
+                  "quote": "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:"
+                },
+                {
+                  "start": 267,
+                  "end": 398,
+                  "quote": "typ:  A field with the value dpop+jwt, which explicitly types the\n      DPoP proof JWT as recommended in Section 3.11 of [RFC8725]."
+                },
+                {
+                  "start": 403,
+                  "end": 607,
+                  "quote": "alg:  An identifier for a JWS asymmetric digital signature algorithm\n      from [IANA.JOSE.ALGS].  It MUST NOT be none or an identifier for a\n      symmetric algorithm (Message Authentication Code (MAC))."
+                },
+                {
+                  "start": 612,
+                  "end": 792,
+                  "quote": "jwk:  Represents the public key chosen by the client in JSON Web Key\n      (JWK) [RFC7517] format as defined in Section 4.1.3 of [RFC7515].\n      It MUST NOT contain a private key."
+                },
+                {
+                  "start": 797,
+                  "end": 871,
+                  "quote": "The payload of a DPoP proof MUST contain at least the following\n   claims:"
+                },
+                {
+                  "start": 876,
+                  "end": 1477,
+                  "quote": "jti:  Unique identifier for the DPoP proof JWT.  The value MUST be\n      assigned such that there is a negligible probability that the same\n      value will be assigned to any other DPoP proof used in the same\n      context during the time window of validity.  Such uniqueness can\n      be accomplished by encoding (base64url or any other suitable\n      encoding) at least 96 bits of pseudorandom data or by using a\n      version 4 Universally Unique Identifier (UUID) string according to\n      [RFC4122].  The jti can be used by the server for replay detection\n      and prevention; see Section 11.1."
+                },
+                {
+                  "start": 1482,
+                  "end": 1594,
+                  "quote": "htm:  The value of the HTTP method (Section 9.1 of [RFC9110]) of the\n      request to which the JWT is attached."
+                },
+                {
+                  "start": 1599,
+                  "end": 1736,
+                  "quote": "htu:  The HTTP target URI (Section 7.1 of [RFC9110]) of the request\n      to which the JWT is attached, without query and fragment parts."
+                },
+                {
+                  "start": 1741,
+                  "end": 1806,
+                  "quote": "iat:  Creation timestamp of the JWT (Section 4.1.6 of [RFC7519])."
+                }
+              ]
+            }
+          },
+          {
+            "id": "fact_function_check_dpop",
+            "kind": "function",
+            "fields": {
+              "subject": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who performs the function?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What data is involved?"
+              },
+              "behavior": {
+                "status": "specified",
+                "value": "Validate the DPoP proof according to the rules in Section 4.3.",
+                "question": "What is the behavior?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "When a DPoP proof is received.",
+                "question": "When is the function performed?"
+              },
+              "exceptions": {
+                "status": "specified",
+                "value": "If validation fails, the DPoP proof is rejected.",
+                "question": "What are the exceptions?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 3955,
+                  "end": 4031,
+                  "quote": "To validate a DPoP proof, the receiving server MUST ensure the\n   following:"
+                },
+                {
+                  "start": 4036,
+                  "end": 5590,
+                  "quote": "1.   There is not more than one DPoP HTTP request header field.\n   2.   The DPoP HTTP request header field value is a single and well-\n        formed JWT.\n   3.   All required claims per Section 4.2 are contained in the JWT.\n   4.   The typ JOSE Header Parameter has the value dpop+jwt.\n   5.   The alg JOSE Header Parameter indicates a registered asymmetric\n        digital signature algorithm [IANA.JOSE.ALGS], is not none, is\n        supported by the application, and is acceptable per local\n        policy.\n   6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter.\n   7.   The jwk JOSE Header Parameter does not contain a private key.\n   8.   The htm claim matches the HTTP method of the current request.\n   9.   The htu claim matches the HTTP URI value for the HTTP request in\n        which the JWT was received, ignoring any query and fragment\n        parts.\n   10.  If the server provided a nonce value to the client, the nonce\n        claim matches the server-provided nonce value.\n   11.  The creation time of the JWT, as determined by either the iat\n        claim or a server managed timestamp via the nonce claim, is\n        within an acceptable window (see Section 11.1).\n   12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof."
+                }
+              ]
+            }
+          }
+        ],
+        "security_facts": [
+          {
+            "id": "fact_security_replay_protection",
+            "kind": "security",
+            "fields": {
+              "property": {
+                "status": "specified",
+                "value": "Replay protection for DPoP proofs.",
+                "question": "What is the security property?"
+              },
+              "subject": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who provides the property?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_dpop_proof"
+                ],
+                "question": "What data is protected?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "When accepting DPoP proofs.",
+                "question": "When is the property required?"
+              },
+              "exceptions": {
+                "status": "specified",
+                "value": "Single-use check may not be feasible when multiple servers share no state.",
+                "question": "What are the exceptions?"
+              },
+              "threats": {
+                "status": "specified",
+                "value": [
+                  "fact_threat_replay"
+                ],
+                "question": "What threats does this address?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 5898,
+                  "end": 6288,
+                  "quote": "If an adversary is able to get hold of a DPoP proof JWT, the\n   adversary could replay that token at the same endpoint (the HTTP\n   endpoint and method are enforced via the respective claims in the\n   JWTs).  To limit this, servers MUST only accept DPoP proofs for a\n   limited time after their creation (preferably only for a relatively\n   brief period on the order of seconds or minutes)."
+                },
+                {
+                  "start": 6293,
+                  "end": 6851,
+                  "quote": "In the context of the target URI, servers can store the jti value of\n   each DPoP proof for the time window in which the respective DPoP\n   proof JWT would be accepted to prevent multiple uses of the same DPoP\n   proof.  HTTP requests to the same URI for which the jti value has\n   been seen before would be declined.  When strictly enforced, such a\n   single-use check provides a very strong protection against DPoP proof\n   replay, but it may not always be feasible in practice, e.g., when\n   multiple servers behind a single endpoint have no shared state."
+                }
+              ]
+            }
+          },
+          {
+            "id": "fact_security_memory_exhaustion",
+            "kind": "security",
+            "fields": {
+              "property": {
+                "status": "specified",
+                "value": "Protection against memory exhaustion attacks.",
+                "question": "What is the security property?"
+              },
+              "subject": {
+                "status": "specified",
+                "value": "role_server",
+                "question": "Who provides the property?"
+              },
+              "peer": {
+                "status": "specified",
+                "value": "role_client",
+                "question": "Who is the peer?"
+              },
+              "data": {
+                "status": "specified",
+                "value": [
+                  "data_jti"
+                ],
+                "question": "What data is protected?"
+              },
+              "when": {
+                "status": "specified",
+                "value": "When tracking jti values.",
+                "question": "When is the property required?"
+              },
+              "exceptions": {
+                "status": "specified",
+                "value": "None specified.",
+                "question": "What are the exceptions?"
+              },
+              "threats": {
+                "status": "specified",
+                "value": [
+                  "fact_threat_memory_exhaustion"
+                ],
+                "question": "What threats does this address?"
+              }
+            },
+            "source": {
+              "document_id": "original",
+              "kind": "original_explicit",
+              "spans": [
+                {
+                  "start": 6856,
+                  "end": 7047,
+                  "quote": "In order to guard against memory exhaustion attacks, a server that is\n   tracking jti values should reject DPoP proof JWTs with unnecessarily\n   large jti values or store only a hash thereof."
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "relations": [
+      {
+        "id": "relation_1",
+        "kind": "before",
+        "from_id": "fact_message_dpop_proof",
+        "to_id": "fact_local_check_dpop",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 3955,
+              "end": 4031,
+              "quote": "To validate a DPoP proof, the receiving server MUST ensure the\n   following:"
+            }
+          ]
+        }
+      },
+      {
+        "id": "relation_2",
+        "kind": "depends_on",
+        "from_id": "fact_local_check_resource_access",
+        "to_id": "fact_local_check_dpop",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 8021,
+              "end": 8350,
+              "quote": "For such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6."
+            }
+          ]
+        }
+      }
+    ],
+    "statements": [
+      {
+        "id": "statement_1",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 32,
+              "end": 262,
+              "quote": "A DPoP proof is a JWT [RFC7519] that is signed (using JSON Web\n   Signature (JWS) [RFC7515]) with a private key chosen by the client\n   (see below).  The JOSE Header of a DPoP JWT MUST contain at least the\n   following parameters:"
+            }
+          ]
+        },
+        "fact_ids": [
+          "fact_operation_sign_dpop"
+        ],
+        "status": "mapped",
+        "note": "A DPoP proof is a JWT signed with a private key chosen by the client."
+      },
+      {
+        "id": "statement_2",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 267,
+              "end": 398,
+              "quote": "typ:  A field with the value dpop+jwt, which explicitly types the\n      DPoP proof JWT as recommended in Section 3.11 of [RFC8725]."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The typ header parameter must have the value dpop+jwt. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_3",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 403,
+              "end": 607,
+              "quote": "alg:  An identifier for a JWS asymmetric digital signature algorithm\n      from [IANA.JOSE.ALGS].  It MUST NOT be none or an identifier for a\n      symmetric algorithm (Message Authentication Code (MAC))."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The alg header parameter must be an asymmetric digital signature algorithm, not none or symmetric. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_4",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 612,
+              "end": 792,
+              "quote": "jwk:  Represents the public key chosen by the client in JSON Web Key\n      (JWK) [RFC7517] format as defined in Section 4.1.3 of [RFC7515].\n      It MUST NOT contain a private key."
+            }
+          ]
+        },
+        "fact_ids": [
+          "fact_key_client_public"
+        ],
+        "status": "mapped",
+        "note": "The jwk header parameter represents the client's public key and must not contain a private key."
+      },
+      {
+        "id": "statement_5",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 797,
+              "end": 871,
+              "quote": "The payload of a DPoP proof MUST contain at least the following\n   claims:"
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The payload must contain at least the required claims. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_6",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 876,
+              "end": 1477,
+              "quote": "jti:  Unique identifier for the DPoP proof JWT.  The value MUST be\n      assigned such that there is a negligible probability that the same\n      value will be assigned to any other DPoP proof used in the same\n      context during the time window of validity.  Such uniqueness can\n      be accomplished by encoding (base64url or any other suitable\n      encoding) at least 96 bits of pseudorandom data or by using a\n      version 4 Universally Unique Identifier (UUID) string according to\n      [RFC4122].  The jti can be used by the server for replay detection\n      and prevention; see Section 11.1."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The jti claim is a unique identifier for the DPoP proof JWT. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_7",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 1482,
+              "end": 1594,
+              "quote": "htm:  The value of the HTTP method (Section 9.1 of [RFC9110]) of the\n      request to which the JWT is attached."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The htm claim is the HTTP method of the request. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_8",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 1599,
+              "end": 1736,
+              "quote": "htu:  The HTTP target URI (Section 7.1 of [RFC9110]) of the request\n      to which the JWT is attached, without query and fragment parts."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The htu claim is the HTTP target URI without query and fragment parts. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_9",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 1741,
+              "end": 1806,
+              "quote": "iat:  Creation timestamp of the JWT (Section 4.1.6 of [RFC7519])."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The iat claim is the creation timestamp of the JWT. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_10",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 1811,
+              "end": 2000,
+              "quote": "When the DPoP proof is used in conjunction with the presentation of\n   an access token in protected resource access (see Section 7), the\n   DPoP proof MUST also contain the following claim:"
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "When used with an access token, the DPoP proof must also contain the ath claim. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_11",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 2005,
+              "end": 2232,
+              "quote": "ath:  Hash of the access token.  The value MUST be the result of a\n      base64url encoding (as defined in Section 2 of [RFC7515]) the\n      SHA-256 [SHS] hash of the ASCII encoding of the associated access\n      token's value."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The ath claim is the base64url-encoded SHA-256 hash of the ASCII encoding of the access token's value. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_12",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 2237,
+              "end": 2419,
+              "quote": "When the authentication server or resource server provides a DPoP-\n   Nonce HTTP header in a response (see Sections 8 and 9), the DPoP\n   proof MUST also contain the following claim:"
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "When a DPoP-Nonce header is provided, the DPoP proof must also contain the nonce claim. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_13",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 2424,
+              "end": 2487,
+              "quote": "nonce:  A recent nonce provided via the DPoP-Nonce HTTP header."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The nonce claim is a recent nonce provided via the DPoP-Nonce HTTP header. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_14",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 2492,
+              "end": 2629,
+              "quote": "A DPoP proof MAY contain other JOSE Header Parameters or claims as\n   defined by extension, profile, or deployment-specific requirements."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "A DPoP proof may contain other JOSE header parameters or claims. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_15",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 2634,
+              "end": 2905,
+              "quote": "Figure 4 is a conceptual example showing the decoded content of the\n   DPoP proof in Figure 2.  The JSON of the JWT header and payload are\n   shown, but the signature part is omitted.  As usual, line breaks and\n   extra spaces are included for formatting and readability."
+            },
+            {
+              "start": 2910,
+              "end": 3270,
+              "quote": "{\n     \"typ\":\"dpop+jwt\",\n     \"alg\":\"ES256\",\n     \"jwk\": {\n       \"kty\":\"EC\",\n       \"x\":\"l8tFrhx-34tV3hRICRDY9zCkDlpBhF42UQUfWVAWBFs\",\n       \"y\":\"9VE4jf_Ok_o64zbTTlcuNJajHmt6v9TDVrU0CdvGRDA\",\n       \"crv\":\"P-256\"\n     }\n   }\n   .\n   {\n     \"jti\":\"-BwC3ESc6acc2lTc\",\n     \"htm\":\"POST\",\n     \"htu\":\"https://server.example.com/token\",\n     \"iat\":1562262616\n   }"
+            },
+            {
+              "start": 3287,
+              "end": 3332,
+              "quote": "Figure 4: Example JWT Content of a DPoP Proof"
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Figure 4 shows an example decoded DPoP proof JWT content. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_16",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 3337,
+              "end": 3922,
+              "quote": "Of the HTTP request, only the HTTP method and URI are included in the\n   DPoP JWT; therefore, only these two message parts are covered by the\n   DPoP proof.  The idea is to sign just enough of the HTTP data to\n   provide reasonable proof of possession with respect to the HTTP\n   request.  This design approach of using only a minimal subset of the\n   HTTP header data is to avoid the substantial difficulties inherent in\n   attempting to normalize HTTP messages.  Nonetheless, DPoP proofs can\n   be extended to contain other information of the HTTP request (see\n   also Section 11.7)."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Only the HTTP method and URI are covered by the DPoP proof. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_17",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 3924,
+              "end": 3950,
+              "quote": "4.3.  Checking DPoP Proofs"
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Section 4.3 defines checking DPoP proofs. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_18",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 3955,
+              "end": 4031,
+              "quote": "To validate a DPoP proof, the receiving server MUST ensure the\n   following:"
+            }
+          ]
+        },
+        "fact_ids": [
+          "fact_local_check_dpop"
+        ],
+        "status": "mapped",
+        "note": "The receiving server must validate DPoP proofs."
+      },
+      {
+        "id": "statement_19",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 4036,
+              "end": 5590,
+              "quote": "1.   There is not more than one DPoP HTTP request header field.\n   2.   The DPoP HTTP request header field value is a single and well-\n        formed JWT.\n   3.   All required claims per Section 4.2 are contained in the JWT.\n   4.   The typ JOSE Header Parameter has the value dpop+jwt.\n   5.   The alg JOSE Header Parameter indicates a registered asymmetric\n        digital signature algorithm [IANA.JOSE.ALGS], is not none, is\n        supported by the application, and is acceptable per local\n        policy.\n   6.   The JWT signature verifies with the public key contained in the\n        jwk JOSE Header Parameter.\n   7.   The jwk JOSE Header Parameter does not contain a private key.\n   8.   The htm claim matches the HTTP method of the current request.\n   9.   The htu claim matches the HTTP URI value for the HTTP request in\n        which the JWT was received, ignoring any query and fragment\n        parts.\n   10.  If the server provided a nonce value to the client, the nonce\n        claim matches the server-provided nonce value.\n   11.  The creation time of the JWT, as determined by either the iat\n        claim or a server managed timestamp via the nonce claim, is\n        within an acceptable window (see Section 11.1).\n   12.  If presented to a protected resource in conjunction with an\n        access token,\n        *  ensure that the value of the ath claim equals the hash of\n           that access token, and\n        *  confirm that the public key to which the access token is\n           bound matches the public key from the DPoP proof."
+            }
+          ]
+        },
+        "fact_ids": [
+          "fact_local_check_dpop"
+        ],
+        "status": "mapped",
+        "note": "The validation rules for DPoP proofs are listed."
+      },
+      {
+        "id": "statement_20",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 5595,
+              "end": 5819,
+              "quote": "To reduce the likelihood of false negatives, servers SHOULD employ\n   syntax-based normalization (Section 6.2.2 of [RFC3986]) and scheme-\n   based normalization (Section 6.2.3 of [RFC3986]) before comparing the\n   htu claim."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Servers should normalize htu before comparison. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_21",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 5824,
+              "end": 5867,
+              "quote": "These checks may be performed in any order."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Checks may be performed in any order. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_22",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 5869,
+              "end": 5893,
+              "quote": "11.1.  DPoP Proof Replay"
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Section 11.1 discusses DPoP proof replay. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_23",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 5898,
+              "end": 6288,
+              "quote": "If an adversary is able to get hold of a DPoP proof JWT, the\n   adversary could replay that token at the same endpoint (the HTTP\n   endpoint and method are enforced via the respective claims in the\n   JWTs).  To limit this, servers MUST only accept DPoP proofs for a\n   limited time after their creation (preferably only for a relatively\n   brief period on the order of seconds or minutes)."
+            }
+          ]
+        },
+        "fact_ids": [
+          "fact_threat_replay"
+        ],
+        "status": "mapped",
+        "note": "An adversary could replay a DPoP proof JWT; servers must limit acceptance time."
+      },
+      {
+        "id": "statement_24",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 6293,
+              "end": 6851,
+              "quote": "In the context of the target URI, servers can store the jti value of\n   each DPoP proof for the time window in which the respective DPoP\n   proof JWT would be accepted to prevent multiple uses of the same DPoP\n   proof.  HTTP requests to the same URI for which the jti value has\n   been seen before would be declined.  When strictly enforced, such a\n   single-use check provides a very strong protection against DPoP proof\n   replay, but it may not always be feasible in practice, e.g., when\n   multiple servers behind a single endpoint have no shared state."
+            }
+          ]
+        },
+        "fact_ids": [
+          "fact_state_jti_tracking",
+          "fact_state_access_jti"
+        ],
+        "status": "mapped",
+        "note": "Servers can store jti values to prevent multiple uses."
+      },
+      {
+        "id": "statement_25",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 6856,
+              "end": 7047,
+              "quote": "In order to guard against memory exhaustion attacks, a server that is\n   tracking jti values should reject DPoP proof JWTs with unnecessarily\n   large jti values or store only a hash thereof."
+            }
+          ]
+        },
+        "fact_ids": [
+          "fact_threat_memory_exhaustion"
+        ],
+        "status": "mapped",
+        "note": "Servers should reject large jti values or store only a hash to guard against memory exhaustion."
+      },
+      {
+        "id": "statement_26",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 7052,
+              "end": 7590,
+              "quote": "Note: To accommodate for clock offsets, the server MAY accept DPoP\n   proofs that carry an iat time in the reasonably near future (on the\n   order of seconds or minutes).  Because clock skews between servers\n   and clients may be large, servers MAY limit DPoP proof lifetimes by\n   using server-provided nonce values containing the time at the server\n   rather than comparing the client-supplied iat time to the time at the\n   server.  Nonces created in this way yield the same result even in the\n   face of arbitrarily large clock skews."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Servers may accept iat in the near future and may use server-provided nonces containing server time. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_27",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 7595,
+              "end": 8019,
+              "quote": "Server-provided nonces are an effective means for further reducing\n   the chances for successful DPoP proof replay.  Unlike cryptographic\n   nonces, it is acceptable for clients to use the same nonce multiple\n   times and for the server to accept the same nonce multiple times.  As\n   long as the jti value is tracked and duplicates are rejected for the\n   lifetime of the nonce, there is no additional risk of token replay."
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Nonces may be reused multiple times; jti tracking prevents replay. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_28",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 8021,
+              "end": 8350,
+              "quote": "For such an access token, a resource server MUST check that a DPoP\n   proof was also received in the DPoP header field of the HTTP request,\n   check the DPoP proof according to the rules in Section 4.3, and check\n   that the public key of the DPoP proof matches the public key to which\n   the access token is bound per Section 6."
+            }
+          ]
+        },
+        "fact_ids": [
+          "fact_local_check_resource_access"
+        ],
+        "status": "mapped",
+        "note": "Resource server must check DPoP proof and public key binding."
+      },
+      {
+        "id": "statement_29",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 8355,
+              "end": 8449,
+              "quote": "The resource server MUST NOT grant access to the resource unless all\n   checks are successful."
+            }
+          ]
+        },
+        "fact_ids": [
+          "fact_local_check_resource_access"
+        ],
+        "status": "mapped",
+        "note": "Resource server must not grant access unless all checks are successful."
+      },
+      {
+        "id": "statement_30",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 8451,
+              "end": 8890,
+              "quote": "A DPoP-bound access token is sent using the Authorization request\n   header field per Section 11.6.2 of [RFC9110] with an authentication\n   scheme of DPoP.  The syntax of the Authorization header field for the\n   DPoP scheme uses the token68 syntax defined in Section 11.2 of\n   [RFC9110] for credentials and is repeated below for ease of\n   reference.  The ABNF notation syntax for DPoP authentication scheme\n   credentials is as follows:"
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "A DPoP-bound access token is sent using the Authorization header with DPoP scheme. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_31",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 8895,
+              "end": 8988,
+              "quote": "token68    = 1*( ALPHA / DIGIT /\n                    \"-\" / \".\" / \"_\" / \"~\" / \"+\" / \"/\" ) *\"=\""
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The token68 syntax is defined. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_32",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 8993,
+              "end": 9026,
+              "quote": "credentials = \"DPoP\" 1*SP token68"
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "The credentials syntax is defined. Fact-level mapping is missing in this candidate; retain for review."
+      },
+      {
+        "id": "statement_33",
+        "source": {
+          "document_id": "original",
+          "kind": "original_explicit",
+          "spans": [
+            {
+              "start": 9045,
+              "end": 9087,
+              "quote": "Figure 12: DPoP Authentication Scheme ABNF"
+            }
+          ]
+        },
+        "fact_ids": [],
+        "status": "unmapped",
+        "note": "Figure 12 shows the DPoP authentication scheme ABNF. Fact-level mapping is missing in this candidate; retain for review."
+      }
+    ],
+    "source_versions": {
+      "original": "a714302c737c9c227574404d732fd226849995750ec36c8a07ef2cd1c2edcfae"
+    }
+  },
+  "structure_fields": {
+    "participant": {
+      "role": "role",
+      "duties": "text",
+      "identity": "text",
+      "instance_scope": "scope"
+    },
+    "operation": {
+      "primitive": "text",
+      "actor": "role",
+      "inputs": "values",
+      "key": "key",
+      "outputs": "values",
+      "binds": "values",
+      "composition": "text",
+      "scope": "scope"
+    },
+    "key": {
+      "key": "key",
+      "owners": "roles",
+      "knowers": "roles",
+      "knowers_complete": "boolean",
+      "uses": "texts",
+      "key_kind": "text",
+      "acquisition": "text",
+      "trust_basis": "text",
+      "paired_with": "key"
+    },
+    "knowledge": {
+      "holder": "role",
+      "values": "values",
+      "when": "text",
+      "acquisition": "text"
+    },
+    "message": {
+      "message": "message",
+      "sender": "role",
+      "receiver": "role",
+      "contents": "values",
+      "checks": "facts",
+      "on_success": "text",
+      "on_failure": "text",
+      "repeat_condition": "text",
+      "scope": "scope"
+    },
+    "local_check": {
+      "actor": "role",
+      "inputs": "values",
+      "predicate": "text",
+      "on_success": "text",
+      "on_failure": "text",
+      "scope": "scope"
+    },
+    "state": {
+      "state": "state",
+      "owner": "role",
+      "lifecycle": "text",
+      "initial": "boolean",
+      "contents": "values",
+      "initialization": "text",
+      "scope": "scope"
+    },
+    "state_access": {
+      "state": "state",
+      "actor": "role",
+      "access": "text",
+      "execution_scope": "scope",
+      "branch": "text",
+      "repeat_condition": "text"
+    },
+    "threat": {
+      "capabilities": "texts",
+      "compromise_targets": "objects",
+      "conditions": "text",
+      "scope": "scope"
+    },
+    "function": {
+      "subject": "role",
+      "peer": "role",
+      "data": "values",
+      "behavior": "text",
+      "when": "text",
+      "exceptions": "text"
+    },
+    "security": {
+      "property": "text",
+      "subject": "role",
+      "peer": "role",
+      "data": "values",
+      "when": "text",
+      "exceptions": "text",
+      "threats": "facts"
+    }
+  },
+  "consistency": {
+    "schema_version": "sylph-tr.layer1-consistency/1.1",
+    "consistent": true,
+    "status": "needs_review",
+    "diagnostics": [
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_client_public"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/3/fields/trust_basis",
+        "detail": "What independent trust or verified token binding, if any, authorizes this received key?"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "fact_local_check_resource_access",
+          "fact_local_check_dpop"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/2",
+        "detail": "depends_on"
+      },
+      {
+        "code": "key.use_requires_review",
+        "fact_ids": [
+          "fact_operation_sign_dpop",
+          "fact_key_client_private"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/primitive",
+        "detail": ""
+      },
+      {
+        "code": "key.use_requires_review",
+        "fact_ids": [
+          "fact_operation_verify_dpop",
+          "fact_key_client_public"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/1/fields/primitive",
+        "detail": ""
+      },
+      {
+        "code": "input.no_grounded_producer",
+        "fact_ids": [
+          "fact_operation_sign_dpop"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/inputs",
+        "detail": "data_dpop_proof"
+      },
+      {
+        "code": "input.no_grounded_producer",
+        "fact_ids": [
+          "fact_operation_verify_dpop"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/1/fields/inputs",
+        "detail": "data_dpop_proof"
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_2"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_2",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_3"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_3",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_5"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_5",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_6"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_6",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_7"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_7",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_8"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_8",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_9"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_9",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_10"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_10",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_11"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_11",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_12"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_12",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_13"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_13",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_14"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_14",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_15"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_15",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_16"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_16",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_17"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_17",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_20"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_20",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_21"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_21",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_22"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_22",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_26"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_26",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_27"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_27",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_30"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_30",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_31"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_31",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_32"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_32",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "statement_33"
+        ],
+        "status": "unknown",
+        "path": "/objects/statement_33",
+        "detail": ""
+      }
+    ],
+    "input_availability": {
+      "fact_operation_sign_dpop": "unknown",
+      "fact_operation_verify_dpop": "unknown"
+    },
+    "semantic_fidelity_passed": false,
+    "security_verified": false,
+    "authority": "explicit_structural_relations_only_not_source_entailment"
+  },
+  "draft_sha256": "5f67efe3fc2178218e6820fc6bb78d50d979d20fe15c3584bad30abab120734c"
+}

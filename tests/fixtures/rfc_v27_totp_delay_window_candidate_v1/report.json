@@ -1,0 +1,708 @@
+{
+  "schema_version": "sylph-tr.rfc-v27-totp-delay-window-candidate/1.0",
+  "origin": "partial_analyst_revision_of_unreviewed_v26_candidate",
+  "status": "risk_warning_and_window_inputs_pending_review",
+  "source_uri": "https://www.rfc-editor.org/rfc/rfc6238.html#section-5.2",
+  "source_sha256": "fe86330a1ae9eff387756321604baae9eb17a1a177dabf5cc8692dbfe2e4b26b",
+  "original_response_sha256": "a58a4b91f719852348b4d56fd86b583e8d066a0c9317c499afd3a2b9f01c0659",
+  "base_proposal_sha256": "2fe78c14b17ee3dd32637aabe8c40b777c8a498ff6c55a74f64a8fc161e98762",
+  "base_draft_sha256": "d2580e719708e2d154c81168449a291ecbf9accb4f8c91bad7d6550826401322",
+  "base_report_sha256": "f285463d5213905318e606bb8aaee8d62179b26efb814d9fb733c5992ab618ab",
+  "proposal_sha256": "917e1714af016fa8db93d227fd4232371862fb6a651b2d17f47ff17cdae69426",
+  "draft_sha256": "830e43f695c1e6ef7efbdf5a437e175c8825d413253a874db87aa4bd5ee3858b",
+  "changes": [
+    {
+      "target": "fact_security_delay_window",
+      "action": "remove_risk_warning_from_security_goals"
+    },
+    {
+      "target": "fact_local_check_delay_window/inputs",
+      "action": "mark_missing_time_inputs_unsupported"
+    },
+    {
+      "target": "stmt_023",
+      "action": "retain_source_as_unresolved_threat_warning"
+    }
+  ],
+  "model_calls": 0,
+  "second_layer_calls": 0,
+  "prover_calls": 0,
+  "human_confirmation": false,
+  "independent_semantic_review": false,
+  "semantic_fidelity_passed": false,
+  "correct_layer1_label_issued": false,
+  "task_sufficiency_approved": false,
+  "runtime_admission_granted": false,
+  "consistency": {
+    "schema_version": "sylph-tr.layer1-consistency/1.1",
+    "consistent": true,
+    "status": "needs_review",
+    "diagnostics": [
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_operation_totp"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/actor",
+        "detail": "Which participant executes this occurrence? The cited TOTP equation assigns no actor."
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_operation_totp"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/binds",
+        "detail": "What does the operation bind?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_operation_compute_T"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/1/fields/actor",
+        "detail": "Which participant computes this time step? The cited formula assigns no actor."
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_operation_compute_T"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/1/fields/key",
+        "detail": "What key is used?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_operation_compute_T"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/1/fields/binds",
+        "detail": "What does the operation bind?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/0/fields/owners",
+        "detail": "Who owns the key?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/0/fields/knowers",
+        "detail": "Who knows the key?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/0/fields/knowers_complete",
+        "detail": "Is the set of knowers complete?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/0/fields/uses",
+        "detail": "What is the key used for?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/0/fields/paired_with",
+        "detail": "What is the key paired with?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/1/fields/owners",
+        "detail": "Who owns the key?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/1/fields/knowers",
+        "detail": "Who knows the key?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/1/fields/knowers_complete",
+        "detail": "Is the set of knowers complete?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/1/fields/uses",
+        "detail": "What is the key used for?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/1/fields/acquisition",
+        "detail": "How is the key acquired?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/1/fields/trust_basis",
+        "detail": "What is the trust basis?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_key_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/initial_trust/facts/1/fields/paired_with",
+        "detail": "What is the key paired with?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_message_otp"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/0/fields/checks",
+        "detail": "What checks are performed?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_message_otp"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/0/fields/on_success",
+        "detail": "What happens on success?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_message_otp"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/0/fields/on_failure",
+        "detail": "What happens on failure?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_local_check_otp_reuse"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/1/fields/on_failure",
+        "detail": "What happens on failure?"
+      },
+      {
+        "code": "field.unsupported",
+        "fact_ids": [
+          "fact_local_check_delay_window"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/2/fields/inputs",
+        "detail": "The cited validation window requires receiving and past timestamps, but this fact names only the OTP; how are the time inputs and policy represented?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_local_check_delay_window"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/2/fields/on_success",
+        "detail": "What happens on success?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_local_check_delay_window"
+        ],
+        "status": "unknown",
+        "path": "/modules/interaction/facts/2/fields/on_failure",
+        "detail": "What happens on failure?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_threat_delay_window"
+        ],
+        "status": "unknown",
+        "path": "/modules/state_and_threat/threat_facts/0/fields/capabilities",
+        "detail": "What exact attacker capability is assumed? The RFC states a larger attack window only."
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_threat_delay_window"
+        ],
+        "status": "unknown",
+        "path": "/modules/state_and_threat/threat_facts/0/fields/compromise_targets",
+        "detail": "What are the compromise targets?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_derive_unix_time"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/0/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_same_time_step"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/1/fields/when",
+        "detail": "When does this apply?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_same_time_step"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/1/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_support_large_T"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/2/fields/subject",
+        "detail": "Which implementation is in scope? The RFC says implementation, not specifically prover."
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_support_large_T"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/2/fields/peer",
+        "detail": "Who is the peer?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_support_large_T"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/2/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_use_hotp"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/3/fields/subject",
+        "detail": "Which component is in scope? R3 constrains the algorithm, not specifically prover."
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_use_hotp"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/3/fields/peer",
+        "detail": "Who is the peer?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_use_hotp"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/3/fields/when",
+        "detail": "When does this apply?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_use_hotp"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/3/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_share_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/4/fields/when",
+        "detail": "When does this apply?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_share_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/4/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/5/fields/peer",
+        "detail": "Who is the peer?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/5/fields/when",
+        "detail": "When does this apply?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/5/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_reject_reuse"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/6/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_default_time_step"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/7/fields/subject",
+        "detail": "Which participant applies this recommendation? The RFC recommends a default X, not an actor."
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_default_time_step"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/7/fields/peer",
+        "detail": "Which peer applies this recommendation? The cited sentence names no participant."
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_default_time_step"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/7/fields/when",
+        "detail": "When does this apply?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_function_default_time_step"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/functional_facts/7/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_security_otp_reuse"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/security_facts/0/fields/exceptions",
+        "detail": "What are the exceptions?"
+      },
+      {
+        "code": "field.not_stated",
+        "fact_ids": [
+          "fact_security_otp_reuse"
+        ],
+        "status": "unknown",
+        "path": "/modules/goals/security_facts/0/fields/threats",
+        "detail": "What threats are involved?"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "role_prover",
+          "key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/objects/role_prover",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "role_verifier",
+          "key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/objects/role_verifier",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "role_prover",
+          "key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/objects/role_prover",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "data_otp",
+          "data_time_value_T"
+        ],
+        "status": "unknown",
+        "path": "/objects/data_otp",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "data_time_value_T",
+          "data_time_step_X"
+        ],
+        "status": "unknown",
+        "path": "/objects/data_time_value_T",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "data_time_value_T",
+          "data_initial_counter_time_T0"
+        ],
+        "status": "unknown",
+        "path": "/objects/data_time_value_T",
+        "detail": "depends_on"
+      },
+      {
+        "code": "relation.requires_review",
+        "fact_ids": [
+          "data_time_value_T",
+          "data_current_unix_time"
+        ],
+        "status": "unknown",
+        "path": "/objects/data_time_value_T",
+        "detail": "depends_on"
+      },
+      {
+        "code": "logic.alternatives_unselected",
+        "fact_ids": [
+          "logic_r2_secret_acquisition"
+        ],
+        "status": "unknown",
+        "path": "/logic_groups/0",
+        "detail": "at_least_one"
+      },
+      {
+        "code": "key.availability_unknown",
+        "fact_ids": [
+          "fact_operation_totp",
+          "fact_key_shared_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/actor",
+        "detail": ""
+      },
+      {
+        "code": "key.availability_unknown",
+        "fact_ids": [
+          "fact_operation_totp",
+          "fact_key_unique_secret"
+        ],
+        "status": "unknown",
+        "path": "/modules/cryptography/facts/0/fields/actor",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unresolved",
+        "fact_ids": [
+          "stmt_001"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_001",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_006"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_006",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_012"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_012",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_013"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_013",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_015"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_015",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_016"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_016",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_017"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_017",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_018"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_018",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_019"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_019",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_020"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_020",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_021"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_021",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unresolved",
+        "fact_ids": [
+          "stmt_023"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_023",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_024"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_024",
+        "detail": ""
+      },
+      {
+        "code": "coverage.unmapped",
+        "fact_ids": [
+          "stmt_026"
+        ],
+        "status": "unknown",
+        "path": "/objects/stmt_026",
+        "detail": ""
+      }
+    ],
+    "input_availability": {
+      "fact_operation_totp": "unknown",
+      "fact_operation_compute_T": "unknown"
+    },
+    "semantic_fidelity_passed": false,
+    "security_verified": false,
+    "authority": "explicit_structural_relations_only_not_source_entailment"
+  },
+  "authority": "source_bound_analyst_revision_not_correct_layer1_input"
+}

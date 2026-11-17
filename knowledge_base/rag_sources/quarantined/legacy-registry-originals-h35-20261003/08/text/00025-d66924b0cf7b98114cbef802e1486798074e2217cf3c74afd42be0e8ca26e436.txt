@@ -1,0 +1,355 @@
+# Formal Security Analysis of the Olvid Messenger
+
+This repository constitutes the artifact for the "Formal Security Analysis of the Olvid Messenger" paper by 
+ - [Noemi Terzo](https://nterzo.sh/), 
+ - [Cas Cremers](https://people.cispa.io/cas.cremers/), 
+ - [Ruben Gonzalez](https://ruben-gonzalez.de/),
+ - [Peter Schwabe](https://cryptojedi.org/peter/),
+ - [Yuval Yarom](https://yuval.yarom.org/), and 
+ - [Zhiyuan Zhang](https://zhangzhiyuan.me/).
+
+The paper provides a formal security analysis of two of the core key exchange and key update protocols of the Olvid secure messaging 
+app: the Channel Creation with Contact Device Protocol (CCCDP) and the Full Ratchet Protocol (FRP).
+
+
+We analyzed the Olvid Android client, [Version 3.6](https://github.com/olvid-io/olvid-android/releases/tag/v3.6_263).
+
+The formal analysis was conducted using the [Tamarin prover](https://tamarin-prover.com/).
+
+
+## Artifact structure
+
+The artifact is structured as follows:
+
+- `cccdprotocol/`       -  Tamarin model of the Channel Creation with Contact Device Protocol (CCCDP). The folder contains the model of 
+participants, adversary, channels, restrictions and lemmas.
+- `frprotocol/`         -  Tamarin model of the Full Ratchet Protocol (FRP). The folder contains the model of participants, adversary, 
+channels, restrictions and lemmas.
+- `proof_results/`      -  Our proof results. The folder contains the files:
+    - `cccdp.out`       -  Results for CCCDP.
+    - `frp.out`         -  Results for FRP.
+
+To understand more about the structure of our formal models, please see Section 4 of our paper and the comment lines in our `.spthy` and `.splib` 
+Tamarin specification files.
+
+Additionally, there is a folder that contains our PoC for the timing side-channel attack, which is independent of our formal analysis results.
+
+- `PoC_Flush_Reload/`   -  Proof-of-concept of the timing side-channel attack against Olvid's scalar multiplication. The folder contains 
+its [README](PoC_Flush_Reload/README.md) file on how to replicate the results.
+
+
+
+## Prerequisites
+
+The [Tamarin prover]((https://tamarin-prover.com/)) is a state-of-the-art tool for the automated analysis of security 
+protocols using symbolic modeling.
+
+### Installing Tamarin
+
+To reproduce our results, you need version 1.10.0 of the Tamarin prover. Tamarin can be installed in one of two ways: 
+
+ - using the provided Dockerfile, or
+ - from the source code (as the latest version provided by Homebrew is 1.12.0, but we need 1.10.0).
+
+We strongly suggest using the Dockerfile.
+
+#### Using Docker
+
+This artifact contains a Dockerfile which sets up a container with
+Tamarin along with the contents of the artifact. For information on
+the installation of Docker see https://docs.docker.com/get-docker/.
+
+As the most memory-intensive proof, `model_KCI_resistance`, required 
+at least 24 GB of RAM to be allocated to Docker in order to produce 
+its result, we recommend allocating this amount of RAM to all proofs 
+to prevent longer ones from terminating prematurely due to insufficient 
+memory.
+
+
+On Linux, to be able to access the results of the proofs also outside the Docker
+container, first create the `out` directory and assign its ownership to the
+container user (UID 1001):
+
+```
+mkdir out
+sudo chown 1001:1001 out
+```
+
+On macOS, due to the way permissions are handled, the previous commands are not required.
+
+To set up Tamarin using Docker, run:
+
+```
+docker build -t olvidgbu .
+```
+
+You can then run the Docker container with:
+
+```
+docker run -it -v $(pwd)/out:/home/ccs2026/out olvidgbu
+```
+
+#### From source code
+If you do not have Homebrew configured already, install it with:
+```
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+At this point, you need to install Tamarin's dependencies: `maude`, `graphviz` and `haskell-stack`.
+
+Since Tamarin 1.10.0 supports Maude up to version 3.5 and the latest version of Maude available on Homebrew is 3.5.1, you will need 
+to download the Maude binary directly from the official GitHub repository.
+* If you are using a Linux distribution, run the following command:
+
+    ```
+    curl -fsSLO https://github.com/maude-lang/Maude/releases/download/Maude3.5/Maude-3.5-linux-x86_64.zip
+    ```
+* If you are using macOS on ARM64, run the command:
+    ```
+    curl -fsSLO https://github.com/maude-lang/Maude/releases/download/Maude3.5/Maude-3.5-macos-arm64.zip
+    ```
+* If you are using macOS on X86-64, run the command:
+    ```
+    curl -fsSLO https://github.com/maude-lang/Maude/releases/download/Maude3.5/Maude-3.5-macos-x86_64.zip
+    ```
+Now you have to extract the archive. Run the command:
+```
+unzip Maude-3.5-*.zip -d maude
+```
+This command will create a directory named `maude` containing the Maude distribution. Add this directory to your PATH environment 
+variable so that Maude can be invoked from anywhere:
+```
+export PATH=$PATH:/path/to/maude
+```
+Check that the installation of Maude was successful with the command:
+```
+maude --version
+```
+You should see `3.5` as output.
+
+Install `graphviz` and `haskell-stack` via Homebrew, with:
+```
+brew install graphviz haskell-stack
+```
+
+Since you need Tamarin version 1.10.0 to replicate our results, first you need to clone Tamarin's repository and then check out 
+the desired version:
+```
+git clone https://github.com/tamarin-prover/tamarin-prover.git
+cd tamarin-prover
+git checkout 1.10.0
+```
+
+Build Tamarin with:
+```
+make default
+```
+This step produces a runnable binary that is copied in `~/.local/bin/tamarin-prover`.
+
+### Verifying that Tamarin works
+Upon installation with either Docker or from source code, use the following command to verify that Tamarin is successfully installed:
+```
+tamarin-prover --version
+```
+The expected output starts with `tamarin-prover 1.10.0`.
+
+
+### Troubleshooting
+For further installation and usage instructions of Tamarin, see Chapter 2 of the [Tamarin Manual](https://tamarin-prover.com/manual/).
+
+
+## Reproducing the main results
+In order to proceed, you must have installed Tamarin.
+
+The main two protocol base files are:
+  - CCCDP: [cccdprotocol/cccdp.spthy](cccdprotocol/cccdp.spthy)
+  - FRP: [frprotocol/frp.spthy](frprotocol/frp.spthy)
+  
+These files then depend on other files that specify, e.g., the Tamarin rules or lemmas.
+
+### Analyze a single lemma
+To analyze a single lemma for a chosen protocol, run the command:
+```
+make prove-lemma LEMMA=<name_of_lemma> PROTOCOL=<path_of_protocol_file.spthy>
+```
+
+E.g., `make prove-lemma LEMMA=model_mex_resistance PROTOCOL=cccdprotocol/cccdp.spthy`. This should yield `falsified` as a result, because 
+this is models a strong threat model against which Olvid is not secure. We obtain this result in ~ 4m 29s running the proof inside the 
+Docker container on an Apple M4 machine with 24 GB of RAM. This result is expected and means that Tamarin verified that the CCCDP does 
+not provide resistance against maximal exposure (MEX) attacks (see Section 4.3 of the paper).
+
+Upon termination of the proof, you can find the result of the proof in the file named `out/<name_of_protocol>_<name_of_lemma>.out`. For 
+the CCCDP, this file additionally carries a `_sign` or `_hash` suffix indicating the variant the lemma was run for (see the 
+"Analysis of alternative proposal for CCCDP" section below). Since the CCCDP defaults to signatures (`SIGNORHASH=SIGN`), the example above 
+produces `out/cccdp_model_mex_resistance_sign.out`. FRP output files carry no such suffix.
+
+Refer to the table below to verify your result.
+
+### Analyze all the lemmas of the CCCDP
+To analyze all the lemmas of the CCCDP, run the command:
+```
+make prove-cccdp
+```
+
+Since the CCCDP defaults to signatures (`SIGNORHASH=SIGN`), the output of this command is stored in the `out/cccdp_sign.out` file 
+(the `out/cccdp_hash.out` file is produced when running the hash variant, see the "Analysis of alternative proposal for CCCDP" section below).
+
+Refer to the table below to double-check the result you obtained.
+
+
+### Analyze all the lemmas of the FRP
+To analyze all the lemmas of the FRP, run:
+```
+make prove-frp
+```
+The output of this command is stored in the `out/frp.out` file.
+
+Refer to the table below to double-check the result you obtained.
+
+
+### Analyze all lemmas of both Olvid protocols
+To reproduce all the results for Olvid, run the following commands:
+```
+make prove-cccdp
+make prove-frp
+```
+This full analysis takes around 11 hours and 30 minutes on our Apple M4 Processor machine with 24 GB of RAM, and approximately 
+12 hours and 20 minutes when running the proofs on the same machine inside the Docker container.
+The 50-minute overhead is due to the additional virtualization and containerization layers introduced by Docker, as well 
+as the resource limits imposed on the Docker environment.
+
+We refer the reader to the table in Appendix D of the paper to check the time needed to prove each lemma directly on our Apple M4 with 24 GB of RAM.
+
+See the table below to verify the results obtained when running the proofs inside the Docker container.
+
+### Troubleshooting: Why does the proof not produce a result in the Docker container?
+If you run a proof inside the Docker container and the generated output file contains neither proof results nor information about the 
+processing time, it is likely that the proof process was terminated due to insufficient memory being allocated to Docker.
+To resolve this issue, increase the amount of RAM allocated to Docker from your machine (not inside the Docker container) and then 
+rerun the proof.
+
+For example, after running the command:
+```
+make prove-lemma LEMMA=model_mex_resistance PROTOCOL=cccdprotocol/cccdp.spthy
+```
+we found that Docker required at least 4 GB of RAM for the proof to complete successfully. 
+
+To increase the amount of RAM allocated to Docker, first install
+Colima (see https://colima.run/docs/installation/) and then run:
+```
+colima stop
+colima start --memory <chosen_amount_of_gigabytes>
+```
+You can double-check the allocated amount with:
+```
+docker system info | grep -A5 "Total Memory"
+```
+
+We allocated 24 GB of RAM to Docker.
+
+## Proof Results obtained using Docker 
+The table below shows the results you should expect to see after the proofs finished executing inside the Docker container.
+
+The time measurements in the table were obtained by running the proofs on an Apple M4 processor machine with 24 GB of RAM. 
+
+If you want to run all the proofs consecutively, the total execution time should be around 12 hours and 20 minutes on a similar machine.
+
+### How to read the table
+This is how you should read the table and understand its relationship to the sections of our paper. 
+
+#### Lemma names starting with `sanity_`
+The lemmas whose names start with `sanity_` are sanity checks that aim to establish confidence that the models faithfully include expected 
+behaviors. Here, we always expect to see `verified`, which means that this specific expected behavior is indeed present in the model.
+
+#### Lemma names starting with `model_`
+
+The lemmas whose names start with `model_` model security properties. Since Olvid's specification does not provide much detail about the 
+exact security properties that users may expect, we chose to model a range of security properties (ranging from fairly weak to very strong) 
+and analyze the Olvid protocols with respect to them. This allows us to establish what the strongest security properties are that we can 
+prove for these two protocols.
+
+Thus, for each of these lemmas we can expect either `verified` or `falsified`. 
+The result `verified` means that Tamarin formally proved that the respective Olvid protocol provides the proven property.
+The result `falsified` shows that Tamarin formally demonstrated with a counterexample that Olvid does not meet these particular (typically 
+stronger) security notions. This does not indicate a problem or failure of the setup; rather, it helps us to converge on the exact security 
+properties that do hold.
+
+#### `sources` lemma
+Sources lemmas are a standard type of Tamarin boilerplate auxiliary lemma, see Chapter 9 of the [Tamarin Manual](https://tamarin-prover.com/manual/)
+for details. These lemmas are proven by Tamarin, and they make it easier to prove other properties. Therefore, we always expect to see `verified`
+as their result.
+
+| Protocol |                      Lemma                                        | In the paper             | Result    | Time needed to prove | #Steps | 
+|----------|-------------------------------------------------------------------|:------------------------:|-----------|:--------------------:|:------:|
+|  CCCDP   | sanity_one_role                                                   | / <sup>1</sup>           | verified  |       ~ 2s           |   1    |
+|  CCCDP   | sanity_executability_honest                                       | / <sup>1</sup>           | verified  |       ~ 26s          |   43   |
+|  CCCDP   | model_mutual_authentication                                       | Section 4.2              | verified  |       ~ 5m 6s        |  1350  |
+|  CCCDP   | model_KCI_resistance                                              | Section 4.2              | verified  |       ~ 9h 26m       | 102970 |
+|  CCCDP   | model_replay_protection                                           | Section 4.2              | verified  |       ~ 6s           |   16   |
+|  CCCDP   | model_PFS                                                         | Section 4.2              | verified  |       ~ 1m 7s        |  325   |
+|  CCCDP   | model_stronger_key_secrecy                                        | Section 4.2              | verified  |       ~ 1m 7s        |  325   |
+|  CCCDP   | model_key_secrecy_under_static_ephemeral_reveal                   | / <sup>2</sup>           | verified  |       ~ 30m 33s      | 6201   |
+|  CCCDP   | model_mex_resistance                                              | Section 4.3              | falsified |       ~ 4m 29s       |   29   |
+|  CCCDP   | model_weaker_eCK_PF_seed_secrecy                                  | Section 4.3 <sup>3</sup> | falsified |       ~ 1m 36s       |   32   |
+|  CCCDP   | model_eCK_PF_seed_secrecy                                         | Section 4.3 <sup>3</sup> | falsified |       ~ 1m 37s       |   32   | 
+|  CCCDP   | model_key_secrecy_under_compromise_of_both_ephemeral              | Section 4.3              | falsified |       ~ 36s          |   29   |
+|  CCCDP   | model_key_secrecy_under_compromise_of_ephemeral_public_key        | Section 4.3              | falsified |       ~ 32m 8s       |   29   |
+|  FRP     | sanity_one_role                                                   | / <sup>1</sup>           | verified  |       ~ 2s           |   1    |
+|  FRP     | sanity_different_role_per_party                                   | / <sup>1</sup>           | verified  |       ~ 2s           |   2    |
+|  FRP     | sanity_limited_init_peers                                         | / <sup>1</sup>           | verified  |       ~ 3s           |   12   |
+|  FRP     | sanity_executability_protocol                                     | / <sup>1</sup>           | verified  |       ~ 4s           |   21   |
+|  FRP     | sources                                                           | / <sup>1</sup>           | verified  |       ~ 7s           |  266   |
+|  FRP     | model_PCS                                                         | Section 4.2              | verified  |       ~ 1h 11m       | 42379  |
+|  FRP     | model_injective_mutual_entity_authentication                      | Section 4.2              | verified  |       ~ 24m 15s      | 22320  |
+|  FRP     | model_weaker_eCK_PF_seed_secrecy                                  | Section 4.3 <sup>3</sup> | falsified |       ~ 1m 8s        |   21   |
+|  FRP     | model_eCK_PF_seed_secrecy                                         | Section 4.3 <sup>3</sup> | falsified |       ~ 26s          |   14   |
+
+<sup>1</sup> These lemmas, except for the sources lemmas, are sanity checks to ensure that the protocols behave as expected, therefore they 
+are part of the artifact but not of the paper.
+
+<sup>2</sup> This lemma is not presented in the paper. It models a property required by eCK and MEX security, in which key secrecy must hold 
+even when the static key of one party and the ephemeral key of the other party are revealed. We prove that the security property holds in 
+this reveal pattern.
+
+<sup>3</sup> These lemmas belong to Section 4.3, even if they are mentioned in Section 4.2. This is because they model stronger security 
+properties that are not met.
+
+
+## Double-Checking Results Without Re-Running
+You can check that your results match ours by looking at the results available in the `proof_results` folder. 
+Specifically, you can find the results for the CCCDP in the `cccdp.out` file, and the results for the FRP in the `frp.out` file.
+
+
+## Analysis of alternative proposal for CCCDP
+
+In Section 6.3 of our paper, we discuss the unclear purpose of signatures in the CCCDP, and we proposed alternative design in which we replace the 
+signatures with hashes. We next show how our results for this alternative design can be reproduced.
+
+By default, the lemmas of the CCCDP are proved with signatures (`SIGNORHASH=SIGN`), as this is effectively what is present in Olvid's protocol.
+
+To analyze our hash-based variant of Olvid's CCCDP, use the switch `SIGNORHASH=HASH`.
+
+To prove all the lemmas for the hash-based variant of CCCDP, run the command:
+
+```
+make prove-cccdp SIGNORHASH=HASH
+```
+The output of this command is stored in the `out/cccdp_hash.out` file.
+
+To prove a single lemma, use the command:
+```
+make prove-lemma LEMMA=<name_of_lemma> PROTOCOL=<path_of_protocol_file.spthy> SIGNORHASH=HASH
+```
+E.g., `make prove-lemma LEMMA=model_mex_resistance PROTOCOL=cccdprotocol/cccdp.spthy SIGNORHASH=HASH`. The corresponding output file carries the 
+matching variant suffix, e.g. `out/cccdp_model_mex_resistance_hash.out`.
+
+The results should be identical (w.r.t. verified/falsified) to our results for the normal CCCDP, indicating that the hash-based variant meets the 
+same security properties as the original.
+
+### Running both variants at once
+To prove all the lemmas of the CCCDP for both variants (signatures and hashes) in a single call, run:
+```
+make prove-cccdp-all
+```
+This produces both `out/cccdp_sign.out` and `out/cccdp_hash.out`.
+

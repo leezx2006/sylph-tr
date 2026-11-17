@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from copy import deepcopy
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 import hashlib
 import hmac
@@ -34,10 +34,6 @@ from .bounded_process import DEFAULT_MAX_MEMORY_BYTES, execution_command_for, ex
 QUEUE_SCHEMA_VERSION = "sylph-tr.resumable-proof-queue/2.0"
 LEMMA_SCHEMA_VERSION = "sylph-tr.resumable-proof-state/2.0"
 CACHE_SCHEMA_VERSION = "sylph-tr.verified-proof-cache/2.0"
-
-
-class ProofRunBusyError(ValueError):
-    """The proof execution lease is owned by a live worker."""
 
 
 def _utc_now() -> str:
@@ -291,6 +287,16 @@ class ResumableProofQueue:
             raise ValueError("queue identity or digest mismatch")
         if manifest.get("toolchain") != self.toolchain:
             raise ValueError("queue toolchain mismatch")
+        if "attempt_budget" in manifest:
+            budget = manifest["attempt_budget"]
+            if (not isinstance(budget, Mapping)
+                    or set(budget) != {"policy", "group", "limit"}
+                    or budget.get("policy") != "workflow_proof_attempts/1"
+                    or not isinstance(budget.get("group"), str)
+                    or not run_id.startswith(budget["group"] + "-")
+                    or type(budget.get("limit")) is not int
+                    or budget["limit"] < 1):
+                raise ValueError("authenticated proof attempt budget is invalid")
         properties = manifest.get("properties")
         if not isinstance(properties, list):
             raise ValueError("queue has no frozen Property AST")
@@ -306,6 +312,9 @@ class ResumableProofQueue:
         for row, obligation in zip(rows, identity["obligations"]):
             if not isinstance(row, Mapping) or row.get("schema_version") != LEMMA_SCHEMA_VERSION or any(row.get(k) != v for k, v in obligation.items()):
                 raise ValueError("proof obligation mismatch")
+            if (type(row.get("attempt_count")) is not int
+                    or row["attempt_count"] < 0):
+                raise ValueError("proof attempt count is invalid")
             if row.get("proof_key") != self._proof_key(manifest["identity_sha256"], obligation):
                 raise ValueError("proof key mismatch")
             if row.get("state") in {"verified", "falsified"}:
@@ -354,7 +363,7 @@ class ResumableProofQueue:
                     import fcntl
                     fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError as exc:
-                raise ProofRunBusyError("proof run is busy; another worker holds the lease") from exc
+                raise ValueError("proof run is busy; another worker holds the lease") from exc
             try:
                 yield
             finally:
@@ -387,9 +396,25 @@ class ResumableProofQueue:
 
     def create_or_load(
         self, *, run_id: str, model_source: str, properties: Sequence[Mapping[str, Any]],
+        attempt_budget_group: str | None = None,
+        max_group_attempts: int | None = None,
     ) -> dict[str, Any]:
+        budget = self._attempt_budget(run_id, attempt_budget_group, max_group_attempts)
         with self._lease(run_id):
-            return self._create_or_load(run_id=run_id, model_source=model_source, properties=properties)
+            return self._create_or_load(run_id=run_id, model_source=model_source,
+                                        properties=properties, attempt_budget=budget)
+
+    def _attempt_budget(self, run_id: str, group: str | None,
+                        limit: int | None) -> dict[str, Any] | None:
+        if (group is None) != (limit is None):
+            raise ValueError("proof attempt budget group and limit must be supplied together")
+        if group is None:
+            return None
+        self._job_dir(group)
+        if (not run_id.startswith(group + "-")
+                or type(limit) is not int or limit < 1):
+            raise ValueError("proof attempt budget does not match this run")
+        return {"policy": "workflow_proof_attempts/1", "group": group, "limit": limit}
 
     def _create_or_load(
         self,
@@ -397,6 +422,7 @@ class ResumableProofQueue:
         run_id: str,
         model_source: str,
         properties: Sequence[Mapping[str, Any]],
+        attempt_budget: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         job_dir = self._job_dir(run_id)
         manifest_path = job_dir / "queue.json"
@@ -411,6 +437,8 @@ class ResumableProofQueue:
             manifest = self._read(run_id)
             if manifest.get("identity_sha256") != identity_sha256:
                 raise ValueError("run_id is already bound to a different model, toolchain, or Property AST")
+            if manifest.get("attempt_budget") != attempt_budget:
+                raise ValueError("proof attempt budget changed for an existing queue")
             self._recover_interrupted(job_dir, manifest)
             return self._read(run_id)
 
@@ -447,6 +475,7 @@ class ResumableProofQueue:
             "created_at": now,
             "updated_at": now,
             "lemmas": lemma_states,
+            **({"attempt_budget": dict(attempt_budget)} if attempt_budget is not None else {}),
         }
         return self._persist(manifest_path, manifest)
 
@@ -466,19 +495,6 @@ class ResumableProofQueue:
             recovered["state"] = "interrupted"
             recovered["updated_at"] = _utc_now()
             self._persist(job_dir / "queue.json", recovered)
-
-    def reconcile_control(self, run_id: str, *, expected_identity: str) -> dict[str, Any]:
-        """Acknowledge orphaned controls under the execution lease; run no proofs."""
-        with self._lease(run_id):
-            manifest = self._read(run_id)
-            if manifest["identity_sha256"] != expected_identity:
-                raise ValueError("proof recovery identity mismatch")
-            if not (manifest.get("pause_requested") or manifest.get("cancel_requested")):
-                return manifest
-            self._recover_interrupted(self._job_dir(run_id), manifest)
-            manifest = self._read(run_id)
-            manifest["state"] = "cancelled" if manifest.get("cancel_requested") else "paused"
-            return self._persist(self._job_dir(run_id) / "queue.json", manifest)
 
     def pause(self, run_id: str) -> dict[str, Any]:
         path = self._job_dir(run_id) / "queue.json"
@@ -516,10 +532,33 @@ class ResumableProofQueue:
         self, run_id: str, *, timeout_seconds: float | None = None, retry_timeouts: bool = True,
         cancelled: Callable[[], bool] | None = None,
         on_progress: Callable[[Mapping[str, Any]], None] | None = None,
+        attempt_budget_group: str | None = None,
+        max_group_attempts: int | None = None,
     ) -> dict[str, Any]:
-        with self._lease(run_id):
-            return self._resume(run_id, timeout_seconds=timeout_seconds, retry_timeouts=retry_timeouts,
-                                cancelled=cancelled, on_progress=on_progress)
+        self._attempt_budget(run_id, attempt_budget_group, max_group_attempts)
+        budget_lease = (self._lease("budget-" + attempt_budget_group)
+                        if attempt_budget_group is not None else nullcontext())
+        with budget_lease:
+            with self._lease(run_id):
+                return self._resume(
+                    run_id, timeout_seconds=timeout_seconds, retry_timeouts=retry_timeouts,
+                    cancelled=cancelled, on_progress=on_progress,
+                    attempt_budget_group=attempt_budget_group,
+                    max_group_attempts=max_group_attempts)
+
+    def _group_attempt_count(self, group: str, limit: int) -> int:
+        total = 0
+        for directory in self.jobs_dir.iterdir():
+            if not directory.name.startswith(group + "-"):
+                continue
+            if directory.is_symlink() or not directory.is_dir():
+                raise ValueError("proof attempt budget group contains a redirected job")
+            manifest = self._read(directory.name)
+            if manifest.get("attempt_budget") != self._attempt_budget(
+                    directory.name, group, limit):
+                raise ValueError("proof attempt budget group contains an unbound job")
+            total += sum(int(row["attempt_count"]) for row in manifest["lemmas"])
+        return total
 
     def _resume(
         self,
@@ -529,11 +568,16 @@ class ResumableProofQueue:
         retry_timeouts: bool = True,
         cancelled: Callable[[], bool] | None = None,
         on_progress: Callable[[Mapping[str, Any]], None] | None = None,
+        attempt_budget_group: str | None = None,
+        max_group_attempts: int | None = None,
     ) -> dict[str, Any]:
         job_dir = self._job_dir(run_id)
         path = job_dir / "queue.json"
         self._assert_live_toolchain()
         manifest = self._read(run_id)
+        if manifest.get("attempt_budget") != self._attempt_budget(
+                run_id, attempt_budget_group, max_group_attempts):
+            raise ValueError("proof attempt budget differs from authenticated queue")
         if manifest.get("state") == "cancelled" or manifest.get("cancel_requested"):
             # resume owns the OS lease: no live worker remains to acknowledge
             # a cancellation left pending by a crash.
@@ -593,6 +637,13 @@ class ResumableProofQueue:
                 if on_progress:
                     on_progress(deepcopy(row))
                 continue
+
+            if (attempt_budget_group is not None
+                    and self._group_attempt_count(attempt_budget_group, max_group_attempts) >=
+                    max_group_attempts):
+                latest["state"] = "budget_exhausted"
+                latest["updated_at"] = _utc_now()
+                return self._persist(path, latest)
 
             row["state"] = "running"
             row["attempt_count"] = int(row.get("attempt_count", 0)) + 1

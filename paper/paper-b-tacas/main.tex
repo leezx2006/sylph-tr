@@ -1,0 +1,79 @@
+\documentclass[runningheads]{llncs}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{xspace}
+\usepackage{enumitem}
+
+\Urlmuskip=0mu plus 1mu
+\setlength{\emergencystretch}{1em}
+\setlist{nosep,leftmargin=*}
+
+\newcommand{\system}{Sylph-TR\xspace}
+\newcommand{\StaticGood}{\ensuremath{\mathsf{StaticGood}}}
+\newcommand{\ContractCovered}{\ensuremath{\mathsf{ContractCovered}}}
+\newcommand{\TamarinAccepted}{\ensuremath{\mathsf{TamarinAccepted}}}
+
+\begin{document}
+
+\title{Proof-Backed Online Semantic Constrained Generation\\
+for Tamarin Security-Protocol Specifications}
+\titlerunning{Proof-Backed Online Generation for Tamarin}
+
+\author{Anonymous Author(s)}
+\authorrunning{Anonymous Author(s)}
+\institute{Anonymous Institution}
+
+\maketitle
+
+\begin{abstract}
+Large language models can produce syntactically plausible security-protocol
+specifications, while violating cross-rule fact signatures, variable origins,
+constructability, or externally owned protocol contracts. Grammar constraints
+do not express these conditions, and post-hoc validation discovers them only
+after a complete candidate has consumed the generation budget. We present an
+online, action-level generator for a bounded Tamarin fragment. At every turn,
+the host derives a closed JSON Schema from a typed partial theory, checks one
+model-proposed action, preserves repairable drafts, and permanently rejects a
+branch only with a stable error certificate. Lean~4 executable predicates guard
+rule sealing, stable rejection, and completion. We mechanize invariant
+preservation, soundness of nine stable certificate classes, no false stable
+rejection relative to bounded static viability, checked completion, finite
+event-contract coverage, and safety inheritance under arbitrary beam ranking.
+The implementation connects a ChatGPT-authenticated Codex provider, a deterministic renderer,
+Lean boundaries, and Tamarin~1.12.0. On 40 held-out gold constructions, all 500
+model-visible prefixes remain available. All 80 Lean boundary checks, nine
+certificate-class replays, and 40 real-Tamarin syntax and wellformedness checks
+pass. A 720-workflow V6 comparison against raw, static-schema, post-hoc, and
+online ablations uses the conjunction of Tamarin-proved executability and all
+requested event-level security goals as its primary endpoint; bounded strict
+completion remains diagnostic. The V6 study is exploratory because this
+proof-level endpoint and provider substitution postdate the original freeze.
+The guarantee is fragment-relative: it does not establish natural-language
+equivalence or arbitrary security-property discovery.
+\keywords{Security protocols \and Tamarin \and constrained generation \and
+incremental semantics \and Lean 4}
+\end{abstract}
+
+\input{sections/01-introduction}
+\input{sections/02-problem}
+\input{sections/03-system}
+\input{sections/04-formalization}
+\input{sections/05-implementation}
+\input{sections/06-evaluation}
+\input{sections/07-results}
+\input{sections/08-related-work}
+\input{sections/09-limitations}
+\input{sections/10-conclusion}
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+
+\appendix
+\input{sections/a-fragment}
+\input{sections/b-artifact}
+
+\end{document}

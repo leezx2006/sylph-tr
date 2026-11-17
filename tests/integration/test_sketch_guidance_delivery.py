@@ -140,7 +140,7 @@ def test_codex_transport_preserves_guidance_schema_and_retrieval_evidence(tmp_pa
                'dependency_context': dependency_context(environment, candidate_id='transport-fixture')}
     prompts, schemas = [], []
     def process(command, **kwargs):
-        prompts.append(json.loads(kwargs['input'].split('\n', 1)[1]))
+        prompts.append(json.loads(kwargs['input'].decode('utf-8').split('\n', 1)[1]))
         schemas.append(json.loads(Path(command[command.index('--output-schema') + 1]).read_text(encoding='utf-8')))
         Path(command[command.index('--output-last-message') + 1]).write_text(
             json.dumps({'result': plan}), encoding='utf-8')

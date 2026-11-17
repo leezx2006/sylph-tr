@@ -1,0 +1,3246 @@
+{
+  "schema_version": "sylph-tr.development-card-premise-migration/2.0",
+  "base_catalog_sha256": "1e6c94f5986d65cd0996a794b3dddc915320fc70a4361e948505287c915cfc50",
+  "base_hierarchy_sha256": "867da093b98a4442476b06ad5f33be4e5368b94ebb1168b975ef3a7e079e4fe6",
+  "source_ledger_sha256": "7355f8f21f13e10e188d91137921dd7c68c378d1a6096887d107f63e2fa9b46a",
+  "base_claim_proposals_sha256": "c3e89f9e3578188ce6f2f61fe1f1a94e07a1e933ddfaef268ed8b5d6d74f4c7f",
+  "machine_author_id": "machine:codex-host-check-h6-20261001",
+  "entries": [
+    {
+      "document_id": "knowledge-jws-key-trust",
+      "base_content_sha256": "82788709605a6af7bc28b91cf55a996954e15abb3b66b232846eaf70d2da5486",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "verify_registered_signature"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "trust_source",
+          "one_of": [
+            "initial",
+            "registered",
+            "certificate"
+          ]
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Registered host verification uses a declared public key and locally available message; permitted static host trust-source categories do not establish signer attribution or authenticated key origin.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification",
+            "rfc7515-section-10-3-key-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current verify_registered_signature must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification",
+            "rfc7515-section-10-3-key-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Registered host verification uses a declared public key and locally available message; permitted static host trust-source categories do not establish signer attribution or authenticated key origin."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification",
+            "rfc7515-section-10-3-key-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Registered host verification uses a declared public key and locally available message; permitted static host trust-source categories do not establish signer attribution or authenticated key origin."
+        },
+        {
+          "requirement_index": 3,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification",
+            "rfc7515-section-10-3-key-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Registered host verification uses a declared public key and locally available message; permitted static host trust-source categories do not establish signer attribution or authenticated key origin."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-state-resources",
+      "base_content_sha256": "0b60a4bc91b28c8169eda2864796913d40e7be46fff7f107229608e231be9389",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "consume_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "consume_state"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "consume_state"
+            ]
+          },
+          "persistent": false
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "This proposal applies to the existing consume_state branch for a nonpersistent accessible current resource. It does not establish once-only protocol acceptance, session uniqueness or correct resource updates.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-005-linear-persistent-facts"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current consume_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-005-linear-persistent-facts"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "This proposal applies to the existing consume_state branch for a nonpersistent accessible current resource. It does not establish once-only protocol acceptance, session uniqueness or correct resource updates."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-hotp-attempt-window",
+      "base_content_sha256": "20b6781e75e1a19a66fead309cfb9ae49f918687cade7fe39acf83e294902019",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "consume_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "consume_state"
+            ]
+          },
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "consume_state"
+            ]
+          },
+          "persistent": false
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local consume_state branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc4226-section-7-2-validation",
+            "rfc4226-section-7-3-throttling",
+            "rfc6238-section-4-2-time-step"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current consume_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc4226-section-7-2-validation",
+            "rfc4226-section-7-3-throttling",
+            "rfc6238-section-4-2-time-step"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on consume_state; not a literal source assertion or complete implementation of knowledge-hotp-attempt-window."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-proof-claims",
+      "base_content_sha256": "277776550bd7e28de4f756f60bab6e063ba4056ac291399efb6bece4863e0658",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "verify_registered_signature"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "signature_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local public-key/signature/message availability in the registered host verification branch does not establish JWT parsing, JWK origin, DPoP claim completeness, request match, URI policy or freshness.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current verify_registered_signature must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Local public-key/signature/message availability in the registered host verification branch does not establish JWT parsing, JWK origin, DPoP claim completeness, request match, URI policy or freshness."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Local public-key/signature/message availability in the registered host verification branch does not establish JWT parsing, JWK origin, DPoP claim completeness, request match, URI policy or freshness."
+        },
+        {
+          "requirement_index": 3,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Local public-key/signature/message availability in the registered host verification branch does not establish JWT parsing, JWK origin, DPoP claim completeness, request match, URI policy or freshness."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-nonce-downgrade",
+      "base_content_sha256": "297a5e887b759c07022bf4e9c3bede5139951eb46e501bc61eca3cb10bdeecee",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "compare_bound_field"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "left_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "right_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local compare_bound_field branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-11-3-nonce-downgrade"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current compare_bound_field must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-11-3-nonce-downgrade"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on compare_bound_field; not a literal source assertion or complete implementation of knowledge-dpop-nonce-downgrade."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-11-3-nonce-downgrade"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on compare_bound_field; not a literal source assertion or complete implementation of knowledge-dpop-nonce-downgrade."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-ordered-transcript",
+      "base_content_sha256": "475c2c0fa5add703cf6a1216652cbcefbae1be64888f374bce200ade36274997",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "build_transcript"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local build_transcript branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-1-transcript"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current build_transcript must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-certificate-verify",
+      "base_content_sha256": "a181d4952387db234f37bf7918f60e1607a3b8f1f99d792eb09e08ef8453ed13",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "verify_registered_signature"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "signature_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Host verification inputs are local conditions only. Certificate identity validation, exact transcript stage and concrete CertificateVerify construction remain unchecked.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current verify_registered_signature must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Host verification inputs are local conditions only. Certificate identity validation, exact transcript stage and concrete CertificateVerify construction remain unchecked."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Host verification inputs are local conditions only. Certificate identity validation, exact transcript stage and concrete CertificateVerify construction remain unchecked."
+        },
+        {
+          "requirement_index": 3,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Host verification inputs are local conditions only. Certificate identity validation, exact transcript stage and concrete CertificateVerify construction remain unchecked."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-hotp-counter-transition",
+      "base_content_sha256": "5acf1b7986f86ace4868b212fb345af6e589261a341d664d0c7a205f65dce52b",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "consume_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "consume_state"
+            ]
+          },
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "consume_state"
+            ]
+          },
+          "persistent": false
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local consume_state branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc4226-section-7-2-validation",
+            "rfc4226-appendix-counter-state"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current consume_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc4226-section-7-2-validation",
+            "rfc4226-appendix-counter-state"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on consume_state; not a literal source assertion or complete implementation of knowledge-hotp-counter-transition."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-one-use",
+      "base_content_sha256": "4e36cc51eba20631bbcfc2fb560576fe2e22fab15ef97b6e1c680233abc79500",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "consume_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "consume_state"
+            ]
+          },
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "consume_state"
+            ]
+          },
+          "persistent": false
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local consume_state branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc6238-section-5-2-one-use",
+            "rfc6238-section-5-2-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current consume_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc6238-section-5-2-one-use",
+            "rfc6238-section-5-2-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on consume_state; not a literal source assertion or complete implementation of knowledge-totp-one-use."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-existence-vacuity",
+      "base_content_sha256": "1f81b5544e5e74a1a9eaa0dc46a2b904371236685ed3b8ab27bc35a7332821e8",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "emit_running"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local emit_running branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-010-exist-trace-lemmas",
+            "tamarin-manual-007-lemma-guarded-property"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current emit_running must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-unique-prover-secret",
+      "base_content_sha256": "c483cbb2d2f7cdb7d1b3162d384eed79fb92d5add5f2d128ad2f030fddbd57ab",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "read_persistent_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "persistent": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local read_persistent_state branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc6238-section-3-shared-secret"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current read_persistent_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc6238-section-3-shared-secret"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on read_persistent_state; not a literal source assertion or complete implementation of knowledge-totp-unique-prover-secret."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-time-step-parameters",
+      "base_content_sha256": "fc0743bf76182e78425674a706cbcd067af832440d8fcd72290c04a1b8bde70e",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "read_persistent_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "persistent": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local read_persistent_state branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc6238-section-3-shared-secret",
+            "rfc6238-section-4-2-time-step"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current read_persistent_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc6238-section-3-shared-secret",
+            "rfc6238-section-4-2-time-step"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on read_persistent_state; not a literal source assertion or complete implementation of knowledge-totp-time-step-parameters."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-delay-window",
+      "base_content_sha256": "a171ea53abe4b12589cdf3a2a1719cae3205b03bbc3b48ccb861b9cc63ab472f",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "read_persistent_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "persistent": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local read_persistent_state branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc6238-section-5-2-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current read_persistent_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc6238-section-5-2-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on read_persistent_state; not a literal source assertion or complete implementation of knowledge-totp-delay-window."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-public-constants",
+      "base_content_sha256": "1091399ecee2d45098f691cba3baf3f60f78201e80753199c55e16fd0d3b48f4",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "bind_identity"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "bind_identity"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "transcript_ref",
+            "operation_kinds": [
+              "bind_identity"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "bind_identity"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "identity_ref",
+            "operation_kinds": [
+              "bind_identity"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local bind_identity branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-004-cryptographic-messages-intro"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current bind_identity must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-004-cryptographic-messages-intro"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on bind_identity; not a literal source assertion or complete implementation of knowledge-tamarin-public-constants."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-004-cryptographic-messages-intro"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on bind_identity; not a literal source assertion or complete implementation of knowledge-tamarin-public-constants."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-fresh-values",
+      "base_content_sha256": "0cecf05631c2b2123442ea9ed2e5018b719ebdfbe84464a41517e9a4718cbdaf",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "fresh_value"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local fresh_value branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-004-cryptographic-messages-intro"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current fresh_value must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-universal-lemma-guard",
+      "base_content_sha256": "5469aec3f9a5a684f17686ea0ba316d681c4d94192b3218de69dff75209ec248",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "emit_running"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local emit_running branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-007-lemma-guarded-property"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current emit_running must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-existential-lemma-guard",
+      "base_content_sha256": "39237a00796a8081705763bd98eba56e80533a6e25fb00252f6afcb2de67a6a1",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "emit_running"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local emit_running branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-007-lemma-guarded-property"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current emit_running must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-certificate-verify-position",
+      "base_content_sha256": "44c96af873e02be45dd6518483e2126faa75c1168da892eb788cbb41b9446e0e",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "verify_registered_signature"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "signature_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local verify_registered_signature branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current verify_registered_signature must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-tls13-certificate-verify-position."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-tls13-certificate-verify-position."
+        },
+        {
+          "requirement_index": 3,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-tls13-certificate-verify-position."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-jws-trust-header-integrity",
+      "base_content_sha256": "ea913d91a57f103ddcbe566f63ccaf2ce8d05e8f0a183c38c3d530eb3510b45e",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "verify_registered_signature"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "signature_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local verify_registered_signature branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current verify_registered_signature must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-jws-trust-header-integrity."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-jws-trust-header-integrity."
+        },
+        {
+          "requirement_index": 3,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-6-key-identification"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-jws-trust-header-integrity."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-asymmetric-alg-policy",
+      "base_content_sha256": "a327743b2ddf85a704829f1cbefdacd9666c5194b385bff6d33b4884f16285f8",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "verify_registered_signature"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "signature_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local verify_registered_signature branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current verify_registered_signature must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-dpop-asymmetric-alg-policy."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-dpop-asymmetric-alg-policy."
+        },
+        {
+          "requirement_index": 3,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-dpop-asymmetric-alg-policy."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-public-jwk-only",
+      "base_content_sha256": "00033e3e18590be7f57b81620b60da75d97c25646d6afca7659dbf1b17116454",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "verify_registered_signature"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "signature_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local verify_registered_signature branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current verify_registered_signature must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-dpop-public-jwk-only."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-dpop-public-jwk-only."
+        },
+        {
+          "requirement_index": 3,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-dpop-public-jwk-only."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-jti-uniqueness",
+      "base_content_sha256": "010dea133f0b4e8fc2340ddc0ed5032ea474442051dc4ea7fb3570077633512a",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "read_persistent_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "persistent": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local read_persistent_state branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current read_persistent_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on read_persistent_state; not a literal source assertion or complete implementation of knowledge-dpop-jti-uniqueness."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-access-token-binding",
+      "base_content_sha256": "37908f6c9cab4bced53dbeaa516906755390f6a7525841a041abafab03641480",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "compare_bound_field"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "left_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "right_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local compare_bound_field branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current compare_bound_field must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on compare_bound_field; not a literal source assertion or complete implementation of knowledge-dpop-access-token-binding."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on compare_bound_field; not a literal source assertion or complete implementation of knowledge-dpop-access-token-binding."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-hello-retry-transcript",
+      "base_content_sha256": "d271a7b5ee74006a9889b8cc8c6f050e647be92de9cb9defea6f46837823654b",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "build_transcript"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local build_transcript branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-1-transcript"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current build_transcript must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-transcript-header-boundary",
+      "base_content_sha256": "851fde3e13eb51e1bde6448c6ba5bba167c1e6a1f8e71c9cf0121b5b74e51e60",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "build_transcript"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local build_transcript branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-1-transcript"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current build_transcript must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tls13-certverify-role-context",
+      "base_content_sha256": "fead846ace966f121b9ca0aee0f60867994fbc88dc4ad3a51d856549f58c2f11",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "sign_registered"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "sign_registered"
+            ]
+          },
+          "property": "kind",
+          "equals": "signing_private"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "sign_registered"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "sign_registered"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Private-key kind and current signer input availability in sign_registered do not establish certificate identity, endpoint context string or the concrete padded signed bytes.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current sign_registered must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Private-key kind and current signer input availability in sign_registered do not establish certificate identity, endpoint context string or the concrete padded signed bytes."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc8446-section-4-4-3-certificate-verify"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Private-key kind and current signer input availability in sign_registered do not establish certificate identity, endpoint context string or the concrete padded signed bytes."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-htu-normalization",
+      "base_content_sha256": "d1a573582b70875be0a2a783ea569957f27e1720ccf81e96e23ccce768d7e895",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "compare_bound_field"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "left_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "right_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local compare_bound_field branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current compare_bound_field must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on compare_bound_field; not a literal source assertion or complete implementation of knowledge-dpop-htu-normalization."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-proof-claims",
+            "rfc9449-section-4-3-proof-validation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on compare_bound_field; not a literal source assertion or complete implementation of knowledge-dpop-htu-normalization."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-current-time-source",
+      "base_content_sha256": "ac1eb81958e97489d908d79f4b8cd6d40ca1157ca54cfce6dee2a8a2d7d862e4",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "read_persistent_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "persistent": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local read_persistent_state branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc6238-section-3-shared-secret",
+            "rfc6238-section-4-2-time-step"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current read_persistent_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc6238-section-3-shared-secret",
+            "rfc6238-section-4-2-time-step"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on read_persistent_state; not a literal source assertion or complete implementation of knowledge-totp-current-time-source."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-fact-name-consistency",
+      "base_content_sha256": "75982c9f3612f4835262fd72337af4bad8a0c682fe9e2a7cd211b42a87a30acc",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "read_persistent_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "persistent": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local read_persistent_state branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-005-linear-persistent-facts"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current read_persistent_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-005-linear-persistent-facts"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on read_persistent_state; not a literal source assertion or complete implementation of knowledge-tamarin-fact-name-consistency."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-secrecy-action",
+      "base_content_sha256": "277d5dcd5438fd7172bf375f344dd5d8463ba37d45ac4dbf01efb10eaeedea64",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "emit_secret"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/preconditions/2",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/negative_conditions/2",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local emit_secret branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-007-secrecy-action"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current emit_secret must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-message-authentication",
+      "base_content_sha256": "88af3e9ac9df40271ab870ff0233b02300e29bf3e4482a78afd8b2d10551418e",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "emit_running"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local emit_running branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-007-message-authentication"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current emit_running must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-untrusted-network-io",
+      "base_content_sha256": "08e17c85d9af48bc78ff0366d21daf8b3744e62372d93aa50573f682ecb1c13c",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "receive_message"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local receive_message branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-005-untrusted-network-io"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current receive_message must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-keypair-origin-state",
+      "base_content_sha256": "6fa83f6e002513d179ee84166298540f60b169607fd86b54524821b7210d3a34",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "derive_public_key"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "derive_public_key"
+            ]
+          },
+          "property": "kind",
+          "equals": "signing_private"
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "The current declared private key is selected for existing derive_public_key. Ownership/acquisition, paired-key identity, lifetime and publishing only the public key still require source/task review.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-005-public-key-state-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current derive_public_key must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-005-public-key-state-origin"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "The current declared private key is selected for existing derive_public_key. Ownership/acquisition, paired-key identity, lifetime and publishing only the public key still require source/task review."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-session-progress-handle",
+      "base_content_sha256": "3d1f31c3b52a3747bc45168377e3f7fb5df989f2f02501f297fb5d6b9873faf9",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "consume_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "consume_state"
+            ]
+          },
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "consume_state"
+            ]
+          },
+          "persistent": false
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local consume_state branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-005-session-progress-handle"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current consume_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-005-session-progress-handle"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on consume_state; not a literal source assertion or complete implementation of knowledge-tamarin-session-progress-handle."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-signing-equation",
+      "base_content_sha256": "7acee314827870f7b8f24f96a61c3c05a9786f64b0022f1d52879501c0a7df95",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "verify_registered_signature"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "signature_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local verify_registered_signature branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-004-ordinary-signing-equation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current verify_registered_signature must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-004-ordinary-signing-equation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-tamarin-signing-equation."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-004-ordinary-signing-equation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-tamarin-signing-equation."
+        },
+        {
+          "requirement_index": 3,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-004-ordinary-signing-equation"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-tamarin-signing-equation."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-authentication-event-role-tuple",
+      "base_content_sha256": "0a7ac58614e1b169da97c3490ff1c5fb025d06b1cfbd1d017ec379c885055be0",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "emit_running"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local emit_running branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-007-authentication-event-role-tuple"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current emit_running must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-weak-agreement",
+      "base_content_sha256": "732795aeea1368310a3bc3200f079d4d3d908fa7ef82c59b8134844a80cc58bc",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "emit_running"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/negative_conditions/2",
+        "/knowledge/abstractions/0",
+        "/knowledge/abstractions/1"
+      ],
+      "branch_notes": "Local emit_running branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-007-weak-agreement"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current emit_running must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-noninjective-agreement",
+      "base_content_sha256": "de516db91afca68104c3bdd55b544f28dd1ffcc024695411c6871ef63f4115f8",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "emit_running"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/negative_conditions/2",
+        "/knowledge/abstractions/0",
+        "/knowledge/abstractions/1"
+      ],
+      "branch_notes": "Local emit_running branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-007-noninjective-agreement"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current emit_running must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-tamarin-injective-agreement",
+      "base_content_sha256": "8f42a1c37428a23f95952a1ad77d12dff38b240ee944d4193483647e04ad59bd",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "emit_running"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local emit_running branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "tamarin-manual-007-injective-agreement"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current emit_running must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-jws-protected-signing-input",
+      "base_content_sha256": "ee6582a3549202bb510bd4b18d2dba126c479acfbc043d8ad27172158f50eca4",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "sign_registered"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "sign_registered"
+            ]
+          },
+          "property": "kind",
+          "equals": "signing_private"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "sign_registered"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "sign_registered"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "This is the host ordinary-signature branch. Local private-key kind and input availability do not establish JWS use, protected-header/payload construction or BASE64URL/ASCII encoding; MAC use is not modeled by this branch.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-1-protected-signing-input"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current sign_registered must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-1-protected-signing-input"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "This is the host ordinary-signature branch. Local private-key kind and input availability do not establish JWS use, protected-header/payload construction or BASE64URL/ASCII encoding; MAC use is not modeled by this branch."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-1-protected-signing-input"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "This is the host ordinary-signature branch. Local private-key kind and input availability do not establish JWS use, protected-header/payload construction or BASE64URL/ASCII encoding; MAC use is not modeled by this branch."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-jws-algorithm-acceptance",
+      "base_content_sha256": "5c1f4dce6cfa79096c4d8a9b8a3fdcafe62517490e8bf5b00f5b07a51713270f",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "verify_registered_signature"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "signature_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "These conditions check host signature-verification inputs only; JWS algorithm selection, application acceptance and signature-embedded algorithm consistency remain unresolved. This is not a universal JWS/MAC algorithm rule.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-2-alg-acceptance",
+            "rfc7515-section-10-6-alg-consistency"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current verify_registered_signature must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-2-alg-acceptance",
+            "rfc7515-section-10-6-alg-consistency"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "These conditions check host signature-verification inputs only; JWS algorithm selection, application acceptance and signature-embedded algorithm consistency remain unresolved. This is not a universal JWS/MAC algorithm rule."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-2-alg-acceptance",
+            "rfc7515-section-10-6-alg-consistency"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "These conditions check host signature-verification inputs only; JWS algorithm selection, application acceptance and signature-embedded algorithm consistency remain unresolved. This is not a universal JWS/MAC algorithm rule."
+        },
+        {
+          "requirement_index": 3,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-2-alg-acceptance",
+            "rfc7515-section-10-6-alg-consistency"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "These conditions check host signature-verification inputs only; JWS algorithm selection, application acceptance and signature-embedded algorithm consistency remain unresolved. This is not a universal JWS/MAC algorithm rule."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-explicit-proof-type",
+      "base_content_sha256": "88af4a0bb5bfc37367870384b70d86aec7661ea761b6e731d92120da43213418",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "compare_bound_field"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "left_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "right_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local compare_bound_field branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-explicit-proof-type",
+            "rfc9449-section-4-3-proof-type-check"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current compare_bound_field must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-explicit-proof-type",
+            "rfc9449-section-4-3-proof-type-check"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on compare_bound_field; not a literal source assertion or complete implementation of knowledge-dpop-explicit-proof-type."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-explicit-proof-type",
+            "rfc9449-section-4-3-proof-type-check"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on compare_bound_field; not a literal source assertion or complete implementation of knowledge-dpop-explicit-proof-type."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-issued-nonce-match",
+      "base_content_sha256": "2f0fbc43a287418171b7465420a2c73c55bb7da52e37f5b31b27e2c3635a6a3b",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "compare_bound_field"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "left_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "right_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Both current comparison inputs must be available to the acting role. This does not prove that either is the issued nonce, that the server issued one, or that the current request/session scope and equality policy are correct.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-3-issued-nonce-match"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current compare_bound_field must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-3-issued-nonce-match"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Both current comparison inputs must be available to the acting role. This does not prove that either is the issued nonce, that the server issued one, or that the current request/session scope and equality policy are correct."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-3-issued-nonce-match"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Both current comparison inputs must be available to the acting role. This does not prove that either is the issued nonce, that the server issued one, or that the current request/session scope and equality policy are correct."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-hotp-bounded-lookahead-resync",
+      "base_content_sha256": "603e2a84aa9f2157df935fdabe39b232720381c115212695d409c56436cce481",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "read_persistent_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "persistent": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local read_persistent_state branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc4226-section-7-4-bounded-lookahead"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current read_persistent_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc4226-section-7-4-bounded-lookahead"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on read_persistent_state; not a literal source assertion or complete implementation of knowledge-hotp-bounded-lookahead-resync."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-totp-recorded-clock-drift",
+      "base_content_sha256": "9064ed676b8f6e0f5d582061eeb54af41059577745024a92f182a2f759d19697",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "read_persistent_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "persistent": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local read_persistent_state branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc6238-section-6-recorded-clock-drift"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current read_persistent_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc6238-section-6-recorded-clock-drift"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on read_persistent_state; not a literal source assertion or complete implementation of knowledge-totp-recorded-clock-drift."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-jws-json-string-comparison",
+      "base_content_sha256": "197e8f64142477439eb01bfd0396264cbceb5514283e2e6f802ef9f28e25aa0f",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "compare_bound_field"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "left_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "right_ref",
+            "operation_kinds": [
+              "compare_bound_field"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Current comparison inputs must be local. This does not establish parsed JSON membership, JWS use, string normalization, or the typ/cty exceptions; a symbolic equality action does not implement concrete JSON comparison.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-3-json-string-comparison"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current compare_bound_field must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-3-json-string-comparison"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current comparison inputs must be local. This does not establish parsed JSON membership, JWS use, string normalization, or the typ/cty exceptions; a symbolic equality action does not implement concrete JSON comparison."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-5-3-json-string-comparison"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current comparison inputs must be local. This does not establish parsed JSON membership, JWS use, string normalization, or the typ/cty exceptions; a symbolic equality action does not implement concrete JSON comparison."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-jws-algorithm-substitution-protection",
+      "base_content_sha256": "bac81b5385ef2f028e3ef9a58744fd40ae4351e321696c7e62c3cdd1307f35cf",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "verify_registered_signature"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "key",
+          "ref": {
+            "scope": "current_operation",
+            "field": "key_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "property": "kind",
+          "equals": "verification_public"
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "message_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "signature_ref",
+            "operation_kinds": [
+              "verify_registered_signature"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local verify_registered_signature branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-10-7-algorithm-protection"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current verify_registered_signature must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-10-7-algorithm-protection"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-jws-algorithm-substitution-protection."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-10-7-algorithm-protection"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-jws-algorithm-substitution-protection."
+        },
+        {
+          "requirement_index": 3,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc7515-section-10-7-algorithm-protection"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on verify_registered_signature; not a literal source assertion or complete implementation of knowledge-jws-algorithm-substitution-protection."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-request-binding-scope",
+      "base_content_sha256": "341f05ba47e7cddd344399545d7552321a7d41f11b8bf188047cd0df1b572a7d",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "bind_context"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "bind_context"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "transcript_ref",
+            "operation_kinds": [
+              "bind_context"
+            ]
+          }
+        },
+        {
+          "kind": "value",
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "bind_context"
+            ]
+          },
+          "ref": {
+            "scope": "current_operation",
+            "field": "context_ref",
+            "operation_kinds": [
+              "bind_context"
+            ]
+          }
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local bind_context branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-request-binding-scope"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current bind_context must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-request-binding-scope"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on bind_context; not a literal source assertion or complete implementation of knowledge-dpop-request-binding-scope."
+        },
+        {
+          "requirement_index": 2,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-4-2-request-binding-scope"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on bind_context; not a literal source assertion or complete implementation of knowledge-dpop-request-binding-scope."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-nonce-challenge-retry",
+      "base_content_sha256": "6fee42f2ffc4f12b6d0a6ff27305119319db51df555b054147155656b63da83f",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "receive_message"
+          ],
+          "checked": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local receive_message branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-8-2-nonce-challenge-retry"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current receive_message must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        }
+      ]
+    },
+    {
+      "document_id": "knowledge-dpop-jti-replay-ledger",
+      "base_content_sha256": "8ea03764ca9de417e267d7f2d1bc34bfd62c9d218af68b3845ae9a82b84c2f53",
+      "requirements": [
+        {
+          "kind": "host_operation",
+          "operation_kinds": [
+            "read_persistent_state"
+          ],
+          "checked": true
+        },
+        {
+          "kind": "state",
+          "ref": {
+            "scope": "current_operation",
+            "field": "state_id",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "role": {
+            "scope": "current_operation",
+            "field": "role",
+            "operation_kinds": [
+              "read_persistent_state"
+            ]
+          },
+          "persistent": true
+        }
+      ],
+      "unresolved_condition_paths": [
+        "/knowledge/preconditions/0",
+        "/knowledge/preconditions/1",
+        "/knowledge/negative_conditions/0",
+        "/knowledge/negative_conditions/1",
+        "/knowledge/abstractions/0"
+      ],
+      "branch_notes": "Local read_persistent_state branch only. All original source conditions, proof obligations and protocol-specific facts remain unresolved.",
+      "source_support": [
+        {
+          "requirement_index": 0,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-11-1-jti-replay-ledger"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Current read_persistent_state must have a host compiler observation at the selected role/step and operation digest. This checks the local host action contract only; source semantics and security proofs remain unresolved."
+        },
+        {
+          "requirement_index": 1,
+          "source_field_path": "/knowledge/preconditions/0",
+          "source_passage_ids": [
+            "rfc9449-section-11-1-jti-replay-ledger"
+          ],
+          "evidence_type": "application_condition",
+          "notes": "Proposed host input or state condition on read_persistent_state; not a literal source assertion or complete implementation of knowledge-dpop-jti-replay-ledger."
+        }
+      ]
+    }
+  ]
+}

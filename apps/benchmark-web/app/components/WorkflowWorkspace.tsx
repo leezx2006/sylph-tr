@@ -10,6 +10,30 @@ const statusLabels: Record<string, string> = { active: "正在执行", stopped: 
 const executionLabels: Record<string, string> = { idle: "等待提交", queued: "排队中", running: "执行中", submitting: "提交中", cancelling: "正在取消", cancelled: "已取消", failed: "执行失败", rejected: "已拒绝", timeout: "已超时", interrupted: "已中断", awaiting_fidelity: "等待保真审核" };
 const content = (value: unknown) => typeof value === "string" ? value : JSON.stringify(value, null, 2);
 
+function RequirementAlignment({ value }: { value: unknown }) {
+  const report = record(value);
+  if (!Object.keys(report).length) return null;
+  const coverage = record(report.coverage), statements = rows(coverage.statements), gaps = rows(coverage.unclassified_spans);
+  const labels: Record<string, string> = { conflict: "存在冲突", mismatch: "存在冲突", needs_review: "待审核", pending: "待审核", unmapped: "未映射", not_aligned: "尚未对照", explicit_fields_match: "已检查的显式字段相符", matched: "已检查的显式字段相符" };
+  return <section className="workspace-artifact" aria-label="需求与输出对照">
+    <header><h3>需求与输出对照</h3><strong>{labels[text(report.status)] ?? "待审核"}</strong></header>
+    <p>这里只核对能够明确比较的字段，不能据此认定语义保真或协议安全。</p>
+    {rows(report.diagnostics).map((item, index) => <article key={`diagnostic-${index}`}>
+      <strong>存在冲突 · {Array.isArray(item.fact_ids) ? item.fact_ids.join("、") : ""} · {text(item.field)}</strong>
+      {rows(record(item.source).spans).map((span, i) => <blockquote key={i}>{text(span.quote)}</blockquote>)}
+    </article>)}
+    <details><summary>查看原文与输出的对应情况（{statements.length} 项）</summary>
+      {statements.map((item, index) => <article key={text(item.statement_id) || index}>
+        <strong>{labels[text(item.output_status)] ?? "待审核"}</strong>
+        {rows(record(item.source).spans).map((span, i) => <blockquote key={i}>{text(span.quote)}</blockquote>)}
+        <p>关联事实：{Array.isArray(item.fact_ids) && item.fact_ids.length ? item.fact_ids.join("、") : "尚无映射"}</p>
+        {rows(item.output_locations).length ? <details><summary>查看对应输出位置</summary>{rows(item.output_locations).map((location, i) => <p key={i}><code>{text(location.artifact)} {text(location.pointer)}</code></p>)}</details> : <p>尚无可定位的输出。</p>}
+      </article>)}
+    </details>
+    {gaps.length > 0 && <p>尚有 {gaps.length} 处原文未归类，请在需求审核中核对。</p>}
+  </section>;
+}
+
 function SketchFlow({ value }: { value: unknown }) {
   const plan = record(value);
   const steps = rows(plan.steps ?? plan.transitions);
@@ -92,6 +116,15 @@ export function WorkflowWorkspace({ workflow, lane = "semantic_action", initialP
     <header className="evidence-run-heading"><div><span className={`runtime-dot state-${data.state}`} /><h2>流程与产物</h2><strong role="status" aria-live="polite">{execution.label ?? executionLabels[data.state] ?? data.state}</strong></div><code title={id}>{id || "尚未创建任务"}</code></header>
     <div className="evidence-current"><div><span>当前阶段</span><strong>{data.steps.find(step => step.id === data.current)?.title ?? "后端执行中"}</strong><small>{data.steps.find(step => step.id === data.current)?.description || "正在等待后台返回具体进度。"}</small></div><button type="button" aria-pressed={following} onClick={() => setSelection(null)}>{following ? "正在跟随进度" : "跟随当前步骤"}</button></div>
     {data.workflow.error || data.workflow.terminal_reason ? <p className="workflow-reason">{text(data.workflow.error ?? data.workflow.terminal_reason)}</p> : null}
+    <RequirementAlignment value={data.workflow.layer1_output_alignment} />
+    {rows(data.workflow.clarification_items).length > 0 && <section aria-label="需要补充需求">
+      <h3>{data.workflow.requirement_outcome === "unsupported" ? "当前表示能力不足" : "需要补充需求"}</h3>
+      <p>请按下面的定位核对需求，并创建新的审核版本。这不是协议安全结论。</p>
+      {rows(data.workflow.clarification_items).map((item, index) => <article key={index}>
+        <strong>{text(record(item.target).id)} · {text(record(item.target).field)}</strong><p>{text(item.reason)}</p>
+        {rows(record(item.source).spans).map((span, spanIndex) => <blockquote key={spanIndex}>{text(span.quote)}</blockquote>)}
+      </article>)}
+    </section>}
     <div className="evidence-split"><aside className="evidence-navigation"><p>运行阶段</p><div role="tablist" aria-label="阶段与证据" aria-orientation="vertical">
       {tabs.map((tab, index) => <button key={tab.id} id={`workflow-tab-${tab.id}`} type="button" role="tab" aria-controls="workflow-detail" aria-selected={selected === tab.id} aria-current={data.current === tab.id ? "step" : undefined} tabIndex={selected === tab.id ? 0 : -1} className={`evidence-nav-item ${tab.status}`} onClick={() => choose(tab.id)} onKeyDown={event => moveTab(event, index)}>
         <span className="evidence-nav-number">{index < data.steps.length ? String(index + 1).padStart(2, "0") : index === data.steps.length ? "AI" : "↗"}</span><div><strong>{tab.title}</strong><small>{tab.detail}</small></div>{data.current === tab.id ? <i aria-hidden="true" /> : null}

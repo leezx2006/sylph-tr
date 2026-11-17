@@ -1,0 +1,82 @@
+{
+  "schema_version": "sylph-tr.semantic-drift-manifest/1.0",
+  "experiment_id": "semantic-drift-extended-v2",
+  "status": "development_only_not_a_frozen_test",
+  "oracle_status": "structural_only_not_candidate_blind_dual_annotation",
+  "case_families": [
+    "symmetric",
+    "signature",
+    "public_key",
+    "replay_resistant_challenge",
+    "compromise_boundary",
+    "signed_diffie_hellman"
+  ],
+  "summary": {
+    "gold_cases": 6,
+    "tamarin_verified_gold": 6,
+    "mutants": 25,
+    "typed_dsl_survivors": 19,
+    "adequacy_killed": 25,
+    "verified_but_inadequate": 16,
+    "verified_but_inadequate_among_static_survivors": 0.8421052631578947,
+    "verified_but_inadequate_wilson_95": [
+      0.6243452472967093,
+      0.9447952836146585
+    ]
+  },
+  "artifact": {
+    "path": "artifacts/research/semantic-drift-extended-v2-real-tamarin.json",
+    "sha256": "c4afd2cee3bdf6b74713659515644c318985d052a92823de5298a8c39003f3fc",
+    "semantic_result_sha256": "bc671988e313e08002a218736e914731a90cd08636b1fa4043026c29cb5cdfcd"
+  },
+  "auxiliary_artifacts": {
+    "artifacts/research/protocol-dsl-expressivity-v2.json": "814ff93bacb6f97bde9da0b5f2bb140d97de580439cb5a98af2fe1711af5eea2",
+    "artifacts/research/semantic-drift-extended-v2-analysis.json": "e1bde18a681676339c6e032d28e3e25908325122136f0cbc479b4491b3c8ed31",
+    "artifacts/research/semantic-drift-extended-v2-analysis.md": "74747f8e7b02bb0581edfcaf3463948f8d6aa9137c7f52ff332e0d85cedcb296",
+    "artifacts/research/semantic-feedback-development-v1-public.json": "fc5d10d64e7024bec22d2c1e9c7b5ce6c1b52dfce3a1a92dac56cb52a238175a",
+    "artifacts/research/semantic-feedback-development-v1-private.json": "0c7a470310642f013544c18f8b09b0fe2843d67d9f2322cc43a9dbfb616de759",
+    "artifacts/research/semantic-feedback-development-v1-commitment.json": "140ac10daabc05ba164303b994fb740d01db24f35bbb9690771c934c6ac5407f",
+    "artifacts/research/figures/figure-1-terminal-partition.svg": "eb92295ca660f28e88986a3a5f4e40ca655a9086877c077da42e4ce718b8e977",
+    "artifacts/research/figures/figure-2-paired-gate.svg": "5bed911f69c299f024202ee48fd5cc0aaa782a957ae6cd0b4a43fd667be63ea0",
+    "artifacts/research/figures/figure-3-correlated-drift-2x2.svg": "e39f59be29894b666cb798fce44cd0711f284eb082efb4e9ee95aef0df0e4e01",
+    "artifacts/research/figures/manifest.json": "cb0ba681711664d911354946aa4062a8c4cd656378600739b3594b2a71db4539"
+  },
+  "source_files": {
+    "src/sylph_tr/adequacy/__init__.py": "58fbf5e85c4ae8cadedde118af2dca3ddbaf7c8cb29d3e7d57b78ae61e4ce73b",
+    "src/sylph_tr/adequacy/annotation.py": "473571c9c3539a02d8f101f4a58ff696af5cc931dbcb857b1f47e858a55b5549",
+    "src/sylph_tr/adequacy/contracts.py": "d527152c770ef5ef95ab9adddb2646b17e170d6b3fbc8058597ee891aaa15a51",
+    "src/sylph_tr/adequacy/certificate.py": "7339e0fc9ab7adca1363000e936af51106ffe2a23a2643354e89e61f6b03dacf",
+    "src/sylph_tr/adequacy/expressivity.py": "d654c8b27e26bb4f479be3b50cb7072ceeb1bf62418ca32c00ae95acff03c729",
+    "src/sylph_tr/adequacy/extended.py": "4e826b3437907fab72d29c1c8077e4c09f45642b0be25708b317b160f552d798",
+    "src/sylph_tr/adequacy/experiment.py": "71ad195d4db8b5bd9421b2ca79c34101df42d9b47a8455086ab1fde15db99d84",
+    "src/sylph_tr/adequacy/gate.py": "5a96be06d2c6bad0e286c31fa8652459b90f34b9b75dc3f7aa6e6bbe5d7e4ac7",
+    "src/sylph_tr/adequacy/mutations.py": "3a3e4028e122a254d48aa13db72ac5df9baabca67a2a5c203a39553750bfb117",
+    "src/sylph_tr/adequacy/pilot.py": "d9d2177f1fd8588dfe537b5ceae8cc7466c3bdf439603207a8ce13948e3b2b1d",
+    "src/sylph_tr/adequacy/results.py": "dd8f73c397643f28a1a05120e88ad54a8ad9f7c9792ed9d80c91e02b46770b7e",
+    "src/sylph_tr/adequacy/source_certificate.py": "367a932680e5b7c7d7462181c10297d013cdd5fc5618aa86d8553c3b2afc216d",
+    "src/sylph_tr/benchmark/workflow_projection.py": "6f2ec24c1d86440f9511c985338346a55a51d025c08f3b2e808ba3702cd6631b",
+    "src/sylph_tr/benchmark/server.py": "6ba2d34b3d1da1aa5b66cc206bd19df61525043616ae6a70f212d48550d69e83",
+    "src/sylph_tr/obligations/workflow.py": "f298ae1ab2308939bb2f5d40fd2ed4e3e27f27696ebc6cc659ebcb545f37cdc7",
+    "src/sylph_tr/generation/protocol_dsl.py": "37ea6ea9a83fc84427a00096117fba8408f13ecfebf037851f07b1dfb8cc1488",
+    "src/sylph_tr/generation/tamarin_ast.py": "6f648cbaecd0df97bba8929668b6ca718c54109521614cd7992e48dacf2a36e5",
+    "tools/research/run_semantic_drift_ablation.py": "62475814a4c8cdcd90e2042f05e088a5246e530f74670b97e620e8c2414bba96",
+    "tools/research/annotation_workflow.py": "a30b66ded37768509ada43374b74f31e2040de995d4581effc692eacac021087",
+    "tools/research/analyze_semantic_drift.py": "56e8498a1cd13322a08f3470b7441c9b81f68f3bf79e73ffba2c3887eaaff2d3",
+    "tools/research/analyze_semantic_feedback_results.py": "a2162009f92f00ffea0f7db7d2c9b0b6012854f6badfaec679803dbd783d102e",
+    "tools/research/build_semantic_feedback_experiment.py": "4d525f714416ed43ba62edca25258b8a61b985f6fc9270a4f636010bea9bea88",
+    "tools/research/render_semantic_drift_figures.py": "483a8be916cd5537420455cf01e8bcbd07267e905bbc182af8d43623de509e20",
+    "tools/research/verify_semantic_drift_artifact.py": "8fa6ecf0a63099bbbe51c5b6b92f7dd6c03d037b0f4fd41e010704cd7871b556",
+    "tests/test_semantic_adequacy.py": "632cdff1ab0ad679dd39114c033fbb0b77be8e7ab0b256a03038092b8ced3409",
+    "tests/test_workflow_projection.py": "8f56473bbffef14020ea6b58412fe25bbcd2c011950c96dc83c8580e5283ea35",
+    "tests/test_benchmark_server.py": "93c761ba9eee080b34fc68221bb7c1d40d0a9de3eb2b66019b590739d19b3763",
+    "tests/test_obligation_workflow.py": "eb6f70d6db2efad89275cee3cc7e4ee45e06627c740328a6b9e8e5c88ee90f5c"
+  },
+  "verifier": {
+    "name": "tamarin-prover",
+    "version": "1.12.0",
+    "binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "maude_version": "3.5.1"
+  },
+  "test_command": "python tools/testing/run_test_group.py core; python tools/testing/run_test_group.py api",
+  "test_result": "301 tests passed (231 core, 70 api)"
+}

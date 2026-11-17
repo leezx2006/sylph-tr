@@ -22,6 +22,7 @@ from sylph_tr.rag.property_templates import (  # noqa: E402
     SCHEMA_VERSION,
     build_property_template_index,
 )
+from sylph_tr.rag.template_proof_evidence import bound_pair_evidence  # noqa: E402
 
 
 LIBRARY = ROOT / "knowledge_base" / "security_property_templates"
@@ -602,9 +603,13 @@ def _readme(count: int, verified: int) -> str:
 ## 构建与查询
 
 ```bash
-python tools/rag/build_security_property_templates.py
+python tools/rag/build_security_property_templates.py --output D:/SylphTR-RAG-20260928/new-template-library
 python tools/rag/query_security_property_templates.py "long-term key compromise forward secrecy"
 ```
+
+构建目标必须是未发布的新目录，或仅含证明收据及原始 job 的证据目录。
+已有模板正文、SQLite、清单或被修改的夹具时，构建器会在写入前拒绝；
+仅隔离证明重跑可显式使用 `--allow-in-place`。
 """
 
 
@@ -642,8 +647,9 @@ def _validation_report(templates: list[dict[str, Any]]) -> str:
 
 ## 可行性结论
 
-当前 20/20 fixture 均满足预期，说明这些公式骨架能够区分最小安全／不安全行为，
-且可被真实 Tamarin 解析和求解。这验证的是“模板公式及其参数契约可用”，不代表模板实例化到
+当前 {len(verified) * 2}/{len(templates) * 2} 个 fixture 具有与当前字节、原始证明收据和工具摘要一致的正反例配对证据。
+只有这些已核验实例能支持相应公式骨架区分最小安全／不安全行为；历史 `pair_passed` 若缺此绑定则保持待核验。
+这不代表模板实例化到
 任意目标协议后必然正确。生成流程仍必须增加 antecedent 可达性 witness，并对最终 theory
 重新运行 Tamarin。
 """
@@ -653,16 +659,41 @@ def main() -> int:
     global LIBRARY
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=LIBRARY)
+    parser.add_argument(
+        "--allow-in-place", action="store_true",
+        help="Explicitly rebuild an existing template library; use only for an isolated proof run",
+    )
     args = parser.parse_args()
     LIBRARY = args.output.resolve()
+    templates = definitions()
+    if LIBRARY.exists() and not LIBRARY.is_dir():
+        parser.error(f"template output is not a directory: {LIBRARY}")
+    if not args.allow_in_place:
+        generated = (
+            "templates.jsonl", "property_templates.sqlite3", "schema.json",
+            "manifest.json", "README.md", "VALIDATION_REPORT.md",
+        )
+        existing = [name for name in generated if (LIBRARY / name).exists()]
+        changed_fixtures = [
+            fixture["path"]
+            for item in templates
+            for fixture in item["fixtures"].values()
+            if (path := LIBRARY / fixture["path"]).exists()
+            and (not path.is_file() or path.read_bytes() != fixture["model"].encode("utf-8"))
+        ]
+        if existing or changed_fixtures:
+            parser.error(
+                "refusing to overwrite existing template output; choose a fresh --output "
+                "or pass --allow-in-place for an isolated proof rebuild "
+                f"(generated={existing}, changed_fixtures={changed_fixtures})"
+            )
     LIBRARY.mkdir(parents=True, exist_ok=True)
     (LIBRARY / "fixtures").mkdir(exist_ok=True)
 
     validation = _read_validation()
-    templates = definitions()
     for item in templates:
         evidence = validation.get(item["template_id"])
-        status = "verified_pair" if evidence and evidence.get("pair_passed") else "pending"
+        status = "verified_pair" if bound_pair_evidence(item, evidence, LIBRARY) else "pending"
         item["validation"] = {
             "status": status,
             "positive_expected": "verified",
@@ -675,7 +706,9 @@ def main() -> int:
             fixture = item["fixtures"][polarity]
             path = LIBRARY / fixture["path"]
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(fixture.pop("model"), encoding="utf-8")
+            model_bytes = fixture.pop("model").encode("utf-8")
+            if not path.is_file() or path.read_bytes() != model_bytes:
+                path.write_bytes(model_bytes)
 
     jsonl = LIBRARY / "templates.jsonl"
     jsonl.write_text(
@@ -686,6 +719,7 @@ def main() -> int:
     (LIBRARY / "schema.json").write_text(json.dumps(_schema(), ensure_ascii=False, indent=2), encoding="utf-8")
     counts = Counter(item["family"] for item in templates)
     verified = sum(item["validation"]["status"] == "verified_pair" for item in templates)
+    evidence_file = LIBRARY / "validation_results.jsonl"
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "built_at": datetime.now(timezone.utc).isoformat(),
@@ -694,6 +728,12 @@ def main() -> int:
         "families": dict(sorted(counts.items())),
         "fixture_count": len(templates) * 2,
         "templates_sha256": hashlib.sha256(jsonl.read_bytes()).hexdigest(),
+        "property_templates_sqlite_sha256": hashlib.sha256(
+            (LIBRARY / "property_templates.sqlite3").read_bytes()
+        ).hexdigest(),
+        "validation_results_sha256": (
+            hashlib.sha256(evidence_file.read_bytes()).hexdigest() if evidence_file.is_file() else None
+        ),
         "default_retrieval_policy": "verified_pair_only",
     }
     (LIBRARY / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

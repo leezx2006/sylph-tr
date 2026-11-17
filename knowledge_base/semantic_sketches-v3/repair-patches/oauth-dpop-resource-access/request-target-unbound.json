@@ -1,0 +1,37 @@
+{
+  "changed_repair_characters": 123,
+  "changed_source_characters": 97,
+  "claim_boundary": "The patch is a deterministic exact diff from the reviewed mutant to rule-equivalent reviewed repair. It is construction evidence, not a security proof or a unique-root-cause claim.",
+  "mutant_model_sha256": "1d07ddf81806dfeb870afeb84fdefdae82f4ac85985183edceb0d9b5a4abd6a0",
+  "operation_count": 2,
+  "operations": [
+    {
+      "after": "  let payload = <'dpop-proof', tok, nonce, method, uri, jti>\n",
+      "before": "  let payload = <'dpop-proof', tok, nonce, jti>\n",
+      "end": 950,
+      "operation": "splice_exact",
+      "source_line_end": 33,
+      "source_line_start": 33,
+      "start": 902
+    },
+    {
+      "after": "  let payload = <'dpop-proof', tok, nonce, method, uri, ~jti>\n",
+      "before": "  let payload = <'dpop-proof', tok, nonce, ~jti>\n",
+      "end": 655,
+      "operation": "splice_exact",
+      "source_line_end": 25,
+      "source_line_start": 25,
+      "start": 606
+    }
+  ],
+  "repair_model_sha256": "76828083a7789e4838717f29fb3aba568946fa177b61e4e5a735b307e2fbe30a",
+  "reviewed_repair_model_sha256": "76828083a7789e4838717f29fb3aba568946fa177b61e4e5a735b307e2fbe30a",
+  "schema_version": "sylph-tr.deterministic-repair-patch/2.0",
+  "theory_name_normalized_before_diff": true,
+  "typed_path": [
+    "messages",
+    "DPoPProof",
+    "signed_payload",
+    "request_target"
+  ]
+}

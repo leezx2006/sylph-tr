@@ -1,0 +1,36 @@
+{
+  "changed_repair_characters": 103,
+  "changed_source_characters": 105,
+  "claim_boundary": "The patch is a deterministic exact diff from the reviewed mutant to rule-equivalent reviewed repair. It is construction evidence, not a security proof or a unique-root-cause claim.",
+  "mutant_model_sha256": "cff44efafba79ec9bf9284d9a4738a17addd0ad749d0706ed93e686ff5ebf0ad",
+  "operation_count": 2,
+  "operations": [
+    {
+      "after": "    !BoundToken(tok, C, pkC), Challenge(tok, nonce) ]\n",
+      "before": "    !BoundToken(tok, C, pkC), !Challenge(tok, nonce) ]\n",
+      "end": 1084,
+      "operation": "splice_exact",
+      "source_line_end": 36,
+      "source_line_start": 36,
+      "start": 1029
+    },
+    {
+      "after": "  [ Challenge(tok, ~nonce), Out(<tok, ~nonce>) ]\n",
+      "before": "  [ !Challenge(tok, ~nonce), Out(<tok, ~nonce>) ]\n",
+      "end": 580,
+      "operation": "splice_exact",
+      "source_line_end": 22,
+      "source_line_start": 22,
+      "start": 530
+    }
+  ],
+  "repair_model_sha256": "76828083a7789e4838717f29fb3aba568946fa177b61e4e5a735b307e2fbe30a",
+  "reviewed_repair_model_sha256": "76828083a7789e4838717f29fb3aba568946fa177b61e4e5a735b307e2fbe30a",
+  "schema_version": "sylph-tr.deterministic-repair-patch/2.0",
+  "theory_name_normalized_before_diff": true,
+  "typed_path": [
+    "state_facts",
+    "Challenge",
+    "multiplicity"
+  ]
+}

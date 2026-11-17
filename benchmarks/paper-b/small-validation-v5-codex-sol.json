@@ -1,0 +1,317 @@
+{
+  "schema_version": "sylph-tr.paper-b-small-validation/1.0",
+  "status": "pilot_validation",
+  "runner_protocol_revision": "paper-b-v5-codex-sol-small-30",
+  "runner_protocol_changes": [
+    "exact state-independent parameter schemas with a 32-action ceiling for one-shot baselines",
+    "compact online state context to keep the preregistered token ceiling meaningful",
+    "diagnostic-aware next-operation recommendation",
+    "bounded public-constant construction policy shared by posthoc and online methods",
+    "provider substituted after V4 freeze: ChatGPT-authenticated Codex CLI with gpt-5.6-sol",
+    "ephemeral read-only calls, strict JSON envelope, JSONL event audit, and fail-closed tool-call exclusion",
+    "fixed stratified 5-task by 6-method by 1-repetition validation subset"
+  ],
+  "provider": {
+    "name": "codex_app_cli",
+    "model": "gpt-5.6-sol",
+    "authentication": "ChatGPT sign-in; no API key",
+    "reasoning_effort": "low",
+    "temperature": null,
+    "sampling_seed_controlled": false,
+    "seed_semantics": "repetition identifier only",
+    "tool_policy": "forbidden; any observed tool call fails the workflow",
+    "cli_version": "codex-cli 0.148.0-alpha.15",
+    "cli_sha256": "a8a7b676945def441ff7a65e546e460da33c274cfe98967662cf96915c3cabb9"
+  },
+  "excluded_provider_runs": {
+    "v3": "development run excluded before v4 freeze: HTTP 402 interruption and pre-freeze schema/recommendation defects"
+  },
+  "source_dataset_sha256": "4a4352d807d044a0c3636334211185e9311ae8ba4e885ac812fe8ca9a58a9cff",
+  "split": "test",
+  "split_policy": "protocol-family-disjoint from development tasks",
+  "task_count": 5,
+  "method_count": 6,
+  "methods": [
+    "raw_text",
+    "static_action_schema",
+    "posthoc_action_sequence",
+    "online_local",
+    "online_proof_backed",
+    "online_proof_backed_retry"
+  ],
+  "repetitions": 1,
+  "seeds": [
+    1
+  ],
+  "workflow_count": 30,
+  "budget": {
+    "max_model_calls_per_workflow": 32,
+    "max_total_tokens_per_workflow": 500000,
+    "max_tamarin_calls_per_workflow": 12,
+    "max_wall_seconds_per_workflow": 5400,
+    "per_tamarin_timeout_seconds": 120,
+    "temperature": null
+  },
+  "primary_endpoint": "StaticGood and ContractCovered and TamarinAccepted",
+  "primary_endpoint_name": "bounded_strict_completion",
+  "secondary_endpoints": [
+    "schema_valid",
+    "static_good",
+    "contract_covered",
+    "tamarin_accepted",
+    "gold_prefix_false_rejection",
+    "dead_prefix_detection",
+    "model_calls",
+    "total_tokens",
+    "tamarin_calls",
+    "wall_seconds"
+  ],
+  "unsupported_endpoints": {
+    "positive_trace": "the direct fragment has no restricted lemma AST",
+    "security_goals": "the direct fragment has no property AST or BoundVerifier adapter"
+  },
+  "analysis_policy": {
+    "paired_unit": "task and seed",
+    "binary_test": "McNemar exact test",
+    "uncertainty": "paired task-cluster bootstrap 95% confidence interval",
+    "cost_summary": "median and interquartile range",
+    "timeouts": "fail closed and remain in the denominator",
+    "development_exclusion": "all earlier DeepSeek and app-agent probe runs are excluded from the V5 matrix",
+    "inference_status": "pilot only; descriptive comparison, no confirmatory p-values",
+    "token_ceiling_semantics": "deny the next call once observed cumulative usage reaches the ceiling; if one atomic provider call crosses it, the workflow fails",
+    "provider_transport_overhead_accounting": "Codex CLI usage includes the Codex platform prompt on every ephemeral call; the V5 ceiling is raised to admit up to 32 audited calls and token cost is not directly comparable with V4 DeepSeek usage",
+    "expansion_gate": "expand only after all six methods execute end-to-end and the online methods show interpretable acceptance, rejection, and cost evidence"
+  },
+  "contract_scope": "The required-action contract measures bounded event coverage; it is not a complete natural-language or security-property oracle.",
+  "claim_boundary": "The confirmatory matrix evaluates proof-backed structural and bounded semantic completion. It does not claim security-lemma synthesis or proof success.",
+  "tasks": [
+    {
+      "task_id": "p5-test-vpn_secure_channel-01",
+      "protocol_family": "vpn_secure_channel",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the rekeying VPN tunnel workflow in Tamarin. Participants are peer A,peer B; the cryptographic toolbox is DH and authenticated encryption. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: peer A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "peer A",
+        "peer B"
+      ],
+      "cryptographic_primitives": "DH and authenticated encryption",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "0f5ea51db82fbabd935a7a785cb433353fcf7cd286fa57b736cf9de92dedb6c0"
+    },
+    {
+      "task_id": "p5-test-openid4vci_holder_binding-02",
+      "protocol_family": "openid4vci_holder_binding",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the holder-bound credential issuance workflow in Tamarin. Participants are holder,issuer,authorization server; the cryptographic toolbox is signatures,nonce and hashing. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: holder creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "holder",
+        "issuer",
+        "authorization server"
+      ],
+      "cryptographic_primitives": "signatures,nonce and hashing",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        },
+        {
+          "name": "Reveal",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "d731f457b69a9987ac7988e45d3644780fa26c1db952235dbfa71bbe22eccac1"
+    },
+    {
+      "task_id": "p5-test-stateful_access_control-04",
+      "protocol_family": "stateful_access_control",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the stateful capability delegation workflow in Tamarin. Participants are owner,delegate,resource server; the cryptographic toolbox is hashing and signed capabilities. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: owner creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits illegal_state_lifecycle; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "owner",
+        "delegate",
+        "resource server"
+      ],
+      "cryptographic_primitives": "hashing and signed capabilities",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "illegal_state_lifecycle"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Secret",
+          "arity": 1
+        }
+      ],
+      "source_content_sha256": "50b39e5c963731dd5707c9619ab108135a816af5520892fbc904cfd63942f917"
+    },
+    {
+      "task_id": "p5-test-post_quantum_key_exchange-03",
+      "protocol_family": "post_quantum_key_exchange",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the post-quantum encapsulation handshake workflow in Tamarin. Participants are client,server; the cryptographic toolbox is KEM encapsulation and KDF. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: client creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits parse_error; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "client",
+        "server"
+      ],
+      "cryptographic_primitives": "KEM encapsulation and KDF",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "parse_error"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "6602fae0c172476ffe1754a1a6006a3e4792c5decf5f41d75082d757e2b9df89"
+    },
+    {
+      "task_id": "p5-test-business_process_collaboration-03",
+      "protocol_family": "business_process_collaboration",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the multi-party approval workflow workflow in Tamarin. Participants are requester,approver,auditor; the cryptographic toolbox is signatures and append-only state. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: requester creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits authentication_failure; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "requester",
+        "approver",
+        "auditor"
+      ],
+      "cryptographic_primitives": "signatures and append-only state",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "authentication_failure"
+      ],
+      "required_actions": [
+        {
+          "name": "Started",
+          "arity": 1
+        },
+        {
+          "name": "Sent",
+          "arity": 2
+        },
+        {
+          "name": "Completed",
+          "arity": 1
+        },
+        {
+          "name": "Running",
+          "arity": 2
+        },
+        {
+          "name": "Commit",
+          "arity": 2
+        }
+      ],
+      "source_content_sha256": "c284e6e69c448d06f6b54110920f44439d7126b5fc9de029976885b34df1a58b"
+    }
+  ],
+  "selection_policy": {
+    "kind": "fixed_stratified_validation_subset",
+    "declared_before_subset_execution": true,
+    "protocol_family_unique": true,
+    "normal_task_count": 2,
+    "intentional_error_task_count": 3,
+    "criteria": [
+      "five distinct protocol families",
+      "normal authentication and compromise scenarios",
+      "fault-property and fault-local scenarios",
+      "diverse frozen expected-failure labels"
+    ],
+    "task_ids": [
+      "p5-test-vpn_secure_channel-01",
+      "p5-test-openid4vci_holder_binding-02",
+      "p5-test-stateful_access_control-04",
+      "p5-test-post_quantum_key_exchange-03",
+      "p5-test-business_process_collaboration-03"
+    ]
+  },
+  "experiment_sha256": "edbaed7fc386b27bb6f060f5d4dda89eba4c2d886c054fb17e55211ce4cd831c",
+  "generated_at": "2026-08-23T17:57:07.203555+00:00"
+}

@@ -1,0 +1,109 @@
+theory MinimalHashChain
+begin
+
+builtins: hashing, multiset
+
+// Hash function f/1 is declared via builtins: hashing
+
+// Facts:
+// GenStart(k)      - key k was generated as initial key
+// GenStep(k1,k2)   - key k2 was generated as successor of k1 (k2 = f(k1))
+// GenStop(k)       - key k was marked as final key
+// CheckStart(k)    - verification of key k started
+// CheckStep(k1,k2) - verification moved from k1 to k2
+// CheckSuccess(k)  - verification of key k succeeded
+// LoopStart(k)     - loop started with key k
+// LoopStep(k1,k2)  - loop moved from k1 to k2
+// LoopSuccess(k)   - loop succeeded with key k
+
+rule Gen_Start:
+    [ Fr(seed) ]
+    --[ GenStart(f(seed)) ]->
+    [ !Key(f(seed)), Out(f(seed)) ]
+
+rule Gen_Step:
+    [ !Key(k) ]
+    --[ GenStep(k, f(k)) ]->
+    [ !Key(f(k)), Out(f(k)) ]
+
+rule Gen_Stop:
+    [ !Key(k) ]
+    --[ GenStop(k) ]->
+    [ !FinalKey(k) ]
+
+rule Check0:
+    [ In(k) ]
+    --[ CheckStart(k) ]->
+    [ !CheckState(k) ]
+
+rule Check:
+    [ !CheckState(k1), !Key(k2) ]
+    --[ CheckStep(k1, k2) ]->
+    [ !CheckState(k2) ]
+
+rule Success:
+    [ !CheckState(k), !FinalKey(k) ]
+    --[ CheckSuccess(k) ]->
+    []
+
+// Loop rules for verification chain traversal
+rule Loop_Start_rule:
+    [ !CheckState(k) ]
+    --[ LoopStart(k) ]->
+    [ !LoopState(k) ]
+
+rule Loop_Step:
+    [ !LoopState(k1), !Key(k2) ]
+    --[ LoopStep(k1, k2) ]->
+    [ !LoopState(k2) ]
+
+rule Loop_Success_rule:
+    [ !LoopState(k), !FinalKey(k) ]
+    --[ LoopSuccess(k) ]->
+    []
+
+// Executability lemma: there exists a trace where a key is generated, checked, and verified
+lemma executable:
+    exists-trace
+    "Ex k #i #j #k2.
+        GenStart(k) @ #i &
+        CheckSuccess(k) @ #j &
+        #i < #j &
+        GenStop(k) @ #k2 &
+        #k2 < #j"
+
+// Authentication goal: if verification succeeds, the key was genuinely generated
+lemma authentication:
+    all-traces
+    "All k #i. CheckSuccess(k) @ #i
+        ==> (Ex #j. GenStart(k) @ #j & #j < #i) |
+            (Ex #j #l. GenStep(k, f(k)) @ #j & #j < #i) |
+            (Ex #j. GenStep(f(k), k) @ #j & #j < #i)"
+
+// Chain integrity: every key in the chain is derived from the initial key
+lemma chain_integrity:
+    all-traces
+    "All k #i. GenStep(k, f(k)) @ #i
+        ==> (Ex #j. GenStart(k) @ #j & #j < #i) |
+            (Ex #j #l. GenStep(l, k) @ #j & #j < #i)"
+
+// Loop start implies a corresponding check start
+lemma loop_start_correspondence:
+    all-traces
+    "All k #i. LoopStart(k) @ #i
+        ==> Ex #j. CheckStart(k) @ #j & #j < #i"
+
+// Loop success implies the key was checked and is final
+lemma loop_success_implies_check:
+    all-traces
+    "All k #i. LoopSuccess(k) @ #i
+        ==> (Ex #j. CheckSuccess(k) @ #j & #j < #i) |
+            (Ex #j. CheckStart(k) @ #j & #j < #i)"
+
+// No key can be both a start and a step target in an inconsistent way
+lemma no_key_reuse:
+    all-traces
+    "All k #i #j. GenStart(k) @ #i & GenStep(k, f(k)) @ #j
+        ==> #i < #j"
+
+end

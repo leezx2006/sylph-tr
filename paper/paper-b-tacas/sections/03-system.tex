@@ -1,0 +1,60 @@
+\section{Online Semantic Constraint Generation}
+
+\subsection{Pre-commit loop}
+At each turn, \system derives a closed JSON Schema $J(S)$ from the current
+state. Unavailable operation variants are removed; declared facts, rules, and
+binders become finite enumerations; sealed objects disappear from editable
+targets; and Finish is hidden until obligations and the host contract permit
+it. A recommended operation affects the prompt, never authorization.
+
+The loop has five host-controlled steps. First, the host serializes a compact
+view of $S$, its obligations, and $J(S)$. Second, the provider returns exactly
+one candidate action. Third, local validation checks the closed action envelope
+and typed parameters. Fourth, a correctness-critical boundary optionally
+recomputes the decision in Lean. Finally, only an accepted action is applied
+atomically and hashed into the trace. Rejected proposals cannot partially
+mutate the state. Diagnostic retry receives the rejection code and the same
+committed state, subject to the frozen call budget.
+
+This is action-level online checking rather than token-level decoding. The
+provider remains unmodified and may internally generate invalid text, but no
+invalid structured action crosses the commit boundary. The baseline conditions
+separate this effect from merely requesting JSON or validating a whole action
+sequence after generation.
+
+\subsection{Drafts, sealing, and stable errors}
+Draft rules remain repairable. Missing binders, fresh origins, or premise
+providers are provisional until sealing. Once a rule is sealed, its facts and
+binders are immutable. The implementation recognizes nine stable certificate
+classes: arity conflict, persistence conflict, occurrence arity mismatch,
+illegal special-fact position, illegal action shape, illegal special-fact
+shape, unbound sealed variable, missing fresh origin, and unconstructible output
+variable. In contrast, a currently missing producer for a linear premise blocks
+completion but does not reject the branch because a future rule may provide it.
+
+For witness-local errors such as an arity conflict, stability follows directly
+from monotonic preservation of the conflicting occurrences. For rule-local
+errors such as an unbound variable, the certificate additionally contains the
+sealed rule identifier. Bidirectional membership freezing then rules out a
+completion that repairs the rule. Before sealing, the same diagnostic is only
+an obligation. This prevents a common over-pruning error: confusing ``invalid
+now'' with ``impossible under every extension.''
+
+\subsection{Host-owned contracts and evidence}
+The host registers required action signatures after matching fact declarations.
+The operation is absent from the model schema, preventing a candidate from
+weakening its own acceptance condition. A completed state is rendered only by
+the canonical backend and is bound to state, contract, source, tool version,
+and verifier-output digests.
+
+A required action is a finite pair $(n,k)$ of event name and arity. Coverage
+requires a committed ordinary action occurrence with that pair. The contract
+does not assert that the event is reachable, non-vacuous, or sufficient for a
+natural-language security requirement; it prevents the narrower failure in
+which the generator deletes or renames externally required observables.
+
+Every provider request, response, schema context, usage record, accepted or
+rejected action, state digest, rendered source, and verifier result is persisted.
+The record hash excludes only its own hash field. A final analysis accepts a
+cell only when its frozen experiment digest and record digest match, which
+makes partial or cross-protocol evidence substitution detectable.

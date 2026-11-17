@@ -1,0 +1,37 @@
+{
+  "changed_repair_characters": 109,
+  "changed_source_characters": 101,
+  "claim_boundary": "The patch is a deterministic exact diff from the reviewed mutant to rule-equivalent reviewed repair. It is construction evidence, not a security proof or a unique-root-cause claim.",
+  "mutant_model_sha256": "4298f7d75f76c43a2e8009fda14be59ed9e5d2e820c3760d90da977595b1d9de",
+  "operation_count": 2,
+  "operations": [
+    {
+      "after": "  let expected = mac(<'5g-autn', UE, SN, rand, sqn>, k)\n",
+      "before": "  let expected = mac(<'5g-autn', UE, rand, sqn>, k)\n",
+      "end": 813,
+      "operation": "splice_exact",
+      "source_line_end": 24,
+      "source_line_start": 24,
+      "start": 761
+    },
+    {
+      "after": "  let autn = mac(<'5g-autn', UE, SN, ~rand, sqn>, k)\n",
+      "before": "  let autn = mac(<'5g-autn', UE, ~rand, sqn>, k)\n",
+      "end": 380,
+      "operation": "splice_exact",
+      "source_line_end": 14,
+      "source_line_start": 14,
+      "start": 331
+    }
+  ],
+  "repair_model_sha256": "e251b7f40e30a4bc6dd1578c33a53f50d8b7bda8b77b797b3ce0daeddefcd2f6",
+  "reviewed_repair_model_sha256": "e251b7f40e30a4bc6dd1578c33a53f50d8b7bda8b77b797b3ce0daeddefcd2f6",
+  "schema_version": "sylph-tr.deterministic-repair-patch/2.0",
+  "theory_name_normalized_before_diff": true,
+  "typed_path": [
+    "messages",
+    "AUTN",
+    "mac_payload",
+    "serving_network"
+  ]
+}
