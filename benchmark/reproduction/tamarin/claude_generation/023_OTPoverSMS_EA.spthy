@@ -1,0 +1,163 @@
+theory OTP_over_SMS
+begin
+
+builtins: symmetric-encryption, multiset
+
+/* Types */
+functions: otp/0, device/0, server/0, human/0
+
+/* Channels */
+// hd: human-device, hs: human-server, ds: device-server
+functions: hd/0, hs/0, ds/0
+
+/* Human capabilities */
+functions: remember/1, trust_device/1
+
+/* Agents */
+functions: agent/0
+
+/* Protocol states */
+functions: setup/0, snd_otp/0, rcv_otp/0, auth/0
+
+/* Session identifiers */
+functions: sessionid/0
+
+/* Key and OTP management */
+functions: generateOTP/1, storeOTP/2
+
+/* Rules */
+
+/* Setup phase */
+rule Setup:
+  [ Fr(~sid), Fr(~id_H), Fr(~id_D), Fr(~id_S) ]
+  -->
+  [ Setup(~sid, ~id_H, ~id_D, ~id_S),
+    !Human(~id_H),
+    !Device(~id_D),
+    !Server(~id_S),
+    !HumanDevice(~id_H, ~id_D),
+    !HumanServer(~id_H, ~id_S),
+    !DeviceServer(~id_D, ~id_S),
+    Out(<'Setup', ~id_H, ~id_D, ~id_S>) ]
+
+/* Server generates OTP and sends to Device */
+rule Server_Generate_OTP:
+  [ !Server(~id_S),
+    !DeviceServer(~id_D, ~id_S),
+    !HumanServer(~id_H, ~id_S),
+    Fr(~otp) ]
+  -->
+  [ StoreOTP(~id_S, ~id_H, ~id_D, ~otp),
+    SecureChannel(ds, ~id_S, ~id_D, <'OTP', ~otp>),
+    Out(<'ServerGeneratedOTP', ~id_S, ~id_D, ~id_H>) ]
+
+/* Device receives OTP from Server */
+rule Device_Receive_OTP:
+  [ !Device(~id_D),
+    !DeviceServer(~id_D, ~id_S),
+    !HumanDevice(~id_H, ~id_D),
+    SecureChannel(ds, ~id_S, ~id_D, <'OTP', ~otp>) ]
+  -->
+  [ DeviceHasOTP(~id_D, ~id_H, ~otp),
+    SecureChannel(hd, ~id_D, ~id_H, <'OTP', ~otp>),
+    Out(<'DeviceReceivedOTP', ~id_D, ~id_H>) ]
+
+/* Human receives OTP from Device */
+rule Human_Receive_OTP:
+  [ !Human(~id_H),
+    !HumanDevice(~id_H, ~id_D),
+    SecureChannel(hd, ~id_D, ~id_H, <'OTP', ~otp>) ]
+  -->
+  [ HumanHasOTP(~id_H, ~otp),
+    Out(<'HumanReceivedOTP', ~id_H>) ]
+
+/* Human sends OTP to Server */
+rule Human_Send_OTP_To_Server:
+  [ !Human(~id_H),
+    !HumanServer(~id_H, ~id_S),
+    HumanHasOTP(~id_H, ~otp) ]
+  -->
+  [ SecureChannel(hs, ~id_H, ~id_S, <'OTP', ~otp>),
+    Out(<'HumanSentOTP', ~id_H, ~id_S>) ]
+
+/* Server verifies OTP from Human */
+rule Server_Verify_OTP:
+  [ !Server(~id_S),
+    !HumanServer(~id_H, ~id_S),
+    StoreOTP(~id_S, ~id_H, ~id_D, ~otp),
+    SecureChannel(hs, ~id_H, ~id_S, <'OTP', ~otp>) ]
+  -->
+  [ AuthenticatedHuman(~id_S, ~id_H),
+    AuthenticatedDevice(~id_S, ~id_D),
+    Out(<'ServerVerifiedOTP', ~id_S, ~id_H, ~id_D>) ]
+
+/* Compromising the Device */
+rule Compromise_Device:
+  [ !Device(~id_D) ]
+  -->
+  [ CompromisedDevice(~id_D),
+    Out(<'CompromisedDevice', ~id_D>) ]
+
+/* Fallible Human - might input wrong OTP */
+rule Human_Input_Wrong_OTP:
+  [ !Human(~id_H),
+    !HumanServer(~id_H, ~id_S),
+    HumanHasOTP(~id_H, ~otp),
+    Fr(~wrong_otp) ]
+  --[ WrongOTP(~id_H, ~wrong_otp) ]->
+  [ SecureChannel(hs, ~id_H, ~id_S, <'OTP', ~wrong_otp>),
+    Out(<'HumanSentWrongOTP', ~id_H, ~id_S, ~wrong_otp>) ]
+
+/* Lemmas */
+
+/* Functionality: The protocol can complete successfully */
+lemma protocol_functionality:
+  exists-trace
+  "Ex id_S id_H id_D #i.
+    AuthenticatedHuman(id_S, id_H) @ #i &
+    AuthenticatedDevice(id_S, id_D) @ #i"
+
+/* Entity Authentication: If server authenticates a human, 
+   the human must have sent the OTP */
+lemma human_authentication:
+  "All id_S id_H #i.
+    AuthenticatedHuman(id_S, id_H) @ #i ==>
+    (Ex id_D otp #j.
+      SecureChannel(hs, id_H, id_S, <'OTP', otp>) @ #j &
+      #j < #i) |
+    (Ex id_D #k. CompromisedDevice(id_D) @ #k & #k < #i)"
+
+/* Device Authentication: If server authenticates a device,
+   the device must have received the OTP */
+lemma device_authentication:
+  "All id_S id_D #i.
+    AuthenticatedDevice(id_S, id_D) @ #i ==>
+    (Ex id_H otp #j.
+      DeviceHasOTP(id_D, id_H, otp) @ #j &
+      #j < #i) |
+    (Ex #k. CompromisedDevice(id_D) @ #k & #k < #i)"
+
+/* Security under human fallibility: If the human sends a wrong OTP,
+   authentication should fail */
+lemma wrong_otp_prevents_authentication:
+  "All id_H wrong_otp #i.
+    WrongOTP(id_H, wrong_otp) @ #i ==>
+    not(Ex id_S #j. 
+      AuthenticatedHuman(id_S, id_H) @ #j &
+      #i < #j)"
+
+/* Assumptions verification */
+
+/* No two human agents share a single device */
+lemma no_device_sharing:
+  "All id_D id_H1 id_H2 #i #j.
+    !HumanDevice(id_H1, id_D) @ #i &
+    !HumanDevice(id_H2, id_D) @ #j ==>
+    id_H1 = id_H2"
+
+/* Distinct roles are not executed by the same agent */
+lemma distinct_roles:
+  "All id #i #j.
+    (!Human(id) @ #i & !Server(id) @ #j) ==> F"
+
+end

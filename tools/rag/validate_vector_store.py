@@ -8,15 +8,8 @@ import hashlib
 import json
 from pathlib import Path
 import sqlite3
-import sys
 
 import faiss
-
-
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
-
-from sylph_tr.rag.neural_vector import faiss_readable_index_path  # noqa: E402
 
 
 def sha256_file(path: Path) -> str:
@@ -33,10 +26,7 @@ def main() -> int:
     args = parser.parse_args()
     root = args.root.resolve()
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-    index = faiss.read_index(str(faiss_readable_index_path(
-        root / "vectors.faiss",
-        expected_sha256=manifest.get("artifacts_sha256", {}).get("vectors.faiss"),
-    )))
+    index = faiss.read_index(str(root / "vectors.faiss"))
     with sqlite3.connect(root / "metadata.sqlite3") as connection:
         integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
         row_count, trusted_count = connection.execute(

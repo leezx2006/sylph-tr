@@ -130,7 +130,7 @@ def build(output_dir: Path) -> dict[str, Any]:
 
     test_runs = [
         _run_test(
-            [sys.executable, "-m", "unittest", "-v", "tests.unit.test_online_generation"],
+            [sys.executable, "-m", "unittest", "-v", "tests.test_online_generation"],
             output_dir / "phase2-tests.log",
         ),
         _run_test(
@@ -139,11 +139,11 @@ def build(output_dir: Path) -> dict[str, Any]:
                 "-m",
                 "unittest",
                 "-v",
-                "tests.unit.test_protocol_dsl",
-                "tests.unit.test_deterministic_codegen",
-                "tests.integration.test_obligation_workflow",
-                "tests.regression.test_phase4_verifier_search",
-                "tests.unit.test_online_generation",
+                "tests.test_protocol_dsl",
+                "tests.test_deterministic_codegen",
+                "tests.test_obligation_workflow",
+                "tests.test_phase4_verifier_search",
+                "tests.test_online_generation",
             ],
             output_dir / "phase2-regression-tests.log",
         ),

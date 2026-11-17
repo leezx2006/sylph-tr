@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { timingSafeEqual } from "node:crypto";
 
 const DEFAULT_BACKEND_URL = "http://127.0.0.1:8788";
 const MAX_PROXY_REQUEST_BYTES = 8 * 1024 * 1024;
@@ -41,35 +40,8 @@ function jsonError(status: number, error: string, message: string) {
 }
 
 function proxyAccessAllowed(request: Request) {
-  const secret = process.env.SYLPH_TR_LOCAL_SESSION_TOKEN?.trim();
-  if (secret) {
-    const credential = request.headers.get("cookie")?.split(";").map(v => v.trim()).find(v => v.startsWith("sylph_local_session="))?.slice("sylph_local_session=".length) ?? "";
-    const actual = Buffer.from(credential), expected = Buffer.from(secret);
-    return actual.length === expected.length && timingSafeEqual(actual, expected);
-  }
-  // Forwarded platform identity is trusted only in explicitly hosted mode.
-  return process.env.SYLPH_TR_PROXY_AUTH_MODE === "platform" && Boolean(request.headers.get("oai-authenticated-user-id")?.trim());
-}
-
-function localAutomaticSessionAvailable(request: Request) {
-  // Opt-in for the loopback-only launcher. This is not authentication for a
-  // shared/hosted deployment, nor protection against programs on this computer.
-  if (process.env.SYLPH_TR_LOCAL_AUTO_LOGIN !== "1"
-    || process.env.SYLPH_TR_PROXY_AUTH_MODE !== "local"
-    || !process.env.SYLPH_TR_LOCAL_SESSION_TOKEN?.trim()
-    || !consoleToken()) return false;
-  if (["forwarded", "x-forwarded-for"].some(name => request.headers.has(name))) return false;
-  try {
-    const incoming = new URL(request.url);
-    // vinext's local Worker supplies this header even without a reverse proxy.
-    // It may only repeat the actual loopback host, never replace its identity.
-    const forwardedHost = request.headers.get("x-forwarded-host");
-    if (forwardedHost !== null && forwardedHost !== incoming.host) return false;
-    return [incoming, new URL(backendUrl())].every(url =>
-      ["http:", "https:"].includes(url.protocol)
-      && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
-      && !url.username && !url.password);
-  } catch { return false; }
+  if (process.env.SYLPH_TR_PROXY_ALLOW_ANONYMOUS?.trim() === "1") return true;
+  return Boolean(request.headers.get("oai-authenticated-user-id")?.trim());
 }
 
 async function readLimitedBody(
@@ -110,35 +82,6 @@ async function proxy(request: Request, context: RouteContext) {
     return jsonError(400, "invalid_proxy_path", "后端代理路径不合法。");
   }
 
-  if (path.length === 1 && path[0] === "local-session" && request.method === "GET") {
-    return Response.json({
-      authenticated: proxyAccessAllowed(request),
-      automatic_available: localAutomaticSessionAvailable(request),
-    }, { headers: { "Cache-Control": "no-store" } });
-  }
-
-  if (path.length === 1 && path[0] === "local-session" && request.method === "POST") {
-    const secret = process.env.SYLPH_TR_LOCAL_SESSION_TOKEN?.trim();
-    if (!secret) return jsonError(503, "local_session_unconfigured", "本地会话未配置。");
-    if (request.headers.get("origin") !== new URL(request.url).origin) return jsonError(403, "same_origin_required", "请从当前控制台登录。");
-    try {
-      const body = await readLimitedBody(request.body, 4096, "request");
-      const payload = JSON.parse(new TextDecoder().decode(body));
-      if (payload.automatic === true) {
-        // Origin plus browser-controlled Fetch Metadata blocks cross-site
-        // bootstrap. Never accept an automatic GET, proxy hop or missing metadata.
-        if (!localAutomaticSessionAvailable(request) || request.headers.get("sec-fetch-site") !== "same-origin") {
-          return jsonError(403, "automatic_session_unavailable", "此入口不允许自动建立本机会话。");
-        }
-      } else {
-        const actual = typeof payload.token === "string" ? Buffer.from(payload.token) : Buffer.alloc(0);
-        const expected = Buffer.from(secret);
-        if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return jsonError(401, "invalid_session", "会话口令不正确。");
-      }
-      return Response.json({authenticated: true}, {headers: {"Cache-Control": "no-store", "Set-Cookie": `sylph_local_session=${secret}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${new URL(request.url).protocol === "https:" ? "; Secure" : ""}`}});
-    } catch { return jsonError(400, "invalid_login", "登录请求不合法。"); }
-  }
-
   if (!proxyAccessAllowed(request)) {
     return jsonError(401, "authentication_required", "请先登录后再访问 Sylph-TR 后端。");
   }
@@ -173,7 +116,7 @@ async function proxy(request: Request, context: RouteContext) {
       redirect: "manual",
     });
     const responseHeaders = new Headers();
-    for (const name of ["content-type", "retry-after", "www-authenticate", "content-disposition", "x-content-sha256"]) {
+    for (const name of ["content-type", "retry-after", "www-authenticate"]) {
       const value = response.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }

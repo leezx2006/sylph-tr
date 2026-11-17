@@ -1,0 +1,103 @@
+theory KAS1
+begin
+
+builtins: diffie-hellman, hashing, symmetric-encryption, signing
+
+/*
+ * Protocol:   KAS1 - A key agreement protocol (weakened variant of KAS2)
+ * Modeler:    Cas Cremers
+ * Date:       April 2012
+ * Source:     "A Generic Variant of NISTS's KAS2 Key Agreement Protocol"
+ *             by Chatterjee, Menezes, Ustaoglu, 2011.
+ *
+ * Status:     Working
+ */
+
+// Public key infrastructure
+rule Register_pk:
+    [ Fr(~ltk) ]
+  -->
+    [ !Ltk($A, ~ltk), !Pk($A, pk(~ltk)), Out(pk(~ltk)) ]
+
+rule Reveal_ltk:
+    [ !Ltk(A, ltk) ]
+  --[ RevLtk(A) ]->
+    [ Out(ltk) ]
+
+// Protocol rules
+rule KAS1_Init:
+    [ Fr(~m1), !Ltk(I, ltkI), !Pk(R, pkR) ]
+  --[ Role('I'), KAS1_I_1(I, R, ~m1) ]->
+    [ 
+      KAS1_I_1_State(I, R, ~m1, ltkI),
+      Out(senc{~m1}h(pkR^ltkI))
+    ]
+
+rule KAS1_Resp:
+    [ In(senc{m1}h(pkI^ltkR)), 
+      !Ltk(R, ltkR), 
+      !Pk(I, pkI) ]
+  --[ Role('R'), 
+      KAS1_R_1(R, I, m1),
+      SessionKey(R, I, h(m1, pkI^ltkR)) ]->
+    [ 
+      KAS1_R_1_State(R, I, m1, ltkR),
+      Out(<m1, mac(h(m1, pkI^ltkR), m1)>),
+      !SessionKey(R, I, h(m1, pkI^ltkR))
+    ]
+
+rule KAS1_Init_Key:
+    [ KAS1_I_1_State(I, R, m1, ltkI),
+      In(<m1, mac(h(m1, pkR^ltkI), m1)>),
+      !Pk(R, pkR) ]
+  --[ KAS1_I_2(I, R, m1),
+      SessionKey(I, R, h(m1, pkR^ltkI)),
+      Secret(I, R, h(m1, pkR^ltkI)),
+      Commit(I, R, <'KAS1', I, R, h(m1, pkR^ltkI)>) ]->
+    [ 
+      !SessionKey(I, R, h(m1, pkR^ltkI))
+    ]
+
+// Session key reveal
+rule Reveal_session_key:
+    [ !SessionKey(A, B, k) ]
+  --[ RevealKey(A, B, k) ]->
+    [ Out(k) ]
+
+// Ephemeral key reveal (the nonce m1)
+rule Reveal_ephemeral:
+    [ KAS1_I_1_State(I, R, m1, ltkI) ]
+  --[ RevealEphemeral(I) ]->
+    [ Out(m1) ]
+
+// Security properties
+
+// Key secrecy property
+lemma key_secrecy:
+    "All I R k #i.
+        SessionKey(I, R, k) @i &
+        not (Ex #r. RevLtk(I) @r) &
+        not (Ex #r. RevLtk(R) @r) &
+        not (Ex #r. RevealKey(I, R, k) @r) &
+        not (Ex #r. RevealKey(R, I, k) @r) &
+        not (Ex #r. RevealEphemeral(I) @r)
+    ==> not (Ex #j. K(k) @j)"
+
+// Key agreement property
+lemma key_agreement:
+    "All I R k #i.
+        SessionKey(I, R, k) @i
+    ==> (Ex #j. SessionKey(R, I, k) @j)
+        | (Ex #r. RevLtk(I) @r)
+        | (Ex #r. RevLtk(R) @r)
+        | (Ex #r. RevealEphemeral(I) @r)"
+
+// Authentication property
+lemma auth:
+    "All I R t #i.
+        Commit(I, R, t) @i
+    ==> (Ex #j. KAS1_R_1(R, I, fst(snd(snd(t)))) @j)
+        | (Ex #r. RevLtk(I) @r)
+        | (Ex #r. RevLtk(R) @r)"
+
+end

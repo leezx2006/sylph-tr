@@ -1,0 +1,99 @@
+theory KEA_plus_KI_KCI
+begin
+
+builtins: hashing, diffie-hellman
+
+section{* KEA+ *}
+
+/* Protocol rules */
+
+rule generate_ltk:
+  let pkA = 'g'^~lkA
+  in
+   [ Fr(~lkA) ] 
+   --[ RegKey($A) ]->
+   [ !Ltk( $A, ~lkA ), !Pk( $A, pkA ), Out( pkA ) ]
+
+rule Init_1:
+  let epkI = 'g'^~ekI
+  in
+   [ Fr( ~ekI ), !Ltk( $I, ~lkI ) ]
+   --[ SidI_1(~ekI, $I, $R, epkI ) ]->
+   [ Init_1( ~ekI, $I, $R, ~lkI, epkI ),
+     !Ephk(~ekI),
+     Out( epkI ) ]
+
+rule Init_2 [no_derivcheck]:
+  let pkR  = 'g'^~lkR
+      key  = h( <Y^~lkI, pkR^~ekI, $I, $R > ) 
+  in
+   [ Init_1( ~ekI, $I, $R, ~lkI , hkI), In( Y ), !Pk( $R, pkR ) ]
+   --[SidI_2( ~ekI, $I, $R, hkI, Y, key ) ]->
+   [ !Sessk( ~ekI, key ) ]
+
+rule Resp_1 [no_derivcheck]:
+  let pkI  = 'g'^~lkI
+      epkR = 'g'^~ekR
+      key  = h(< pkI^~ekR, X^~lkR, $I, $R >)
+  in
+   [ In( X ), Fr( ~ekR ), !Ltk($R, ~lkR), !Pk($I, pkI) ]
+   --[ SidR_1( ~ekR, $I, $R, X, epkR , key ) ]->
+   [ Out( 'g'^~ekR ),
+     !Ephk(~ekR),
+     !Sessk( ~ekR, key) ]
+
+rule Sessk_reveal: 
+   [ !Sessk(~tid, k) ]
+   --[ SesskRev(~tid) ]->
+   [ Out(k) ]
+
+rule Ephk_reveal:
+   [ !Ephk(~ekI) ]
+   --[ EphkRev(~ekI) ]->
+   [ Out(~ekI) ]
+
+rule Ltk_reveal:
+   [ !Ltk($A, k) ]
+   --[ LtkRev($A) ]->
+   [ Out(k) ]
+
+/* Security properties */
+
+lemma key_agreement_reachable:
+  exists-trace
+  "Ex #i1 #i2 ekI ekR I R k hkI hkR.
+          SidI_2(ekI, I, R, hkI, hkR, k) @ i1 & SidR_1(ekR, I, R, hkI, hkR, k) @ i2"
+
+lemma keaplus_initiator_key:
+  "not (Ex #i1 #i2 ttest I R k hkI hkR.
+            SidI_2(ttest, I, R, hkI, hkR, k) @ i1 & K( k ) @ i2
+            & not (Ex #r. EphkRev(ttest) @ r)
+            & not (Ex #r. LtkRev(I) @ r)
+            & not (Ex #r. LtkRev(R) @ r)
+            & not (Ex #i3 #i4 ekR. SidR_1(ekR, I, R, hkI, hkR, k) @ i3 & not (Ex #r. EphkRev(ekR) @ r) & not (Ex #r. LtkRev(R) @ r) & not (Ex #r. LtkRev(I) @ r))
+       )"
+
+lemma keaplus_responder_key:
+  "not (Ex #i1 #i2 ttest I R k hkI hkR.
+            SidR_1(ttest, I, R, hkI, hkR, k) @ i1 & K( k ) @ i2
+            & not (Ex #r. EphkRev(ttest) @ r)
+            & not (Ex #r. LtkRev(I) @ r)
+            & not (Ex #r. LtkRev(R) @ r)
+            & not (Ex #i3 #i4 ekI. SidI_2(ekI, I, R, hkI, hkR, k) @ i3 & not (Ex #r. EphkRev(ekI) @ r) & not (Ex #r. LtkRev(I) @ r) & not (Ex #r. LtkRev(R) @ r))
+       )"
+
+lemma kci_initiator_resilience:
+  "All I R k hkI hkR #i.
+    SidI_2(~ekI, I, R, hkI, hkR, k) @ i
+    ==> (Ex #j. SidR_1(~ekR, I, R, hkI, hkR, k) @ j & j < i)
+        | (Ex #r. LtkRev(I) @ r)
+        | (Ex #r. EphkRev(~ekI) @ r)"
+
+lemma kci_responder_resilience:
+  "All I R k hkI hkR #i.
+    SidR_1(~ekR, I, R, hkI, hkR, k) @ i
+    ==> (Ex #j. SidI_2(~ekI, I, R, hkI, hkR, k) @ j & j < i)
+        | (Ex #r. LtkRev(R) @ r)
+        | (Ex #r. EphkRev(~ekR) @ r)"
+
+end

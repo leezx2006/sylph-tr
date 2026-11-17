@@ -1,0 +1,59 @@
+theory signatures_protocol
+begin
+
+builtins: hashing, asymmetric-crypto, signing
+
+// Facts for long-term keys and protocol state
+facts:
+    !Ltk($A, ltk)
+    !Pk($A, pk)
+    !Sent($A, $B, n)
+    !Received($A, $B, n)
+
+rule LtkGen:
+    [ Fr(~ltk) ]
+    -->
+    [ !Ltk($A, ~ltk)
+    , !Pk($A, pk(~ltk))
+    ]
+
+rule Send_Signature:
+    let
+        msg = <n, sign{n}ltkA>
+    in
+    [ !Ltk($A, ltkA)
+    , Fr(~n)
+    ]
+    -->
+    [ Out(msg)
+    , Sent($A, $B, ~n)
+    ]
+
+rule Recv_Signature:
+    [ In(<n, sig>)
+    , !Pk($A, pkA)
+    ]
+    --[ Received($A, $B, n)
+      , Eq(sig, sign{n}pkA)
+      ]->
+    [ ]
+
+// Restriction ensuring signature verification is sound
+restriction Signature_Verification:
+    "All n sig pk #i.
+        Eq(sig, sign{n}pk) @ i
+     ==> sig = sign{n}pk"
+
+lemma executable:
+    exists-trace
+    "Ex A B n #i #j.
+        Sent(A, B, n) @ i
+        & Received(A, B, n) @ j
+        & #i < #j"
+
+lemma signature_sent_by_agent:
+    "All A B n #j.
+        Received(A, B, n) @ j
+     ==> (Ex #i. Sent(A, B, n) @ i & #i < #j)"
+
+end

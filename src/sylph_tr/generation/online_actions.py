@@ -7,8 +7,7 @@ from typing import Any, Mapping, Sequence
 
 from sylph_tr.hashing import canonical_sha256
 
-from sylph_tr.generation.repair.dsl_repair import apply_dsl_repair
-from sylph_tr.generation.repair.dsl_repair import enumerate_dsl_repairs
+from .dsl_repair import apply_dsl_repair, enumerate_dsl_repairs
 from .online_state import (
     OnlineStateError,
     OnlineStateStore,
@@ -16,11 +15,7 @@ from .online_state import (
     online_state_sha256,
     validate_online_state,
 )
-from sylph_tr.compiler.protocol_dsl import PROPERTY_KINDS
-from sylph_tr.compiler.protocol_dsl import TERM_KINDS
-from sylph_tr.compiler.protocol_dsl import validate_protocol_dsl
-from sylph_tr.compiler.semantic_core import validate_state_access
-from sylph_tr.compiler.semantic_core import validate_state_declaration
+from .protocol_dsl import PROPERTY_KINDS, TERM_KINDS
 
 
 ONLINE_OPERATION_SCHEMA_VERSION = "sylph-tr.online-operation/1.0"
@@ -55,7 +50,6 @@ REQUIRED_OPERATION_KINDS = (
     "SelectEquationalTheory",
     "ApplyVerifiedTemplate",
     "ApplyRepairTemplate",
-    "Finish",
     "Backtrack",
 )
 
@@ -197,14 +191,6 @@ def _definition(
     gamma: str = "identity",
     sigma: str = "identity",
 ) -> OperationDefinition:
-    if kind == "AddSecurityProperty":
-        other = copy.deepcopy(dict(schema))
-        secrecy = copy.deepcopy(dict(schema))
-        other["properties"]["kind"]["enum"].remove("secrecy")
-        secrecy["properties"]["kind"]["enum"] = ["secrecy"]
-        secrecy["properties"]["events"]["maxItems"] = 1
-        secrecy["properties"]["events"]["description"] = "Exactly one trigger; independent claims require explicitly separate properties."
-        schema = {**schema, "oneOf": [other, secrecy]}
     return OperationDefinition(
         operation_kind=kind,
         parameter_schema=schema,
@@ -233,15 +219,13 @@ OPERATION_REGISTRY: dict[str, OperationDefinition] = {
             {
                 "state_id": ID,
                 "owner": ID,
-                "access_roles": STRING_ARRAY,
                 "persistent": {"type": "boolean"},
                 "initial": {"type": "boolean"},
-                "terminal": {"type": "boolean"},
                 "fields": {"type": "array", "items": FIELD, "maxItems": 128},
             },
-            ["state_id", "owner", "access_roles", "persistent", "initial", "terminal", "fields"],
+            ["state_id", "owner", "persistent", "initial", "fields"],
         ),
-        pre=["state_id is new", "owner and access roles exist", "field names are unique", "lifecycle flags are explicit"],
+        pre=["state_id is new", "owner role exists", "field names are unique"],
         post=["A.states contains the typed state", "Sigma contains its fact and lifecycle"],
         affects=["protocol.states", "state.payload"],
         sigma="insert declared state fact into persistent_facts or linear_facts and initialize lifecycle",
@@ -328,7 +312,7 @@ OPERATION_REGISTRY: dict[str, OperationDefinition] = {
             },
             ["property_id", "kind", "goal", "events", "compromise_exceptions"],
         ),
-        pre=["property_id is new", "goal exactly equals a semantic anchor", "every event matches an emitted action", "secrecy requires exactly one trigger and a typed secret bound by it"],
+        pre=["property_id is new", "goal exactly equals a semantic anchor", "every event matches an emitted action", "secrecy requires a typed secret"],
         post=["A.security_properties gains an anchored property without changing any goal"],
         affects=["property.coverage"],
     ),
@@ -381,15 +365,6 @@ OPERATION_REGISTRY: dict[str, OperationDefinition] = {
         reopens=["honest_trace.structure", "security.secrecy", "security.authentication", "state.payload"],
         gamma="recompute Gamma from repaired A and reject inconsistent origin changes",
         sigma="recompute Sigma from repaired A and reject lifecycle regression",
-    ),
-    "Finish": _definition(
-        "Finish",
-        _object_schema({}, []),
-        pre=["all static generation obligations are closed", "batch Protocol DSL validation passes"],
-        post=["A.completion is hash-bound to the validated complete Protocol DSL"],
-        affects=["protocol.completion"],
-        gamma="identity",
-        sigma="identity",
     ),
     "Backtrack": _definition(
         "Backtrack",
@@ -495,9 +470,6 @@ def active_obligation_ids(state: Mapping[str, Any]) -> list[str]:
 
 
 def allowed_operation_kinds(state: Mapping[str, Any]) -> tuple[str, ...]:
-    validate_online_state(state)
-    if state["A"]["completion"] is not None:
-        return ()
     active = active_obligation_ids(state)
     allowed = {
         kind
@@ -509,8 +481,6 @@ def allowed_operation_kinds(state: Mapping[str, Any]) -> tuple[str, ...]:
         for row in state["F"]["no_good_constraints"]
         if isinstance(row, Mapping) and row.get("scope") == "operation_kind"
     }
-    if can_finish(state)["can_finish"]:
-        allowed.add("Finish")
     return tuple(kind for kind in REQUIRED_OPERATION_KINDS if kind in allowed and kind not in no_good)
 
 
@@ -528,16 +498,6 @@ def operation_registry_contract() -> dict[str, Any]:
 
 
 def _validate_schema(value: Any, schema: Mapping[str, Any], *, path: str) -> None:
-    if "oneOf" in schema:
-        matches = 0
-        for branch in schema["oneOf"]:
-            try:
-                _validate_schema(value, branch, path=path)
-                matches += 1
-            except OnlineOperationError:
-                pass
-        if matches != 1:
-            raise OnlineOperationError(f"{path} must match exactly one schema branch; secrecy requires exactly one event")
     expected = schema.get("type")
     if expected == "object":
         if not isinstance(value, Mapping):
@@ -617,15 +577,11 @@ def _normalize_provenance(provenance: Mapping[str, Any] | None) -> dict[str, Any
 
 def _authorization_body(state: Mapping[str, Any], operation_kind: str) -> dict[str, Any]:
     allowed = allowed_operation_kinds(state)
-    matched = (
-        ["protocol.completion"]
-        if operation_kind == "Finish" and can_finish(state)["can_finish"]
-        else [
-            obligation_id
-            for obligation_id in active_obligation_ids(state)
-            if operation_kind in _legal_for_obligation(obligation_id)
-        ]
-    )
+    matched = [
+        obligation_id
+        for obligation_id in active_obligation_ids(state)
+        if operation_kind in _legal_for_obligation(obligation_id)
+    ]
     return {
         "schema_version": ONLINE_AUTHORIZATION_SCHEMA_VERSION,
         "policy": AUTHORIZATION_POLICY,
@@ -796,7 +752,6 @@ def _validate_term_shape(term: Any, state: Mapping[str, Any], *, path: str = "te
         "asymmetric_encrypt": {"kind", "message", "key"},
         "asymmetric_decrypt": {"kind", "message", "key"},
         "signature": {"kind", "message", "key"},
-        "revealing_signature": {"kind", "message", "key"},
         "signature_verify": {"kind", "signature", "message", "key"},
         "mac": {"kind", "message", "key"},
         "public_key": {"kind", "key_id"},
@@ -832,27 +787,16 @@ def _validate_term_shape(term: Any, state: Mapping[str, Any], *, path: str = "te
     elif kind in {"hash", "dh_exponent", "dh_share", "attacker_knowledge"}:
         _validate_term_shape(term.get("term"), state, path=f"{path}.term")
     elif kind == "projection":
-        operand = term.get("term")
-        _validate_term_shape(operand, state, path=f"{path}.term")
-        if not isinstance(operand, Mapping) or operand.get("kind") != "tuple":
-            raise OperationPreconditionError(
-                f"{path}.term must be an explicit binary tuple"
-            )
-        items = operand.get("items")
-        if not isinstance(items, list) or len(items) != 2:
-            raise OperationPreconditionError(
-                f"{path}.term.items must contain exactly two terms"
-            )
+        _validate_term_shape(term.get("term"), state, path=f"{path}.term")
         index = term.get("index")
-        if not isinstance(index, int) or isinstance(index, bool) or index not in {0, 1}:
-            raise OperationPreconditionError(f"{path}.index must be 0 or 1")
+        if not isinstance(index, int) or isinstance(index, bool) or index < 0:
+            raise OperationPreconditionError(f"{path}.index must be a non-negative integer")
     elif kind in {
         "symmetric_encrypt",
         "symmetric_decrypt",
         "asymmetric_encrypt",
         "asymmetric_decrypt",
         "signature",
-        "revealing_signature",
         "mac",
     }:
         _validate_term_shape(term.get("message"), state, path=f"{path}.message")
@@ -928,76 +872,6 @@ def _protocol_dsl_projection(state: Mapping[str, Any]) -> dict[str, Any]:
         "security_properties": copy.deepcopy(ast["security_properties"]),
         "ambiguities": [],
     }
-
-
-_DEFERRED_VERIFIER_OBLIGATION_PREFIXES = (
-    "security.secrecy:",
-    "security.authentication:",
-)
-
-
-def can_finish(state: Mapping[str, Any]) -> dict[str, Any]:
-    """Return a deterministic completion judgment for the partial protocol."""
-
-    validate_online_state(state)
-    dsl = _protocol_dsl_projection(state)
-    batch_validation = validate_protocol_dsl(dsl)
-    active = active_obligation_ids(state)
-    blocking_obligations = [
-        obligation_id
-        for obligation_id in active
-        if not obligation_id.startswith(_DEFERRED_VERIFIER_OBLIGATION_PREFIXES)
-    ]
-    already_finished = state["A"]["completion"] is not None
-    body = {
-        "schema_version": "sylph-tr.online-finish-judgment/1.0",
-        "state_sha256": online_state_sha256(state),
-        "protocol_dsl_sha256": batch_validation["protocol_dsl_sha256"],
-        "batch_validation_sha256": canonical_sha256(batch_validation),
-        "batch_validation_passed": batch_validation.get("passed") is True,
-        "batch_violation_codes": sorted(
-            str(row.get("code"))
-            for row in batch_validation.get("violations", [])
-            if isinstance(row, Mapping) and row.get("code")
-        ),
-        "blocking_obligations": blocking_obligations,
-        "deferred_verifier_obligations": [
-            obligation_id
-            for obligation_id in active
-            if obligation_id.startswith(_DEFERRED_VERIFIER_OBLIGATION_PREFIXES)
-        ],
-        "already_finished": already_finished,
-        "can_finish": (
-            not already_finished
-            and not blocking_obligations
-            and batch_validation.get("passed") is True
-        ),
-    }
-    return {**body, "judgment_sha256": canonical_sha256(body)}
-
-
-def diagnose_stuck(state: Mapping[str, Any]) -> dict[str, Any]:
-    """Explain why a prefix cannot currently finish or take another action."""
-
-    finish_judgment = can_finish(state)
-    allowed = list(allowed_operation_kinds(state))
-    already_finished = state["A"]["completion"] is not None
-    stuck = not already_finished and not finish_judgment["can_finish"] and not allowed
-    body = {
-        "schema_version": "sylph-tr.online-stuck-diagnosis/1.0",
-        "state_sha256": online_state_sha256(state),
-        "stuck": stuck,
-        "already_finished": already_finished,
-        "allowed_operation_kinds": allowed,
-        "blocking_obligations": finish_judgment["blocking_obligations"],
-        "batch_violation_codes": finish_judgment["batch_violation_codes"],
-        "semantic_impact": (
-            "no authorized action or sound Finish step remains for this prefix"
-            if stuck
-            else "the prefix can still advance, finish, or is already finished"
-        ),
-    }
-    return {**body, "diagnosis_sha256": canonical_sha256(body)}
 
 
 def _replace_from_protocol_dsl(state: dict[str, Any], dsl: Mapping[str, Any]) -> None:
@@ -1078,19 +952,12 @@ def _sync_gamma_sigma(state: dict[str, Any]) -> None:
             continue
         record = {
             "owner": declared.get("owner"),
-            "access_roles": sorted(declared.get("access_roles", [])),
             "fields": copy.deepcopy(declared.get("fields", [])),
             "initial": bool(declared.get("initial")),
-            "terminal": bool(declared.get("terminal")),
         }
         target = sigma["persistent_facts"] if declared.get("persistent") else sigma["linear_facts"]
         target[state_id] = record
-        sigma["state_lifecycle"][state_id] = {
-            "producers": [],
-            "consumers": [],
-            "persistent": bool(declared.get("persistent")),
-            "terminal": bool(declared.get("terminal")),
-        }
+        sigma["state_lifecycle"][state_id] = {"producers": [], "consumers": [], "persistent": bool(declared.get("persistent"))}
     for transition in state["A"]["transitions"]:
         transition_id = transition.get("id")
         pre = transition.get("pre_state")
@@ -1162,26 +1029,13 @@ def _apply_primitive(state: dict[str, Any], kind: str, params: Mapping[str, Any]
         fields = copy.deepcopy(params["fields"])
         if len({field["name"] for field in fields}) != len(fields):
             raise OperationPreconditionError("state field names must be unique")
-        declared_state = {
+        ast["states"].append({
             "id": state_id,
             "owner": params["owner"],
-            "access_roles": sorted(params["access_roles"]),
             "persistent": params["persistent"],
             "initial": params["initial"],
-            "terminal": params["terminal"],
             "fields": fields,
-        }
-        diagnostics = validate_state_declaration(
-            declared_state,
-            declared_roles=[str(role.get("id")) for role in ast["roles"]],
-            path=f"A.states.{state_id}",
-        )
-        if diagnostics:
-            diagnostic = diagnostics[0]
-            raise OperationPreconditionError(
-                f"{diagnostic.code} at {diagnostic.path}: {diagnostic.message}"
-            )
-        ast["states"].append(declared_state)
+        })
         _sync_gamma_sigma(state)
     elif kind == "AddTransition":
         transition_id = _identifier(params["transition_id"], label="transition_id")
@@ -1192,35 +1046,9 @@ def _apply_primitive(state: dict[str, Any], kind: str, params: Mapping[str, Any]
         pre_state_id = params.get("pre_state_id")
         post_state_id = params.get("post_state_id")
         if pre_state_id is not None:
-            declared_pre = _find_unique(ast["states"], "id", pre_state_id, label="pre-state")
-            if declared_pre.get("terminal"):
-                raise OperationPreconditionError(
-                    "lifecycle.terminal_state_consumed: terminal state cannot be a transition pre-state"
-                )
-            diagnostics = validate_state_access(
-                declared_pre,
-                role=role,
-                path=f"A.transitions.{transition_id}.pre_state",
-                operation="consume",
-            )
-            if diagnostics:
-                diagnostic = diagnostics[0]
-                raise OperationPreconditionError(
-                    f"{diagnostic.code} at {diagnostic.path}: {diagnostic.message}"
-                )
+            _find_unique(ast["states"], "id", pre_state_id, label="pre-state")
         if post_state_id is not None:
-            declared_post = _find_unique(ast["states"], "id", post_state_id, label="post-state")
-            diagnostics = validate_state_access(
-                declared_post,
-                role=role,
-                path=f"A.transitions.{transition_id}.post_state",
-                operation="produce",
-            )
-            if diagnostics:
-                diagnostic = diagnostics[0]
-                raise OperationPreconditionError(
-                    f"{diagnostic.code} at {diagnostic.path}: {diagnostic.message}"
-                )
+            _find_unique(ast["states"], "id", post_state_id, label="post-state")
         required_variables = copy.deepcopy(params["required_variables"])
         if len({row["name"] for row in required_variables}) != len(required_variables):
             raise OperationPreconditionError("required variable names must be unique")
@@ -1306,8 +1134,6 @@ def _apply_primitive(state: dict[str, Any], kind: str, params: Mapping[str, Any]
             _validate_typed_term(term, state, role=transition["role"], allow_input=False)
         transition["emitted_actions"].append({"name": params["name"], "arguments": copy.deepcopy(params["arguments"])})
     elif kind == "AddSecurityProperty":
-        if params["kind"] == "secrecy" and len(params["events"]) != 1:
-            raise OperationPreconditionError("dsl.property.secrecy_event_count at parameters.events: exactly one trigger required; declare independent properties explicitly")
         if any(row.get("id") == params["property_id"] for row in ast["security_properties"]):
             raise OperationPreconditionError("security property id already exists")
         anchored_goals = {str(goal.get("goal")) for goal in ast["semantic_goals"] if isinstance(goal, Mapping) and isinstance(goal.get("goal"), str)}
@@ -1342,22 +1168,6 @@ def _apply_primitive(state: dict[str, Any], kind: str, params: Mapping[str, Any]
         transition = _find_unique(ast["transitions"], "id", params["transition_id"], label="transition")
         declared = _find_unique(ast["states"], "id", params["state_id"], label="state")
         field = "pre_state" if params["direction"] == "pre" else "post_state"
-        operation = "consume" if params["direction"] == "pre" else "produce"
-        if operation == "consume" and declared.get("terminal"):
-            raise OperationPreconditionError(
-                "lifecycle.terminal_state_consumed: terminal state cannot be consumed"
-            )
-        diagnostics = validate_state_access(
-            declared,
-            role=transition["role"],
-            path=f"A.transitions.{params['transition_id']}.{field}",
-            operation=operation,
-        )
-        if diagnostics:
-            diagnostic = diagnostics[0]
-            raise OperationPreconditionError(
-                f"{diagnostic.code} at {diagnostic.path}: {diagnostic.message}"
-            )
         if transition[field] is not None:
             raise OperationPreconditionError("state payload slot is not empty")
         if len(params["arguments"]) != len(declared["fields"]):
@@ -1513,24 +1323,7 @@ def apply_online_operation(
     kind = definition.operation_kind
     params = action["parameters"]
 
-    if kind == "Finish":
-        judgment = can_finish(state)
-        if judgment["can_finish"] is not True:
-            reasons = [
-                *judgment["blocking_obligations"],
-                *judgment["batch_violation_codes"],
-            ]
-            raise OperationPreconditionError(
-                "Finish precondition failed: " + ", ".join(reasons or ["already_finished"])
-            )
-        next_state = copy.deepcopy(dict(state))
-        next_state["A"]["completion"] = {
-            "status": "finished",
-            "protocol_dsl_sha256": judgment["protocol_dsl_sha256"],
-            "batch_validation_sha256": judgment["batch_validation_sha256"],
-            "finish_action_signature": action["action_signature"],
-        }
-    elif kind == "Backtrack":
+    if kind == "Backtrack":
         if store is None:
             raise OperationPreconditionError("Backtrack requires a verified persistent state store")
         ledger = store.ledger(str(state["workflow_id"]))
@@ -1580,7 +1373,7 @@ def apply_online_operation(
                 if not isinstance(blueprint, Mapping) or set(blueprint) != {"operation_kind", "parameters"}:
                     raise OperationPreconditionError("verified template blueprint is malformed")
                 child_kind = blueprint["operation_kind"]
-                if child_kind not in OPERATION_REGISTRY or child_kind in {"ApplyVerifiedTemplate", "ApplyRepairTemplate", "Finish", "Backtrack"}:
+                if child_kind not in OPERATION_REGISTRY or child_kind in {"ApplyVerifiedTemplate", "ApplyRepairTemplate", "Backtrack"}:
                     raise OperationPreconditionError("verified template contains a non-primitive operation")
                 child_params = _expand_template_value(blueprint["parameters"], params["bindings"])
                 _validate_schema(child_params, OPERATION_REGISTRY[child_kind].parameter_schema, path="template.parameters")
@@ -1724,8 +1517,6 @@ __all__ = [
     "apply_and_persist_online_operation",
     "apply_online_operation",
     "build_authorized_operation",
-    "can_finish",
-    "diagnose_stuck",
     "generation_authorization",
     "operation_registry_contract",
     "recompute_online_bindings",

@@ -1,0 +1,101 @@
+theory JKL_TS1_2008
+begin
+
+builtins: diffie-hellman
+
+/* Protocol: JKL-TS1-2008 (Jeong, Katz, Lee, 2008)
+   A one-round protocol for two-party authenticated key exchange */
+
+// Public key registration
+rule Register_pk:
+    [ Fr(~lk) ]
+  -->
+    [ !Ltk($A, ~lk), !Pk($A, 'g'^~lk), Out(<$A, 'g'^~lk>) ]
+
+// Revealing long-term keys
+rule Reveal_ltk:
+    [ !Ltk(A, lk) ]
+  --[ RevLtk(A) ]->
+    [ Out(lk) ]
+
+// Protocol rules
+// Initiator first step (sends ephemeral key and identity)
+rule Init_1:
+    [ Fr(~ekI), !Ltk(I, ~lkI) ]
+  --[ Init_1(I, ~ekI) ]->
+    [ Init_State_1(I, ~ekI, ~lkI),
+      Out(<I, 'g'^~ekI>) ]
+
+// Responder step (receives initiator message, generates ephemeral key, computes session key)
+rule Resp_1:
+    [ Fr(~ekR), !Ltk(R, ~lkR), !Pk(I, pkI), In(<I, X>) ]
+  --[ Resp_1(R, ~ekR, I), 
+      Running(R, I, <'g'^~ekR, X>) ]->
+    [ Resp_State_1(R, ~ekR, ~lkR, I, X, pkI),
+      Out(<R, 'g'^~ekR>),
+      !SessionKey(R, I, ~ekR, h(<X^~ekR, X^~lkR, 'g'^~ekR, I, R>)) ]
+
+// Initiator second step (receives responder message, computes session key)
+rule Init_2:
+    [ Init_State_1(I, ~ekI, ~lkI),
+      !Pk(R, pkR), In(<R, Y>) ]
+  --[ Init_2(I, ~ekI, R),
+      Commit(I, R, <Y, 'g'^~ekI>),
+      SessionKeyI(I, R, ~ekI, h(<Y^~ekI, pkR^~ekI, Y, I, R>)) ]->
+    [ !SessionKey(I, R, ~ekI, h(<Y^~ekI, pkR^~ekI, Y, I, R>)) ]
+
+// Ephemeral key reveal
+rule Reveal_ephemeral:
+    [ Init_State_1(I, ekI, lkI) ]
+  --[ RevEphKey(I, ekI) ]->
+    [ Out(ekI) ]
+
+rule Reveal_responder_ephemeral:
+    [ Resp_State_1(R, ekR, lkR, I, X, pkI) ]
+  --[ RevEphKey(R, ekR) ]->
+    [ Out(ekR) ]
+
+// Session key reveal
+rule Reveal_session:
+    [ !SessionKey(A, B, k, sk) ]
+  --[ RevSessKey(A, B, k) ]->
+    [ Out(sk) ]
+
+// Security properties
+
+// Key agreement
+lemma key_agreement:
+    "All I R ekI skI skR #i #j.
+     SessionKeyI(I, R, ekI, skI) @i &
+     !SessionKey(R, I, ekR, skR) @j ==>
+     (skI = skR) | (Ex #r. RevLtk(I) @r) | (Ex #r. RevLtk(R) @r)"
+
+// Initiator security
+lemma JKL2008_2_initiator_key:
+    "All I R ekI sk #i.
+     SessionKeyI(I, R, ekI, sk) @i &
+     not (Ex #r. RevLtk(I) @r) &
+     not (Ex #r. RevLtk(R) @r) &
+     not (Ex #r. RevEphKey(I, ekI) @r) &
+     not (Ex #r. RevSessKey(I, R, ekI) @r)
+     ==> not (Ex #k. K(sk) @k)"
+
+// Responder security
+lemma JKL2008_2_responder_key:
+    "All R I ekR sk #i.
+     !SessionKey(R, I, ekR, sk) @i &
+     not (Ex #r. RevLtk(I) @r) &
+     not (Ex #r. RevLtk(R) @r) &
+     not (Ex #r. RevEphKey(R, ekR) @r) &
+     not (Ex #r. RevSessKey(R, I, ekR) @r)
+     ==> not (Ex #k. K(sk) @k)"
+
+// Authentication property: Initiator to Responder authentication
+lemma initiator_to_responder_auth:
+    "All I R ms #i. 
+     Commit(I, R, ms) @i ==>
+     (Ex #j. Running(R, I, ms) @j & j < i) |
+     (Ex #r. RevLtk(I) @r) |
+     (Ex #r. RevLtk(R) @r)"
+
+end

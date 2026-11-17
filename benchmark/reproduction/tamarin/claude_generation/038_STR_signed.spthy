@@ -1,0 +1,169 @@
+theory GroupKeyEstablishmentWithResponderAuth
+begin
+
+builtins: diffie-hellman, signing
+
+/*
+ * Protocol: Group Key Establishment with Responder Authentication
+ * 
+ * This protocol establishes a secure group key among multiple participants
+ * using Diffie-Hellman key exchange with responder authentication through
+ * digital signatures.
+ */
+
+// Public key infrastructure
+rule Register_pk:
+  [ Fr(~ltk) ]
+  -->
+  [ !Ltk($A, ~ltk), !Pk($A, pk(~ltk)), Out(pk(~ltk)) ]
+
+rule Get_pk:
+  [ !Pk(A, pk) ]
+  -->
+  [ Out(pk) ]
+
+rule Reveal_ltk:
+  [ !Ltk(A, ltk) ]
+  --[ Corrupt(A) ]->
+  [ Out(ltk) ]
+
+// Protocol rules
+rule Initiator_Start:
+  let 
+    groupId = ~gid
+    index = '1'
+  in
+  [ Fr(~gid), Fr(~ephKey) ]
+  --[ Init(~gid, $I), GroupCreated(~gid, $I, $R) ]->
+  [ Initiator_State_1(~gid, $I, $R, ~ephKey, index),
+    Out(<groupId, $I, $R>) ]
+
+rule Responder_Join:
+  let 
+    blindedRandom = 'g'^~respRand
+    signature = sign(<$R, blindedRandom, groupId>, ltkR)
+  in
+  [ In(<groupId, $I, $R>),
+    !Ltk($R, ltkR),
+    Fr(~respRand) ]
+  --[ ResponderJoined(groupId, $R) ]->
+  [ Responder_State_1(groupId, $I, $R, ~respRand),
+    Out(<$R, blindedRandom, signature>) ]
+
+rule Initiator_Process_Response:
+  let 
+    nextIndex = index + '1'
+    blindedKey = ('g'^~ephKey)^respRand
+    signature = sign(<$I, blindedKey, groupId, $R>, ltkI)
+  in
+  [ Initiator_State_1(groupId, $I, $R, ~ephKey, index),
+    In(<$R, respBlinded, sig>),
+    !Ltk($I, ltkI),
+    !Pk($R, pkR) ]
+  --[ Eq(verify(sig, <$R, respBlinded, groupId>, pkR), true),
+      BlindedKeyComputed(groupId, $I, $R, blindedKey) ]->
+  [ Initiator_State_2(groupId, $I, $R, ~ephKey, nextIndex, respBlinded^~ephKey),
+    Out(<$I, $R, blindedKey, signature>) ]
+
+rule Responder_Compute_Key:
+  let 
+    sharedKey = initiatorBlindedKey^~respRand
+  in
+  [ Responder_State_1(groupId, $I, $R, ~respRand),
+    In(<$I, $R, initiatorBlindedKey, sig>),
+    !Pk($I, pkI) ]
+  --[ Eq(verify(sig, <$I, initiatorBlindedKey, groupId, $R>, pkI), true),
+      ResponderKeyComputed(groupId, $R, sharedKey),
+      Secret(sharedKey) ]->
+  [ Responder_Key(groupId, $I, $R, sharedKey) ]
+
+rule Initiator_Finalize_Key:
+  [ Initiator_State_2(groupId, $I, $R, ~ephKey, index, sharedKey) ]
+  --[ InitiatorKeyComputed(groupId, $I, sharedKey),
+      Secret(sharedKey) ]->
+  [ Initiator_Key(groupId, $I, $R, sharedKey) ]
+
+// Looping communication - can be extended with more steps as needed
+rule Initiator_Send_Update:
+  let 
+    newBlindedKey = ('g'^~newEphKey)^respBlinded
+    signature = sign(<$I, newBlindedKey, groupId, $R, 'update'>, ltkI)
+  in
+  [ Initiator_Key(groupId, $I, $R, oldKey),
+    Fr(~newEphKey),
+    !Ltk($I, ltkI) ]
+  --[ UpdateSent(groupId, $I) ]->
+  [ Initiator_Update_State(groupId, $I, $R, ~newEphKey, oldKey, respBlinded),
+    Out(<$I, $R, newBlindedKey, 'update', signature>) ]
+
+rule Responder_Process_Update:
+  let 
+    newSharedKey = updatedBlindedKey^~respRand
+    combinedKey = h(oldKey, newSharedKey)
+  in
+  [ Responder_Key(groupId, $I, $R, oldKey),
+    Responder_State_1(groupId, $I, $R, ~respRand),
+    In(<$I, $R, updatedBlindedKey, 'update', sig>),
+    !Pk($I, pkI) ]
+  --[ Eq(verify(sig, <$I, updatedBlindedKey, groupId, $R, 'update'>, pkI), true),
+      ResponderUpdatedKey(groupId, $R, combinedKey),
+      Secret(combinedKey) ]->
+  [ Responder_Key(groupId, $I, $R, combinedKey) ]
+
+rule Initiator_Complete_Update:
+  let 
+    newSharedKey = respBlinded^~newEphKey
+    combinedKey = h(oldKey, newSharedKey)
+  in
+  [ Initiator_Update_State(groupId, $I, $R, ~newEphKey, oldKey, respBlinded) ]
+  --[ InitiatorUpdatedKey(groupId, $I, combinedKey),
+      Secret(combinedKey) ]->
+  [ Initiator_Key(groupId, $I, $R, combinedKey) ]
+
+// Helper lemmas
+lemma types [sources]:
+  "All groupId I R sharedKey #i.
+    Secret(sharedKey) @i ==>
+    (Ex #j. InitiatorKeyComputed(groupId, I, sharedKey) @j & j < i) |
+    (Ex #j. ResponderKeyComputed(groupId, R, sharedKey) @j & j < i) |
+    (Ex #j. InitiatorUpdatedKey(groupId, I, sharedKey) @j & j < i) |
+    (Ex #j. ResponderUpdatedKey(groupId, R, sharedKey) @j & j < i)"
+
+// Equality check helper
+lemma equality_check_succeeds:
+  "All x y #i. Eq(x, y) @i ==> x = y"
+
+// Security properties
+lemma group_key_secrecy:
+  "All sharedKey #i.
+    Secret(sharedKey) @i ==>
+    not (Ex #j. K(sharedKey) @j)"
+
+lemma group_key_secrecy_with_corruption:
+  "All groupId I R sharedKey #i.
+    (Secret(sharedKey) @i &
+     ResponderKeyComputed(groupId, R, sharedKey) @i) ==>
+    not (Ex #j. K(sharedKey) @j) |
+    (Ex #k. Corrupt(I) @k & k < i) |
+    (Ex #k. Corrupt(R) @k & k < i)"
+
+lemma responder_authentication:
+  "All groupId I R blindedKey #i.
+    BlindedKeyComputed(groupId, I, R, blindedKey) @i ==>
+    (Ex #j. ResponderJoined(groupId, R) @j & j < i) |
+    (Ex #k. Corrupt(R) @k & k < i)"
+
+// Protocol sanity checks
+lemma protocol_correctness:
+  exists-trace
+  "Ex groupId I R sharedKey #i #j.
+    InitiatorKeyComputed(groupId, I, sharedKey) @i &
+    ResponderKeyComputed(groupId, R, sharedKey) @j"
+
+lemma protocol_update_correctness:
+  exists-trace
+  "Ex groupId I R combinedKey #i #j.
+    InitiatorUpdatedKey(groupId, I, combinedKey) @i &
+    ResponderUpdatedKey(groupId, R, combinedKey) @j"
+
+end

@@ -1,0 +1,296 @@
+{
+  "schema_version": "1.0",
+  "design": {
+    "cases": [
+      "smoke_executable",
+      "shared_key_message",
+      "public_key_encryption",
+      "signed_identity_binding",
+      "signed_dh_binding"
+    ],
+    "model": "deepseek-chat",
+    "temperature": 0.0,
+    "repetitions": 1,
+    "execution_date": "2026-08-13",
+    "randomized_order": false,
+    "strict_success": "generation completes, deterministic gates pass, real Tamarin completes, hidden property oracle matches, and semantic contract matches",
+    "search_budget": {
+      "beam_width": 4,
+      "candidates_per_node": 4,
+      "max_depth": 6,
+      "max_model_calls": 40,
+      "max_tamarin_calls": 30,
+      "max_wall_seconds": 600,
+      "per_tamarin_timeout": 60
+    },
+    "rag_corpus_hash": "4ab0c8e52447b9df9faf99371f0ae36d8f352c32175d93c58bbaa66c3d5f70c1",
+    "limitations": [
+      "Only five frozen cases and one repetition were run.",
+      "Condition order was not randomized.",
+      "Temperature zero does not make a remote model service bit-deterministic.",
+      "Generation failures before candidate creation never reached Tamarin."
+    ]
+  },
+  "toolchain": {
+    "tamarin_version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023",
+    "tamarin_binary": "/home/leezx/.local/opt/tamarin-1.12.0/tamarin-prover",
+    "tamarin_binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "vector_documents": 26938,
+    "vector_dimensions": 384,
+    "embedding_model_sha256": "634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99"
+  },
+  "conditions": {
+    "closed_book_two_stage": {
+      "samples": 5,
+      "wall_seconds_observed_samples": 1,
+      "wall_seconds_total": null,
+      "wall_seconds_mean": null,
+      "generation_completed": 1,
+      "strict_successes": 0,
+      "strict_success_wilson_95": [
+        0.0,
+        0.434482
+      ],
+      "metrics": {
+        "pr": 0.2,
+        "wfr": 0.2,
+        "er": 0.0,
+        "vra": 0.0,
+        "psr": 0.0,
+        "sc": 0.0,
+        "pipeline_pass_rate": 0.0
+      },
+      "cases": [
+        {
+          "case_id": "smoke_executable",
+          "generation_completed": false,
+          "metrics": {},
+          "error": "RuntimeError: HTTP 502 for /api/generation-requests/2d222226e8e6413bb0612ff2/deepseek-run: {\"error\": \"deepseek_generation_failed\", \"message\": \"two-stage deterministic codegen produced no valid typed candidate\"}"
+        },
+        {
+          "case_id": "shared_key_message",
+          "generation_completed": false,
+          "metrics": {},
+          "error": "RuntimeError: HTTP 502 for /api/generation-requests/7c4039c084144d66b1207ae9/deepseek-run: {\"error\": \"deepseek_generation_failed\", \"message\": \"two-stage deterministic codegen produced no valid typed candidate\"}"
+        },
+        {
+          "case_id": "public_key_encryption",
+          "generation_completed": true,
+          "metrics": {
+            "pr": 1.0,
+            "wfr": 1.0,
+            "er": 0.0,
+            "vra": 0.0,
+            "psr": 0.0,
+            "sc": 0.0,
+            "pipeline_pass_rate": 0.0
+          },
+          "error": null
+        },
+        {
+          "case_id": "signed_identity_binding",
+          "generation_completed": false,
+          "metrics": {},
+          "error": "RuntimeError: HTTP 502 for /api/generation-requests/68cb8771e1024139a280996b/deepseek-run: {\"error\": \"deepseek_generation_failed\", \"message\": \"Protocol IR failed deterministic validation after three attempts: [{\\\"code\\\":\\\"ir.compromise_action\\\",\\\"path\\\":\\\"compromises[0].action\\\",\\\"message\\\":\\\"compromise action must be declared\\\",\\\"facts\\\":{\\\"observed\\\":\\\"RevealKey\\\"}}]\"}"
+        },
+        {
+          "case_id": "signed_dh_binding",
+          "generation_completed": false,
+          "metrics": {},
+          "error": "RuntimeError: HTTP 502 for /api/generation-requests/9769c9cc4d6748b586e8b7f3/deepseek-run: {\"error\": \"deepseek_generation_failed\", \"message\": \"Tamarin source failed the two-stage static constraint gate after three attempts: source.rule_variable_binding\"}"
+        }
+      ]
+    },
+    "hybrid_rag_two_stage": {
+      "samples": 5,
+      "wall_seconds_observed_samples": 0,
+      "wall_seconds_total": null,
+      "wall_seconds_mean": null,
+      "generation_completed": 0,
+      "strict_successes": 0,
+      "strict_success_wilson_95": [
+        0.0,
+        0.434482
+      ],
+      "metrics": {
+        "pr": 0.0,
+        "wfr": 0.0,
+        "er": 0.0,
+        "vra": 0.0,
+        "psr": 0.0,
+        "sc": 0.0,
+        "pipeline_pass_rate": 0.0
+      },
+      "cases": [
+        {
+          "case_id": "smoke_executable",
+          "generation_completed": false,
+          "metrics": {},
+          "error": "RuntimeError: HTTP 502 for /api/generation-requests/4af22fcbd91e4108913142af/deepseek-run: {\"error\": \"deepseek_generation_failed\", \"message\": \"two-stage deterministic codegen produced no valid typed candidate\"}"
+        },
+        {
+          "case_id": "shared_key_message",
+          "generation_completed": false,
+          "metrics": {},
+          "error": "RuntimeError: HTTP 502 for /api/generation-requests/f319d788f84949f0be04f6b4/deepseek-run: {\"error\": \"deepseek_generation_failed\", \"message\": \"two-stage deterministic codegen produced no valid typed candidate\"}"
+        },
+        {
+          "case_id": "public_key_encryption",
+          "generation_completed": false,
+          "metrics": {},
+          "error": "RuntimeError: HTTP 502 for /api/generation-requests/95d851d758ed4828bbb84559/deepseek-run: {\"error\": \"deepseek_generation_failed\", \"message\": \"Tamarin source failed the two-stage static constraint gate after three attempts: source.rule_variable_binding\"}"
+        },
+        {
+          "case_id": "signed_identity_binding",
+          "generation_completed": false,
+          "metrics": {},
+          "error": "RuntimeError: HTTP 502 for /api/generation-requests/f161d264b6f141718abe7ff1/deepseek-run: {\"error\": \"deepseek_generation_failed\", \"message\": \"Protocol IR failed deterministic validation after three attempts: [{\\\"code\\\":\\\"ir.compromise_action\\\",\\\"path\\\":\\\"compromises[0].action\\\",\\\"message\\\":\\\"compromise action must be declared\\\",\\\"facts\\\":{\\\"observed\\\":\\\"RevealKey\\\"}}]\"}"
+        },
+        {
+          "case_id": "signed_dh_binding",
+          "generation_completed": false,
+          "metrics": {},
+          "error": "RuntimeError: HTTP 502 for /api/generation-requests/e9f6e89a2ae344f08cbb2702/deepseek-run: {\"error\": \"deepseek_generation_failed\", \"message\": \"Protocol IR failed deterministic validation after three attempts: [{\\\"code\\\":\\\"ir.compromise_action\\\",\\\"path\\\":\\\"compromises[0].action\\\",\\\"message\\\":\\\"compromise action must be declared\\\",\\\"facts\\\":{\\\"observed\\\":\\\"RevealLongTermKey\\\"}}]\"}"
+        }
+      ]
+    },
+    "hybrid_rag_verifier_guided_search": {
+      "samples": 5,
+      "wall_seconds_observed_samples": 1,
+      "wall_seconds_total": null,
+      "wall_seconds_mean": null,
+      "generation_completed": 1,
+      "strict_successes": 0,
+      "strict_success_wilson_95": [
+        0.0,
+        0.434482
+      ],
+      "metrics": {
+        "pr": 0.2,
+        "wfr": 0.0,
+        "er": 0.0,
+        "vra": 0.0,
+        "psr": 0.0,
+        "sc": 0.0,
+        "pipeline_pass_rate": 0.0
+      },
+      "cases": [
+        {
+          "case_id": "smoke_executable",
+          "generation_completed": false,
+          "metrics": {},
+          "error": "RuntimeError: HTTP 502 for /api/generation-requests/761a5b9360064b97a95b0830/deepseek-run: {\"error\": \"deepseek_generation_failed\", \"message\": \"VOST-CoT beam contained no candidate passing the static gates\"}"
+        },
+        {
+          "case_id": "shared_key_message",
+          "generation_completed": false,
+          "metrics": {},
+          "error": "RuntimeError: HTTP 502 for /api/generation-requests/c06321ab3e194237824acb83/deepseek-run: {\"error\": \"deepseek_generation_failed\", \"message\": \"VOST-CoT beam contained no candidate passing the static gates\"}"
+        },
+        {
+          "case_id": "public_key_encryption",
+          "generation_completed": false,
+          "metrics": {},
+          "error": "RuntimeError: HTTP 502 for /api/generation-requests/6ad750a45e114fc09ce86515/deepseek-run: {\"error\": \"deepseek_generation_failed\", \"message\": \"VOST-CoT produced no valid typed candidate transition: codegen.lemma.actions; details=[{\\\"candidate_index\\\":1,\\\"violations\\\":[{\\\"code\\\":\\\"codegen.lemma.actions\\\",\\\"path\\\":\\\"codegen_units[6].formula\\\",\\\"message\\\":\\\"lemma formula must use exactly its planned action symbols\\\",\\\"facts\\\":{\\\"expected\\\":[\\\"Sent\\\"],\\\"observed\\\":[\\\"Received\\\",\\\"Sent\\\"]}}]}]\"}"
+        },
+        {
+          "case_id": "signed_identity_binding",
+          "generation_completed": true,
+          "metrics": {
+            "pr": 1.0,
+            "wfr": 0.0,
+            "er": 0.0,
+            "vra": 0.0,
+            "psr": 0.0,
+            "sc": 0.0,
+            "pipeline_pass_rate": 0.0
+          },
+          "error": null
+        },
+        {
+          "case_id": "signed_dh_binding",
+          "generation_completed": false,
+          "metrics": {},
+          "error": "RuntimeError: HTTP 502 for /api/generation-requests/cd22a780ea724b1d9cf86238/deepseek-run: {\"error\": \"deepseek_generation_failed\", \"message\": \"VOST-CoT produced no valid typed candidate transition: codegen.lemma.actions; details=[{\\\"candidate_index\\\":1,\\\"violations\\\":[{\\\"code\\\":\\\"codegen.lemma.actions\\\",\\\"path\\\":\\\"codegen_units[7].formula\\\",\\\"message\\\":\\\"lemma formula must use exactly its planned action symbols\\\",\\\"facts\\\":{\\\"expected\\\":[\\\"Commit\\\"],\\\"observed\\\":[\\\"Commit\\\",\\\"ResponderKey\\\"]}}]}]\"}"
+        }
+      ]
+    }
+  },
+  "paired_conclusions": {
+    "hybrid_rag_strict_delta_vs_closed_book": 0.0,
+    "search_strict_delta_vs_two_stage": 0.0,
+    "strict_mcnemar_p": 1.0,
+    "hybrid_rag_generation_delta_vs_closed_book": -0.2,
+    "search_generation_delta_vs_two_stage": 0.2,
+    "note": "Five pairs have no discordant strict successes; this cannot demonstrate benefit.",
+    "historical_51_pair_scope": "The older baseline already received the server's default Hybrid RAG; that evidence measures additional three-chunk augmentation, not closed-book versus Hybrid RAG."
+  },
+  "search_audit": {
+    "pass_at_1": 0.0,
+    "pass_at_k": 0.0,
+    "cases_reaching_real_tamarin": 1,
+    "terminal_reason": "no_valid_children",
+    "verified_success": false,
+    "consumed_budget": {
+      "model_calls": 10,
+      "tamarin_calls": 1,
+      "cache_hits": 0,
+      "total_tokens": 34438,
+      "wall_seconds": 50.33729714399999,
+      "max_depth_reached": 0
+    },
+    "dag_nodes": 1,
+    "dag_edges": 0,
+    "patch_rejections": 4,
+    "open_obligations": [
+      "lemma:acceptance_matches_initiator",
+      "lemma:executable",
+      "lemma:signed_outer_agree"
+    ],
+    "closed_obligations": [],
+    "root_failure_codes": [
+      "verifier.stage:syntax_wellformed.failed",
+      "verifier.stage:executability.skipped",
+      "verifier.stage:property_verification.skipped"
+    ],
+    "tamarin_diagnostic": "responder_verify_commit cannot derive ~nonce and ltk_initiator from premises"
+  },
+  "cost_accounting": {
+    "pipeline_requests": 15,
+    "known_search_model_calls": 10,
+    "known_search_tokens": 34438,
+    "known_search_tamarin_calls": 1,
+    "complete_internal_model_call_total": null,
+    "reason": "HTTP 502 generation failures do not persist internal token usage."
+  },
+  "evidence": {
+    "hybrid_two_stage_smoke": {
+      "path": "benchmarks/effectiveness/real-evidence-20260813/preflight-two-stage/records.jsonl",
+      "sha256": "f63bf3814decb1be6d9809fa0470933f740104407bee56eae266bed9403ef568"
+    },
+    "hybrid_two_stage_remaining": {
+      "path": "benchmarks/effectiveness/real-evidence-20260813/two-stage-remaining/records.jsonl",
+      "sha256": "2a562130938e57158277388a49fa959cac69daaa147132c5401233270dbffc5d"
+    },
+    "hybrid_search_smoke": {
+      "path": "benchmarks/effectiveness/real-evidence-20260813/preflight-verifier-guided/records.jsonl",
+      "sha256": "eb65cb983b43f3f8deaaf6f9db18ae44dc9cb1410fda91dc70d9d89878f90047"
+    },
+    "hybrid_search_remaining": {
+      "path": "benchmarks/effectiveness/real-evidence-20260813/verifier-guided-remaining/records.jsonl",
+      "sha256": "27e63bcd43eb245349a0cdf25fd13a5af4936ef9ab49c3729e1e4d72474b80e1"
+    },
+    "closed_book_two_stage": {
+      "path": "benchmarks/effectiveness/real-evidence-20260813/rag-closed-book/records.jsonl",
+      "sha256": "1a318f6389f54a4589b4cc10c6b569acdfdaa77a1ca034bc2ba20e66a7448ba7"
+    },
+    "search_raw_signed_identity": {
+      "path": "benchmarks/effectiveness/real-evidence-20260813/verifier-guided-remaining/raw/signed_identity_binding.json",
+      "sha256": "270dcaac1a300442545f50a6c1413e8d414d91bddce704aca80fd309f083f2d4"
+    },
+    "closed_book_raw_public_key": {
+      "path": "benchmarks/effectiveness/real-evidence-20260813/rag-closed-book/raw/public_key_encryption.json",
+      "sha256": "c4e2b36b586e02365685c2fec2a8a402ae065dec46a0add4975d053299f0b189"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+import SylphTRRefinement
+
+#check SylphTR.ObservableRefines.trans
+#check SylphTR.property_transfer
+#check SylphTR.execution_forward_simulation
+#check SylphTR.reachable_trace_refinement
+#check SylphTR.CoreFragment.compiler_step_simulation
+#check SylphTR.CoreFragment.compiler_trace_refinement
+#check SylphTR.end_to_end_refinement
+#check SylphTR.end_to_end_property_transfer
+#check SylphTR.changed_digest_rejects_substitution
+#check SylphTR.bound_artifact_unique_of_injective_hash
+#check SylphTR.end_to_end_requires_each_stage
+#check SylphTR.missing_verifier_prevents_end_to_end
+#check SylphTR.unknown_source_map_prevents_end_to_end
+#check SylphTR.weakBisimulation_implies_finite_trace_equivalence
+#check SylphTR.UnaryCounterexample.unary_refinement_is_insufficient
+#check SylphTR.UnaryCounterexample.coarse_observation_can_hide_a_leak
+#check SylphTR.implementation_privacy_transfer
+#check SylphTR.implementation_privacy_of_weak_bisimulations
+#check SylphTR.saturatedWeakBisimulation_implies_finite_trace_equivalence
+#check SylphTR.fourLayerRelationalRefinement_projects_to_bisimulation
+#check SylphTR.four_layer_refinement_implies_implementation_privacy
+
+-- Kernel dependency audit for every reported theorem.
+#print axioms SylphTR.observableRefines_refl
+#print axioms SylphTR.ObservableRefines.trans
+#print axioms SylphTR.property_transfer
+#print axioms SylphTR.execution_forward_simulation
+#print axioms SylphTR.reachable_trace_refinement
+#print axioms SylphTR.CoreFragment.compiler_step_simulation
+#print axioms SylphTR.CoreFragment.compiler_trace_refinement
+#print axioms SylphTR.end_to_end_refinement
+#print axioms SylphTR.end_to_end_property_transfer
+#print axioms SylphTR.changed_digest_rejects_substitution
+#print axioms SylphTR.bound_artifact_unique_of_injective_hash
+#print axioms SylphTR.EvidenceStatus.eq_success_of_accepted
+#print axioms SylphTR.end_to_end_requires_each_stage
+#print axioms SylphTR.missing_verifier_prevents_end_to_end
+#print axioms SylphTR.unknown_source_map_prevents_end_to_end
+#print axioms SylphTR.weakBisimulation_implies_finite_trace_equivalence
+#print axioms SylphTR.UnaryCounterexample.unary_refinement_is_insufficient
+#print axioms SylphTR.UnaryCounterexample.coarse_observation_can_hide_a_leak
+#print axioms SylphTR.implementation_privacy_transfer
+#print axioms SylphTR.implementation_privacy_of_weak_bisimulations
+#print axioms SylphTR.saturatedWeakBisimulation_implies_finite_trace_equivalence
+#print axioms SylphTR.fourLayerRelationalRefinement_projects_to_bisimulation
+#print axioms SylphTR.four_layer_refinement_implies_implementation_privacy

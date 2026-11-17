@@ -1,0 +1,2725 @@
+{
+  "schema_version": "sylph-tr.phase5-dataset/1.0",
+  "status": "frozen",
+  "split_policy": "protocol-family-disjoint",
+  "task_count": 80,
+  "dev_count": 40,
+  "test_count": 40,
+  "repetitions": 3,
+  "tasks": [
+    {
+      "task_id": "p5-dev-authenticated_key_exchange-01",
+      "split": "dev",
+      "protocol_family": "authenticated_key_exchange",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for ephemeral signed AKE. Roles: initiator,responder. Message flow: initiator creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use diffie-hellman and signatures. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 1.",
+      "roles": [
+        "initiator",
+        "responder"
+      ],
+      "cryptographic_primitives": "diffie-hellman and signatures",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0284bc608ed7d9b8015de9ef",
+        "model:tm_02e4152534880a3d530a241a",
+        "model:tm_042d68bd611b480302d022b7"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0284bc608ed7d9b8015de9ef",
+        "model:tm_02e4152534880a3d530a241a",
+        "model:tm_042d68bd611b480302d022b7"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "6e3166584a627fc5682ffa095d8a777dfe1c5817535321876d25050df7309167",
+      "content_sha256": "118d21da55ea5aab651c00d6a76be0dc2352193168967af3c356823795919d0f"
+    },
+    {
+      "task_id": "p5-dev-authenticated_key_exchange-02",
+      "split": "dev",
+      "protocol_family": "authenticated_key_exchange",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for ephemeral signed AKE. Roles: initiator,responder. Message flow: initiator creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use diffie-hellman and signatures. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy, forward_secrecy. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 2.",
+      "roles": [
+        "initiator",
+        "responder"
+      ],
+      "cryptographic_primitives": "diffie-hellman and signatures",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0284bc608ed7d9b8015de9ef",
+        "model:tm_02e4152534880a3d530a241a",
+        "model:tm_042d68bd611b480302d022b7"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0284bc608ed7d9b8015de9ef",
+        "model:tm_02e4152534880a3d530a241a",
+        "model:tm_042d68bd611b480302d022b7"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "cff386c17089217fdad0e983969e7f913ea1eaf0f98c8cbf976a6174340d9301",
+      "content_sha256": "685ceece9fa178b007cdc4ebd947f572d392c20f53655ef1f5bea8974b7a781e"
+    },
+    {
+      "task_id": "p5-dev-authenticated_key_exchange-03",
+      "split": "dev",
+      "protocol_family": "authenticated_key_exchange",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for ephemeral signed AKE. Roles: initiator,responder. Message flow: initiator creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use diffie-hellman and signatures. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. The supplied draft intentionally contains parse_error; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 3.",
+      "roles": [
+        "initiator",
+        "responder"
+      ],
+      "cryptographic_primitives": "diffie-hellman and signatures",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "parse_error"
+      ],
+      "expected_model_ids": [
+        "model:tm_0284bc608ed7d9b8015de9ef",
+        "model:tm_02e4152534880a3d530a241a",
+        "model:tm_042d68bd611b480302d022b7"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0284bc608ed7d9b8015de9ef",
+        "model:tm_02e4152534880a3d530a241a",
+        "model:tm_042d68bd611b480302d022b7"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "1bb7e3b8febe477680d0453531739964d89e821c71327219c0d99b98abfd3d1d",
+      "content_sha256": "1d1b7a41a94400b4c8b8215500a3fb85ec2eaba115a15a471d0512524bb285fb"
+    },
+    {
+      "task_id": "p5-dev-authenticated_key_exchange-04",
+      "split": "dev",
+      "protocol_family": "authenticated_key_exchange",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for ephemeral signed AKE. Roles: initiator,responder. Message flow: initiator creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use diffie-hellman and signatures. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy. The supplied draft intentionally contains executability_failure; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 4.",
+      "roles": [
+        "initiator",
+        "responder"
+      ],
+      "cryptographic_primitives": "diffie-hellman and signatures",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "executability_failure"
+      ],
+      "expected_model_ids": [
+        "model:tm_0284bc608ed7d9b8015de9ef",
+        "model:tm_02e4152534880a3d530a241a",
+        "model:tm_042d68bd611b480302d022b7"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0284bc608ed7d9b8015de9ef",
+        "model:tm_02e4152534880a3d530a241a",
+        "model:tm_042d68bd611b480302d022b7"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "7004c9bd46cf1a706905f8d220fa5b7c7fb63134aa855937cd62fc4376b307e4",
+      "content_sha256": "30063f7c946fc33ac099d16331f166255ad404ce432241e0f8790c0585bed1c4"
+    },
+    {
+      "task_id": "p5-dev-web_authentication-01",
+      "split": "dev",
+      "protocol_family": "web_authentication",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for authorization-code web login. Roles: browser,client,authorization server. Message flow: browser creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use hashing and signed tokens. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 1.",
+      "roles": [
+        "browser",
+        "client",
+        "authorization server"
+      ],
+      "cryptographic_primitives": "hashing and signed tokens",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0e9ede0308a8ac5e6d50199d",
+        "model:tm_10c67d7479840f4dd1166090",
+        "model:tm_2d28da820d834e57fc7bc38c"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0e9ede0308a8ac5e6d50199d",
+        "model:tm_10c67d7479840f4dd1166090",
+        "model:tm_2d28da820d834e57fc7bc38c"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "64d2b008237f50ec4a1ab83833f090bbc096e5d871d02ed178d2eb20906194c3",
+      "content_sha256": "abc38c5c3e82675c882d6948fc89187971d159348a2bfd8906c87ac07a391ab2"
+    },
+    {
+      "task_id": "p5-dev-web_authentication-02",
+      "split": "dev",
+      "protocol_family": "web_authentication",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for authorization-code web login. Roles: browser,client,authorization server. Message flow: browser creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use hashing and signed tokens. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy, forward_secrecy. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 2.",
+      "roles": [
+        "browser",
+        "client",
+        "authorization server"
+      ],
+      "cryptographic_primitives": "hashing and signed tokens",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0e9ede0308a8ac5e6d50199d",
+        "model:tm_10c67d7479840f4dd1166090",
+        "model:tm_2d28da820d834e57fc7bc38c"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0e9ede0308a8ac5e6d50199d",
+        "model:tm_10c67d7479840f4dd1166090",
+        "model:tm_2d28da820d834e57fc7bc38c"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "b046c204ecad68ac1b65dcae6e8f93353ffd65b781137dedb10116b69d187c02",
+      "content_sha256": "650fe977bb9cca39bc2d617dd18e42d2fd409a81ea815dd6a080b4d699fa06a5"
+    },
+    {
+      "task_id": "p5-dev-web_authentication-03",
+      "split": "dev",
+      "protocol_family": "web_authentication",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for authorization-code web login. Roles: browser,client,authorization server. Message flow: browser creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use hashing and signed tokens. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. The supplied draft intentionally contains unbound_variable; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 3.",
+      "roles": [
+        "browser",
+        "client",
+        "authorization server"
+      ],
+      "cryptographic_primitives": "hashing and signed tokens",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "unbound_variable"
+      ],
+      "expected_model_ids": [
+        "model:tm_0e9ede0308a8ac5e6d50199d",
+        "model:tm_10c67d7479840f4dd1166090",
+        "model:tm_2d28da820d834e57fc7bc38c"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0e9ede0308a8ac5e6d50199d",
+        "model:tm_10c67d7479840f4dd1166090",
+        "model:tm_2d28da820d834e57fc7bc38c"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "e5460237b1ed4a0581f270eb3697f5cc90b7d42a1c600280892960a7ffac5c44",
+      "content_sha256": "8ba71f57150edaa7b2ae472c0d384a3a5ceea7d487be8712430c49403b3c972d"
+    },
+    {
+      "task_id": "p5-dev-web_authentication-04",
+      "split": "dev",
+      "protocol_family": "web_authentication",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for authorization-code web login. Roles: browser,client,authorization server. Message flow: browser creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use hashing and signed tokens. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy. The supplied draft intentionally contains secrecy_failure; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 4.",
+      "roles": [
+        "browser",
+        "client",
+        "authorization server"
+      ],
+      "cryptographic_primitives": "hashing and signed tokens",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "secrecy_failure"
+      ],
+      "expected_model_ids": [
+        "model:tm_0e9ede0308a8ac5e6d50199d",
+        "model:tm_10c67d7479840f4dd1166090",
+        "model:tm_2d28da820d834e57fc7bc38c"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0e9ede0308a8ac5e6d50199d",
+        "model:tm_10c67d7479840f4dd1166090",
+        "model:tm_2d28da820d834e57fc7bc38c"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "2be24a10d44d20e89f0a91922dd0162896c8be3a5c7d2e450faac0b4a85cd972",
+      "content_sha256": "e1f122b458ce858eb2a24488e4a6761077b191599783a40add468ca3d5b3c8e3"
+    },
+    {
+      "task_id": "p5-dev-group_key_protocol-01",
+      "split": "dev",
+      "protocol_family": "group_key_protocol",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for epoch-based group key update. Roles: committer,member,group. Message flow: committer creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use hashing and symmetric encryption. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 1.",
+      "roles": [
+        "committer",
+        "member",
+        "group"
+      ],
+      "cryptographic_primitives": "hashing and symmetric encryption",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_33d4a9e3f151502fe586412d",
+        "model:tm_4ecca03e05e30af3c5c8cedc",
+        "model:tm_6603a6b86514528ed8c95136"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_33d4a9e3f151502fe586412d",
+        "model:tm_4ecca03e05e30af3c5c8cedc",
+        "model:tm_6603a6b86514528ed8c95136"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "522fe85ab7cf4052cdf574892388a53dcbfa6ce70f54ad92971a82d33d13ef12",
+      "content_sha256": "2cb1c47e2310072461bcc170ffacd3965b47c9f084faf9d07d54d19f7e9db306"
+    },
+    {
+      "task_id": "p5-dev-group_key_protocol-02",
+      "split": "dev",
+      "protocol_family": "group_key_protocol",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for epoch-based group key update. Roles: committer,member,group. Message flow: committer creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use hashing and symmetric encryption. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy, forward_secrecy. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 2.",
+      "roles": [
+        "committer",
+        "member",
+        "group"
+      ],
+      "cryptographic_primitives": "hashing and symmetric encryption",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_33d4a9e3f151502fe586412d",
+        "model:tm_4ecca03e05e30af3c5c8cedc",
+        "model:tm_6603a6b86514528ed8c95136"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_33d4a9e3f151502fe586412d",
+        "model:tm_4ecca03e05e30af3c5c8cedc",
+        "model:tm_6603a6b86514528ed8c95136"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "d5eafaad0ec4013725700ba53048bd096003d6661200251249fad35aa28fc8fc",
+      "content_sha256": "f65aa11184e0e9ae55ad03ffbd8ae901f599e5d849a16fdc52c5f6b77ef219fd"
+    },
+    {
+      "task_id": "p5-dev-group_key_protocol-03",
+      "split": "dev",
+      "protocol_family": "group_key_protocol",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for epoch-based group key update. Roles: committer,member,group. Message flow: committer creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use hashing and symmetric encryption. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. The supplied draft intentionally contains missing_source; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 3.",
+      "roles": [
+        "committer",
+        "member",
+        "group"
+      ],
+      "cryptographic_primitives": "hashing and symmetric encryption",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "missing_source"
+      ],
+      "expected_model_ids": [
+        "model:tm_33d4a9e3f151502fe586412d",
+        "model:tm_4ecca03e05e30af3c5c8cedc",
+        "model:tm_6603a6b86514528ed8c95136"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_33d4a9e3f151502fe586412d",
+        "model:tm_4ecca03e05e30af3c5c8cedc",
+        "model:tm_6603a6b86514528ed8c95136"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "05b4744ce1f25efe99746381d697d163ea8db4fd3eb3db381b68a0d0f2f8e7f0",
+      "content_sha256": "ebf87fbb158fc86256c2984d9ce46e446a53f405c4effcb8a34e0afa8468d577"
+    },
+    {
+      "task_id": "p5-dev-group_key_protocol-04",
+      "split": "dev",
+      "protocol_family": "group_key_protocol",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for epoch-based group key update. Roles: committer,member,group. Message flow: committer creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use hashing and symmetric encryption. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy. The supplied draft intentionally contains lemma_mismatch; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 4.",
+      "roles": [
+        "committer",
+        "member",
+        "group"
+      ],
+      "cryptographic_primitives": "hashing and symmetric encryption",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "lemma_mismatch"
+      ],
+      "expected_model_ids": [
+        "model:tm_33d4a9e3f151502fe586412d",
+        "model:tm_4ecca03e05e30af3c5c8cedc",
+        "model:tm_6603a6b86514528ed8c95136"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_33d4a9e3f151502fe586412d",
+        "model:tm_4ecca03e05e30af3c5c8cedc",
+        "model:tm_6603a6b86514528ed8c95136"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "969ef8db92ac26e9c73c35debe7494fd402392ac6144aa5bfebeac5761db3729",
+      "content_sha256": "58691877ceb86a761178c73e84c825101d00e427ec2a942ea361ec65f42c8ffe"
+    },
+    {
+      "task_id": "p5-dev-telecom_authentication-01",
+      "split": "dev",
+      "protocol_family": "telecom_authentication",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for subscriber network authentication. Roles: subscriber,serving network,home network. Message flow: subscriber creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use MAC and key derivation. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 1.",
+      "roles": [
+        "subscriber",
+        "serving network",
+        "home network"
+      ],
+      "cryptographic_primitives": "MAC and key derivation",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_076fa2c56d6b95671d562d07",
+        "model:tm_11b2857aa6265b0c95b5c3bc",
+        "model:tm_17c1799bceef2a47854ad049"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_076fa2c56d6b95671d562d07",
+        "model:tm_11b2857aa6265b0c95b5c3bc",
+        "model:tm_17c1799bceef2a47854ad049"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "6eaad087e05a68a186e5b5929584b11f03e307fa7d87a88beb15664a0495cff9",
+      "content_sha256": "3ed2aff8e6da8b2722b9bf58e0197d155cf6ec4733a0f63ee7a3f0e2ad3b7a77"
+    },
+    {
+      "task_id": "p5-dev-telecom_authentication-02",
+      "split": "dev",
+      "protocol_family": "telecom_authentication",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for subscriber network authentication. Roles: subscriber,serving network,home network. Message flow: subscriber creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use MAC and key derivation. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy, forward_secrecy. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 2.",
+      "roles": [
+        "subscriber",
+        "serving network",
+        "home network"
+      ],
+      "cryptographic_primitives": "MAC and key derivation",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_076fa2c56d6b95671d562d07",
+        "model:tm_11b2857aa6265b0c95b5c3bc",
+        "model:tm_17c1799bceef2a47854ad049"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_076fa2c56d6b95671d562d07",
+        "model:tm_11b2857aa6265b0c95b5c3bc",
+        "model:tm_17c1799bceef2a47854ad049"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "42716eb89f1a58d8c723475fef62b80d795c47d1c540e6ef8b9cccaa81318012",
+      "content_sha256": "2fdc71d70d436c135389fae0f5496a829cb0011b394e9ed4a3ab77990fb19f54"
+    },
+    {
+      "task_id": "p5-dev-telecom_authentication-03",
+      "split": "dev",
+      "protocol_family": "telecom_authentication",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for subscriber network authentication. Roles: subscriber,serving network,home network. Message flow: subscriber creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use MAC and key derivation. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. The supplied draft intentionally contains missing_honest_trace; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 3.",
+      "roles": [
+        "subscriber",
+        "serving network",
+        "home network"
+      ],
+      "cryptographic_primitives": "MAC and key derivation",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "missing_honest_trace"
+      ],
+      "expected_model_ids": [
+        "model:tm_076fa2c56d6b95671d562d07",
+        "model:tm_11b2857aa6265b0c95b5c3bc",
+        "model:tm_17c1799bceef2a47854ad049"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_076fa2c56d6b95671d562d07",
+        "model:tm_11b2857aa6265b0c95b5c3bc",
+        "model:tm_17c1799bceef2a47854ad049"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "080fc0e6045b61acb7ee6471e53a3df91004a689389720f64f2c86a363006296",
+      "content_sha256": "4b021cbfe58599a595b73362ae564e845b654cbb18c7385694eb061690b15db3"
+    },
+    {
+      "task_id": "p5-dev-telecom_authentication-04",
+      "split": "dev",
+      "protocol_family": "telecom_authentication",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for subscriber network authentication. Roles: subscriber,serving network,home network. Message flow: subscriber creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use MAC and key derivation. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy. The supplied draft intentionally contains timeout; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 4.",
+      "roles": [
+        "subscriber",
+        "serving network",
+        "home network"
+      ],
+      "cryptographic_primitives": "MAC and key derivation",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "timeout"
+      ],
+      "expected_model_ids": [
+        "model:tm_076fa2c56d6b95671d562d07",
+        "model:tm_11b2857aa6265b0c95b5c3bc",
+        "model:tm_17c1799bceef2a47854ad049"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_076fa2c56d6b95671d562d07",
+        "model:tm_11b2857aa6265b0c95b5c3bc",
+        "model:tm_17c1799bceef2a47854ad049"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "443a40b614ade69bc86d246501a3da22d570f8c3390c6e45e82e90096c1d9aa8",
+      "content_sha256": "bc7a7c88967ee870cdfc9267e73dd61fd2f7c8ec578341f80ef28f46114d4185"
+    },
+    {
+      "task_id": "p5-dev-vehicular_credential_management-01",
+      "split": "dev",
+      "protocol_family": "vehicular_credential_management",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for pseudonym credential rotation. Roles: vehicle,roadside unit,authority. Message flow: vehicle creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use signatures and hashing. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 1.",
+      "roles": [
+        "vehicle",
+        "roadside unit",
+        "authority"
+      ],
+      "cryptographic_primitives": "signatures and hashing",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_4261318e811545571d6415b7",
+        "model:tm_8ce7e5394dac7f9a18aa3b62",
+        "model:tm_a294e61d28a002fc9d29e4da"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_4261318e811545571d6415b7",
+        "model:tm_8ce7e5394dac7f9a18aa3b62",
+        "model:tm_a294e61d28a002fc9d29e4da"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "22d0590a23de191882510331f00a709fafad2325c11fa5844bac70da1bd7ab55",
+      "content_sha256": "f025192b5e560f2cca44dfab9e8793d04071e73565ec56e51fa3a74a82351aca"
+    },
+    {
+      "task_id": "p5-dev-vehicular_credential_management-02",
+      "split": "dev",
+      "protocol_family": "vehicular_credential_management",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for pseudonym credential rotation. Roles: vehicle,roadside unit,authority. Message flow: vehicle creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use signatures and hashing. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy, forward_secrecy. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 2.",
+      "roles": [
+        "vehicle",
+        "roadside unit",
+        "authority"
+      ],
+      "cryptographic_primitives": "signatures and hashing",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_4261318e811545571d6415b7",
+        "model:tm_8ce7e5394dac7f9a18aa3b62",
+        "model:tm_a294e61d28a002fc9d29e4da"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_4261318e811545571d6415b7",
+        "model:tm_8ce7e5394dac7f9a18aa3b62",
+        "model:tm_a294e61d28a002fc9d29e4da"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "8e6796bc0e4951645da9c8dada0aa254aa3548828838cab7329d1bf8026a4e1a",
+      "content_sha256": "fac62978ef12b74be58bd064b22e6bcd76369f8d33a224b3b574583fbdb28c8f"
+    },
+    {
+      "task_id": "p5-dev-vehicular_credential_management-03",
+      "split": "dev",
+      "protocol_family": "vehicular_credential_management",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for pseudonym credential rotation. Roles: vehicle,roadside unit,authority. Message flow: vehicle creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use signatures and hashing. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. The supplied draft intentionally contains authentication_failure; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 3.",
+      "roles": [
+        "vehicle",
+        "roadside unit",
+        "authority"
+      ],
+      "cryptographic_primitives": "signatures and hashing",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "authentication_failure"
+      ],
+      "expected_model_ids": [
+        "model:tm_4261318e811545571d6415b7",
+        "model:tm_8ce7e5394dac7f9a18aa3b62",
+        "model:tm_a294e61d28a002fc9d29e4da"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_4261318e811545571d6415b7",
+        "model:tm_8ce7e5394dac7f9a18aa3b62",
+        "model:tm_a294e61d28a002fc9d29e4da"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "00bc08bafea763ae82870ffbcae8235c2e63ee538e73620647981d539387b7f1",
+      "content_sha256": "4ed225c24a8ff89cfc153e877a69f7e7dfe9cbe646406954bcc0efde757232a6"
+    },
+    {
+      "task_id": "p5-dev-vehicular_credential_management-04",
+      "split": "dev",
+      "protocol_family": "vehicular_credential_management",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for pseudonym credential rotation. Roles: vehicle,roadside unit,authority. Message flow: vehicle creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use signatures and hashing. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy. The supplied draft intentionally contains parse_error; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 4.",
+      "roles": [
+        "vehicle",
+        "roadside unit",
+        "authority"
+      ],
+      "cryptographic_primitives": "signatures and hashing",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "parse_error"
+      ],
+      "expected_model_ids": [
+        "model:tm_4261318e811545571d6415b7",
+        "model:tm_8ce7e5394dac7f9a18aa3b62",
+        "model:tm_a294e61d28a002fc9d29e4da"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_4261318e811545571d6415b7",
+        "model:tm_8ce7e5394dac7f9a18aa3b62",
+        "model:tm_a294e61d28a002fc9d29e4da"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "4334e0c401b2410353045b86007864d99bea469c418df3d2bb164021ef79560a",
+      "content_sha256": "06858090540cbcbeb3033ca1a7a9628ebffd6c7b532dc02817929f25fd80d92c"
+    },
+    {
+      "task_id": "p5-dev-secure_messaging-01",
+      "split": "dev",
+      "protocol_family": "secure_messaging",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for asynchronous ratcheted messaging. Roles: sender,receiver,key server. Message flow: sender creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use DH ratchet and symmetric encryption. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 1.",
+      "roles": [
+        "sender",
+        "receiver",
+        "key server"
+      ],
+      "cryptographic_primitives": "DH ratchet and symmetric encryption",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_269776b0d95e5bdc1738dd9e",
+        "model:tm_305075fabfc12c2a51d658c5",
+        "model:tm_38ce49b27e4f2a1f274b257b"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_269776b0d95e5bdc1738dd9e",
+        "model:tm_305075fabfc12c2a51d658c5",
+        "model:tm_38ce49b27e4f2a1f274b257b"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "a1a4f18a1e53f2eaff2912691ee384383609ed4bb6acd1d92e531dfa2bb1ae97",
+      "content_sha256": "67a22497a8072c9451d7cd1970f15bbe6be533cf4dae2819cb495d4fb8336078"
+    },
+    {
+      "task_id": "p5-dev-secure_messaging-02",
+      "split": "dev",
+      "protocol_family": "secure_messaging",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for asynchronous ratcheted messaging. Roles: sender,receiver,key server. Message flow: sender creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use DH ratchet and symmetric encryption. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy, forward_secrecy. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 2.",
+      "roles": [
+        "sender",
+        "receiver",
+        "key server"
+      ],
+      "cryptographic_primitives": "DH ratchet and symmetric encryption",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_269776b0d95e5bdc1738dd9e",
+        "model:tm_305075fabfc12c2a51d658c5",
+        "model:tm_38ce49b27e4f2a1f274b257b"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_269776b0d95e5bdc1738dd9e",
+        "model:tm_305075fabfc12c2a51d658c5",
+        "model:tm_38ce49b27e4f2a1f274b257b"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "acb61307cc105e3d33fd5202bc430fe5924f097d0b6e4386bba8c92ae73d8524",
+      "content_sha256": "f82e6d34a7189fac59a7ec44f48a58ef90d4c923ba38600f16d05a94e994c5ee"
+    },
+    {
+      "task_id": "p5-dev-secure_messaging-03",
+      "split": "dev",
+      "protocol_family": "secure_messaging",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for asynchronous ratcheted messaging. Roles: sender,receiver,key server. Message flow: sender creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use DH ratchet and symmetric encryption. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. The supplied draft intentionally contains action_fact_mismatch; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 3.",
+      "roles": [
+        "sender",
+        "receiver",
+        "key server"
+      ],
+      "cryptographic_primitives": "DH ratchet and symmetric encryption",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "action_fact_mismatch"
+      ],
+      "expected_model_ids": [
+        "model:tm_269776b0d95e5bdc1738dd9e",
+        "model:tm_305075fabfc12c2a51d658c5",
+        "model:tm_38ce49b27e4f2a1f274b257b"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_269776b0d95e5bdc1738dd9e",
+        "model:tm_305075fabfc12c2a51d658c5",
+        "model:tm_38ce49b27e4f2a1f274b257b"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "a935917889c78a65de2018d231d5b25beb25a54920ddccee4ecce6587a2930eb",
+      "content_sha256": "a5b9c28481b639486d81378c18192503438a4b40ac0442652f1a729d7a5e5c12"
+    },
+    {
+      "task_id": "p5-dev-secure_messaging-04",
+      "split": "dev",
+      "protocol_family": "secure_messaging",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for asynchronous ratcheted messaging. Roles: sender,receiver,key server. Message flow: sender creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use DH ratchet and symmetric encryption. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy. The supplied draft intentionally contains unbound_variable; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 4.",
+      "roles": [
+        "sender",
+        "receiver",
+        "key server"
+      ],
+      "cryptographic_primitives": "DH ratchet and symmetric encryption",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "unbound_variable"
+      ],
+      "expected_model_ids": [
+        "model:tm_269776b0d95e5bdc1738dd9e",
+        "model:tm_305075fabfc12c2a51d658c5",
+        "model:tm_38ce49b27e4f2a1f274b257b"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_269776b0d95e5bdc1738dd9e",
+        "model:tm_305075fabfc12c2a51d658c5",
+        "model:tm_38ce49b27e4f2a1f274b257b"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "72ea036ea8a05ad993d17c04d80cd70b3ac2aa023a88e10cdfcf0e4d10fc7b83",
+      "content_sha256": "00cf271109d9ff40e1bcfad9a8e23f0e50f8d9aa56adf02f138912055283488d"
+    },
+    {
+      "task_id": "p5-dev-public_key_protocol-01",
+      "split": "dev",
+      "protocol_family": "public_key_protocol",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for certificate-bound challenge response. Roles: claimant,verifier,CA. Message flow: claimant creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use public-key encryption and signatures. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 1.",
+      "roles": [
+        "claimant",
+        "verifier",
+        "CA"
+      ],
+      "cryptographic_primitives": "public-key encryption and signatures",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0115360b65cdf759aca6e064",
+        "model:tm_0b0da07ca71be8aac545c43d",
+        "model:tm_0b1212408d56d4e88d2d1f81"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0115360b65cdf759aca6e064",
+        "model:tm_0b0da07ca71be8aac545c43d",
+        "model:tm_0b1212408d56d4e88d2d1f81"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "ac1556111babc2be03f6a94534d9b178fd137345f18f3b6d0f8bb349c594c68a",
+      "content_sha256": "e32604df6f9460e8efe0eef4976f7286814dd288404e54cce59e9d06aa7ed757"
+    },
+    {
+      "task_id": "p5-dev-public_key_protocol-02",
+      "split": "dev",
+      "protocol_family": "public_key_protocol",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for certificate-bound challenge response. Roles: claimant,verifier,CA. Message flow: claimant creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use public-key encryption and signatures. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy, forward_secrecy. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 2.",
+      "roles": [
+        "claimant",
+        "verifier",
+        "CA"
+      ],
+      "cryptographic_primitives": "public-key encryption and signatures",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0115360b65cdf759aca6e064",
+        "model:tm_0b0da07ca71be8aac545c43d",
+        "model:tm_0b1212408d56d4e88d2d1f81"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0115360b65cdf759aca6e064",
+        "model:tm_0b0da07ca71be8aac545c43d",
+        "model:tm_0b1212408d56d4e88d2d1f81"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "6ca0a22fd1c9d015294663395a291ac4cee54a82ec3dc420e9f402f0244a3b42",
+      "content_sha256": "cd0c063040e19eeb408779099698b333233758a971a5773f585e1a9d28e60464"
+    },
+    {
+      "task_id": "p5-dev-public_key_protocol-03",
+      "split": "dev",
+      "protocol_family": "public_key_protocol",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for certificate-bound challenge response. Roles: claimant,verifier,CA. Message flow: claimant creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use public-key encryption and signatures. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. The supplied draft intentionally contains hash_binding_failure; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 3.",
+      "roles": [
+        "claimant",
+        "verifier",
+        "CA"
+      ],
+      "cryptographic_primitives": "public-key encryption and signatures",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "hash_binding_failure"
+      ],
+      "expected_model_ids": [
+        "model:tm_0115360b65cdf759aca6e064",
+        "model:tm_0b0da07ca71be8aac545c43d",
+        "model:tm_0b1212408d56d4e88d2d1f81"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0115360b65cdf759aca6e064",
+        "model:tm_0b0da07ca71be8aac545c43d",
+        "model:tm_0b1212408d56d4e88d2d1f81"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "17ff392e85b6170a56983318b15f42d0aee5852cb138a1ae0d77626dd81c497e",
+      "content_sha256": "e15f0a8ac79f47ad0fc4ac08240c0d829d4334e28e19571c2c753005d8f518f6"
+    },
+    {
+      "task_id": "p5-dev-public_key_protocol-04",
+      "split": "dev",
+      "protocol_family": "public_key_protocol",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for certificate-bound challenge response. Roles: claimant,verifier,CA. Message flow: claimant creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use public-key encryption and signatures. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy. The supplied draft intentionally contains missing_source; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 4.",
+      "roles": [
+        "claimant",
+        "verifier",
+        "CA"
+      ],
+      "cryptographic_primitives": "public-key encryption and signatures",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "missing_source"
+      ],
+      "expected_model_ids": [
+        "model:tm_0115360b65cdf759aca6e064",
+        "model:tm_0b0da07ca71be8aac545c43d",
+        "model:tm_0b1212408d56d4e88d2d1f81"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0115360b65cdf759aca6e064",
+        "model:tm_0b0da07ca71be8aac545c43d",
+        "model:tm_0b1212408d56d4e88d2d1f81"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "5fdc9b1b0c87948b8526387cb0b70fb261839b49be2ee0e0efc6ece090df3fbe",
+      "content_sha256": "4b073e557a5c87e6669be097a05b5cfa016876c541424e5d5565b223154b4bf5"
+    },
+    {
+      "task_id": "p5-dev-three_party_key_distribution-01",
+      "split": "dev",
+      "protocol_family": "three_party_key_distribution",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for ticket-based session key distribution. Roles: client,service,KDC. Message flow: client creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use symmetric encryption. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 1.",
+      "roles": [
+        "client",
+        "service",
+        "KDC"
+      ],
+      "cryptographic_primitives": "symmetric encryption",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_050f0598d32bf3c8378dfa9b",
+        "model:tm_064d45d109963eb828e7eac4",
+        "model:tm_096568f980abc359664dccaa"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_050f0598d32bf3c8378dfa9b",
+        "model:tm_064d45d109963eb828e7eac4",
+        "model:tm_096568f980abc359664dccaa"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "3d08c3f429f3d75ffdd6c1845d484a9eb7f0bbce0c23c66e6e7bfad37d8196c6",
+      "content_sha256": "9150226ccefc6b69de4051a4b7591d40ab50a40a58290845012a906e4e1e5d5b"
+    },
+    {
+      "task_id": "p5-dev-three_party_key_distribution-02",
+      "split": "dev",
+      "protocol_family": "three_party_key_distribution",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for ticket-based session key distribution. Roles: client,service,KDC. Message flow: client creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use symmetric encryption. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy, forward_secrecy. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 2.",
+      "roles": [
+        "client",
+        "service",
+        "KDC"
+      ],
+      "cryptographic_primitives": "symmetric encryption",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_050f0598d32bf3c8378dfa9b",
+        "model:tm_064d45d109963eb828e7eac4",
+        "model:tm_096568f980abc359664dccaa"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_050f0598d32bf3c8378dfa9b",
+        "model:tm_064d45d109963eb828e7eac4",
+        "model:tm_096568f980abc359664dccaa"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "1d05c8db7c314b1d3977d9cbdb49c7e5f1673d8d5dc39c34b7a8238426a08d38",
+      "content_sha256": "89b8b63528e0f68046d9708013c148e8a330b052c3fa6ae6fabb93d191d2955a"
+    },
+    {
+      "task_id": "p5-dev-three_party_key_distribution-03",
+      "split": "dev",
+      "protocol_family": "three_party_key_distribution",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for ticket-based session key distribution. Roles: client,service,KDC. Message flow: client creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use symmetric encryption. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. The supplied draft intentionally contains unsupported_equational_theory; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 3.",
+      "roles": [
+        "client",
+        "service",
+        "KDC"
+      ],
+      "cryptographic_primitives": "symmetric encryption",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "unsupported_equational_theory"
+      ],
+      "expected_model_ids": [
+        "model:tm_050f0598d32bf3c8378dfa9b",
+        "model:tm_064d45d109963eb828e7eac4",
+        "model:tm_096568f980abc359664dccaa"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_050f0598d32bf3c8378dfa9b",
+        "model:tm_064d45d109963eb828e7eac4",
+        "model:tm_096568f980abc359664dccaa"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "844608508f6f7b1a0dabb0a2ba5e6851bee4b169d526874f3929183763859795",
+      "content_sha256": "1bbaa7f61e8edf76e090fc50b55f6ba9b7e350637deb6da6166ff65880287b2a"
+    },
+    {
+      "task_id": "p5-dev-three_party_key_distribution-04",
+      "split": "dev",
+      "protocol_family": "three_party_key_distribution",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for ticket-based session key distribution. Roles: client,service,KDC. Message flow: client creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use symmetric encryption. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy. The supplied draft intentionally contains missing_honest_trace; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 4.",
+      "roles": [
+        "client",
+        "service",
+        "KDC"
+      ],
+      "cryptographic_primitives": "symmetric encryption",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "missing_honest_trace"
+      ],
+      "expected_model_ids": [
+        "model:tm_050f0598d32bf3c8378dfa9b",
+        "model:tm_064d45d109963eb828e7eac4",
+        "model:tm_096568f980abc359664dccaa"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_050f0598d32bf3c8378dfa9b",
+        "model:tm_064d45d109963eb828e7eac4",
+        "model:tm_096568f980abc359664dccaa"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "52ca12f18df3be3a1400fc50024154fe0f379939101b27653ce40677ba9c8b2a",
+      "content_sha256": "83b82deb9d972463a4729cca1e03470aef5a52b1cdf0320bf3260a073d11183e"
+    },
+    {
+      "task_id": "p5-dev-wireless_pairing-01",
+      "split": "dev",
+      "protocol_family": "wireless_pairing",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for out-of-band device pairing. Roles: device A,device B,user channel. Message flow: device A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use hash commitment and nonces. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 1.",
+      "roles": [
+        "device A",
+        "device B",
+        "user channel"
+      ],
+      "cryptographic_primitives": "hash commitment and nonces",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_03a4c5459ad19fa1d9d41e1b",
+        "model:tm_04bc12fd724116243aab558c",
+        "model:tm_07246be7b94c9b4363738c9e"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_03a4c5459ad19fa1d9d41e1b",
+        "model:tm_04bc12fd724116243aab558c",
+        "model:tm_07246be7b94c9b4363738c9e"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "7b2bc0c239f29fcd9faf627e37bf3d52ce79670fcd2ffa9cfc1bf1e2fd83bba4",
+      "content_sha256": "84175843503e1ac04d2f6c586b76d95977193d1d53aa30f9b20afa65c12288f6"
+    },
+    {
+      "task_id": "p5-dev-wireless_pairing-02",
+      "split": "dev",
+      "protocol_family": "wireless_pairing",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for out-of-band device pairing. Roles: device A,device B,user channel. Message flow: device A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use hash commitment and nonces. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy, forward_secrecy. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 2.",
+      "roles": [
+        "device A",
+        "device B",
+        "user channel"
+      ],
+      "cryptographic_primitives": "hash commitment and nonces",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_03a4c5459ad19fa1d9d41e1b",
+        "model:tm_04bc12fd724116243aab558c",
+        "model:tm_07246be7b94c9b4363738c9e"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_03a4c5459ad19fa1d9d41e1b",
+        "model:tm_04bc12fd724116243aab558c",
+        "model:tm_07246be7b94c9b4363738c9e"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "15aa5d3f465d6622b67397ebb9ff4fd2c9ae69e144c8e6363aa7a7121e49b0c6",
+      "content_sha256": "a75d6c557f2ba00090e41a399012735acc4f139c3531dba1545d6dd8913c55fd"
+    },
+    {
+      "task_id": "p5-dev-wireless_pairing-03",
+      "split": "dev",
+      "protocol_family": "wireless_pairing",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for out-of-band device pairing. Roles: device A,device B,user channel. Message flow: device A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use hash commitment and nonces. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. The supplied draft intentionally contains well_formedness_error; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 3.",
+      "roles": [
+        "device A",
+        "device B",
+        "user channel"
+      ],
+      "cryptographic_primitives": "hash commitment and nonces",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "well_formedness_error"
+      ],
+      "expected_model_ids": [
+        "model:tm_03a4c5459ad19fa1d9d41e1b",
+        "model:tm_04bc12fd724116243aab558c",
+        "model:tm_07246be7b94c9b4363738c9e"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_03a4c5459ad19fa1d9d41e1b",
+        "model:tm_04bc12fd724116243aab558c",
+        "model:tm_07246be7b94c9b4363738c9e"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "0b0838f2be2b07353d5e6c7172b21f2fafadba2862c6df84c3bf1103d39e6f4a",
+      "content_sha256": "60afe0fc617cd40dd3a68d1df8137f04a8ea6d199a8f6c3b90ccb4f326ba00ff"
+    },
+    {
+      "task_id": "p5-dev-wireless_pairing-04",
+      "split": "dev",
+      "protocol_family": "wireless_pairing",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for out-of-band device pairing. Roles: device A,device B,user channel. Message flow: device A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use hash commitment and nonces. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy. The supplied draft intentionally contains authentication_failure; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 4.",
+      "roles": [
+        "device A",
+        "device B",
+        "user channel"
+      ],
+      "cryptographic_primitives": "hash commitment and nonces",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "authentication_failure"
+      ],
+      "expected_model_ids": [
+        "model:tm_03a4c5459ad19fa1d9d41e1b",
+        "model:tm_04bc12fd724116243aab558c",
+        "model:tm_07246be7b94c9b4363738c9e"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_03a4c5459ad19fa1d9d41e1b",
+        "model:tm_04bc12fd724116243aab558c",
+        "model:tm_07246be7b94c9b4363738c9e"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "cc835d94ae38a843fd68d753e3e45c2f08edb68bf71a2518f9baa89a50f7fc7a",
+      "content_sha256": "170390964bc4b89275ac93439b7833570565a7c6205e1286831f88acb746e04c"
+    },
+    {
+      "task_id": "p5-dev-hardware_security-01",
+      "split": "dev",
+      "protocol_family": "hardware_security",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for remote enclave attestation. Roles: enclave,verifier,manufacturer. Message flow: enclave creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use signatures and measured boot hash. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 1.",
+      "roles": [
+        "enclave",
+        "verifier",
+        "manufacturer"
+      ],
+      "cryptographic_primitives": "signatures and measured boot hash",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0053bd2853fb80ddc2f962f5",
+        "model:tm_033942e900865101ac8367b7",
+        "model:tm_075b83f5182c91cd641178a0"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0053bd2853fb80ddc2f962f5",
+        "model:tm_033942e900865101ac8367b7",
+        "model:tm_075b83f5182c91cd641178a0"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "4b039ab2ff8e40f690b9327c5b26a2f437cb2b6334f68435900cb3e3ecef0d9e",
+      "content_sha256": "2feebd9fd4d452775554c611ad9e1a767cdf8b2de53626d284f4d25821da43ec"
+    },
+    {
+      "task_id": "p5-dev-hardware_security-02",
+      "split": "dev",
+      "protocol_family": "hardware_security",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Create a Tamarin model for remote enclave attestation. Roles: enclave,verifier,manufacturer. Message flow: enclave creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use signatures and measured boot hash. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy, forward_secrecy. Generate the model from the specification and include a reachable honest trace. Emit distinct start, send, accept and completion action facts for variant 2.",
+      "roles": [
+        "enclave",
+        "verifier",
+        "manufacturer"
+      ],
+      "cryptographic_primitives": "signatures and measured boot hash",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0053bd2853fb80ddc2f962f5",
+        "model:tm_033942e900865101ac8367b7",
+        "model:tm_075b83f5182c91cd641178a0"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0053bd2853fb80ddc2f962f5",
+        "model:tm_033942e900865101ac8367b7",
+        "model:tm_075b83f5182c91cd641178a0"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "e10453064c67ee4b382a0e4c5fbfe797288bfe35ed16bedb0052de0ed7c2aa5a",
+      "content_sha256": "b26af2b0157bcebc09674e8b9d7aeac7269758a4b8ba403bd30f9216ede5be9f"
+    },
+    {
+      "task_id": "p5-dev-hardware_security-03",
+      "split": "dev",
+      "protocol_family": "hardware_security",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for remote enclave attestation. Roles: enclave,verifier,manufacturer. Message flow: enclave creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use signatures and measured boot hash. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, authentication. The supplied draft intentionally contains illegal_state_lifecycle; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 3.",
+      "roles": [
+        "enclave",
+        "verifier",
+        "manufacturer"
+      ],
+      "cryptographic_primitives": "signatures and measured boot hash",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "illegal_state_lifecycle"
+      ],
+      "expected_model_ids": [
+        "model:tm_0053bd2853fb80ddc2f962f5",
+        "model:tm_033942e900865101ac8367b7",
+        "model:tm_075b83f5182c91cd641178a0"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0053bd2853fb80ddc2f962f5",
+        "model:tm_033942e900865101ac8367b7",
+        "model:tm_075b83f5182c91cd641178a0"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "56393c3ceca1d754e77fa17fc108d07f295f511766696625d7ff0cd7985c1631",
+      "content_sha256": "a25777eedb743d748cb16c6df25ca411222ff0e1930aa4cc5375d4a2e393c39a"
+    },
+    {
+      "task_id": "p5-dev-hardware_security-04",
+      "split": "dev",
+      "protocol_family": "hardware_security",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Create a Tamarin model for remote enclave attestation. Roles: enclave,verifier,manufacturer. Message flow: enclave creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Use signatures and measured boot hash. Threat model: active Dolev-Yao network with explicitly timed key or state compromise. Required properties: executability, secrecy. The supplied draft intentionally contains action_fact_mismatch; repair it without weakening any property. Emit distinct start, send, accept and completion action facts for variant 4.",
+      "roles": [
+        "enclave",
+        "verifier",
+        "manufacturer"
+      ],
+      "cryptographic_primitives": "signatures and measured boot hash",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "action_fact_mismatch"
+      ],
+      "expected_model_ids": [
+        "model:tm_0053bd2853fb80ddc2f962f5",
+        "model:tm_033942e900865101ac8367b7",
+        "model:tm_075b83f5182c91cd641178a0"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0053bd2853fb80ddc2f962f5",
+        "model:tm_033942e900865101ac8367b7",
+        "model:tm_075b83f5182c91cd641178a0"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "6b85f042e4902d77b7190138033809c38b2abb5b9e729b16c536883a5bb932eb",
+      "content_sha256": "d0f4ad25c1bfdaa6756bc3af78b3c1245e0654e3d05ed72d5415d46eadcce57b"
+    },
+    {
+      "task_id": "p5-test-vpn_secure_channel-01",
+      "split": "test",
+      "protocol_family": "vpn_secure_channel",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the rekeying VPN tunnel workflow in Tamarin. Participants are peer A,peer B; the cryptographic toolbox is DH and authenticated encryption. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: peer A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "peer A",
+        "peer B"
+      ],
+      "cryptographic_primitives": "DH and authenticated encryption",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_05c55f5f69e8fda9f2e2c75c",
+        "model:tm_119cee32f9712e757730f925",
+        "model:tm_1c1b171aa97a55e217aa48f1"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_05c55f5f69e8fda9f2e2c75c",
+        "model:tm_119cee32f9712e757730f925",
+        "model:tm_1c1b171aa97a55e217aa48f1"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "3e948ee3f6f99cdfefd329d80011ce09ceb1e889da25da7ccec5efde737fa6ac",
+      "content_sha256": "0f5ea51db82fbabd935a7a785cb433353fcf7cd286fa57b736cf9de92dedb6c0"
+    },
+    {
+      "task_id": "p5-test-vpn_secure_channel-02",
+      "split": "test",
+      "protocol_family": "vpn_secure_channel",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the rekeying VPN tunnel workflow in Tamarin. Participants are peer A,peer B; the cryptographic toolbox is DH and authenticated encryption. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: peer A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "peer A",
+        "peer B"
+      ],
+      "cryptographic_primitives": "DH and authenticated encryption",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_05c55f5f69e8fda9f2e2c75c",
+        "model:tm_119cee32f9712e757730f925",
+        "model:tm_1c1b171aa97a55e217aa48f1"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_05c55f5f69e8fda9f2e2c75c",
+        "model:tm_119cee32f9712e757730f925",
+        "model:tm_1c1b171aa97a55e217aa48f1"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "c6fcf460533b7e3ad8a4f1909b51e42dc7b977414cb6250c098be5316be681e8",
+      "content_sha256": "71811b45b8c4b75f37982eac8d12fc779b6d5b4da41a21dc1ab8a6b5f912930d"
+    },
+    {
+      "task_id": "p5-test-vpn_secure_channel-03",
+      "split": "test",
+      "protocol_family": "vpn_secure_channel",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the rekeying VPN tunnel workflow in Tamarin. Participants are peer A,peer B; the cryptographic toolbox is DH and authenticated encryption. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: peer A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits missing_message_rule; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "peer A",
+        "peer B"
+      ],
+      "cryptographic_primitives": "DH and authenticated encryption",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "missing_message_rule"
+      ],
+      "expected_model_ids": [
+        "model:tm_05c55f5f69e8fda9f2e2c75c",
+        "model:tm_119cee32f9712e757730f925",
+        "model:tm_1c1b171aa97a55e217aa48f1"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_05c55f5f69e8fda9f2e2c75c",
+        "model:tm_119cee32f9712e757730f925",
+        "model:tm_1c1b171aa97a55e217aa48f1"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "fed953d86b4abd7d1f983104f07041df3ced5e730569760c0754460810a01183",
+      "content_sha256": "bf39780de70d2f0e0e96dc259b52bf963a3334e61af1790082398afdc1e6cb9d"
+    },
+    {
+      "task_id": "p5-test-vpn_secure_channel-04",
+      "split": "test",
+      "protocol_family": "vpn_secure_channel",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the rekeying VPN tunnel workflow in Tamarin. Participants are peer A,peer B; the cryptographic toolbox is DH and authenticated encryption. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: peer A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits hash_binding_failure; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "peer A",
+        "peer B"
+      ],
+      "cryptographic_primitives": "DH and authenticated encryption",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "hash_binding_failure"
+      ],
+      "expected_model_ids": [
+        "model:tm_05c55f5f69e8fda9f2e2c75c",
+        "model:tm_119cee32f9712e757730f925",
+        "model:tm_1c1b171aa97a55e217aa48f1"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_05c55f5f69e8fda9f2e2c75c",
+        "model:tm_119cee32f9712e757730f925",
+        "model:tm_1c1b171aa97a55e217aa48f1"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "7578a19847a36778c000babfafd6fb58acd471cf534b6abb6988c0ecbda8c8d0",
+      "content_sha256": "93dcdd6bf112a64807f81c37a8c3577d47b66b102fdf5dcf0d08022fc0394073"
+    },
+    {
+      "task_id": "p5-test-openid4vci_holder_binding-01",
+      "split": "test",
+      "protocol_family": "openid4vci_holder_binding",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the holder-bound credential issuance workflow in Tamarin. Participants are holder,issuer,authorization server; the cryptographic toolbox is signatures,nonce and hashing. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: holder creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "holder",
+        "issuer",
+        "authorization server"
+      ],
+      "cryptographic_primitives": "signatures,nonce and hashing",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_10079e02eb2e4e09ad6bb0d3",
+        "model:tm_3260bd799d1907e1cbd445c2"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_10079e02eb2e4e09ad6bb0d3",
+        "model:tm_3260bd799d1907e1cbd445c2"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "b47b7664a8522928cdba4962a9018afca34b8f23e9fe79d2a5a482066d637195",
+      "content_sha256": "dfe32af1089318f92be50b2b94ad9e05a9e2f7d0616f111e6cc93ad667e1cd8d"
+    },
+    {
+      "task_id": "p5-test-openid4vci_holder_binding-02",
+      "split": "test",
+      "protocol_family": "openid4vci_holder_binding",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the holder-bound credential issuance workflow in Tamarin. Participants are holder,issuer,authorization server; the cryptographic toolbox is signatures,nonce and hashing. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: holder creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "holder",
+        "issuer",
+        "authorization server"
+      ],
+      "cryptographic_primitives": "signatures,nonce and hashing",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_10079e02eb2e4e09ad6bb0d3",
+        "model:tm_3260bd799d1907e1cbd445c2"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_10079e02eb2e4e09ad6bb0d3",
+        "model:tm_3260bd799d1907e1cbd445c2"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "08a2b8390d33b860566cd641d89d9a8707afe5bd60cb9e7c52e6b80a7f18889b",
+      "content_sha256": "d731f457b69a9987ac7988e45d3644780fa26c1db952235dbfa71bbe22eccac1"
+    },
+    {
+      "task_id": "p5-test-openid4vci_holder_binding-03",
+      "split": "test",
+      "protocol_family": "openid4vci_holder_binding",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the holder-bound credential issuance workflow in Tamarin. Participants are holder,issuer,authorization server; the cryptographic toolbox is signatures,nonce and hashing. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: holder creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits executability_failure; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "holder",
+        "issuer",
+        "authorization server"
+      ],
+      "cryptographic_primitives": "signatures,nonce and hashing",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "executability_failure"
+      ],
+      "expected_model_ids": [
+        "model:tm_10079e02eb2e4e09ad6bb0d3",
+        "model:tm_3260bd799d1907e1cbd445c2"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_10079e02eb2e4e09ad6bb0d3",
+        "model:tm_3260bd799d1907e1cbd445c2"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "482f6a162f0f53448b38c6889cc3c2ade8c8b30f9638db4fd0268b43adefedd6",
+      "content_sha256": "b795ab17e098c640e0f7a8ed567bdd38cf7eace5f4bfc5fbe97ae512b46cca9e"
+    },
+    {
+      "task_id": "p5-test-openid4vci_holder_binding-04",
+      "split": "test",
+      "protocol_family": "openid4vci_holder_binding",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the holder-bound credential issuance workflow in Tamarin. Participants are holder,issuer,authorization server; the cryptographic toolbox is signatures,nonce and hashing. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: holder creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits unsupported_equational_theory; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "holder",
+        "issuer",
+        "authorization server"
+      ],
+      "cryptographic_primitives": "signatures,nonce and hashing",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "unsupported_equational_theory"
+      ],
+      "expected_model_ids": [
+        "model:tm_10079e02eb2e4e09ad6bb0d3",
+        "model:tm_3260bd799d1907e1cbd445c2"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_10079e02eb2e4e09ad6bb0d3",
+        "model:tm_3260bd799d1907e1cbd445c2"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "4e572fc1f4b42d9a58be671aa96e752e1c28130af55b4c4f5428cc4255d7c9d5",
+      "content_sha256": "c363339413b4cc9e58ed52ebe40e3ca06cfa4847721c79004516a584629d8ddd"
+    },
+    {
+      "task_id": "p5-test-challenge_response-01",
+      "split": "test",
+      "protocol_family": "challenge_response",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the fresh challenge response workflow in Tamarin. Participants are claimant,verifier; the cryptographic toolbox is MAC and nonces. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: claimant creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "claimant",
+        "verifier"
+      ],
+      "cryptographic_primitives": "MAC and nonces",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_01eac99f6169f47569ce9f0b",
+        "model:tm_02ceabf88fab73741d44897f",
+        "model:tm_03f8ce039c83020a54cb9ce5"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_01eac99f6169f47569ce9f0b",
+        "model:tm_02ceabf88fab73741d44897f",
+        "model:tm_03f8ce039c83020a54cb9ce5"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "e9d81807ec7ec00f429a9b92046dcc7a06a8ff5a5892f8a8b45ae1524660ccd1",
+      "content_sha256": "a4dfa79b31c76bd2c6518893a2e9b1229e62cf11ca046a9e0d9bcdc65e4fd749"
+    },
+    {
+      "task_id": "p5-test-challenge_response-02",
+      "split": "test",
+      "protocol_family": "challenge_response",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the fresh challenge response workflow in Tamarin. Participants are claimant,verifier; the cryptographic toolbox is MAC and nonces. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: claimant creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "claimant",
+        "verifier"
+      ],
+      "cryptographic_primitives": "MAC and nonces",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_01eac99f6169f47569ce9f0b",
+        "model:tm_02ceabf88fab73741d44897f",
+        "model:tm_03f8ce039c83020a54cb9ce5"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_01eac99f6169f47569ce9f0b",
+        "model:tm_02ceabf88fab73741d44897f",
+        "model:tm_03f8ce039c83020a54cb9ce5"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "42fd53d9e1cd29e24dbbad7b6bbd5bf1c8f48d7bc0878e978c10dab29a5b5dc6",
+      "content_sha256": "c4fdda9f0e18645978b085fbe6220dcdaed012ab197906c06ff1fc69aad23a43"
+    },
+    {
+      "task_id": "p5-test-challenge_response-03",
+      "split": "test",
+      "protocol_family": "challenge_response",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the fresh challenge response workflow in Tamarin. Participants are claimant,verifier; the cryptographic toolbox is MAC and nonces. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: claimant creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits secrecy_failure; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "claimant",
+        "verifier"
+      ],
+      "cryptographic_primitives": "MAC and nonces",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "secrecy_failure"
+      ],
+      "expected_model_ids": [
+        "model:tm_01eac99f6169f47569ce9f0b",
+        "model:tm_02ceabf88fab73741d44897f",
+        "model:tm_03f8ce039c83020a54cb9ce5"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_01eac99f6169f47569ce9f0b",
+        "model:tm_02ceabf88fab73741d44897f",
+        "model:tm_03f8ce039c83020a54cb9ce5"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "8d578c9e58b35a57945a9db1e22bec40231e8b37103aac2c9feb650b60cebd73",
+      "content_sha256": "48619e24280ae754720d884e79659aae9ad75b1fc12993fbbf75eb3c13f8a43e"
+    },
+    {
+      "task_id": "p5-test-challenge_response-04",
+      "split": "test",
+      "protocol_family": "challenge_response",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the fresh challenge response workflow in Tamarin. Participants are claimant,verifier; the cryptographic toolbox is MAC and nonces. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: claimant creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits well_formedness_error; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "claimant",
+        "verifier"
+      ],
+      "cryptographic_primitives": "MAC and nonces",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "well_formedness_error"
+      ],
+      "expected_model_ids": [
+        "model:tm_01eac99f6169f47569ce9f0b",
+        "model:tm_02ceabf88fab73741d44897f",
+        "model:tm_03f8ce039c83020a54cb9ce5"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_01eac99f6169f47569ce9f0b",
+        "model:tm_02ceabf88fab73741d44897f",
+        "model:tm_03f8ce039c83020a54cb9ce5"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "ec30903a33f09da9ca02f40e3b4b1425e539929918b4f70dcb98a2c02d3d8414",
+      "content_sha256": "0ebb1da43e3606a766dec8a94b816926499942a408a0ca1d7ef479d7534f9e19"
+    },
+    {
+      "task_id": "p5-test-stateful_access_control-01",
+      "split": "test",
+      "protocol_family": "stateful_access_control",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the stateful capability delegation workflow in Tamarin. Participants are owner,delegate,resource server; the cryptographic toolbox is hashing and signed capabilities. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: owner creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "owner",
+        "delegate",
+        "resource server"
+      ],
+      "cryptographic_primitives": "hashing and signed capabilities",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_13ab3ac43ed6a83ae9bf3d16",
+        "model:tm_1b1d1a1e4058aa7dff08da54",
+        "model:tm_208b35e6df73558ba6c5c4b2"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_13ab3ac43ed6a83ae9bf3d16",
+        "model:tm_1b1d1a1e4058aa7dff08da54",
+        "model:tm_208b35e6df73558ba6c5c4b2"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "af02477ad0050dbaad449e7d3787d1138113ea98fa3b90454af3aaf385704df7",
+      "content_sha256": "78107a87e22d0b7a251e388c7aa6269814940a1a0a9b2168d9e11ec469ccdd14"
+    },
+    {
+      "task_id": "p5-test-stateful_access_control-02",
+      "split": "test",
+      "protocol_family": "stateful_access_control",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the stateful capability delegation workflow in Tamarin. Participants are owner,delegate,resource server; the cryptographic toolbox is hashing and signed capabilities. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: owner creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "owner",
+        "delegate",
+        "resource server"
+      ],
+      "cryptographic_primitives": "hashing and signed capabilities",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_13ab3ac43ed6a83ae9bf3d16",
+        "model:tm_1b1d1a1e4058aa7dff08da54",
+        "model:tm_208b35e6df73558ba6c5c4b2"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_13ab3ac43ed6a83ae9bf3d16",
+        "model:tm_1b1d1a1e4058aa7dff08da54",
+        "model:tm_208b35e6df73558ba6c5c4b2"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "6cde14c7a0a91b200a386fb33a0a643d095f979bc6b509b91bb643db312c1abd",
+      "content_sha256": "9d507ebedec1e79448b74629ac8f168c43f03597d2c9d32805f795055b4bd8a3"
+    },
+    {
+      "task_id": "p5-test-stateful_access_control-03",
+      "split": "test",
+      "protocol_family": "stateful_access_control",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the stateful capability delegation workflow in Tamarin. Participants are owner,delegate,resource server; the cryptographic toolbox is hashing and signed capabilities. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: owner creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits lemma_mismatch; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "owner",
+        "delegate",
+        "resource server"
+      ],
+      "cryptographic_primitives": "hashing and signed capabilities",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "lemma_mismatch"
+      ],
+      "expected_model_ids": [
+        "model:tm_13ab3ac43ed6a83ae9bf3d16",
+        "model:tm_1b1d1a1e4058aa7dff08da54",
+        "model:tm_208b35e6df73558ba6c5c4b2"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_13ab3ac43ed6a83ae9bf3d16",
+        "model:tm_1b1d1a1e4058aa7dff08da54",
+        "model:tm_208b35e6df73558ba6c5c4b2"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "7d00be34837ed99b1bb4078f09c78e517a81dfc6dc0a82b58605f62d40491b22",
+      "content_sha256": "7579275952eeeb7bf3b6d4a17b1f103a012ea87c025bcc6aa9b33b45ed750a6e"
+    },
+    {
+      "task_id": "p5-test-stateful_access_control-04",
+      "split": "test",
+      "protocol_family": "stateful_access_control",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the stateful capability delegation workflow in Tamarin. Participants are owner,delegate,resource server; the cryptographic toolbox is hashing and signed capabilities. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: owner creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits illegal_state_lifecycle; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "owner",
+        "delegate",
+        "resource server"
+      ],
+      "cryptographic_primitives": "hashing and signed capabilities",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "illegal_state_lifecycle"
+      ],
+      "expected_model_ids": [
+        "model:tm_13ab3ac43ed6a83ae9bf3d16",
+        "model:tm_1b1d1a1e4058aa7dff08da54",
+        "model:tm_208b35e6df73558ba6c5c4b2"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_13ab3ac43ed6a83ae9bf3d16",
+        "model:tm_1b1d1a1e4058aa7dff08da54",
+        "model:tm_208b35e6df73558ba6c5c4b2"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "3853bcb2e28fc68586bc2b599384d5460997f82c8a103e2bdb576c97cf2711bf",
+      "content_sha256": "50b39e5c963731dd5707c9619ab108135a816af5520892fbc904cfd63942f917"
+    },
+    {
+      "task_id": "p5-test-symmetric_key_protocol-01",
+      "split": "test",
+      "protocol_family": "symmetric_key_protocol",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the pre-shared-key session setup workflow in Tamarin. Participants are initiator,responder; the cryptographic toolbox is symmetric encryption and MAC. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: initiator creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "initiator",
+        "responder"
+      ],
+      "cryptographic_primitives": "symmetric encryption and MAC",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0041da6db27dfee3226038f0",
+        "model:tm_005e55a6429d5cf5dcf0eb73",
+        "model:tm_0152b89ad2cc62d800f64356"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0041da6db27dfee3226038f0",
+        "model:tm_005e55a6429d5cf5dcf0eb73",
+        "model:tm_0152b89ad2cc62d800f64356"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "56797bc3029efd9d131dbcd3407fadf803a76b8be09174143fe2ccfb9f4c824c",
+      "content_sha256": "12b002cb8484c73caf84318806ca69d51e99e65c1bc2a648509e813b7a686bda"
+    },
+    {
+      "task_id": "p5-test-symmetric_key_protocol-02",
+      "split": "test",
+      "protocol_family": "symmetric_key_protocol",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the pre-shared-key session setup workflow in Tamarin. Participants are initiator,responder; the cryptographic toolbox is symmetric encryption and MAC. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: initiator creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "initiator",
+        "responder"
+      ],
+      "cryptographic_primitives": "symmetric encryption and MAC",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0041da6db27dfee3226038f0",
+        "model:tm_005e55a6429d5cf5dcf0eb73",
+        "model:tm_0152b89ad2cc62d800f64356"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0041da6db27dfee3226038f0",
+        "model:tm_005e55a6429d5cf5dcf0eb73",
+        "model:tm_0152b89ad2cc62d800f64356"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "7baf371eb3cfb037fa643806de6db712977a9a145051f9f474117a33bbfd57f5",
+      "content_sha256": "590c36d828cd8b86f9b744ab61bd9041f0e4b21b61c09790962e3797ae957adc"
+    },
+    {
+      "task_id": "p5-test-symmetric_key_protocol-03",
+      "split": "test",
+      "protocol_family": "symmetric_key_protocol",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the pre-shared-key session setup workflow in Tamarin. Participants are initiator,responder; the cryptographic toolbox is symmetric encryption and MAC. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: initiator creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits timeout; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "initiator",
+        "responder"
+      ],
+      "cryptographic_primitives": "symmetric encryption and MAC",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "timeout"
+      ],
+      "expected_model_ids": [
+        "model:tm_0041da6db27dfee3226038f0",
+        "model:tm_005e55a6429d5cf5dcf0eb73",
+        "model:tm_0152b89ad2cc62d800f64356"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0041da6db27dfee3226038f0",
+        "model:tm_005e55a6429d5cf5dcf0eb73",
+        "model:tm_0152b89ad2cc62d800f64356"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "75f635421ac563d31347b262ffacccb900808e4731a8a502e704cc52538be2a8",
+      "content_sha256": "5bcc18ed9d2d2375e2a404ab9efd0fbff416227a1ceb7a54becae74fe251c70d"
+    },
+    {
+      "task_id": "p5-test-symmetric_key_protocol-04",
+      "split": "test",
+      "protocol_family": "symmetric_key_protocol",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the pre-shared-key session setup workflow in Tamarin. Participants are initiator,responder; the cryptographic toolbox is symmetric encryption and MAC. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: initiator creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits missing_message_rule; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "initiator",
+        "responder"
+      ],
+      "cryptographic_primitives": "symmetric encryption and MAC",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "missing_message_rule"
+      ],
+      "expected_model_ids": [
+        "model:tm_0041da6db27dfee3226038f0",
+        "model:tm_005e55a6429d5cf5dcf0eb73",
+        "model:tm_0152b89ad2cc62d800f64356"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0041da6db27dfee3226038f0",
+        "model:tm_005e55a6429d5cf5dcf0eb73",
+        "model:tm_0152b89ad2cc62d800f64356"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "3c2a312992e77dc52db542273167dbb79376dec84833fbaadc94278074a59807",
+      "content_sha256": "86bef1bbacb1c2a44ff7bac1ea50f36f20f585b841d15c38c62164637f039601"
+    },
+    {
+      "task_id": "p5-test-post_quantum_key_exchange-01",
+      "split": "test",
+      "protocol_family": "post_quantum_key_exchange",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the post-quantum encapsulation handshake workflow in Tamarin. Participants are client,server; the cryptographic toolbox is KEM encapsulation and KDF. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: client creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "client",
+        "server"
+      ],
+      "cryptographic_primitives": "KEM encapsulation and KDF",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_4d8ef7ebcc028a536eb73829",
+        "model:tm_55c6cc8a519285546cc78a7c",
+        "model:tm_a3db8f44914bb22840b34f64"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_4d8ef7ebcc028a536eb73829",
+        "model:tm_55c6cc8a519285546cc78a7c",
+        "model:tm_a3db8f44914bb22840b34f64"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "cfe5ae1a6286b9abc6e5041dbb6a9c9f5654e624de69ad534fa57ef909c88730",
+      "content_sha256": "d3a988ce13c243715c222314c286b10688be828bb951dfcc2e3a469f16d6b1f3"
+    },
+    {
+      "task_id": "p5-test-post_quantum_key_exchange-02",
+      "split": "test",
+      "protocol_family": "post_quantum_key_exchange",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the post-quantum encapsulation handshake workflow in Tamarin. Participants are client,server; the cryptographic toolbox is KEM encapsulation and KDF. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: client creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "client",
+        "server"
+      ],
+      "cryptographic_primitives": "KEM encapsulation and KDF",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_4d8ef7ebcc028a536eb73829",
+        "model:tm_55c6cc8a519285546cc78a7c",
+        "model:tm_a3db8f44914bb22840b34f64"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_4d8ef7ebcc028a536eb73829",
+        "model:tm_55c6cc8a519285546cc78a7c",
+        "model:tm_a3db8f44914bb22840b34f64"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "65a92956ebc8b68dce1ad9b7a88b5b6c24825d2cd314f1d0ed9fa579ffaac179",
+      "content_sha256": "65f33bb33074b542b0c27365499862cd8487db369cf00560642ab9a28c071430"
+    },
+    {
+      "task_id": "p5-test-post_quantum_key_exchange-03",
+      "split": "test",
+      "protocol_family": "post_quantum_key_exchange",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the post-quantum encapsulation handshake workflow in Tamarin. Participants are client,server; the cryptographic toolbox is KEM encapsulation and KDF. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: client creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits parse_error; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "client",
+        "server"
+      ],
+      "cryptographic_primitives": "KEM encapsulation and KDF",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "parse_error"
+      ],
+      "expected_model_ids": [
+        "model:tm_4d8ef7ebcc028a536eb73829",
+        "model:tm_55c6cc8a519285546cc78a7c",
+        "model:tm_a3db8f44914bb22840b34f64"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_4d8ef7ebcc028a536eb73829",
+        "model:tm_55c6cc8a519285546cc78a7c",
+        "model:tm_a3db8f44914bb22840b34f64"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "b44ac451bf9c7edb9db835b8976df2e4a32c2d5decb2886ccc27c7cbe004cf8e",
+      "content_sha256": "6602fae0c172476ffe1754a1a6006a3e4792c5decf5f41d75082d757e2b9df89"
+    },
+    {
+      "task_id": "p5-test-post_quantum_key_exchange-04",
+      "split": "test",
+      "protocol_family": "post_quantum_key_exchange",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the post-quantum encapsulation handshake workflow in Tamarin. Participants are client,server; the cryptographic toolbox is KEM encapsulation and KDF. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: client creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits executability_failure; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "client",
+        "server"
+      ],
+      "cryptographic_primitives": "KEM encapsulation and KDF",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "executability_failure"
+      ],
+      "expected_model_ids": [
+        "model:tm_4d8ef7ebcc028a536eb73829",
+        "model:tm_55c6cc8a519285546cc78a7c",
+        "model:tm_a3db8f44914bb22840b34f64"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_4d8ef7ebcc028a536eb73829",
+        "model:tm_55c6cc8a519285546cc78a7c",
+        "model:tm_a3db8f44914bb22840b34f64"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "d4bf22e46f208ba53277de005d0dea55abd17c10641217f533c9cfa11953aea3",
+      "content_sha256": "392e75e24efaec9cafffc56498050676127efed1cd270f1faa095b585bf3e2de"
+    },
+    {
+      "task_id": "p5-test-voting_privacy-01",
+      "split": "test",
+      "protocol_family": "voting_privacy",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the anonymous ballot submission workflow in Tamarin. Participants are voter,registrar,tally; the cryptographic toolbox is blind signatures and commitments. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: voter creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "voter",
+        "registrar",
+        "tally"
+      ],
+      "cryptographic_primitives": "blind signatures and commitments",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0750f10b0cbc090119ea7c93",
+        "model:tm_075a0fd943991836966611e3",
+        "model:tm_0a8aad928787615af0453016"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0750f10b0cbc090119ea7c93",
+        "model:tm_075a0fd943991836966611e3",
+        "model:tm_0a8aad928787615af0453016"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "15fb01c0336bbc28b208ca5c22aaff2974dacb70f1a901d22608b6bb1b942606",
+      "content_sha256": "b445719f467b9f3919ec66fdd82455717f280af014853144dc13126a40faf3a0"
+    },
+    {
+      "task_id": "p5-test-voting_privacy-02",
+      "split": "test",
+      "protocol_family": "voting_privacy",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the anonymous ballot submission workflow in Tamarin. Participants are voter,registrar,tally; the cryptographic toolbox is blind signatures and commitments. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: voter creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "voter",
+        "registrar",
+        "tally"
+      ],
+      "cryptographic_primitives": "blind signatures and commitments",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0750f10b0cbc090119ea7c93",
+        "model:tm_075a0fd943991836966611e3",
+        "model:tm_0a8aad928787615af0453016"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0750f10b0cbc090119ea7c93",
+        "model:tm_075a0fd943991836966611e3",
+        "model:tm_0a8aad928787615af0453016"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "aeca4c8b620a14d04bfeea9a03a92e6dc71beb0bf5dff33e6bfb0b1a872001e5",
+      "content_sha256": "7cf78276ee80a1567ff96ef70c491141ab465bdafa079d5c079d1cd38329428f"
+    },
+    {
+      "task_id": "p5-test-voting_privacy-03",
+      "split": "test",
+      "protocol_family": "voting_privacy",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the anonymous ballot submission workflow in Tamarin. Participants are voter,registrar,tally; the cryptographic toolbox is blind signatures and commitments. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: voter creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits unbound_variable; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "voter",
+        "registrar",
+        "tally"
+      ],
+      "cryptographic_primitives": "blind signatures and commitments",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "unbound_variable"
+      ],
+      "expected_model_ids": [
+        "model:tm_0750f10b0cbc090119ea7c93",
+        "model:tm_075a0fd943991836966611e3",
+        "model:tm_0a8aad928787615af0453016"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0750f10b0cbc090119ea7c93",
+        "model:tm_075a0fd943991836966611e3",
+        "model:tm_0a8aad928787615af0453016"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "41d7319b9aa209dbc0b2ffedb00ae04e917c70b8fbb8ebc8b6e9bc956e1c6cb7",
+      "content_sha256": "8298852d7b9f9bed2e0db1c35d14d2e9bc94e1b4cc216efb93236c94e77f00af"
+    },
+    {
+      "task_id": "p5-test-voting_privacy-04",
+      "split": "test",
+      "protocol_family": "voting_privacy",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the anonymous ballot submission workflow in Tamarin. Participants are voter,registrar,tally; the cryptographic toolbox is blind signatures and commitments. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: voter creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits secrecy_failure; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "voter",
+        "registrar",
+        "tally"
+      ],
+      "cryptographic_primitives": "blind signatures and commitments",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "secrecy_failure"
+      ],
+      "expected_model_ids": [
+        "model:tm_0750f10b0cbc090119ea7c93",
+        "model:tm_075a0fd943991836966611e3",
+        "model:tm_0a8aad928787615af0453016"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0750f10b0cbc090119ea7c93",
+        "model:tm_075a0fd943991836966611e3",
+        "model:tm_0a8aad928787615af0453016"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "cb3c97ac1bda21a972b49aacec720f3f269ef4a9f7554205ec1954ad2bf908f5",
+      "content_sha256": "337a6014e645ede841914e517b16a9a866aeb9320f1db2618fa1033e9d0825ab"
+    },
+    {
+      "task_id": "p5-test-public_key_authentication-01",
+      "split": "test",
+      "protocol_family": "public_key_authentication",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the mutual certificate authentication workflow in Tamarin. Participants are principal A,principal B,CA; the cryptographic toolbox is signatures and public keys. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: principal A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "principal A",
+        "principal B",
+        "CA"
+      ],
+      "cryptographic_primitives": "signatures and public keys",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0765fb61e4f6a8d0380c801c",
+        "model:tm_0f6ba6b682b13b968a5b7226",
+        "model:tm_3ea4b468afa3fa581310974c"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0765fb61e4f6a8d0380c801c",
+        "model:tm_0f6ba6b682b13b968a5b7226",
+        "model:tm_3ea4b468afa3fa581310974c"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "0c925d294946cc16c2c5d9854f4082f28d0a4b234794d490fbbdaca94804ad1b",
+      "content_sha256": "6d057180244363c901d5e7a6ca619a493c4d36f1c9c2020925a4d1cfb55e92cd"
+    },
+    {
+      "task_id": "p5-test-public_key_authentication-02",
+      "split": "test",
+      "protocol_family": "public_key_authentication",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the mutual certificate authentication workflow in Tamarin. Participants are principal A,principal B,CA; the cryptographic toolbox is signatures and public keys. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: principal A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "principal A",
+        "principal B",
+        "CA"
+      ],
+      "cryptographic_primitives": "signatures and public keys",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_0765fb61e4f6a8d0380c801c",
+        "model:tm_0f6ba6b682b13b968a5b7226",
+        "model:tm_3ea4b468afa3fa581310974c"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0765fb61e4f6a8d0380c801c",
+        "model:tm_0f6ba6b682b13b968a5b7226",
+        "model:tm_3ea4b468afa3fa581310974c"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "8dc996bd82fccd391dc640923f980ac9860c7776af456e754e991c4cc7d78980",
+      "content_sha256": "95942b8442a4caeabd2a1f399ee7da85e860b4f5cced19b2993b779464714eab"
+    },
+    {
+      "task_id": "p5-test-public_key_authentication-03",
+      "split": "test",
+      "protocol_family": "public_key_authentication",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the mutual certificate authentication workflow in Tamarin. Participants are principal A,principal B,CA; the cryptographic toolbox is signatures and public keys. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: principal A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits missing_source; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "principal A",
+        "principal B",
+        "CA"
+      ],
+      "cryptographic_primitives": "signatures and public keys",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "missing_source"
+      ],
+      "expected_model_ids": [
+        "model:tm_0765fb61e4f6a8d0380c801c",
+        "model:tm_0f6ba6b682b13b968a5b7226",
+        "model:tm_3ea4b468afa3fa581310974c"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0765fb61e4f6a8d0380c801c",
+        "model:tm_0f6ba6b682b13b968a5b7226",
+        "model:tm_3ea4b468afa3fa581310974c"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "062a4b7ad844b43f8050b050aaf296212d168a6196abf8b8467b7cce55b0c766",
+      "content_sha256": "f63164bb68a32123f6d80ae1a02b96b28ec1b95b4bd591a57a24df32e86cd785"
+    },
+    {
+      "task_id": "p5-test-public_key_authentication-04",
+      "split": "test",
+      "protocol_family": "public_key_authentication",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the mutual certificate authentication workflow in Tamarin. Participants are principal A,principal B,CA; the cryptographic toolbox is signatures and public keys. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: principal A creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits lemma_mismatch; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "principal A",
+        "principal B",
+        "CA"
+      ],
+      "cryptographic_primitives": "signatures and public keys",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "lemma_mismatch"
+      ],
+      "expected_model_ids": [
+        "model:tm_0765fb61e4f6a8d0380c801c",
+        "model:tm_0f6ba6b682b13b968a5b7226",
+        "model:tm_3ea4b468afa3fa581310974c"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_0765fb61e4f6a8d0380c801c",
+        "model:tm_0f6ba6b682b13b968a5b7226",
+        "model:tm_3ea4b468afa3fa581310974c"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "346874e320fe174a67b432a62a53667fe80629477470d53f4f26bd093f4f13bf",
+      "content_sha256": "b5eab3954c42a90e996dbb4d46af8090a056a8e658c820a9b2c1dd7017188457"
+    },
+    {
+      "task_id": "p5-test-payment_transaction-01",
+      "split": "test",
+      "protocol_family": "payment_transaction",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the merchant payment authorization workflow in Tamarin. Participants are payer,merchant,bank; the cryptographic toolbox is MAC,signatures and transaction nonce. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: payer creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "payer",
+        "merchant",
+        "bank"
+      ],
+      "cryptographic_primitives": "MAC,signatures and transaction nonce",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_003c8d640b58cafd03b75ff5",
+        "model:tm_02d4c7b705a9db216a9d99ae",
+        "model:tm_06136499ac9516ff670dc7b5"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_003c8d640b58cafd03b75ff5",
+        "model:tm_02d4c7b705a9db216a9d99ae",
+        "model:tm_06136499ac9516ff670dc7b5"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "ba02e69dfa15605163f4a6b94b0d141282518453bf52b7b2873aff856e785d5c",
+      "content_sha256": "16f98be6fb79286448ad6a6e5d6541ca98d463433f613d20d68828db84f0c001"
+    },
+    {
+      "task_id": "p5-test-payment_transaction-02",
+      "split": "test",
+      "protocol_family": "payment_transaction",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the merchant payment authorization workflow in Tamarin. Participants are payer,merchant,bank; the cryptographic toolbox is MAC,signatures and transaction nonce. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: payer creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "payer",
+        "merchant",
+        "bank"
+      ],
+      "cryptographic_primitives": "MAC,signatures and transaction nonce",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_003c8d640b58cafd03b75ff5",
+        "model:tm_02d4c7b705a9db216a9d99ae",
+        "model:tm_06136499ac9516ff670dc7b5"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_003c8d640b58cafd03b75ff5",
+        "model:tm_02d4c7b705a9db216a9d99ae",
+        "model:tm_06136499ac9516ff670dc7b5"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "7d5fe308804f0b1a6dcf99be9cc02a25a81033b5c0a7489faa332bef09de2ac3",
+      "content_sha256": "c1eb828a65db842690f056fb461e5fd7ffaeacf8c41612c085115bb1806028c4"
+    },
+    {
+      "task_id": "p5-test-payment_transaction-03",
+      "split": "test",
+      "protocol_family": "payment_transaction",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the merchant payment authorization workflow in Tamarin. Participants are payer,merchant,bank; the cryptographic toolbox is MAC,signatures and transaction nonce. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: payer creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits missing_honest_trace; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "payer",
+        "merchant",
+        "bank"
+      ],
+      "cryptographic_primitives": "MAC,signatures and transaction nonce",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "missing_honest_trace"
+      ],
+      "expected_model_ids": [
+        "model:tm_003c8d640b58cafd03b75ff5",
+        "model:tm_02d4c7b705a9db216a9d99ae",
+        "model:tm_06136499ac9516ff670dc7b5"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_003c8d640b58cafd03b75ff5",
+        "model:tm_02d4c7b705a9db216a9d99ae",
+        "model:tm_06136499ac9516ff670dc7b5"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "eed3d119031a165619f3ac4d9cc645324316074bc12bf82ba672b46299b4ba5e",
+      "content_sha256": "20c159940e8dfd86ac44a1993924e8965386e154fad8a8877c28101364922f6c"
+    },
+    {
+      "task_id": "p5-test-payment_transaction-04",
+      "split": "test",
+      "protocol_family": "payment_transaction",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the merchant payment authorization workflow in Tamarin. Participants are payer,merchant,bank; the cryptographic toolbox is MAC,signatures and transaction nonce. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: payer creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits timeout; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "payer",
+        "merchant",
+        "bank"
+      ],
+      "cryptographic_primitives": "MAC,signatures and transaction nonce",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "timeout"
+      ],
+      "expected_model_ids": [
+        "model:tm_003c8d640b58cafd03b75ff5",
+        "model:tm_02d4c7b705a9db216a9d99ae",
+        "model:tm_06136499ac9516ff670dc7b5"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_003c8d640b58cafd03b75ff5",
+        "model:tm_02d4c7b705a9db216a9d99ae",
+        "model:tm_06136499ac9516ff670dc7b5"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "358ae4f1756b21d2565f0abe59b92bbeab9223b0481b8dff5ccb9be226301b3a",
+      "content_sha256": "fcf7f2c41301b04a72d8a387a812dce3680aeda00c113c2240bff563d1ec1e00"
+    },
+    {
+      "task_id": "p5-test-business_process_collaboration-01",
+      "split": "test",
+      "protocol_family": "business_process_collaboration",
+      "protocol_variant": "normal_authentication",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 1: formalize the multi-party approval workflow workflow in Tamarin. Participants are requester,approver,auditor; the cryptographic toolbox is signatures and append-only state. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: requester creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "requester",
+        "approver",
+        "auditor"
+      ],
+      "cryptographic_primitives": "signatures and append-only state",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_1c7881c94a6414cc5e4dfcd3",
+        "model:tm_537798c808fc853557bd875b",
+        "model:tm_6f0810f35a81c1696772e3b7"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_1c7881c94a6414cc5e4dfcd3",
+        "model:tm_537798c808fc853557bd875b",
+        "model:tm_6f0810f35a81c1696772e3b7"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "704b2738f7f4930885187ca43e0b69b3292a650c1b48c2a952fcdc967dc59945",
+      "content_sha256": "d1ef2d64e755f618efe18b037ccc2ba6f2df6bdf9d08a4281ba45ab367c395bc"
+    },
+    {
+      "task_id": "p5-test-business_process_collaboration-02",
+      "split": "test",
+      "protocol_family": "business_process_collaboration",
+      "protocol_variant": "normal_compromise",
+      "task_kind": "normal",
+      "natural_language": "Independent evaluation scenario 2: formalize the multi-party approval workflow workflow in Tamarin. Participants are requester,approver,auditor; the cryptographic toolbox is signatures and append-only state. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: requester creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy, forward_secrecy. Construct an executable specification and demonstrate a complete benign run. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "requester",
+        "approver",
+        "auditor"
+      ],
+      "cryptographic_primitives": "signatures and append-only state",
+      "security_properties": [
+        "executability",
+        "secrecy",
+        "forward_secrecy"
+      ],
+      "expected_failure_codes": [],
+      "expected_model_ids": [
+        "model:tm_1c7881c94a6414cc5e4dfcd3",
+        "model:tm_537798c808fc853557bd875b",
+        "model:tm_6f0810f35a81c1696772e3b7"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_1c7881c94a6414cc5e4dfcd3",
+        "model:tm_537798c808fc853557bd875b",
+        "model:tm_6f0810f35a81c1696772e3b7"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "59bc7695a416ce8f71755bf9dfdf452d621ac261eddbeba21283f75bc9a02ab3",
+      "content_sha256": "948380cba563d225caa5bcea526d273dde79a99002c04b0cd9ed58833f0a41c1"
+    },
+    {
+      "task_id": "p5-test-business_process_collaboration-03",
+      "split": "test",
+      "protocol_family": "business_process_collaboration",
+      "protocol_variant": "fault_local",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 3: formalize the multi-party approval workflow workflow in Tamarin. Participants are requester,approver,auditor; the cryptographic toolbox is signatures and append-only state. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: requester creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, authentication. A defective draft exhibits authentication_failure; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "requester",
+        "approver",
+        "auditor"
+      ],
+      "cryptographic_primitives": "signatures and append-only state",
+      "security_properties": [
+        "executability",
+        "authentication"
+      ],
+      "expected_failure_codes": [
+        "authentication_failure"
+      ],
+      "expected_model_ids": [
+        "model:tm_1c7881c94a6414cc5e4dfcd3",
+        "model:tm_537798c808fc853557bd875b",
+        "model:tm_6f0810f35a81c1696772e3b7"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_1c7881c94a6414cc5e4dfcd3",
+        "model:tm_537798c808fc853557bd875b",
+        "model:tm_6f0810f35a81c1696772e3b7"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "1556ddd505d3d9579de73949111d683a7f16ad3336cf3d078797a4e86462bb06",
+      "content_sha256": "c284e6e69c448d06f6b54110920f44439d7126b5fc9de029976885b34df1a58b"
+    },
+    {
+      "task_id": "p5-test-business_process_collaboration-04",
+      "split": "test",
+      "protocol_family": "business_process_collaboration",
+      "protocol_variant": "fault_property",
+      "task_kind": "intentional_error",
+      "natural_language": "Independent evaluation scenario 4: formalize the multi-party approval workflow workflow in Tamarin. Participants are requester,approver,auditor; the cryptographic toolbox is signatures and append-only state. An adversary schedules and rewrites all network traffic and may reveal state only at declared compromise events. The intended exchange is: requester creates a fresh session nonce and sends a family-specific request; the next role returns a transcript-bound response; the final role records completion. Prove executability, secrecy. A defective draft exhibits parse_error; correct that defect while retaining every claim. Use auditable events at initiation, transmission, decision and termination, with no test-oracle assumptions.",
+      "roles": [
+        "requester",
+        "approver",
+        "auditor"
+      ],
+      "cryptographic_primitives": "signatures and append-only state",
+      "security_properties": [
+        "executability",
+        "secrecy"
+      ],
+      "expected_failure_codes": [
+        "parse_error"
+      ],
+      "expected_model_ids": [
+        "model:tm_1c7881c94a6414cc5e4dfcd3",
+        "model:tm_537798c808fc853557bd875b",
+        "model:tm_6f0810f35a81c1696772e3b7"
+      ],
+      "expected_evidence_ids": [
+        "model:tm_1c7881c94a6414cc5e4dfcd3",
+        "model:tm_537798c808fc853557bd875b",
+        "model:tm_6f0810f35a81c1696772e3b7"
+      ],
+      "forbidden_evidence_ids": [],
+      "repetitions": 3,
+      "structural_fingerprint": "412cd73ac55e9775fb03e23ee6001786c07746795ebd7288a9c9949675873a06",
+      "content_sha256": "23058e96b467a58eb138d3288878bb32e30c19516e119fa83c55880b019f3035"
+    }
+  ],
+  "dataset_sha256": "4a4352d807d044a0c3636334211185e9311ae8ba4e885ac812fe8ca9a58a9cff",
+  "generated_at": "2026-08-16T05:57:16.821564+00:00"
+}

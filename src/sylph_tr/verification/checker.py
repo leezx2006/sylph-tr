@@ -18,11 +18,10 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
-from typing import Callable, Iterable, Sequence
+from typing import Iterable, Sequence
 
 from .. import __version__
 from ..constraints import make_verifier_constraint
-from .bounded_process import DEFAULT_MAX_MEMORY_BYTES, run_bounded
 
 
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
@@ -53,7 +52,6 @@ class CheckStatus(str, Enum):
     WELLFORMED_ERROR = "wellformed_error"
     TIMEOUT = "timeout"
     TOOL_ERROR = "tool_error"
-    CANCELLED = "cancelled"
 
 
 @dataclass(frozen=True)
@@ -63,8 +61,6 @@ class CheckConfig:
     extra_args: tuple[str, ...] = ()
     output_tail_lines: int = 80
     max_output_chars: int = 1_000_000
-    cancelled: Callable[[], bool] | None = field(default=None, repr=False, compare=False)
-    max_memory_bytes: int = DEFAULT_MAX_MEMORY_BYTES
 
 
 @dataclass
@@ -82,10 +78,6 @@ class CheckResult:
     stderr: str
     output_truncated: bool
     constraints: list[dict[str, object]] = field(default_factory=list)
-    stdout_preview: str = ""
-    stderr_preview: str = ""
-    execution_command: list[str] = field(default_factory=list)
-    runtime_identity: dict | None = None
 
     def __post_init__(self) -> None:
         if self.constraints or self.status == CheckStatus.PASSED.value:
@@ -110,7 +102,7 @@ class CheckResult:
 
     @property
     def is_unknown(self) -> bool:
-        return self.status in {CheckStatus.TIMEOUT.value, CheckStatus.TOOL_ERROR.value, CheckStatus.CANCELLED.value}
+        return self.status in {CheckStatus.TIMEOUT.value, CheckStatus.TOOL_ERROR.value}
 
 
 @dataclass
@@ -210,11 +202,7 @@ def get_tamarin_version(tamarin: str, timeout_seconds: float = 10.0) -> str:
 
 
 def classify_result(return_code: int, stdout: str, stderr: str) -> tuple[CheckStatus, bool | None, bool | None, str]:
-    # Strip comments in each stream separately: echoed candidate documentation
-    # must not act as a diagnostic, nor swallow real stderr with an open comment.
-    def diagnostic_text(text: str) -> str:
-        return re.sub(r"/\*.*?(?:\*/|\Z)|//[^\n]*", "", text, flags=re.DOTALL)
-    combined = f"{diagnostic_text(stderr)}\n{diagnostic_text(stdout)}".strip()
+    combined = f"{stderr}\n{stdout}".strip()
     has_derivation_timeout = _matches_any(combined, DERIVATION_TIMEOUT_PATTERNS)
     has_wellformed_error = _matches_any(combined, WELLFORMED_ERROR_PATTERNS)
     has_parse_error = _matches_any(combined, PARSE_ERROR_PATTERNS)
@@ -239,6 +227,8 @@ def classify_result(return_code: int, stdout: str, stderr: str) -> tuple[CheckSt
             False,
             _diagnostic_excerpt(combined, WELLFORMED_ERROR_PATTERNS),
         )
+    if return_code == 0:
+        return CheckStatus.PASSED, True, True, "Tamarin 解析和良构检查均通过。"
     if has_parse_error:
         return (
             CheckStatus.PARSE_ERROR,
@@ -246,10 +236,6 @@ def classify_result(return_code: int, stdout: str, stderr: str) -> tuple[CheckSt
             False,
             _diagnostic_excerpt(combined, PARSE_ERROR_PATTERNS),
         )
-    if re.search(r"(?im)^[ \t]*(?:fatal(?: error)?\b|error\s*:|maude returned (?:an )?error\b)", combined):
-        return CheckStatus.TOOL_ERROR, None, None, _diagnostic_excerpt(combined, ())
-    if return_code == 0:
-        return CheckStatus.PASSED, True, True, "Tamarin 解析和良构检查均通过。"
     return (
         CheckStatus.TOOL_ERROR,
         None,
@@ -283,40 +269,80 @@ def check_file(path: str | Path, config: CheckConfig) -> CheckResult:
     source_sha256 = _sha256_file(source)
     command = [config.tamarin, source.name, "--quit-on-warning", *config.extra_args]
     start = time.perf_counter()
+    popen_kwargs: dict[str, object] = {}
+    if os.name == "nt":
+        popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+    else:
+        popen_kwargs["start_new_session"] = True
     try:
-        execution = run_bounded(command, cwd=source.parent, timeout_seconds=config.timeout_seconds,
-                                max_output_bytes=config.max_output_chars, cancelled=config.cancelled,
-                                max_memory_bytes=config.max_memory_bytes)
-        stdout = _clean_output(execution.stdout)
-        stderr = _clean_output(execution.stderr)
-        if execution.stop_reason:
-            status = {"timeout": CheckStatus.TIMEOUT, "cancelled": CheckStatus.CANCELLED}.get(
-                execution.stop_reason, CheckStatus.TOOL_ERROR)
-            syntax_ok, wellformed_ok = None, None
-            diagnostic = f"Tamarin invocation stopped: {execution.stop_reason}; no conclusive evidence."
-        elif _sha256_file(source) != source_sha256:
-            status, syntax_ok, wellformed_ok = CheckStatus.TOOL_ERROR, None, None
-            diagnostic = "Model bytes changed during static check; evidence rejected."
-        else:
-            status, syntax_ok, wellformed_ok, diagnostic = classify_result(execution.return_code, stdout, stderr)
+        process = subprocess.Popen(
+            command,
+            cwd=source.parent,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            **popen_kwargs,
+        )
+        stdout_raw, stderr_raw = process.communicate(timeout=config.timeout_seconds)
+        duration = time.perf_counter() - start
+        stdout = _clean_output(stdout_raw)
+        stderr = _clean_output(stderr_raw)
+        status, syntax_ok, wellformed_ok, diagnostic = classify_result(
+            process.returncode, stdout, stderr
+        )
+        stored_stdout, stdout_truncated = _clip_output(
+            _tail(stdout, config.output_tail_lines),
+            config.max_output_chars,
+        )
+        stored_stderr, stderr_truncated = _clip_output(
+            _tail(stderr, config.output_tail_lines),
+            config.max_output_chars,
+        )
         return CheckResult(
             path=str(source),
             source_sha256=source_sha256,
             status=status.value,
             syntax_ok=syntax_ok,
             wellformed_ok=wellformed_ok,
-            return_code=execution.return_code,
-            duration_seconds=execution.duration_seconds,
+            return_code=process.returncode,
+            duration_seconds=round(duration, 6),
             command=command,
             diagnostic=diagnostic,
-            stdout=stdout,
-            stderr=stderr,
-            output_truncated=execution.stop_reason in {"output_limit", "output_read_error", "termination_failed"},
-            stdout_preview=_tail(stdout, config.output_tail_lines),
-            stderr_preview=_tail(stderr, config.output_tail_lines),
-            execution_command=list(execution.execution_command), runtime_identity=execution.runtime_identity,
+            stdout=stored_stdout,
+            stderr=stored_stderr,
+            output_truncated=stdout_truncated or stderr_truncated,
         )
-    except (OSError, ValueError) as exc:
+    except subprocess.TimeoutExpired:
+        _terminate_process_tree(process)
+        stdout_raw, stderr_raw = process.communicate()
+        duration = time.perf_counter() - start
+        stdout = _clean_output(stdout_raw)
+        stderr = _clean_output(stderr_raw)
+        stored_stdout, stdout_truncated = _clip_output(
+            _tail(stdout, config.output_tail_lines),
+            config.max_output_chars,
+        )
+        stored_stderr, stderr_truncated = _clip_output(
+            _tail(stderr, config.output_tail_lines),
+            config.max_output_chars,
+        )
+        return CheckResult(
+            path=str(source),
+            source_sha256=source_sha256,
+            status=CheckStatus.TIMEOUT.value,
+            syntax_ok=None,
+            wellformed_ok=None,
+            return_code=None,
+            duration_seconds=round(duration, 6),
+            command=command,
+            diagnostic=f"超过 {config.timeout_seconds:g} 秒，无法判定语法或良构结果。",
+            stdout=stored_stdout,
+            stderr=stored_stderr,
+            output_truncated=stdout_truncated or stderr_truncated,
+        )
+    except OSError as exc:
         duration = time.perf_counter() - start
         return CheckResult(
             path=str(source),

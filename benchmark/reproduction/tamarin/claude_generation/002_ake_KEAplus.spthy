@@ -1,0 +1,78 @@
+theory KEA_Plus
+begin
+
+builtins: diffie-hellman, hashing
+
+// Public key infrastructure
+rule Register_pk:
+    [ Fr(~lk) ]
+  -->
+    [ !Ltk($A, ~lk), !Pk($A, 'g'^~lk), Out('g'^~lk) ]
+
+// Restriction to ensure unique key per agent
+restriction one_key_per_name:
+    "All A k1 k2 #i #j. 
+        !Ltk(A, k1)@i & !Ltk(A, k2)@j ==> k1 = k2"
+
+// Initiator role: step 1 - initiate key exchange
+rule Init_1:
+    let 
+        X = 'g'^~x    // Ephemeral public key
+        kI = h(<~x, 'g'^~lkR, $R, X>)  // Derived key
+    in
+    [ Fr(~x),            // Fresh ephemeral secret
+      !Ltk($I, ~lkI),    // Initiator's long-term key
+      !Pk($R, 'g'^~lkR)  // Responder's public key
+    ]
+  --[ Init($I, $R, kI) ]->
+    [ Init_1($I, $R, ~x, ~lkI, kI),
+      Out(<$I, $R, X>) ]
+
+// Responder role
+rule Resp:
+    let
+        X = 'g'^~x    // Initiator's ephemeral public key
+        Y = 'g'^~y    // Responder's ephemeral public key
+        kR = h(<~x, 'g'^~lkR, $R, X>) // Derived key
+    in
+    [ In(<$I, $R, X>),   // Receive initiator's message
+      Fr(~y),            // Fresh ephemeral secret
+      !Ltk($R, ~lkR),    // Responder's long-term key
+      !Pk($I, 'g'^~lkI)  // Initiator's public key
+    ]
+  --[ Resp($I, $R, kR) ]->
+    [ Resp_1($I, $R, ~y, ~lkR, kR),
+      Out(<$R, $I, Y, kR>) ]
+
+// Initiator role: step 2 - complete key exchange
+rule Init_2:
+    let
+        Y = 'g'^~y    // Responder's ephemeral public key
+    in
+    [ Init_1($I, $R, ~x, ~lkI, kI),
+      In(<$R, $I, Y, kI>) ]
+  --[ KeyEstablished($I, $R, kI),
+      Secret($I, $R, kI) ]->
+    [ !SessionKey($I, $R, kI) ]
+
+// Key secrecy
+lemma key_secrecy:
+    "All I R k #i.
+        Secret(I, R, k)@i ==>
+        not(Ex #j. K(k)@j)"
+
+// Key establishment
+lemma key_establishment:
+    exists-trace
+    "Ex I R k #i.
+        KeyEstablished(I, R, k)@i"
+
+// Key indistinguishability (model as an observational equivalence property)
+// This would typically be done using Tamarin's diff equivalence, but we model it 
+// here as a standard trace property for simplicity
+lemma key_indistinguishability:
+    "All I R k #i.
+        KeyEstablished(I, R, k)@i ==>
+        not(Ex #j. K(k)@j)"
+
+end

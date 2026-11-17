@@ -14,21 +14,7 @@ from .checker import (
     write_reports,
 )
 from .environment import collect_toolchain_fingerprint
-from .proofs import (
-    ProofConfig,
-    ProofResult,
-    ProofStatus,
-    extract_attack_trace,
-    run_proof,
-)
-from .resumable_proofs import (
-    CACHE_SCHEMA_VERSION,
-    LEMMA_SCHEMA_VERSION,
-    QUEUE_SCHEMA_VERSION,
-    ResumableProofConfig,
-    ResumableProofQueue,
-    proof_endpoint_from_queue,
-)
+from .proofs import ProofConfig, ProofResult, ProofStatus, run_proof
 
 __all__ = [
     "CheckConfig",
@@ -45,13 +31,6 @@ __all__ = [
     "ProofConfig",
     "ProofResult",
     "ProofStatus",
-    "extract_attack_trace",
     "run_proof",
     "collect_toolchain_fingerprint",
-    "CACHE_SCHEMA_VERSION",
-    "LEMMA_SCHEMA_VERSION",
-    "QUEUE_SCHEMA_VERSION",
-    "ResumableProofConfig",
-    "ResumableProofQueue",
-    "proof_endpoint_from_queue",
 ]

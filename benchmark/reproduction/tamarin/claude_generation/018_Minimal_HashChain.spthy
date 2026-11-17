@@ -1,0 +1,74 @@
+theory MinimalHashChain
+begin
+
+builtins: hashing
+
+// Function declarations
+functions: f/1
+
+// Facts to keep track of protocol states
+// Key generation phase
+rule Gen_Start:
+  [ Fr(~seed) ]
+  -->
+  [ !Key(~seed, 'first'), Out(~seed) ]
+
+rule Gen_Step:
+  [ !Key(k_prev, pos) ]
+  -->
+  [ !Key(f(k_prev), 'next') ]
+
+rule Gen_Stop:
+  [ !Key(k_last, pos) ]
+  -->
+  [ !FinalKey(k_last) ]
+
+// Key verification phase
+rule Check0:
+  [ In(k) ]
+  -->
+  [ Check(k, k) ]
+
+rule Check:
+  [ Check(orig, current), !Key(current, pos) ]
+  -->
+  [ Check(orig, f(current)) ]
+
+rule Success:
+  [ Check(orig, final), !FinalKey(final) ]
+  -->
+  [ Success(orig) ]
+
+// Lemmas to constrain search space and establish relationships
+
+// Ensures that if a loop is initiated with a key, there is a corresponding start statement
+lemma Loop_Start:
+  "All k #i. Check(k, k) @ i ==> (Ex #j. j < i & Out(k) @ j)"
+
+// Establishes an order between looping and successful verification
+lemma Loop_Success_ord:
+  "All k1 k2 #i #j. Check(k1, k2) @ i & Success(k1) @ j ==> i < j"
+
+// Connects an arbitrary loop step with its starting point
+lemma Loop_charn:
+  "All k1 k2 #i. Check(k1, k2) @ i ==>
+    (k1 = k2) | (Ex k3 #j. j < i & Check(k1, k3) @ j & k2 = f(k3))"
+
+// Links different keys within the loop to ensure the chain's integrity
+lemma Helper_Loop_and_success:
+  "All k1 k2 #i. Check(k1, k2) @ i & (Ex #j. Success(k1) @ j) ==>
+    (Ex #l. !Key(k2, 'next') @ l) | (Ex #l. !FinalKey(k2) @ l)"
+
+// Relates loops to successful verification conditions
+lemma Loop_and_success:
+  "All k1 #j. Success(k1) @ j ==>
+    (Ex k2 #i. i < j & Check(k1, k2) @ i & (Ex #l. !FinalKey(k2) @ l))"
+
+// Confirms that a successful verification is linked to an existing key in the chain
+lemma Success_charn:
+  "All k1 #i. Success(k1) @ i ==>
+    (Ex #j. !Key(k1, 'first') @ j) |
+    (Ex k2 #j. !Key(k2, 'first') @ j &
+      (Ex #l. !Key(f(k2), 'next') @ l & k1 = f(k2)))"
+
+end

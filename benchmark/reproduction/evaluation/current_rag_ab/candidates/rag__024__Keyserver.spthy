@@ -1,0 +1,641 @@
+theory KeyserverProtocol
+begin
+
+builtins: asymmetric-encryption, signing
+
+functions: pair/2
+
+rules:
+  // Knowledge initialization: each agent knows itself
+  Knows_self:
+    [ Fr(~x) ]
+    --[ Knows(~x) ]->
+    [ !Agent(~x) ]
+
+  // Signing knowledge: if an agent knows a signed message, it knows the message
+  Signing_knowledge:
+    [ !Agent(A), iknows(sign(m, k)) ]
+    --[ Knows(m) ]->
+    [ iknows(m) ]
+
+  // Pairing knowledge: if an agent knows a pair, it knows both components
+  Pairing_knowledge1:
+    [ iknows(pair(m1, m2)) ]
+    --[ Knows(m1) ]->
+    [ iknows(m1) ]
+
+  Pairing_knowledge2:
+    [ iknows(pair(m1, m2)) ]
+    --[ Knows(m2) ]->
+    [ iknows(m2) ]
+
+  // Server key setup: server generates a signing key pair
+  Server_key_setup:
+    [ Fr(~sk) ]
+    --[ ServerKey(~sk, pk(~sk)) ]->
+    [ !ServerKey(~sk, pk(~sk)) ]
+
+  // Key registration: agents register public keys with the server
+  Key_registration:
+    [ !Agent(A), Fr(~pk), !ServerKey(sks, pks) ]
+    --[ Register(A, ~pk) ]->
+    [ !Key(A, ~pk, valid), !ServerDB(A, ~pk, valid), Out(sign(pair(A, ~pk), sks)) ]
+
+  // Key renewal (honest): honest clients renew keys through request and server acknowledgment
+  Key_renewal_honest:
+    [ !Agent(A), !Key(A, oldpk, valid), Fr(~newpk), !ServerKey(sks, pks) ]
+    --[ RenewRequest(A, oldpk, ~newpk) ]->
+    [ Out(sign(pair(A, pair(oldpk, ~newpk)), sks)), !PendingRenewal(A, oldpk, ~newpk) ]
+
+  // Server confirms renewal and updates database
+  Server_renewal_confirm:
+    [ !PendingRenewal(A, oldpk, newpk), !ServerKey(sks, pks) ]
+    --[ RenewConfirm(A, oldpk, newpk) ]->
+    [ Out(sign(pair(A, newpk), sks)), !Key(A, newpk, valid), !Key(A, oldpk, revoked), !ServerDB(A, newpk, valid), !ServerDB(A, oldpk, revoked) ]
+
+  // Key renewal (dishonest): dishonest clients can attempt to register any key
+  Key_renewal_dishonest:
+    [ !Agent(A), Fr(~newpk), !ServerKey(sks, pks) ]
+    --[ DishonestRenew(A, ~newpk) ]->
+    [ Out(sign(pair(A, ~newpk), sks)), !Key(A, ~newpk, valid) ]
+
+  // Client key leak: if a client requests renewal and server confirms, private key may be leaked
+  Client_key_leak:
+    [ !Key(A, pk, valid), !ServerKey(sks, pks) ]
+    --[ KeyLeak(A, pk) ]->
+    [ Out(inv(pk)) ]
+
+  // Database update: server updates database with new keys and marks old as revoked
+  Database_update:
+    [ !ServerDB(A, oldpk, valid), !ServerDB(A, newpk, valid) ]
+    --[ DBUpdate(A, oldpk, newpk) ]->
+    [ !ServerDB(A, oldpk, revoked), !ServerDB(A, newpk, valid) ]
+
+  // Attacker can learn public keys from signed messages
+  Attacker_learn_pk:
+    [ iknows(sign(pair(A, pk), k)) ]
+    --[ AttackerLearns(A, pk) ]->
+    [ iknows(pk) ]
+
+  // Attacker can forge signatures if they know the signing key
+  Attacker_forge:
+    [ iknows(sk), iknows(m) ]
+    --[ AttackerForge(m, sk) ]->
+    [ iknows(sign(m, sk)) ]
+
+  // Reveal private key
+  Reveal_key:
+    [ !Key(A, pk, valid) ]
+    --[ Reveal(A, pk) ]->
+    [ Out(inv(pk)) ]
+
+  // Fresh key generation for attacker
+  Fresh_key:
+    [ Fr(~pk) ]
+    --[ FreshKey(~pk) ]->
+    [ !Key(i, ~pk, valid) ]
+
+  // Attacker knowledge from output
+  Attacker_knows_output:
+    [ Out(m) ]
+    --[ AttackerKnows(m) ]->
+    [ iknows(m) ]
+
+  // Attacker can send any known message
+  Attacker_send:
+    [ iknows(m) ]
+    --[ AttackerSends(m) ]->
+    [ In(m) ]
+
+  // Client receives message
+  Client_receive:
+    [ In(m), !Agent(A) ]
+    --[ ClientReceives(A, m) ]->
+    []
+
+  // Server receives message
+  Server_receive:
+    [ In(m), !ServerKey(sks, pks) ]
+    --[ ServerReceives(m) ]->
+    []
+
+  // Key registration with server acknowledgment
+  Key_registration_ack:
+    [ !Agent(A), Fr(~pk), !ServerKey(sks, pks) ]
+    --[ RegisterAck(A, ~pk) ]->
+    [ !Key(A, ~pk, valid), !ServerDB(A, ~pk, valid), Out(sign(pair(A, ~pk), sks)) ]
+
+  // Honest key renewal with acknowledgment
+  Honest_renewal_ack:
+    [ !Agent(A), !Key(A, oldpk, valid), Fr(~newpk), !ServerKey(sks, pks) ]
+    --[ RenewalAck(A, oldpk, ~newpk) ]->
+    [ Out(sign(pair(A, pair(oldpk, ~newpk)), sks)), !PendingRenewal(A, oldpk, ~newpk) ]
+
+  // Server processes renewal request
+  Server_process_renewal:
+    [ !PendingRenewal(A, oldpk, newpk), !ServerKey(sks, pks) ]
+    --[ ProcessRenewal(A, oldpk, newpk) ]->
+    [ Out(sign(pair(A, newpk), sks)), !Key(A, newpk, valid), !Key(A, oldpk, revoked), !ServerDB(A, newpk, valid), !ServerDB(A, oldpk, revoked) ]
+
+  // Client key leak after renewal
+  Client_key_leak_after_renewal:
+    [ !Key(A, pk, valid), !ServerKey(sks, pks) ]
+    --[ KeyLeakAfterRenewal(A, pk) ]->
+    [ Out(inv(pk)) ]
+
+  // Database update with revocation
+  Database_update_revoke:
+    [ !ServerDB(A, oldpk, valid), !ServerDB(A, newpk, valid) ]
+    --[ DBUpdateRevoke(A, oldpk, newpk) ]->
+    [ !ServerDB(A, oldpk, revoked), !ServerDB(A, newpk, valid) ]
+
+  // Attacker can use known private key
+  Attacker_use_private:
+    [ iknows(inv(pk)), iknows(m) ]
+    --[ AttackerUsesPrivate(pk, m) ]->
+    [ iknows(sign(m, inv(pk))) ]
+
+  // Key status check
+  Key_status_check:
+    [ !Key(A, pk, status) ]
+    --[ KeyStatus(A, pk, status) ]->
+    []
+
+  // Server database status check
+  ServerDB_status_check:
+    [ !ServerDB(A, pk, status) ]
+    --[ ServerDBStatus(A, pk, status) ]->
+    []
+
+  // Honest agent setup
+  Honest_agent_setup:
+    [ Fr(~a) ]
+    --[ HonestAgent(~a) ]->
+    [ !Agent(~a), !Honest(~a) ]
+
+  // Dishonest agent setup
+  Dishonest_agent_setup:
+    [ Fr(~c) ]
+    --[ DishonestAgent(~c) ]->
+    [ !Agent(~c), !Dishonest(~c) ]
+
+  // Key registration for honest agent
+  Honest_key_registration:
+    [ !Honest(A), Fr(~pk), !ServerKey(sks, pks) ]
+    --[ HonestRegister(A, ~pk) ]->
+    [ !Key(A, ~pk, valid), !ServerDB(A, ~pk, valid), Out(sign(pair(A, ~pk), sks)) ]
+
+  // Key renewal for honest agent
+  Honest_key_renewal:
+    [ !Honest(A), !Key(A, oldpk, valid), Fr(~newpk), !ServerKey(sks, pks) ]
+    --[ HonestRenew(A, oldpk, ~newpk) ]->
+    [ Out(sign(pair(A, pair(oldpk, ~newpk)), sks)), !PendingRenewal(A, oldpk, ~newpk) ]
+
+  // Server confirms honest renewal
+  Server_confirm_honest_renewal:
+    [ !PendingRenewal(A, oldpk, newpk), !ServerKey(sks, pks) ]
+    --[ HonestRenewConfirm(A, oldpk, newpk) ]->
+    [ Out(sign(pair(A, newpk), sks)), !Key(A, newpk, valid), !Key(A, oldpk, revoked), !ServerDB(A, newpk, valid), !ServerDB(A, oldpk, revoked) ]
+
+  // Key leak for honest agent
+  Honest_key_leak:
+    [ !Honest(A), !Key(A, pk, valid), !ServerKey(sks, pks) ]
+    --[ HonestKeyLeak(A, pk) ]->
+    [ Out(inv(pk)) ]
+
+  // Revocation knowledge: if honest agent knows inverse of valid public key, attack
+  Revocation_knowledge:
+    [ !Honest(A), !Key(B, pk, valid), iknows(inv(pk)) ]
+    --[ RevocationKnowledge(A, B, pk) ]->
+    [ attack() ]
+
+  // Revocation tracking: renewal request leads to revocation of old key
+  Revocation_tracking:
+    [ !PendingRenewal(A, oldpk, newpk) ]
+    --[ RevocationTracked(A, oldpk, newpk) ]->
+    [ !Key(A, oldpk, revoked) ]
+
+  // Key known by honest agent
+  Honest_key_known:
+    [ !Honest(A), !Key(A, pk, valid) ]
+    --[ HonestKeyKnown(A, pk) ]->
+    [ iknows(pk) ]
+
+  // Key revoked
+  Key_revoked:
+    [ !Key(A, pk, revoked) ]
+    --[ KeyRevoked(A, pk) ]->
+    []
+
+  // Server key known
+  Server_key_known:
+    [ !ServerKey(sks, pks) ]
+    --[ ServerKeyKnown(sks, pks) ]->
+    [ iknows(pks) ]
+
+  // Attacker generates fresh key
+  Attacker_fresh_key:
+    [ Fr(~pk) ]
+    --[ AttackerFreshKey(~pk) ]->
+    [ !Key(i, ~pk, valid) ]
+
+  // Attacker registers key with server
+  Attacker_register:
+    [ !Agent(i), Fr(~pk), !ServerKey(sks, pks) ]
+    --[ AttackerRegister(~pk) ]->
+    [ !Key(i, ~pk, valid), !ServerDB(i, ~pk, valid), Out(sign(pair(i, ~pk), sks)) ]
+
+  // Attacker renews key
+  Attacker_renew:
+    [ !Agent(i), !Key(i, oldpk, valid), Fr(~newpk), !ServerKey(sks, pks) ]
+    --[ AttackerRenew(oldpk, ~newpk) ]->
+    [ Out(sign(pair(i, pair(oldpk, ~newpk)), sks)), !PendingRenewal(i, oldpk, ~newpk) ]
+
+  // Server confirms attacker renewal
+  Server_confirm_attacker_renewal:
+    [ !PendingRenewal(i, oldpk, newpk), !ServerKey(sks, pks) ]
+    --[ AttackerRenewConfirm(oldpk, newpk) ]->
+    [ Out(sign(pair(i, newpk), sks)), !Key(i, newpk, valid), !Key(i, oldpk, revoked), !ServerDB(i, newpk, valid), !ServerDB(i, oldpk, revoked) ]
+
+  // Attacker leaks key
+  Attacker_leak:
+    [ !Key(i, pk, valid), !ServerKey(sks, pks) ]
+    --[ AttackerLeak(pk) ]->
+    [ Out(inv(pk)) ]
+
+  // Honest agent knows own key
+  Honest_knows_own_key:
+    [ !Honest(A), !Key(A, pk, valid) ]
+    --[ HonestKnowsOwnKey(A, pk) ]->
+    [ iknows(pk) ]
+
+  // Honest agent knows revoked key
+  Honest_knows_revoked_key:
+    [ !Honest(A), !Key(A, pk, revoked) ]
+    --[ HonestKnowsRevokedKey(A, pk) ]->
+    [ iknows(pk) ]
+
+  // Server marks key revoked
+  Server_marks_revoked:
+    [ !ServerDB(A, pk, valid) ]
+    --[ ServerMarksRevoked(A, pk) ]->
+    [ !ServerDB(A, pk, revoked) ]
+
+  // Key registration with status
+  Key_registration_status:
+    [ !Agent(A), Fr(~pk), !ServerKey(sks, pks) ]
+    --[ RegisterStatus(A, ~pk, valid) ]->
+    [ !Key(A, ~pk, valid), !ServerDB(A, ~pk, valid), Out(sign(pair(A, ~pk), sks)) ]
+
+  // Key renewal with status
+  Key_renewal_status:
+    [ !Agent(A), !Key(A, oldpk, valid), Fr(~newpk), !ServerKey(sks, pks) ]
+    --[ RenewStatus(A, oldpk, ~newpk, valid) ]->
+    [ Out(sign(pair(A, pair(oldpk, ~newpk)), sks)), !PendingRenewal(A, oldpk, ~newpk) ]
+
+  // Server confirms renewal with status
+  Server_confirm_renewal_status:
+    [ !PendingRenewal(A, oldpk, newpk), !ServerKey(sks, pks) ]
+    --[ ConfirmRenewStatus(A, oldpk, newpk, valid) ]->
+    [ Out(sign(pair(A, newpk), sks)), !Key(A, newpk, valid), !Key(A, oldpk, revoked), !ServerDB(A, newpk, valid), !ServerDB(A, oldpk, revoked) ]
+
+  // Key leak with status
+  Key_leak_status:
+    [ !Key(A, pk, valid), !ServerKey(sks, pks) ]
+    --[ LeakStatus(A, pk, valid) ]->
+    [ Out(inv(pk)) ]
+
+  // Database update with status
+  Database_update_status:
+    [ !ServerDB(A, oldpk, valid), !ServerDB(A, newpk, valid) ]
+    --[ DBUpdateStatus(A, oldpk, newpk, revoked) ]->
+    [ !ServerDB(A, oldpk, revoked), !ServerDB(A, newpk, valid) ]
+
+  // Revocation knowledge with status
+  Revocation_knowledge_status:
+    [ !Honest(A), !Key(B, pk, valid), iknows(inv(pk)) ]
+    --[ RevocationKnowledgeStatus(A, B, pk, valid) ]->
+    [ attack() ]
+
+  // Revocation tracking with status
+  Revocation_tracking_status:
+    [ !PendingRenewal(A, oldpk, newpk) ]
+    --[ RevocationTrackedStatus(A, oldpk, newpk, revoked) ]->
+    [ !Key(A, oldpk, revoked) ]
+
+  // Honest key known with status
+  Honest_key_known_status:
+    [ !Honest(A), !Key(A, pk, valid) ]
+    --[ HonestKeyKnownStatus(A, pk, valid) ]->
+    [ iknows(pk) ]
+
+  // Key revoked with status
+  Key_revoked_status:
+    [ !Key(A, pk, revoked) ]
+    --[ KeyRevokedStatus(A, pk, revoked) ]->
+    []
+
+  // Server key known with status
+  Server_key_known_status:
+    [ !ServerKey(sks, pks) ]
+    --[ ServerKeyKnownStatus(sks, pks, valid) ]->
+    [ iknows(pks) ]
+
+  // Attacker fresh key with status
+  Attacker_fresh_key_status:
+    [ Fr(~pk) ]
+    --[ AttackerFreshKeyStatus(~pk, valid) ]->
+    [ !Key(i, ~pk, valid) ]
+
+  // Attacker register with status
+  Attacker_register_status:
+    [ !Agent(i), Fr(~pk), !ServerKey(sks, pks) ]
+    --[ AttackerRegisterStatus(~pk, valid) ]->
+    [ !Key(i, ~pk, valid), !ServerDB(i, ~pk, valid), Out(sign(pair(i, ~pk), sks)) ]
+
+  // Attacker renew with status
+  Attacker_renew_status:
+    [ !Agent(i), !Key(i, oldpk, valid), Fr(~newpk), !ServerKey(sks, pks) ]
+    --[ AttackerRenewStatus(oldpk, ~newpk, valid) ]->
+    [ Out(sign(pair(i, pair(oldpk, ~newpk)), sks)), !PendingRenewal(i, oldpk, ~newpk) ]
+
+  // Server confirms attacker renewal with status
+  Server_confirm_attacker_renewal_status:
+    [ !PendingRenewal(i, oldpk, newpk), !ServerKey(sks, pks) ]
+    --[ AttackerRenewConfirmStatus(oldpk, newpk, valid) ]->
+    [ Out(sign(pair(i, newpk), sks)), !Key(i, newpk, valid), !Key(i, oldpk, revoked), !ServerDB(i, newpk, valid), !ServerDB(i, oldpk, revoked) ]
+
+  // Attacker leak with status
+  Attacker_leak_status:
+    [ !Key(i, pk, valid), !ServerKey(sks, pks) ]
+    --[ AttackerLeakStatus(pk, valid) ]->
+    [ Out(inv(pk)) ]
+
+  // Honest agent knows own key with status
+  Honest_knows_own_key_status:
+    [ !Honest(A), !Key(A, pk, valid) ]
+    --[ HonestKnowsOwnKeyStatus(A, pk, valid) ]->
+    [ iknows(pk) ]
+
+  // Honest agent knows revoked key with status
+  Honest_knows_revoked_key_status:
+    [ !Honest(A), !Key(A, pk, revoked) ]
+    --[ HonestKnowsRevokedKeyStatus(A, pk, revoked) ]->
+    [ iknows(pk) ]
+
+  // Server marks revoked with status
+  Server_marks_revoked_status:
+    [ !ServerDB(A, pk, valid) ]
+    --[ ServerMarksRevokedStatus(A, pk, revoked) ]->
+    [ !ServerDB(A, pk, revoked) ]
+
+  // Key registration for honest agent with status
+  Honest_key_registration_status:
+    [ !Honest(A), Fr(~pk), !ServerKey(sks, pks) ]
+    --[ HonestRegisterStatus(A, ~pk, valid) ]->
+    [ !Key(A, ~pk, valid), !ServerDB(A, ~pk, valid), Out(sign(pair(A, ~pk), sks)) ]
+
+  // Key renewal for honest agent with status
+  Honest_key_renewal_status:
+    [ !Honest(A), !Key(A, oldpk, valid), Fr(~newpk), !ServerKey(sks, pks) ]
+    --[ HonestRenewStatus(A, oldpk, ~newpk, valid) ]->
+    [ Out(sign(pair(A, pair(oldpk, ~newpk)), sks)), !PendingRenewal(A, oldpk, ~newpk) ]
+
+  // Server confirms honest renewal with status
+  Server_confirm_honest_renewal_status:
+    [ !PendingRenewal(A, oldpk, newpk), !ServerKey(sks, pks) ]
+    --[ HonestRenewConfirmStatus(A, oldpk, newpk, valid) ]->
+    [ Out(sign(pair(A, newpk), sks)), !Key(A, newpk, valid), !Key(A, oldpk, revoked), !ServerDB(A, newpk, valid), !ServerDB(A, oldpk, revoked) ]
+
+  // Key leak for honest agent with status
+  Honest_key_leak_status:
+    [ !Honest(A), !Key(A, pk, valid), !ServerKey(sks, pks) ]
+    --[ HonestKeyLeakStatus(A, pk, valid) ]->
+    [ Out(inv(pk)) ]
+
+  // Revocation knowledge with status for honest agent
+  Revocation_knowledge_status_honest:
+    [ !Honest(A), !Key(B, pk, valid), iknows(inv(pk)) ]
+    --[ RevocationKnowledgeStatusHonest(A, B, pk, valid) ]->
+    [ attack() ]
+
+  // Revocation tracking with status for honest agent
+  Revocation_tracking_status_honest:
+    [ !PendingRenewal(A, oldpk, newpk) ]
+    --[ RevocationTrackedStatusHonest(A, oldpk, newpk, revoked) ]->
+    [ !Key(A, oldpk, revoked) ]
+
+  // Honest key known with status for honest agent
+  Honest_key_known_status_honest:
+    [ !Honest(A), !Key(A, pk, valid) ]
+    --[ HonestKeyKnownStatusHonest(A, pk, valid) ]->
+    [ iknows(pk) ]
+
+  // Key revoked with status for honest agent
+  Key_revoked_status_honest:
+    [ !Key(A, pk, revoked) ]
+    --[ KeyRevokedStatusHonest(A, pk, revoked) ]->
+    []
+
+  // Server key known with status for honest agent
+  Server_key_known_status_honest:
+    [ !ServerKey(sks, pks) ]
+    --[ ServerKeyKnownStatusHonest(sks, pks, valid) ]->
+    [ iknows(pks) ]
+
+  // Attacker fresh key with status for honest agent
+  Attacker_fresh_key_status_honest:
+    [ Fr(~pk) ]
+    --[ AttackerFreshKeyStatusHonest(~pk, valid) ]->
+    [ !Key(i, ~pk, valid) ]
+
+  // Attacker register with status for honest agent
+  Attacker_register_status_honest:
+    [ !Agent(i), Fr(~pk), !ServerKey(sks, pks) ]
+    --[ AttackerRegisterStatusHonest(~pk, valid) ]->
+    [ !Key(i, ~pk, valid), !ServerDB(i, ~pk, valid), Out(sign(pair(i, ~pk), sks)) ]
+
+  // Attacker renew with status for honest agent
+  Attacker_renew_status_honest:
+    [ !Agent(i), !Key(i, oldpk, valid), Fr(~newpk), !ServerKey(sks, pks) ]
+    --[ AttackerRenewStatusHonest(oldpk, ~newpk, valid) ]->
+    [ Out(sign(pair(i, pair(oldpk, ~newpk)), sks)), !PendingRenewal(i, oldpk, ~newpk) ]
+
+  // Server confirms attacker renewal with status for honest agent
+  Server_confirm_attacker_renewal_status_honest:
+    [ !PendingRenewal(i, oldpk, newpk), !ServerKey(sks, pks) ]
+    --[ AttackerRenewConfirmStatusHonest(oldpk, newpk, valid) ]->
+    [ Out(sign(pair(i, newpk), sks)), !Key(i, newpk, valid), !Key(i, oldpk, revoked), !ServerDB(i, newpk, valid), !ServerDB(i, oldpk, revoked) ]
+
+  // Attacker leak with status for honest agent
+  Attacker_leak_status_honest:
+    [ !Key(i, pk, valid), !ServerKey(sks, pks) ]
+    --[ AttackerLeakStatusHonest(pk, valid) ]->
+    [ Out(inv(pk)) ]
+
+  // Honest agent knows own key with status for honest agent
+  Honest_knows_own_key_status_honest:
+    [ !Honest(A), !Key(A, pk, valid) ]
+    --[ HonestKnowsOwnKeyStatusHonest(A, pk, valid) ]->
+    [ iknows(pk) ]
+
+  // Honest agent knows revoked key with status for honest agent
+  Honest_knows_revoked_key_status_honest:
+    [ !Honest(A), !Key(A, pk, revoked) ]
+    --[ HonestKnowsRevokedKeyStatusHonest(A, pk, revoked) ]->
+    [ iknows(pk) ]
+
+  // Server marks revoked with status for honest agent
+  Server_marks_revoked_status_honest:
+    [ !ServerDB(A, pk, valid) ]
+    --[ ServerMarksRevokedStatusHonest(A, pk, revoked) ]->
+    [ !ServerDB(A, pk, revoked) ]
+
+  // Key registration for honest agent with status for honest agent
+  Honest_key_registration_status_honest:
+    [ !Honest(A), Fr(~pk), !ServerKey(sks, pks) ]
+    --[ HonestRegisterStatusHonest(A, ~pk, valid) ]->
+    [ !Key(A, ~pk, valid), !ServerDB(A, ~pk, valid), Out(sign(pair(A, ~pk), sks)) ]
+
+  // Key renewal for honest agent with status for honest agent
+  Honest_key_renewal_status_honest:
+    [ !Honest(A), !Key(A, oldpk, valid), Fr(~newpk), !ServerKey(sks, pks) ]
+    --[ HonestRenewStatusHonest(A, oldpk, ~newpk, valid) ]->
+    [ Out(sign(pair(A, pair(oldpk, ~newpk)), sks)), !PendingRenewal(A, oldpk, ~newpk) ]
+
+  // Server confirms honest renewal with status for honest agent
+  Server_confirm_honest_renewal_status_honest:
+    [ !PendingRenewal(A, oldpk, newpk), !ServerKey(sks, pks) ]
+    --[ HonestRenewConfirmStatusHonest(A, oldpk, newpk, valid) ]->
+    [ Out(sign(pair(A, newpk), sks)), !Key(A, newpk, valid), !Key(A, oldpk, revoked), !ServerDB(A, newpk, valid), !ServerDB(A, oldpk, revoked) ]
+
+  // Key leak for honest agent with status for honest agent
+  Honest_key_leak_status_honest:
+    [ !Honest(A), !Key(A, pk, valid), !ServerKey(sks, pks) ]
+    --[ HonestKeyLeakStatusHonest(A, pk, valid) ]->
+    [ Out(inv(pk)) ]
+
+  // Revocation knowledge with status for honest agent final
+  Revocation_knowledge_status_honest_final:
+    [ !Honest(A), !Key(B, pk, valid), iknows(inv(pk)) ]
+    --[ RevocationKnowledgeStatusHonestFinal(A, B, pk, valid) ]->
+    [ attack() ]
+
+  // Revocation tracking with status for honest agent final
+  Revocation_tracking_status_honest_final:
+    [ !PendingRenewal(A, oldpk, newpk) ]
+    --[ RevocationTrackedStatusHonestFinal(A, oldpk, newpk, revoked) ]->
+    [ !Key(A, oldpk, revoked) ]
+
+  // Honest key known with status for honest agent final
+  Honest_key_known_status_honest_final:
+    [ !Honest(A), !Key(A, pk, valid) ]
+    --[ HonestKeyKnownStatusHonestFinal(A, pk, valid) ]->
+    [ iknows(pk) ]
+
+  // Key revoked with status for honest agent final
+  Key_revoked_status_honest_final:
+    [ !Key(A, pk, revoked) ]
+    --[ KeyRevokedStatusHonestFinal(A, pk, revoked) ]->
+    []
+
+  // Server key known with status for honest agent final
+  Server_key_known_status_honest_final:
+    [ !ServerKey(sks, pks) ]
+    --[ ServerKeyKnownStatusHonestFinal(sks, pks, valid) ]->
+    [ iknows(pks) ]
+
+  // Attacker fresh key with status for honest agent final
+  Attacker_fresh_key_status_honest_final:
+    [ Fr(~pk) ]
+    --[ AttackerFreshKeyStatusHonestFinal(~pk, valid) ]->
+    [ !Key(i, ~pk, valid) ]
+
+  // Attacker register with status for honest agent final
+  Attacker_register_status_honest_final:
+    [ !Agent(i), Fr(~pk), !ServerKey(sks, pks) ]
+    --[ AttackerRegisterStatusHonestFinal(~pk, valid) ]->
+    [ !Key(i, ~pk, valid), !ServerDB(i, ~pk, valid), Out(sign(pair(i, ~pk), sks)) ]
+
+  // Attacker renew with status for honest agent final
+  Attacker_renew_status_honest_final:
+    [ !Agent(i), !Key(i, oldpk, valid), Fr(~newpk), !ServerKey(sks, pks) ]
+    --[ AttackerRenewStatusHonestFinal(oldpk, ~newpk, valid) ]->
+    [ Out(sign(pair(i, pair(oldpk, ~newpk)), sks)), !PendingRenewal(i, oldpk, ~newpk) ]
+
+  // Server confirms attacker renewal with status for honest agent final
+  Server_confirm_attacker_renewal_status_honest_final:
+    [ !PendingRenewal(i, oldpk, newpk), !ServerKey(sks, pks) ]
+    --[ AttackerRenewConfirmStatusHonestFinal(oldpk, newpk, valid) ]->
+    [ Out(sign(pair(i, newpk), sks)), !Key(i, newpk, valid), !Key(i, oldpk, revoked), !ServerDB(i, newpk, valid), !ServerDB(i, oldpk, revoked) ]
+
+  // Attacker leak with status for honest agent final
+  Attacker_leak_status_honest_final:
+    [ !Key(i, pk, valid), !ServerKey(sks, pks) ]
+    --[ AttackerLeakStatusHonestFinal(pk, valid) ]->
+    [ Out(inv(pk)) ]
+
+  // Honest agent knows own key with status for honest agent final
+  Honest_knows_own_key_status_honest_final:
+    [ !Honest(A), !Key(A, pk, valid) ]
+    --[ HonestKnowsOwnKeyStatusHonestFinal(A, pk, valid) ]->
+    [ iknows(pk) ]
+
+  // Honest agent knows revoked key with status for honest agent final
+  Honest_knows_revoked_key_status_honest_final:
+    [ !Honest(A), !Key(A, pk, revoked) ]
+    --[ HonestKnowsRevokedKeyStatusHonestFinal(A, pk, revoked) ]->
+    [ iknows(pk) ]
+
+  // Server marks revoked with status for honest agent final
+  Server_marks_revoked_status_honest_final:
+    [ !ServerDB(A, pk, valid) ]
+    --[ ServerMarksRevokedStatusHonestFinal(A, pk, revoked) ]->
+    [ !ServerDB(A, pk, revoked) ]
+
+  // Key registration for honest agent with status for honest agent final
+  Honest_key_registration_status_honest_final:
+    [ !Honest(A), Fr(~pk), !ServerKey(sks, pks) ]
+    --[ HonestRegisterStatusHonestFinal(A, ~pk, valid) ]->
+    [ !Key(A, ~pk, valid), !ServerDB(A, ~pk, valid), Out(sign(pair(A, ~pk), sks)) ]
+
+  // Key renewal for honest agent with status for honest agent final
+  Honest_key_renewal_status_honest_final:
+    [ !Honest(A), !Key(A, oldpk, valid), Fr(~newpk), !ServerKey(sks, pks) ]
+    --[ HonestRenewStatusHonestFinal(A, oldpk, ~newpk, valid) ]->
+    [ Out(sign(pair(A, pair(oldpk, ~newpk)), sks)), !PendingRenewal(A, oldpk, ~newpk) ]
+
+  // Server confirms honest renewal with status for honest agent final
+  Server_confirm_honest_renewal_status_honest_final:
+    [ !PendingRenewal(A, oldpk, newpk), !ServerKey(sks, pks) ]
+    --[ HonestRenewConfirmStatusHonestFinal(A, oldpk, newpk, valid) ]->
+    [ Out(sign(pair(A, newpk), sks)), !Key(A, newpk, valid), !Key(A, oldpk, revoked), !ServerDB(A, newpk, valid), !ServerDB(A, oldpk, revoked) ]
+
+  // Key leak for honest agent with status for honest agent final
+  Honest_key_leak_status_honest_final:
+    [ !Honest(A), !Key(A, pk, valid), !ServerKey(sks, pks) ]
+    --[ HonestKeyLeakStatusHonestFinal(A, pk, valid) ]->
+    [ Out(inv(pk)) ]
+
+  // Revocation knowledge with status for honest agent final version
+  Revocation_knowledge_status_honest_final_version:
+    [ !Honest(A), !Key(B, pk, valid), iknows(inv(pk)) ]
+    --[ RevocationKnowledgeStatusHonestFinalVersion(A, B, pk, valid) ]->
+    [ attack() ]
+
+  // Revocation tracking with status for honest agent final version
+  Revocation_tracking_status_honest_final_version:
+    [ !PendingRenewal(A, oldpk, newpk) ]
+    --[ RevocationTrackedStatusHonestFinalVersion(A, oldpk, newpk, revoked) ]->
+    [ !Key(A, oldpk, revoked) ]
+
+  // Honest key known with status for honest agent final version
+  Honest_key_known_status_honest_final_version:
+    [ !Honest(A), !Key(A, pk, valid) ]
+    --[ HonestKeyKnownStatusHonestFinalVersion(A, pk, valid) ]->
+    [ iknows(pk) ]
+
+  // Key revoked with status for honest agent final version
+  Key_revoked_status_honest_final_version:
+    [ !Key(A, pk, revoked) ]
+    --[ KeyRevokedStatusHonestFinalVersion(A, pk, revoked) ]->

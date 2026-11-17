@@ -1,0 +1,172 @@
+theory Scott_Identity_Based_Key_Exchange
+begin
+
+builtins: diffie-hellman, hashing
+
+// Function symbols
+functions: kdf/4, id/1
+
+// Equations
+// No equations needed for basic functionality
+
+// Protocol-specific types
+// We define sorts for identities and keys
+sorts: Identity
+
+// Facts used in the protocol
+// Long-term key registration
+predicates:
+  ValidElement(G) <=> not (G = 'one')
+
+// Channels and key material
+restriction unique_ids:
+  "All id1 id2 #i #j. NewId(id1)@i & NewId(id2)@j ==> id1 = id2 ==> #i = #j"
+
+// Define the restriction against using neutral elements
+restriction avoid_neutral_element:
+  "All x #i. ElementCheck(x)@i ==> not (x = 'one')"
+
+/* KGC Setup Rule
+   The KGC generates a master secret key (MSK)
+*/
+rule KGC_Setup:
+  let 
+    msk = ~sk // Generate a fresh master secret key
+  in
+  [ Fr(~sk) ]
+  --[ KGCSetup(), Secret(msk) ]->
+  [ !MSK(msk) ]
+
+/* KGC Key Request Rule
+   A user with identity 'id' requests a long-term key from the KGC
+*/
+rule KGC_Request:
+  let 
+    id_A = $A  // Identity of the requestor
+    ltk_A = 'g'^(msk*id_A)  // Compute long-term key
+  in
+  [ !MSK(msk), Fr(~id) ]
+  --[ 
+      NewId(id_A),
+      LTKCreated(id_A, ltk_A),
+      Secret(ltk_A)
+    ]->
+  [ !LTK(id_A, ltk_A), !Id(id_A, ~id) ]
+
+/* Initialization Phase
+   Party A initiates the key exchange by sending a value X to Party B
+*/
+rule Init:
+  let 
+    id_A = $A  // Identity of Party A
+    id_B = $B  // Identity of Party B
+    x = ~x     // Fresh random value
+    X = 'g'^x  // Compute public value
+    // Check that X is not the neutral element
+  in
+  [ Fr(~x), !LTK(id_A, ltk_A), !Id(id_A, ~id_A) ]
+  --[ 
+      InitiateSession(id_A, id_B, ~sid),
+      Secret(x),
+      ElementCheck(X),
+      Running(id_A, id_B, 'init', <X>)
+    ]->
+  [ InitiatorState(id_A, id_B, x, X, ltk_A, ~sid),
+    Out(<id_A, id_B, X>) ]
+
+/* Response Phase
+   Party B responds to Party A's initialization message
+*/
+rule Resp:
+  let 
+    id_A = $A  // Identity of Party A
+    id_B = $B  // Identity of Party B
+    y = ~y     // Fresh random value
+    Y = 'g'^y  // Compute public value
+    // Key derivation for B
+    K_B = kdf(id_A, id_B, (X^y), (ltk_B^id_A))
+    // Check that Y is not the neutral element
+  in
+  [ In(<id_A, id_B, X>), 
+    Fr(~y), 
+    !LTK(id_B, ltk_B), 
+    !Id(id_B, ~id_B) ]
+  --[ 
+      RespondSession(id_A, id_B, ~sid),
+      Secret(y),
+      ElementCheck(Y),
+      SessionKey(id_B, id_A, K_B, ~sid),
+      Running(id_B, id_A, 'resp', <X, Y>),
+      Commit(id_B, id_A, 'resp', <X, Y>)
+    ]->
+  [ ResponderState(id_A, id_B, y, X, Y, ltk_B, K_B, ~sid),
+    Out(<id_B, Y>) ]
+
+/* Key Computation by Initiator
+   Party A computes the session key after receiving Party B's response
+*/
+rule KeyComputation:
+  let 
+    // Key derivation for A
+    K_A = kdf(id_A, id_B, (Y^x), (ltk_A^id_B))
+  in
+  [ InitiatorState(id_A, id_B, x, X, ltk_A, sid),
+    In(<id_B, Y>) ]
+  --[ 
+      SessionKey(id_A, id_B, K_A, sid),
+      Commit(id_A, id_B, 'init', <X, Y>)
+    ]->
+  [ InitiatorFinal(id_A, id_B, K_A, sid) ]
+
+/* Long-term Key Reveal Rule
+   Represents the compromise of a party's long-term key
+*/
+rule LtkRev:
+  [ !LTK(id, ltk) ]
+  --[ LongTermKeyReveal(id) ]->
+  [ Out(ltk) ]
+
+/* Master Secret Key Reveal Rule
+   Represents the compromise of the KGC's master secret key
+*/
+rule MskRev:
+  [ !MSK(msk) ]
+  --[ MasterSecretReveal() ]->
+  [ Out(msk) ]
+
+/* Session Key Reveal Rule
+   Represents the compromise of a session key
+*/
+rule SessionKeyRev:
+  [ InitiatorFinal(id_A, id_B, K, sid) ]
+  --[ SessionKeyReveal(id_A, id_B, sid) ]->
+  [ Out(K) ]
+
+/* SECURITY PROPERTIES */
+
+// Reachability Property: Check if session key agreement is possible
+lemma key_agreement_reachability:
+  exists-trace
+  "Ex A B K sid #i #j.
+    SessionKey(A, B, K, sid)@i &
+    SessionKey(B, A, K, sid)@j &
+    #i < #j"
+
+// Key Secrecy Property: Session keys should remain secret
+lemma key_secrecy:
+  "All A B K sid #i.
+    SessionKey(A, B, K, sid)@i ==>
+    (not (Ex #j. K_Reveal(K)@j))
+    | (Ex #r. LongTermKeyReveal(A)@r & #r < #i)
+    | (Ex #r. LongTermKeyReveal(B)@r & #r < #i)
+    | (Ex #r. MasterSecretReveal()@r)"
+
+// Authentication Property: Check for agreement between parties
+lemma authentication:
+  "All A B role params #i.
+    Commit(A, B, role, params)@i ==>
+    (Ex #j. Running(B, A, role, params)@j & #j < #i)
+    | (Ex #r. LongTermKeyReveal(B)@r & #r < #i)
+    | (Ex #r. MasterSecretReveal()@r & #r < #i)"
+
+end
