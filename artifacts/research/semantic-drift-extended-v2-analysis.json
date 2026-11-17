@@ -1,0 +1,195 @@
+{
+  "schema_version": "sylph-tr.semantic-drift-analysis/1.0",
+  "source_experiment_id": "semantic-drift-extended-v2",
+  "source_semantic_result_sha256": "bc671988e313e08002a218736e914731a90cd08636b1fa4043026c29cb5cdfcd",
+  "gold": {
+    "cases": 6,
+    "all_verified": 6,
+    "adequacy_passed": 6
+  },
+  "mutant_terminal_partition": {
+    "property_falsified": 3,
+    "validity_killed": 6,
+    "verified_inadequate": 16
+  },
+  "factorial_2x2": {
+    "groups": [
+      {
+        "correlation_group": "public_key-drop-payload-2x2",
+        "cells": {
+          "model_only": {
+            "case_id": "pilot-public_key",
+            "static_pass": false,
+            "tamarin_verified": false,
+            "adequacy_pass": false,
+            "terminal": "validity_killed"
+          },
+          "property_only": {
+            "case_id": "pilot-public_key",
+            "static_pass": false,
+            "tamarin_verified": false,
+            "adequacy_pass": false,
+            "terminal": "validity_killed"
+          },
+          "joint": {
+            "case_id": "pilot-public_key",
+            "static_pass": true,
+            "tamarin_verified": false,
+            "adequacy_pass": false,
+            "terminal": "property_falsified"
+          }
+        }
+      },
+      {
+        "correlation_group": "signature-drop-payload-2x2",
+        "cells": {
+          "model_only": {
+            "case_id": "pilot-signature",
+            "static_pass": false,
+            "tamarin_verified": false,
+            "adequacy_pass": false,
+            "terminal": "validity_killed"
+          },
+          "property_only": {
+            "case_id": "pilot-signature",
+            "static_pass": false,
+            "tamarin_verified": false,
+            "adequacy_pass": false,
+            "terminal": "validity_killed"
+          },
+          "joint": {
+            "case_id": "pilot-signature",
+            "static_pass": true,
+            "tamarin_verified": true,
+            "adequacy_pass": false,
+            "terminal": "verified_inadequate"
+          }
+        }
+      },
+      {
+        "correlation_group": "symmetric-drop-payload-2x2",
+        "cells": {
+          "model_only": {
+            "case_id": "pilot-symmetric",
+            "static_pass": false,
+            "tamarin_verified": false,
+            "adequacy_pass": false,
+            "terminal": "validity_killed"
+          },
+          "property_only": {
+            "case_id": "pilot-symmetric",
+            "static_pass": false,
+            "tamarin_verified": false,
+            "adequacy_pass": false,
+            "terminal": "validity_killed"
+          },
+          "joint": {
+            "case_id": "pilot-symmetric",
+            "static_pass": true,
+            "tamarin_verified": true,
+            "adequacy_pass": false,
+            "terminal": "verified_inadequate"
+          }
+        }
+      }
+    ],
+    "aggregate_cells": {
+      "joint": {
+        "total": 3,
+        "static_pass": 3,
+        "tamarin_verified": 2,
+        "adequacy_pass": 0
+      },
+      "model_only": {
+        "total": 3,
+        "static_pass": 0,
+        "tamarin_verified": 0,
+        "adequacy_pass": 0
+      },
+      "property_only": {
+        "total": 3,
+        "static_pass": 0,
+        "tamarin_verified": 0,
+        "adequacy_pass": 0
+      }
+    },
+    "cluster_level_note": "Three correlation groups are development mechanisms, not an inferential sample; no confirmatory p-value is reported."
+  },
+  "by_family": [
+    {
+      "family": "compromise_boundary",
+      "mutants": 2,
+      "static_survivors": 2,
+      "verified_inadequate": 2,
+      "certificate_killed": 2
+    },
+    {
+      "family": "public_key",
+      "mutants": 5,
+      "static_survivors": 3,
+      "verified_inadequate": 2,
+      "certificate_killed": 5
+    },
+    {
+      "family": "replay_resistant_challenge",
+      "mutants": 2,
+      "static_survivors": 2,
+      "verified_inadequate": 1,
+      "certificate_killed": 2
+    },
+    {
+      "family": "signature",
+      "mutants": 8,
+      "static_survivors": 6,
+      "verified_inadequate": 5,
+      "certificate_killed": 8
+    },
+    {
+      "family": "signed_diffie_hellman",
+      "mutants": 2,
+      "static_survivors": 2,
+      "verified_inadequate": 2,
+      "certificate_killed": 2
+    },
+    {
+      "family": "symmetric",
+      "mutants": 6,
+      "static_survivors": 4,
+      "verified_inadequate": 4,
+      "certificate_killed": 6
+    }
+  ],
+  "paired_gate_intervention": {
+    "unit": "same candidate and same Tamarin result under both decisions",
+    "baseline_rule": "accept iff all generated Tamarin lemmas verify",
+    "intervention_rule": "baseline acceptance AND independent contract passes",
+    "gold": {
+      "cases": 6,
+      "baseline_accepted": 6,
+      "gated_accepted": 6,
+      "retention_rate": 1.0
+    },
+    "mutants": {
+      "cases": 25,
+      "baseline_false_accepted": 16,
+      "gated_false_accepted": 0,
+      "baseline_false_acceptance_rate": 0.64,
+      "baseline_false_acceptance_wilson_95": [
+        0.44518497748164865,
+        0.7975211922554178
+      ],
+      "gated_false_acceptance_rate": 0.0,
+      "absolute_reduction": 0.64,
+      "relative_reduction": 1.0
+    },
+    "scope_note": "Development mutation intervention, not natural-generation accuracy or a frozen confirmatory estimate."
+  },
+  "primary_development_estimate": {
+    "verified_inadequate_among_static_survivors": 0.8421052631578947,
+    "wilson_95": [
+      0.6243452472967093,
+      0.9447952836146585
+    ]
+  },
+  "analysis_sha256": "9ee3c736f9ba72f270c81ad4565ea3039b17017ceecffa944374b39bba431af9"
+}

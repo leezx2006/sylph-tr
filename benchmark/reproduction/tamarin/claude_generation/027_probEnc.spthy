@@ -1,0 +1,50 @@
+theory ProbabilisticEncryption
+begin
+
+/*
+ * Protocol:     Probabilistic encryption
+ * Based on the protocol described in: 
+ * "Automated Symbolic Proofs of Observational Equivalence" [CCS'15]
+ * by Dreier, Duménil, Kremer, and Sasse
+ */
+
+// Function declarations
+functions: penc/3, pdec/2, pk/1
+
+// Equation for decryption
+equations: pdec(penc(m, pk(k), r), k) = m
+
+// Key generation rule
+rule KeyGen:
+  [ Fr(~k) ]  // Fresh private key
+--[ KeyGenerated(~k) ]->  // Action fact for tracking key generation
+  [ !Key(~k), Out(pk(~k)) ]  // Persistent fact for key and output public key
+
+// Encryption rule - using diff operator for observational equivalence testing
+rule Encrypt:
+  [ !Key(k), Fr(~r1), Fr(~r2), In(x) ]
+--[ Encrypted(x) ]->
+  [ Out(diff(~r1, penc(x, pk(k), ~r2))) ]
+
+// Decryption rule
+rule Decrypt:
+  [ !Key(k), In(c) ]
+--[ Decrypted(pdec(c, k)) ]->
+  [ Out(pdec(c, k)) ]
+
+// Security properties
+
+// Executable - ensure protocol rules can be executed in sequence
+lemma protocol_execution_possible:
+  exists-trace
+  "Ex k m r #t1 #t2 #t3 .
+    KeyGenerated(k) @ t1 &
+    Encrypted(m) @ t2 &
+    Decrypted(m) @ t3 &
+    t1 < t2 & t2 < t3"
+
+// We can prove observational equivalence using the diff operator
+// This will test if an attacker can distinguish between the random value
+// and the actual encryption
+
+end

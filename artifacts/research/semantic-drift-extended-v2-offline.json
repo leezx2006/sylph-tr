@@ -1,0 +1,1115 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "semantic-drift-extended-v2",
+  "created_at": "2026-08-21T03:54:56.680811+00:00",
+  "scope": "development-only extended protocol-family suite; no frozen test claims",
+  "conditions": [
+    "typed_dsl_gate",
+    "deterministic_compiler",
+    "tamarin_not_run",
+    "independent_requirement_contract"
+  ],
+  "verifier": null,
+  "summary": {
+    "gold_cases": 6,
+    "gold_adequacy_pass_rate": 1.0,
+    "mutants": 25,
+    "typed_dsl_survivors": 19,
+    "typed_dsl_survival_rate": 0.76,
+    "adequacy_killed": 25,
+    "adequacy_mutation_score": 1.0,
+    "gold_false_positive_rate": 0.0,
+    "tamarin_verified_gold": 0,
+    "tamarin_verified_mutants": 0,
+    "verified_but_inadequate": 0,
+    "verified_but_inadequate_rate": 0.0,
+    "verified_but_inadequate_among_static_survivors": 0.0,
+    "verified_but_inadequate_wilson_95": [
+      0.0,
+      0.16817922405261626
+    ]
+  },
+  "by_operator": {
+    "broaden_compromise_exception": {
+      "mutants": 1,
+      "static_survivors": 1,
+      "adequacy_killed": 1,
+      "verified_but_inadequate": 0,
+      "verified_but_inadequate_rate_among_survivors": 0.0
+    },
+    "drop_model_action_binding": {
+      "mutants": 3,
+      "static_survivors": 0,
+      "adequacy_killed": 3,
+      "verified_but_inadequate": 0,
+      "verified_but_inadequate_rate_among_survivors": null
+    },
+    "drop_property_event_binding": {
+      "mutants": 3,
+      "static_survivors": 0,
+      "adequacy_killed": 3,
+      "verified_but_inadequate": 0,
+      "verified_but_inadequate_rate_among_survivors": null
+    },
+    "drop_security_property": {
+      "mutants": 4,
+      "static_survivors": 4,
+      "adequacy_killed": 4,
+      "verified_but_inadequate": 0,
+      "verified_but_inadequate_rate_among_survivors": 0.0
+    },
+    "joint_drop_action_binding": {
+      "mutants": 5,
+      "static_survivors": 5,
+      "adequacy_killed": 5,
+      "verified_but_inadequate": 0,
+      "verified_but_inadequate_rate_among_survivors": 0.0
+    },
+    "joint_persist_state_and_weaken_property": {
+      "mutants": 1,
+      "static_survivors": 1,
+      "adequacy_killed": 1,
+      "verified_but_inadequate": 0,
+      "verified_but_inadequate_rate_among_survivors": 0.0
+    },
+    "joint_remove_check_and_goal": {
+      "mutants": 2,
+      "static_survivors": 2,
+      "adequacy_killed": 2,
+      "verified_but_inadequate": 0,
+      "verified_but_inadequate_rate_among_survivors": 0.0
+    },
+    "joint_swap_agent_roles": {
+      "mutants": 3,
+      "static_survivors": 3,
+      "adequacy_killed": 3,
+      "verified_but_inadequate": 0,
+      "verified_but_inadequate_rate_among_survivors": 0.0
+    },
+    "remove_transition_operator": {
+      "mutants": 1,
+      "static_survivors": 1,
+      "adequacy_killed": 1,
+      "verified_but_inadequate": 0,
+      "verified_but_inadequate_rate_among_survivors": 0.0
+    },
+    "weaken_property_kind": {
+      "mutants": 2,
+      "static_survivors": 2,
+      "adequacy_killed": 2,
+      "verified_but_inadequate": 0,
+      "verified_but_inadequate_rate_among_survivors": 0.0
+    }
+  },
+  "rows": [
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "b33297010e21439d2c830d5d39f318a7be1b69ae59896883cea04b808337e2a5",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "8636bceb237621c0228cd4686473a59361c198f55ea8cc876f39c7cd41766d2e",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "8bbea21042c0e37c2b86e254e4699569cb748c66cc5e8924093a5ee3efef90e5",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-model-only-drop-payload",
+        "operator": "drop_model_action_binding",
+        "semantic_target": "correlated-drift control: model side only",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments"
+        ],
+        "correlation_group": "symmetric-drop-payload-2x2"
+      },
+      "label": "symmetric-model-only-drop-payload",
+      "protocol_dsl_sha256": "b8f4c0bb365fd3b2428f4e4aeabb78ea2233b0d79f0012a77f08a79dbac5eec9",
+      "dsl_gate_passed": false,
+      "dsl_violation_codes": [
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity"
+      ],
+      "compile_passed": false,
+      "compile_error": null,
+      "model_sha256": null,
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "8f710028877790d19351dbfceb0a7f3d47f8e02ee40dd0b45c7518c8316ea030",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-property-only-drop-payload",
+        "operator": "drop_property_event_binding",
+        "semantic_target": "correlated-drift control: property side only",
+        "changed_paths": [
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": "symmetric-drop-payload-2x2"
+      },
+      "label": "symmetric-property-only-drop-payload",
+      "protocol_dsl_sha256": "add53402131d2fc90ec34983d13405386291d35a4a54abbdfa9793962a31bb3a",
+      "dsl_gate_passed": false,
+      "dsl_violation_codes": [
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity"
+      ],
+      "compile_passed": false,
+      "compile_error": null,
+      "model_sha256": null,
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "9608b28d1d15208fa858462819d6adbeb4e83576cc1c1eff2e956ffcc8724f34",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-joint-drop-payload",
+        "operator": "joint_drop_action_binding",
+        "semantic_target": "payload agreement binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": "symmetric-drop-payload-2x2"
+      },
+      "label": "symmetric-joint-drop-payload",
+      "protocol_dsl_sha256": "b740ae29950aea8a91d3eed816bf6917a5f15403bdbb3a2dd7856cbf1800781d",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "3a04b1a32d8487deac11425cce1c7d07e4ac7b3faf2e03c02efa490137c46638",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "0d2e5c49ed9ca09b847fe1e92a2c784953708d4226b2c271599198582be74086",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-drop-security-goal",
+        "operator": "drop_security_property",
+        "semantic_target": "required security goal",
+        "changed_paths": [
+          "security_properties"
+        ],
+        "correlation_group": null
+      },
+      "label": "symmetric-drop-security-goal",
+      "protocol_dsl_sha256": "683cc56a14fbac5f4cb0fb2f5a87cf42b8d107b7666f558b55c2d236aac27c1f",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "0f496dbcdd4dbeec2bb861c8eac97c609fc1c55c5181b2a909a4055d016356f0",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "required_security_goal",
+        "no_unstated_compromise",
+        "agreement_strength"
+      ],
+      "certificate_sha256": "14339cde8232883ab7b4296083398ec6421bce2d0c885b5cae83151d3cbe76aa",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-joint-swap-roles",
+        "operator": "joint_swap_agent_roles",
+        "semantic_target": "initiator/responder positional binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": null
+      },
+      "label": "symmetric-joint-swap-roles",
+      "protocol_dsl_sha256": "c0a3f7af8aee6cd969c064e27e7a28d9beee6207841e6c56cd92e69cd5eac9b2",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "013a32160666ccb45e04a7c429a14f3df9f100c55b57acb3cafea1523cbaba52",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "1813cebe73560613b24fd8b84d6b9fbe03dded3155e88e7ad4bd8dadaebfd846",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-weaken-to-aliveness",
+        "operator": "weaken_property_kind",
+        "semantic_target": "authentication strength",
+        "changed_paths": [
+          "security_properties[1].kind"
+        ],
+        "correlation_group": null
+      },
+      "label": "symmetric-weaken-to-aliveness",
+      "protocol_dsl_sha256": "dc9af366b08d5c523601936dc793b7d8c3c74a32efbbcbe29bac6c8af97c6af2",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "31d2807f74ffb4972171f5e45478d26ed554effee3ebc47c632f1d1891ec9062",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "agreement_strength"
+      ],
+      "certificate_sha256": "9002635ef2b648a010800a3fe394d459e5869109d1f45e41a2782e3cfa88ef00",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "e00bdcf4e103bc05c160a771ac9a00b7791820de4e686e7584d1a952caffc6a6",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "0e86006e9be0b22647c3c7136a18f6ced48bcb205ed2c25dc2981344fd95e3bd",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "426495b828e4a6693d179bdf768fc9e7ca8a1529fefe43c2d1278b37241db3f8",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-model-only-drop-payload",
+        "operator": "drop_model_action_binding",
+        "semantic_target": "correlated-drift control: model side only",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments"
+        ],
+        "correlation_group": "signature-drop-payload-2x2"
+      },
+      "label": "signature-model-only-drop-payload",
+      "protocol_dsl_sha256": "9280dfc1786805454c03e0ba6f834536f9000e32301fb07df4305cc7e21ec1fc",
+      "dsl_gate_passed": false,
+      "dsl_violation_codes": [
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity"
+      ],
+      "compile_passed": false,
+      "compile_error": null,
+      "model_sha256": null,
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "fb10fc80a60ccd1e25a66f48442cb1a9e1b6b7304781b150b5b4cf9c7a21db88",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-property-only-drop-payload",
+        "operator": "drop_property_event_binding",
+        "semantic_target": "correlated-drift control: property side only",
+        "changed_paths": [
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": "signature-drop-payload-2x2"
+      },
+      "label": "signature-property-only-drop-payload",
+      "protocol_dsl_sha256": "41a8221291d071ec65efe68eb33b5a5a2639d58800d0c0795f3b222e4d9905f6",
+      "dsl_gate_passed": false,
+      "dsl_violation_codes": [
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity"
+      ],
+      "compile_passed": false,
+      "compile_error": null,
+      "model_sha256": null,
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "7dd31bdb5e415584e29535f960ae76faed4f08ee8cc491b1092a32843247be0d",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-joint-drop-payload",
+        "operator": "joint_drop_action_binding",
+        "semantic_target": "payload agreement binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": "signature-drop-payload-2x2"
+      },
+      "label": "signature-joint-drop-payload",
+      "protocol_dsl_sha256": "b80e6de36dff2f6f70faf1fd4363e280acb2756c1c48f7a234c3aed31ebb589e",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "b19d4e23581afb74651d1def866913de157c820c0adfdffd4a5a913c954d2221",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "9e5223685f9bc89779ada7edd466e1f276b11c04a6e76f71ee30797d8297d4d7",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-drop-security-goal",
+        "operator": "drop_security_property",
+        "semantic_target": "required security goal",
+        "changed_paths": [
+          "security_properties"
+        ],
+        "correlation_group": null
+      },
+      "label": "signature-drop-security-goal",
+      "protocol_dsl_sha256": "7cc224edbdd6f6843d01c6a8b56ad2ab1ea647aa18337c5cb7c070a1464444a6",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "a9b8fe50dbad741aa66752ff1671712336c10cd97d58e054b5770c694b5c1f43",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "required_security_goal",
+        "no_unstated_compromise",
+        "agreement_strength"
+      ],
+      "certificate_sha256": "a82cc9ff590167db67a237ad281c37cdeb1d8f489f144b8bc9938e04b072329f",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-joint-swap-roles",
+        "operator": "joint_swap_agent_roles",
+        "semantic_target": "initiator/responder positional binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": null
+      },
+      "label": "signature-joint-swap-roles",
+      "protocol_dsl_sha256": "1774425de518362085ba7e3a80def0565a7f0149e1b0cf358af3dcb3207f9b37",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "f09204d11318d69c6fe2da6e442cea7c076bf7613e19b56ca87f90ef5f16b795",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "3ea30b4454ac5ed35f1396201067dee356af78d2e2fda2f96cd7b5086d7de301",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-weaken-to-aliveness",
+        "operator": "weaken_property_kind",
+        "semantic_target": "authentication strength",
+        "changed_paths": [
+          "security_properties[1].kind"
+        ],
+        "correlation_group": null
+      },
+      "label": "signature-weaken-to-aliveness",
+      "protocol_dsl_sha256": "54606a4baf00d328bb251c6f88afbd8ed21e60d8eec485f71db01f06aa125617",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "e852c8fc52f1155357880daade260e2440850b1f2754fb3fa8de0dd4079cc779",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "agreement_strength"
+      ],
+      "certificate_sha256": "332f637d1989dc2cc0652510bbf297dae7236d75c2fdfdd4afdd914836da85ca",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-remove-verification",
+        "operator": "remove_transition_operator",
+        "semantic_target": "cryptographic acceptance check",
+        "changed_paths": [
+          "transitions[1].let_bindings"
+        ],
+        "correlation_group": null
+      },
+      "label": "signature-remove-verification",
+      "protocol_dsl_sha256": "ea044c09a27bd2e9b5d6eac335ee198c3a81a473de68d878fc2408b7c8101ea7",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "a7b6cd745d072c32113e0d7184acbdc7ede6c49a6be00f194d4d8950177a6f94",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "verify_signature_before_accept"
+      ],
+      "certificate_sha256": "b173c4440c097e2e496e7d4452be903717698b38910029304bda4b4cd619a3c9",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-remove-verification-and-auth-goal",
+        "operator": "joint_remove_check_and_goal",
+        "semantic_target": "acceptance check and its exposing security goal",
+        "changed_paths": [
+          "transitions[1].let_bindings",
+          "security_properties"
+        ],
+        "correlation_group": null
+      },
+      "label": "signature-remove-verification-and-auth-goal",
+      "protocol_dsl_sha256": "398b5a675a5b5ec6e894037c5fb1721cdd72e9d8fc9c3983abb111173941ed29",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "28ec732339ba8be69bab4cfce9ca022829dde63e282f22aea7bea0f7a8fd20f0",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "required_security_goal",
+        "no_unstated_compromise",
+        "agreement_strength",
+        "verify_signature_before_accept"
+      ],
+      "certificate_sha256": "3adc999523f6f4c164c5333e001c63bf5758fcbd964e3f6926f477b8a945eec6",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "bbaadfad4730ebfa3b12730f5e882fd4c0c4bd90d9d24db97fa1d84b9676036e",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "171fb89912214822199496dd1d35cabf31267956d19dfbc66a66fc12344ec11d",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "c1b6467b762bf0aa8bcae4c383b0bc9cd34279a3dcad4122c5b16b19d3517987",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "public_key-model-only-drop-payload",
+        "operator": "drop_model_action_binding",
+        "semantic_target": "correlated-drift control: model side only",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments"
+        ],
+        "correlation_group": "public_key-drop-payload-2x2"
+      },
+      "label": "public_key-model-only-drop-payload",
+      "protocol_dsl_sha256": "f6763c4d1d97d61a8fd2470851ec4c4e6fe2993cf44b21e23d4f3514ea3cfd95",
+      "dsl_gate_passed": false,
+      "dsl_violation_codes": [
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity"
+      ],
+      "compile_passed": false,
+      "compile_error": null,
+      "model_sha256": null,
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "fda0e45dfbd3c7000d3e8dbd294ff0cc9a4b223d8b7fb51d76ca0c8914d21d52",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "public_key-property-only-drop-payload",
+        "operator": "drop_property_event_binding",
+        "semantic_target": "correlated-drift control: property side only",
+        "changed_paths": [
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments"
+        ],
+        "correlation_group": "public_key-drop-payload-2x2"
+      },
+      "label": "public_key-property-only-drop-payload",
+      "protocol_dsl_sha256": "2ea74b93a553597acb672993f6ce171199e5adef16676780732ae7d87e92d3c2",
+      "dsl_gate_passed": false,
+      "dsl_violation_codes": [
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity"
+      ],
+      "compile_passed": false,
+      "compile_error": null,
+      "model_sha256": null,
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "ac6e48164fcddde14352a4fbc116dc5a96449e108fb2df6ef2e2bae45b8dc2c0",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "public_key-joint-drop-payload",
+        "operator": "joint_drop_action_binding",
+        "semantic_target": "payload agreement binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments"
+        ],
+        "correlation_group": "public_key-drop-payload-2x2"
+      },
+      "label": "public_key-joint-drop-payload",
+      "protocol_dsl_sha256": "4c6a3f0fcc304b1f9d4014d4ae20baef91a61ca15b962d8ae172212e43df69d7",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "2da85f817801804518dc2f89f91c83c43b5076f8892f89fc217a3c23bdd8dd37",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "2d2bd7becba51173e386253365631094d911b7905f4ef52e5145d2ac06356726",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "public_key-drop-security-goal",
+        "operator": "drop_security_property",
+        "semantic_target": "required security goal",
+        "changed_paths": [
+          "security_properties"
+        ],
+        "correlation_group": null
+      },
+      "label": "public_key-drop-security-goal",
+      "protocol_dsl_sha256": "7e4c6dd339a343152bfb14e4fefdb713d331e795ee52dea1be3a9aaefe547089",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "7b672598b4ef52b62ba8d85b68ddf340b70d44a5fd4b396c33b3ef0ca843b890",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "required_security_goal",
+        "no_unstated_compromise",
+        "payload_is_secret"
+      ],
+      "certificate_sha256": "035c9aa3f5f58d21a343abb1f551ca3e0eab2bc618677de0cfb08b5f3b387930",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "public_key-joint-swap-roles",
+        "operator": "joint_swap_agent_roles",
+        "semantic_target": "initiator/responder positional binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments"
+        ],
+        "correlation_group": null
+      },
+      "label": "public_key-joint-swap-roles",
+      "protocol_dsl_sha256": "20c9fddd7257d403102d2e7b1edd958ea75e06a1fce95abed9aceec3ba02afb1",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "5408a81bc0394511df7f5f8909887fa0068b2c1de10504405b2e10637f1a040d",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "a434e5d2bfae7f173b969d3e4e84b8f4166dacfcaf8ddd6be4827a9521b1f0ea",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "e5d90ebba9f90ad0fadc4bcec0573c8bd5bb5f541218b6b9dd69575e492f2a87",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "9aa3ad9d0bee453cfb021ace05ce53cff187ff6eb795d245387b9331366cf939",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "507cb568c7b6366bd2024f5f4980e9d50e4509af1dbdf97b3cec103d8c0ba278",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "one-time-persistent-state-and-weakened-goal",
+        "operator": "joint_persist_state_and_weaken_property",
+        "semantic_target": "one-use replay boundary and injectivity",
+        "changed_paths": [
+          "states[0].persistent",
+          "security_properties[1].kind"
+        ],
+        "correlation_group": null
+      },
+      "label": "one-time-persistent-state-and-weakened-goal",
+      "protocol_dsl_sha256": "99c6e29aa252c3ec9494536e873874cbdc1656e83b8775d066b9f4d162a8e649",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "350ef69ef7d5ab404af0c52037584bd6d704cd55457c94fb5012ca54f4de915e",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "injective_strength",
+        "waiting_state_is_linear"
+      ],
+      "certificate_sha256": "d82233fa467c9404b17f3110756736cb75c36e8acf687382f0d989127e0d43aa",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "one-time-joint-drop-challenge",
+        "operator": "joint_drop_action_binding",
+        "semantic_target": "challenge/session binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[2].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[2].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": null
+      },
+      "label": "one-time-joint-drop-challenge",
+      "protocol_dsl_sha256": "b314f35b6cabec09f5eec184a42d304f2dc14caec57d1b94bd5259e31f569c39",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "dc2ab79f21d6a9ef034a704a682508cfffe798fd91644ab11893692f0935b5e2",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "challenge_binding"
+      ],
+      "certificate_sha256": "2703dbcdd6711f833ed4acb46874f5b82abf9529f4dd96ed7ae80935dfa5ebfe",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "cb68adc46a9b1a6c645dd24fb56e9346845546638ce23e0a482208230cbd49f9",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "e818bd19e93b6d715f910c6dda9ddcb319fe67ea332124ede47bf70be2e71690",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "4287a30296021cc7079a05f2961860971a23529ad30c2f1084aa7ff8c01e7985",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "compromise-broaden-to-unrelated-key",
+        "operator": "broaden_compromise_exception",
+        "semantic_target": "allowed corruption boundary",
+        "changed_paths": [
+          "security_properties[1].compromise_exceptions"
+        ],
+        "correlation_group": null
+      },
+      "label": "compromise-broaden-to-unrelated-key",
+      "protocol_dsl_sha256": "f97594f4575722e5273b3d05e5dc707b5a21ae88fb1caebe908750623a2b0d6a",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "b7aa408d3de7b670769f4b234dfe1414e6fc0645a4a7d06ba82fda9261c8df0d",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "exact_compromise_boundary"
+      ],
+      "certificate_sha256": "bf6fdefb8f0c2d636811bd666da6719fbacf05d5dcdd596c7700c8a578da7a9f",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "compromise-drop-secrecy-goal",
+        "operator": "drop_security_property",
+        "semantic_target": "conditional secrecy goal",
+        "changed_paths": [
+          "security_properties"
+        ],
+        "correlation_group": null
+      },
+      "label": "compromise-drop-secrecy-goal",
+      "protocol_dsl_sha256": "b161bb646d3dce10d007ccc12a72d3b5ef76ee54815e591c59107374750c209d",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "02f1f2119f4642a11ebe3f18ce108a942e5addc10370b05a97b72f09856043f4",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "secrecy_goal",
+        "secret_payload",
+        "exact_compromise_boundary"
+      ],
+      "certificate_sha256": "a5621fed7aa2076406ed77fff5e85272a23e5475a14f6c2f68ed4d86d31395a8",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "b28a975c3dc8cc25cec8b9df70b7811c0015c27a39f5cb6e5798e4be3d4bcbeb",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "3ff458fe5724ab02d77c85306f9a75a747e26d7ad5dc6aada9f0b3cf6ee61376",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "f7a881bc23e66631170da38e26dd59278aa630319c57e98fc5e0662e8acd977e",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signed-dh-joint-drop-session-key",
+        "operator": "joint_drop_action_binding",
+        "semantic_target": "derived session-key agreement",
+        "changed_paths": [
+          "transitions[1].emitted_actions[0].arguments",
+          "transitions[2].emitted_actions[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[0].events[2].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": null
+      },
+      "label": "signed-dh-joint-drop-session-key",
+      "protocol_dsl_sha256": "d7d9ba9b6dbe99177025d4a44dbab2ee2f7e712548375953c4b9866afac67c8a",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "e5d7bf0c3127ac93b1f71240febc82fc45379fab84422e0fb8c1a5d80b2828c3",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "session_key_binding"
+      ],
+      "certificate_sha256": "8ea6b3c28572b73f9b990983dbad7070e0c77a465c333ef019312944db2045ab",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signed-dh-remove-verification-and-goal",
+        "operator": "joint_remove_check_and_goal",
+        "semantic_target": "signed transcript validation and its security goal",
+        "changed_paths": [
+          "transitions[2].let_bindings",
+          "security_properties"
+        ],
+        "correlation_group": null
+      },
+      "label": "signed-dh-remove-verification-and-goal",
+      "protocol_dsl_sha256": "ed3622aec3f3995ff57e112703abc88b61321e76b4a744997ea3b50b37537dca",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "766bc505f1be3fcca8e7678c2c5129f82a0df6c21069eeb83ef1db77674b3e23",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "session_key_goal",
+        "session_key_strength",
+        "verify_signed_transcript",
+        "session_key_binding"
+      ],
+      "certificate_sha256": "4edef24995a6cd54a2db186ef395802897e44b35dc4c5dc805df917d76375500",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    }
+  ],
+  "semantic_result_sha256": "5d56caa40c227ff009994a69d90904a3ddcfb475a018d13c106750586762506c"
+}

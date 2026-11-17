@@ -1,0 +1,38 @@
+theory RevealingSignatures
+begin
+
+builtins: hashing, revealing-signing
+
+// Rule ONE: Signature Creation
+rule Signature_Creation:
+    [ Fr(~sk), Fr(~random) ]
+    --[ Created(~sk, ~random) ]->
+    [ Out(<h(~sk, ~random, ~sk, ~random, ~sk, ~random, ~sk), revealSign(~sk, ~random)>),
+      Key(~sk) ]
+
+// Rule TWO: Signature Verification
+rule Signature_Verification:
+    [ In(sig), Key(~sk) ]
+    --[ Verified(sig, ~sk) ]->
+    [ ]
+
+// Restriction Equality
+restriction Equality:
+    "All i #j. Eq(i, j) ==> i = j"
+
+// Lemma Debug: Existence of Trace
+lemma Debug_existence_of_trace:
+    exists-trace
+    "Ex #i. Created(~sk, ~random) @ i"
+
+// Lemma: Signature Verification Existence
+lemma Signature_Verification_existence:
+    exists-trace
+    "Ex #i #j. Created(~sk, ~random) @ i & Verified(revealSign(~sk, ~random), ~sk) @ j & i < j"
+
+// Lemma: Secret Key Secrecy
+lemma Secret_Key_Secrecy:
+    all-traces
+    "All ~sk #i. Key(~sk) @ i ==> not (Ex #j. K(~sk) @ j)"
+
+end

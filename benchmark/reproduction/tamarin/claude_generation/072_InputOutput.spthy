@@ -1,0 +1,50 @@
+theory SimpleInputOutput
+begin
+
+builtins: asymmetric-encryption
+
+// Functions and Equations are handled by the builtin asymmetric-encryption
+
+/*
+ * Protocol: Test of Simple Input and Output (Memorized)
+ * Modeler: Jannik Dreier and Ralf Sasse
+ * Date: April 2015
+ * Status: Working
+ */
+
+// Rules
+
+rule Initialize:
+  [ Fr(~x) ]
+  --[ TestInitLabel(~x) ]->
+  [ Out(~x) ]
+
+rule Initialize2:
+  [ Fr(~x) ]
+  --[ TestInitLabel2(~x) ]->
+  [ Out(~x) ]
+
+rule Register_pk:
+  let 
+    pk_ltk = pk(~ltk)
+  in
+  [ Fr(~ltk), In(x), In('Test'), In(diff(x,y)) ]
+  --[ Testlabel(), DiffProtoRegister_pk() ]->
+  [ Out(~ltk) ]
+
+// Custom Function
+functions: h/1
+
+// Lemmas
+
+lemma Client_session_key_secrecy:
+  "not(Ex #i k #j. K(k) @ i & ClientSessionKey(k) @ j)"
+
+lemma Diff_test:
+  exists-trace
+  "Ex #i. Testlabel() @ i"
+
+lemma Diff_test_2:
+  "All #i. not(DiffProtoRegister_pk() @ i)"
+
+end

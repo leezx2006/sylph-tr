@@ -1,0 +1,36 @@
+{
+  "schema_version": "sylph-tr.semantic-drift-manifest/1.0",
+  "experiment_id": "semantic-drift-pilot-v1",
+  "status": "development_only_not_a_frozen_test",
+  "oracle_status": "structural_only_not_candidate_blind_dual_annotation",
+  "case_families": [
+    "symmetric",
+    "signature",
+    "public_key"
+  ],
+  "gold_cases": 3,
+  "mutants": 19,
+  "artifact": {
+    "path": "artifacts/research/semantic-drift-pilot-v1-real-tamarin.json",
+    "sha256": "6f09301dac63ea308ec881a0c9135c22f1bcb671076f3f5e516e598798c0d036",
+    "semantic_result_sha256": "81da9841bf8977465024983da6655e11c20ee6c6e1adef7db1dc6b62f04f9a42"
+  },
+  "source_files": {
+    "src/sylph_tr/adequacy/__init__.py": "c6a5a2dbcf7785df7905e80de82035130ec7fd146c261022d4f6fa0b4430a00b",
+    "src/sylph_tr/adequacy/contracts.py": "6657d304e8a8979c4e43f487c8799b450b2c0f397ac91c88e672f46e498bb929",
+    "src/sylph_tr/adequacy/certificate.py": "019866d998498060b3625a9d775bbd6ffa9aff199675eba5cc2111c229980e73",
+    "src/sylph_tr/adequacy/gate.py": "5a96be06d2c6bad0e286c31fa8652459b90f34b9b75dc3f7aa6e6bbe5d7e4ac7",
+    "src/sylph_tr/adequacy/mutations.py": "bcd52431a1d5f8ba12000ae9508754e00bd42e27c84bd4abf779518740183581",
+    "src/sylph_tr/adequacy/pilot.py": "2eff5128196e14e25ba7e9b39061b9b54271909c643205862a0269439fa923fd",
+    "tools/research/run_semantic_drift_ablation.py": "d98d21d15d602c3951481dbc958a986133461ee636fb9bee4344f87b9d5914fa",
+    "tests/test_semantic_adequacy.py": "da7c973d2ec209633ca11c2a6742ae383184798b51167778d47b4885be8498ef"
+  },
+  "verifier": {
+    "name": "tamarin-prover",
+    "version": "1.12.0",
+    "binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+    "maude_version": "3.5.1"
+  },
+  "test_command": ".venv-vector\\Scripts\\python.exe -m unittest tests.test_protocol_dsl tests.test_constraint_gates tests.test_semantic_adequacy -q",
+  "test_result": "52 tests passed"
+}

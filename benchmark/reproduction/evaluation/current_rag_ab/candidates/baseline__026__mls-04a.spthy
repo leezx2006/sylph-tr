@@ -1,0 +1,126 @@
+theory MLS04_protocol
+begin
+
+builtins: asymmetric-encryption, hashing, signing
+
+functions: mac/2
+
+// ================================ RULES ================================
+
+rule RegisterPK:
+    [ Fr(~ltk) ]
+    -->
+    [ !Ltk($A, ~ltk)
+    , !Pk($A, pk(~ltk))
+    , Out(pk(~ltk))
+    ]
+
+rule RevealLTK:
+    [ !Ltk($A, ~ltk) ]
+    --[ Reveal($A, ~ltk) ]->
+    [ Out(~ltk) ]
+
+// Client sends initialization message
+rule Client_Init:
+    [ Fr(~gx)
+    , !Ltk(C, ~ltkC)
+    , !Pk(C, pk(~ltkC))
+    , !Pk(S, pkS)
+    ]
+    -->
+    [ Out( aenc( ~gx, pkS ) )
+    , Client_Init_Sent(C, S, ~gx, ~ltkC)
+    ]
+
+// Server receives client init, verifies signature, creates session key and welcome message
+rule Server_Init:
+    [ In( aenc( gx, pkS ) )
+    , !Ltk(S, ~ltkS)
+    , !Pk(S, pkS)
+    , !Pk(C, pkC)
+    , Fr(~k)
+    ]
+    --[ Server_Init_Received(S, C, gx, ~k)
+      , Server_Key_Established(S, C, ~k, gx)
+      ]->
+    [ Out( aenc( <gx, ~k>, pkC ) )
+    , Server_State(S, C, gx, ~k)
+    ]
+
+// Client receives welcome message, verifies and completes
+rule Client_Finish:
+    [ In( aenc( <gx, k>, pkC ) )
+    , Client_Init_Sent(C, S, gx, ~ltkC)
+    , !Pk(C, pkC)
+    , !Pk(S, pkS)
+    , Fr(~n)
+    ]
+    --[ Client_Finished(C, S, gx, k)
+      , Client_Key_Established(C, S, k, gx)
+      ]->
+    [ Out( <gx, mac(<gx, k, S>, ~ltkC)> ) ]
+
+// Server receives client's final message
+rule Server_Finish:
+    [ In( <gx, mac(<gx, k, S>, ltkC)> )
+    , Server_State(S, C, gx, k)
+    , !Pk(C, pkC)
+    ]
+    --[ Server_Finished(S, C, gx, k)
+      , Server_Key_Established(S, C, k, gx)
+      ]->
+    []
+
+// ================================ RESTRICTIONS ================================
+
+restriction Equality:
+    "All x y #i. Eq(x,y) @ #i ==> x = y"
+
+restriction Inequality:
+    "All x y #i. Neq(x,y) @ #i ==> not (x = y)"
+
+// ================================ LEMMAS ================================
+
+lemma HonestServerTrace:
+    exists-trace
+    "Ex S C gx k #i.
+        Server_Finished(S, C, gx, k) @ #i
+        & not (Ex A ltk #j. Reveal(A, ltk) @ #j)"
+
+lemma HonestTrace:
+    exists-trace
+    "Ex C S gx k #i #j.
+        Client_Finished(C, S, gx, k) @ #i
+        & Server_Finished(S, C, gx, k) @ #j
+        & not (Ex A ltk #r. Reveal(A, ltk) @ #r)"
+
+lemma KeySecrecy:
+    all-traces
+    "All C S k gx #i.
+        Client_Key_Established(C, S, k, gx) @ #i
+        ==> not (Ex #j. K(k) @ #j)
+            | (Ex A ltk #r. Reveal(A, ltk) @ #r & (A = C | A = S))"
+
+lemma ServerLiveness:
+    all-traces
+    "All C S gx k #i.
+        Client_Finished(C, S, gx, k) @ #i
+        ==> (Ex #j. Server_Finished(S, C, gx, k) @ #j)
+            | (Ex A ltk #r. Reveal(A, ltk) @ #r & (A = C | A = S))"
+
+lemma ClientLiveness:
+    all-traces
+    "All S C gx k #i.
+        Server_Key_Established(S, C, k, gx) @ #i
+        ==> (Ex #j. Client_Init_Sent(C, S, gx, ltkC) @ #j)
+            | (Ex A ltk #r. Reveal(A, ltk) @ #r & (A = C | A = S))"
+
+lemma InjectiveAgreement:
+    all-traces
+    "All C S k gx #i #j.
+        Client_Key_Established(C, S, k, gx) @ #i
+        & Server_Key_Established(S, C, k, gx) @ #j
+        ==> #i = #j
+            | (Ex A ltk #r. Reveal(A, ltk) @ #r & (A = C | A = S))"
+
+end

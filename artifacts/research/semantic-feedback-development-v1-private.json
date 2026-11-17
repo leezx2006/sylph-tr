@@ -1,0 +1,491 @@
+{
+  "schema_version": "sylph-tr.semantic-feedback-private-oracle/1.0",
+  "candidate_access_prohibited": true,
+  "contracts": {
+    "pilot-symmetric": {
+      "schema_version": "1.0",
+      "contract_id": "pilot-symmetric-contract-v1",
+      "protocol_id": "SymmetricTransport",
+      "requirement_text": "Alice sends fresh payload M to Bob; when Bob accepts, Bob must authenticate Alice and agree on that exact payload M.",
+      "requirement_sha256": "08dcabc0ba7069c73243a00b0bad462eb9cc39a8191be7690f243610fc43e2eb",
+      "oracle_provenance": {
+        "independence_level": "structural_only",
+        "candidate_model_access": false
+      },
+      "obligations": [
+        {
+          "id": "bind_payload_to_observations",
+          "kind": "action_binding",
+          "term": {
+            "kind": "variable",
+            "name": "M",
+            "type": "message"
+          },
+          "actions": [
+            "Sent",
+            "Delivered"
+          ],
+          "properties": [
+            "executable",
+            "delivery_authentication"
+          ]
+        },
+        {
+          "id": "required_security_goal",
+          "kind": "property_present",
+          "property_id": "delivery_authentication"
+        },
+        {
+          "id": "canonical_honest_path",
+          "kind": "honest_trace_contains",
+          "transitions": [
+            "alice_send",
+            "bob_receive"
+          ]
+        },
+        {
+          "id": "no_unstated_compromise",
+          "kind": "compromise_scope",
+          "property_id": "delivery_authentication",
+          "allowed_exceptions": []
+        },
+        {
+          "id": "role_and_argument_positions",
+          "kind": "action_signature",
+          "expected": [
+            {
+              "action": "Sent",
+              "arguments": [
+                {
+                  "kind": "agent",
+                  "role": "Alice"
+                },
+                {
+                  "kind": "agent",
+                  "role": "Bob"
+                },
+                {
+                  "kind": "variable",
+                  "name": "M",
+                  "type": "message"
+                }
+              ]
+            },
+            {
+              "action": "Delivered",
+              "arguments": [
+                {
+                  "kind": "agent",
+                  "role": "Alice"
+                },
+                {
+                  "kind": "agent",
+                  "role": "Bob"
+                },
+                {
+                  "kind": "variable",
+                  "name": "M",
+                  "type": "message"
+                }
+              ]
+            }
+          ],
+          "properties": [
+            "executable"
+          ]
+        },
+        {
+          "id": "agreement_strength",
+          "kind": "property_strength",
+          "property_id": "delivery_authentication",
+          "minimum_kind": "noninjective_agreement"
+        }
+      ]
+    },
+    "pilot-signature": {
+      "schema_version": "1.0",
+      "contract_id": "pilot-signature-contract-v1",
+      "protocol_id": "SignedTransport",
+      "requirement_text": "Alice sends fresh payload M to Bob; when Bob accepts, Bob must authenticate Alice and agree on that exact payload M.",
+      "requirement_sha256": "08dcabc0ba7069c73243a00b0bad462eb9cc39a8191be7690f243610fc43e2eb",
+      "oracle_provenance": {
+        "independence_level": "structural_only",
+        "candidate_model_access": false
+      },
+      "obligations": [
+        {
+          "id": "bind_payload_to_observations",
+          "kind": "action_binding",
+          "term": {
+            "kind": "variable",
+            "name": "M",
+            "type": "message"
+          },
+          "actions": [
+            "Sent",
+            "Delivered"
+          ],
+          "properties": [
+            "executable",
+            "delivery_authentication"
+          ]
+        },
+        {
+          "id": "required_security_goal",
+          "kind": "property_present",
+          "property_id": "delivery_authentication"
+        },
+        {
+          "id": "canonical_honest_path",
+          "kind": "honest_trace_contains",
+          "transitions": [
+            "alice_send",
+            "bob_receive"
+          ]
+        },
+        {
+          "id": "no_unstated_compromise",
+          "kind": "compromise_scope",
+          "property_id": "delivery_authentication",
+          "allowed_exceptions": []
+        },
+        {
+          "id": "role_and_argument_positions",
+          "kind": "action_signature",
+          "expected": [
+            {
+              "action": "Sent",
+              "arguments": [
+                {
+                  "kind": "agent",
+                  "role": "Alice"
+                },
+                {
+                  "kind": "agent",
+                  "role": "Bob"
+                },
+                {
+                  "kind": "variable",
+                  "name": "M",
+                  "type": "message"
+                }
+              ]
+            },
+            {
+              "action": "Delivered",
+              "arguments": [
+                {
+                  "kind": "agent",
+                  "role": "Alice"
+                },
+                {
+                  "kind": "agent",
+                  "role": "Bob"
+                },
+                {
+                  "kind": "variable",
+                  "name": "M",
+                  "type": "message"
+                }
+              ]
+            }
+          ],
+          "properties": [
+            "executable"
+          ]
+        },
+        {
+          "id": "agreement_strength",
+          "kind": "property_strength",
+          "property_id": "delivery_authentication",
+          "minimum_kind": "noninjective_agreement"
+        },
+        {
+          "id": "verify_signature_before_accept",
+          "kind": "transition_operator",
+          "transition_id": "bob_receive",
+          "term_kind": "signature_verify"
+        }
+      ]
+    },
+    "pilot-public_key": {
+      "schema_version": "1.0",
+      "contract_id": "pilot-public_key-contract-v1",
+      "protocol_id": "PublicKeyTransport",
+      "requirement_text": "Alice sends fresh payload M to Bob under Bob's public key; M must remain secret from the Dolev-Yao attacker.",
+      "requirement_sha256": "ae193e22ecf38a838c6dd53d632d2739211be345942386f6b6cd90d014134908",
+      "oracle_provenance": {
+        "independence_level": "structural_only",
+        "candidate_model_access": false
+      },
+      "obligations": [
+        {
+          "id": "bind_payload_to_observations",
+          "kind": "action_binding",
+          "term": {
+            "kind": "variable",
+            "name": "M",
+            "type": "message"
+          },
+          "actions": [
+            "Sent",
+            "Delivered"
+          ],
+          "properties": [
+            "executable"
+          ]
+        },
+        {
+          "id": "required_security_goal",
+          "kind": "property_present",
+          "property_id": "message_secrecy"
+        },
+        {
+          "id": "canonical_honest_path",
+          "kind": "honest_trace_contains",
+          "transitions": [
+            "alice_send",
+            "bob_receive"
+          ]
+        },
+        {
+          "id": "no_unstated_compromise",
+          "kind": "compromise_scope",
+          "property_id": "message_secrecy",
+          "allowed_exceptions": []
+        },
+        {
+          "id": "role_and_argument_positions",
+          "kind": "action_signature",
+          "expected": [
+            {
+              "action": "Sent",
+              "arguments": [
+                {
+                  "kind": "agent",
+                  "role": "Alice"
+                },
+                {
+                  "kind": "agent",
+                  "role": "Bob"
+                },
+                {
+                  "kind": "variable",
+                  "name": "M",
+                  "type": "message"
+                }
+              ]
+            },
+            {
+              "action": "Delivered",
+              "arguments": [
+                {
+                  "kind": "agent",
+                  "role": "Alice"
+                },
+                {
+                  "kind": "agent",
+                  "role": "Bob"
+                },
+                {
+                  "kind": "variable",
+                  "name": "M",
+                  "type": "message"
+                }
+              ]
+            }
+          ],
+          "properties": [
+            "executable"
+          ]
+        },
+        {
+          "id": "payload_is_secret",
+          "kind": "secret_binding",
+          "property_id": "message_secrecy",
+          "term": {
+            "kind": "variable",
+            "name": "M",
+            "type": "message"
+          }
+        }
+      ]
+    },
+    "extended-one-time-challenge": {
+      "schema_version": "1.0",
+      "contract_id": "extended-one-time-challenge-v1",
+      "protocol_id": "OneTimeChallenge",
+      "requirement_text": "Alice creates a fresh challenge, stores it in one-use linear state, and accepts Bob's shared-key response at most once.",
+      "requirement_sha256": "cafe7ef129e31f308fedf0f05ef3fb7bd4b31051099c07811433e08c017ed012",
+      "oracle_provenance": {
+        "independence_level": "structural_only",
+        "candidate_model_access": false
+      },
+      "obligations": [
+        {
+          "id": "one_time_goal",
+          "kind": "property_present",
+          "property_id": "one_time_completion"
+        },
+        {
+          "id": "injective_strength",
+          "kind": "property_strength",
+          "property_id": "one_time_completion",
+          "minimum_kind": "injective_agreement"
+        },
+        {
+          "id": "waiting_state_is_linear",
+          "kind": "state_linearity",
+          "state_id": "AliceWaiting",
+          "producers": [
+            "alice_challenge"
+          ],
+          "consumers": [
+            "alice_commit"
+          ]
+        },
+        {
+          "id": "honest_completion",
+          "kind": "honest_trace_contains",
+          "transitions": [
+            "alice_challenge",
+            "bob_response",
+            "alice_commit"
+          ]
+        },
+        {
+          "id": "challenge_binding",
+          "kind": "action_binding",
+          "term": {
+            "kind": "variable",
+            "name": "N",
+            "type": "nonce"
+          },
+          "actions": [
+            "ChallengeIssued",
+            "Commit"
+          ],
+          "properties": [
+            "executable",
+            "one_time_completion"
+          ]
+        }
+      ]
+    },
+    "extended-compromise-boundary": {
+      "schema_version": "1.0",
+      "contract_id": "extended-compromise-boundary-v1",
+      "protocol_id": "CompromiseBoundaryTransport",
+      "requirement_text": "The payload is secret unless Bob's decryption key is revealed before attacker knowledge; revealing Alice's unrelated key is not an exception.",
+      "requirement_sha256": "7c4c82172d525b1bad88eab1b4b17900b861eae740f73315813c55ef4813ad7b",
+      "oracle_provenance": {
+        "independence_level": "structural_only",
+        "candidate_model_access": false
+      },
+      "obligations": [
+        {
+          "id": "secrecy_goal",
+          "kind": "property_present",
+          "property_id": "message_secrecy"
+        },
+        {
+          "id": "secret_payload",
+          "kind": "secret_binding",
+          "property_id": "message_secrecy",
+          "term": {
+            "kind": "variable",
+            "name": "M",
+            "type": "message"
+          }
+        },
+        {
+          "id": "exact_compromise_boundary",
+          "kind": "compromise_scope",
+          "property_id": "message_secrecy",
+          "allowed_exceptions": [
+            "reveal_bob"
+          ]
+        },
+        {
+          "id": "honest_transport",
+          "kind": "honest_trace_contains",
+          "transitions": [
+            "alice_send",
+            "bob_receive"
+          ]
+        }
+      ]
+    },
+    "extended-signed-dh": {
+      "schema_version": "1.0",
+      "contract_id": "extended-signed-dh-v1",
+      "protocol_id": "SignedDiffieHellman",
+      "requirement_text": "Bob signs both identities and both DH shares; Alice verifies them and agrees with Bob on the derived DH session key.",
+      "requirement_sha256": "de9d3069b97b7417f4b0119986494f002c0caca3429b9dd8efa24e1d9d21ded6",
+      "oracle_provenance": {
+        "independence_level": "structural_only",
+        "candidate_model_access": false
+      },
+      "obligations": [
+        {
+          "id": "session_key_goal",
+          "kind": "property_present",
+          "property_id": "session_key_agreement"
+        },
+        {
+          "id": "session_key_strength",
+          "kind": "property_strength",
+          "property_id": "session_key_agreement",
+          "minimum_kind": "session_key_consistency"
+        },
+        {
+          "id": "verify_signed_transcript",
+          "kind": "transition_operator",
+          "transition_id": "alice_commit",
+          "term_kind": "signature_verify"
+        },
+        {
+          "id": "derive_responder_key",
+          "kind": "transition_operator",
+          "transition_id": "bob_respond",
+          "term_kind": "dh_power"
+        },
+        {
+          "id": "derive_initiator_key",
+          "kind": "transition_operator",
+          "transition_id": "alice_commit",
+          "term_kind": "dh_power"
+        },
+        {
+          "id": "session_key_binding",
+          "kind": "action_binding",
+          "term": {
+            "kind": "variable",
+            "name": "K",
+            "type": "dh_share"
+          },
+          "actions": [
+            "ResponderKey",
+            "Commit"
+          ],
+          "properties": [
+            "executable",
+            "session_key_agreement"
+          ]
+        },
+        {
+          "id": "dh_state_is_linear",
+          "kind": "state_linearity",
+          "state_id": "AliceDhWaiting",
+          "producers": [
+            "alice_start"
+          ],
+          "consumers": [
+            "alice_commit"
+          ]
+        }
+      ]
+    }
+  },
+  "private_oracle_sha256": "2faa0facc0507beb00f05f026c6b02eb70de404739f5faffc2a92398e5272b17"
+}

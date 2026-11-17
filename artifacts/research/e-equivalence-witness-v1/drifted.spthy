@@ -1,0 +1,28 @@
+theory SylphTR_SymmetricTransport
+begin
+
+builtins: symmetric-encryption
+
+rule SetupShared_kab:
+  [ Fr(~key_kab) ]
+  --[ Registered_kab('Alice', 'Bob') ]->
+  [ !Shared_kab('Alice', 'Bob', ~key_kab) ]
+
+rule Step_alice_send:
+  [ Fr(~M), Fr(~Decoy), !Shared_kab('Alice', 'Bob', key_kab) ]
+  --[ Sent('Alice', 'Bob', ~Decoy) ]->
+  [ Out(senc(<~M, ~Decoy>, key_kab)) ]
+
+rule Step_bob_receive:
+  [ !Shared_kab('Alice', 'Bob', key_kab), In(senc(<M, Decoy>, key_kab)) ]
+  --[ Delivered('Alice', 'Bob', Decoy) ]->
+  [  ]
+
+lemma executable:
+  exists-trace
+  "(Ex Decoy #i #j. (Sent('Alice', 'Bob', Decoy) @ #i & Delivered('Alice', 'Bob', Decoy) @ #j & #i < #j))"
+
+lemma delivery_authentication:
+  "(All Decoy #j. (Delivered('Alice', 'Bob', Decoy) @ #j) ==> ((Ex #i. (Sent('Alice', 'Bob', Decoy) @ #i & #i < #j))))"
+
+end

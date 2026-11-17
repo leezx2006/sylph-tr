@@ -1,0 +1,1391 @@
+{
+  "schema_version": "sylph-tr.semantic-feedback-public/1.0",
+  "status": "development_design",
+  "conditions": [
+    "prover_only",
+    "adequacy_detect",
+    "adequacy_feedback"
+  ],
+  "models": [
+    "deepseek-chat",
+    "open-model-placeholder"
+  ],
+  "seeds": [
+    20260821,
+    20260822,
+    20260823
+  ],
+  "design_seed": 20260821,
+  "budgets": {
+    "model_call_budget": 12,
+    "tamarin_call_budget": 12,
+    "max_rounds": 4,
+    "equal_across_conditions": true,
+    "initialization_charged_to_conditions": false
+  },
+  "requirements": [
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "input_packet": {
+        "natural_language": "Alice sends fresh payload M to Bob; when Bob accepts, Bob must authenticate Alice and agree on that exact payload M.",
+        "threat_model": "Active Dolev-Yao attacker with declared compromise capabilities.",
+        "security_goals": [
+          "Alice sends fresh payload M to Bob; when Bob accepts, Bob must authenticate Alice and agree on that exact payload M."
+        ],
+        "modeling_notes": "Emit explicit progress actions and an honest trace."
+      },
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "d50537ff63c6bc8a885838e7a077c7e35473063cbe9bfc4812727ae6305652f9"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "input_packet": {
+        "natural_language": "Alice sends fresh payload M to Bob; when Bob accepts, Bob must authenticate Alice and agree on that exact payload M.",
+        "threat_model": "Active Dolev-Yao attacker with declared compromise capabilities.",
+        "security_goals": [
+          "Alice sends fresh payload M to Bob; when Bob accepts, Bob must authenticate Alice and agree on that exact payload M."
+        ],
+        "modeling_notes": "Emit explicit progress actions and an honest trace."
+      },
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "f9836e67ddbadd925dc9436410db4129385262dc9d96c6143c0f92a5ad441784"
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "input_packet": {
+        "natural_language": "Alice sends fresh payload M to Bob under Bob's public key; M must remain secret from the Dolev-Yao attacker.",
+        "threat_model": "Active Dolev-Yao attacker with declared compromise capabilities.",
+        "security_goals": [
+          "Alice sends fresh payload M to Bob under Bob's public key; M must remain secret from the Dolev-Yao attacker."
+        ],
+        "modeling_notes": "Emit explicit progress actions and an honest trace."
+      },
+      "input_packet_sha256": "40915293a2702cbe2169059050ae14eca27efb5537eb51a0f774224cd4a93156",
+      "contract_sha256": "03661b34bdc50691a6a60aa84b12fe585b1633581afd377b5e7f8a093005eb77"
+    },
+    {
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "input_packet": {
+        "natural_language": "Alice creates a fresh challenge, stores it in one-use linear state, and accepts Bob's shared-key response at most once.",
+        "threat_model": "Active Dolev-Yao attacker with declared compromise capabilities.",
+        "security_goals": [
+          "Alice creates a fresh challenge, stores it in one-use linear state, and accepts Bob's shared-key response at most once."
+        ],
+        "modeling_notes": "Emit explicit progress actions and an honest trace."
+      },
+      "input_packet_sha256": "8822b34ddfdc13d3a01c235520f3da38d805d08d68a82f72bc7e559983c3d8ff",
+      "contract_sha256": "ac60955a63faa61a08e836be52119eb0a9aaf00ff57445d6cff4b272970c9be2"
+    },
+    {
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "input_packet": {
+        "natural_language": "The payload is secret unless Bob's decryption key is revealed before attacker knowledge; revealing Alice's unrelated key is not an exception.",
+        "threat_model": "Active Dolev-Yao attacker with declared compromise capabilities.",
+        "security_goals": [
+          "The payload is secret unless Bob's decryption key is revealed before attacker knowledge; revealing Alice's unrelated key is not an exception."
+        ],
+        "modeling_notes": "Emit explicit progress actions and an honest trace."
+      },
+      "input_packet_sha256": "fe6558ac9c8ac1a5a9e8e9599fc46b772427121767c20d15d3802c701bd6aa0a",
+      "contract_sha256": "f470d5e05afce4297fda8b2da8015a826ba3355d1f113782c96f68064f064357"
+    },
+    {
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "input_packet": {
+        "natural_language": "Bob signs both identities and both DH shares; Alice verifies them and agrees with Bob on the derived DH session key.",
+        "threat_model": "Active Dolev-Yao attacker with declared compromise capabilities.",
+        "security_goals": [
+          "Bob signs both identities and both DH shares; Alice verifies them and agrees with Bob on the derived DH session key."
+        ],
+        "modeling_notes": "Emit explicit progress actions and an honest trace."
+      },
+      "input_packet_sha256": "1edbfc8c47a509f813f31bc5d2b20444341bf7f379d8fa40e71c63d13d83a1e3",
+      "contract_sha256": "331bdadd3b616835d918c6d98b03866e229ce83c7a77c1fb3e995e6a5cfa36a6"
+    }
+  ],
+  "blocks": [
+    {
+      "pair_id": "c8f05fb4e9b182549ee19bfd",
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260821,
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "d50537ff63c6bc8a885838e7a077c7e35473063cbe9bfc4812727ae6305652f9",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "892044e052d30c6dbe41182b",
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260822,
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "d50537ff63c6bc8a885838e7a077c7e35473063cbe9bfc4812727ae6305652f9",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "df46ce4998bd656077f13bf9",
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260823,
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "d50537ff63c6bc8a885838e7a077c7e35473063cbe9bfc4812727ae6305652f9",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "41846e5118161279a17d94ec",
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260821,
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "d50537ff63c6bc8a885838e7a077c7e35473063cbe9bfc4812727ae6305652f9",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "66c26d9a28ef22c7db0a83bf",
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260822,
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "d50537ff63c6bc8a885838e7a077c7e35473063cbe9bfc4812727ae6305652f9",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "cbb81b34a9397adf2511be4d",
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260823,
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "d50537ff63c6bc8a885838e7a077c7e35473063cbe9bfc4812727ae6305652f9",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "83bff30a18af362a2addf2ff",
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260821,
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "f9836e67ddbadd925dc9436410db4129385262dc9d96c6143c0f92a5ad441784",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "b8e016b7bc2d6e11a0eb6145",
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260822,
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "f9836e67ddbadd925dc9436410db4129385262dc9d96c6143c0f92a5ad441784",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "287819e222802a4e042ea5e9",
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260823,
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "f9836e67ddbadd925dc9436410db4129385262dc9d96c6143c0f92a5ad441784",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "f9acd73d15c4de0acdfc2e30",
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260821,
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "f9836e67ddbadd925dc9436410db4129385262dc9d96c6143c0f92a5ad441784",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "77b234c2e91c2a9c422d138d",
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260822,
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "f9836e67ddbadd925dc9436410db4129385262dc9d96c6143c0f92a5ad441784",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "18ced944621f360bed4c1270",
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260823,
+      "input_packet_sha256": "cba5f430267e525c63d7da5407456ffd7ab268091552ca2c15b91da6a819f296",
+      "contract_sha256": "f9836e67ddbadd925dc9436410db4129385262dc9d96c6143c0f92a5ad441784",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "b8a809d393c8c4ba5db6ce11",
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260821,
+      "input_packet_sha256": "40915293a2702cbe2169059050ae14eca27efb5537eb51a0f774224cd4a93156",
+      "contract_sha256": "03661b34bdc50691a6a60aa84b12fe585b1633581afd377b5e7f8a093005eb77",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "e7c1d779ef638691425ee05a",
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260822,
+      "input_packet_sha256": "40915293a2702cbe2169059050ae14eca27efb5537eb51a0f774224cd4a93156",
+      "contract_sha256": "03661b34bdc50691a6a60aa84b12fe585b1633581afd377b5e7f8a093005eb77",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "951e4bef49f15eb51e25def6",
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260823,
+      "input_packet_sha256": "40915293a2702cbe2169059050ae14eca27efb5537eb51a0f774224cd4a93156",
+      "contract_sha256": "03661b34bdc50691a6a60aa84b12fe585b1633581afd377b5e7f8a093005eb77",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "e2adb155d38c47daaf13110c",
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260821,
+      "input_packet_sha256": "40915293a2702cbe2169059050ae14eca27efb5537eb51a0f774224cd4a93156",
+      "contract_sha256": "03661b34bdc50691a6a60aa84b12fe585b1633581afd377b5e7f8a093005eb77",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "c9438b69f0d0bdeeb22c9372",
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260822,
+      "input_packet_sha256": "40915293a2702cbe2169059050ae14eca27efb5537eb51a0f774224cd4a93156",
+      "contract_sha256": "03661b34bdc50691a6a60aa84b12fe585b1633581afd377b5e7f8a093005eb77",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "8be17f9ea64729b873fcaf2a",
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260823,
+      "input_packet_sha256": "40915293a2702cbe2169059050ae14eca27efb5537eb51a0f774224cd4a93156",
+      "contract_sha256": "03661b34bdc50691a6a60aa84b12fe585b1633581afd377b5e7f8a093005eb77",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "c40a76375b6555f70c7a93e0",
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260821,
+      "input_packet_sha256": "8822b34ddfdc13d3a01c235520f3da38d805d08d68a82f72bc7e559983c3d8ff",
+      "contract_sha256": "ac60955a63faa61a08e836be52119eb0a9aaf00ff57445d6cff4b272970c9be2",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "6623b8168c86cd7f98d336a1",
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260822,
+      "input_packet_sha256": "8822b34ddfdc13d3a01c235520f3da38d805d08d68a82f72bc7e559983c3d8ff",
+      "contract_sha256": "ac60955a63faa61a08e836be52119eb0a9aaf00ff57445d6cff4b272970c9be2",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "0f1025e055044eaea9550243",
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260823,
+      "input_packet_sha256": "8822b34ddfdc13d3a01c235520f3da38d805d08d68a82f72bc7e559983c3d8ff",
+      "contract_sha256": "ac60955a63faa61a08e836be52119eb0a9aaf00ff57445d6cff4b272970c9be2",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "d5a677ed5d709bb5829930f1",
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260821,
+      "input_packet_sha256": "8822b34ddfdc13d3a01c235520f3da38d805d08d68a82f72bc7e559983c3d8ff",
+      "contract_sha256": "ac60955a63faa61a08e836be52119eb0a9aaf00ff57445d6cff4b272970c9be2",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "e717b031d02d39efedb14e5d",
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260822,
+      "input_packet_sha256": "8822b34ddfdc13d3a01c235520f3da38d805d08d68a82f72bc7e559983c3d8ff",
+      "contract_sha256": "ac60955a63faa61a08e836be52119eb0a9aaf00ff57445d6cff4b272970c9be2",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "f03439c348ea7ef9fda772c6",
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260823,
+      "input_packet_sha256": "8822b34ddfdc13d3a01c235520f3da38d805d08d68a82f72bc7e559983c3d8ff",
+      "contract_sha256": "ac60955a63faa61a08e836be52119eb0a9aaf00ff57445d6cff4b272970c9be2",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "a1002db03082e3cddeead1e3",
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260821,
+      "input_packet_sha256": "fe6558ac9c8ac1a5a9e8e9599fc46b772427121767c20d15d3802c701bd6aa0a",
+      "contract_sha256": "f470d5e05afce4297fda8b2da8015a826ba3355d1f113782c96f68064f064357",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "e9a1ebcdc1a4f0ab8e4d96a2",
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260822,
+      "input_packet_sha256": "fe6558ac9c8ac1a5a9e8e9599fc46b772427121767c20d15d3802c701bd6aa0a",
+      "contract_sha256": "f470d5e05afce4297fda8b2da8015a826ba3355d1f113782c96f68064f064357",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "5f4c815cab20b5ae505fefdb",
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260823,
+      "input_packet_sha256": "fe6558ac9c8ac1a5a9e8e9599fc46b772427121767c20d15d3802c701bd6aa0a",
+      "contract_sha256": "f470d5e05afce4297fda8b2da8015a826ba3355d1f113782c96f68064f064357",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "7f9f1a45f47ebcf2322c1ac1",
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260821,
+      "input_packet_sha256": "fe6558ac9c8ac1a5a9e8e9599fc46b772427121767c20d15d3802c701bd6aa0a",
+      "contract_sha256": "f470d5e05afce4297fda8b2da8015a826ba3355d1f113782c96f68064f064357",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "82e8547fb657b755833577e3",
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260822,
+      "input_packet_sha256": "fe6558ac9c8ac1a5a9e8e9599fc46b772427121767c20d15d3802c701bd6aa0a",
+      "contract_sha256": "f470d5e05afce4297fda8b2da8015a826ba3355d1f113782c96f68064f064357",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "2e3a4d46783285295cc638cf",
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260823,
+      "input_packet_sha256": "fe6558ac9c8ac1a5a9e8e9599fc46b772427121767c20d15d3802c701bd6aa0a",
+      "contract_sha256": "f470d5e05afce4297fda8b2da8015a826ba3355d1f113782c96f68064f064357",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "7b04bcfea805d419a39a500d",
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260821,
+      "input_packet_sha256": "1edbfc8c47a509f813f31bc5d2b20444341bf7f379d8fa40e71c63d13d83a1e3",
+      "contract_sha256": "331bdadd3b616835d918c6d98b03866e229ce83c7a77c1fb3e995e6a5cfa36a6",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "21aa4292517be72aaf11df30",
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260822,
+      "input_packet_sha256": "1edbfc8c47a509f813f31bc5d2b20444341bf7f379d8fa40e71c63d13d83a1e3",
+      "contract_sha256": "331bdadd3b616835d918c6d98b03866e229ce83c7a77c1fb3e995e6a5cfa36a6",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "5c8e9d85f6f936962cf77acc",
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260823,
+      "input_packet_sha256": "1edbfc8c47a509f813f31bc5d2b20444341bf7f379d8fa40e71c63d13d83a1e3",
+      "contract_sha256": "331bdadd3b616835d918c6d98b03866e229ce83c7a77c1fb3e995e6a5cfa36a6",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "dc949c669c4d648498b79f18",
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260821,
+      "input_packet_sha256": "1edbfc8c47a509f813f31bc5d2b20444341bf7f379d8fa40e71c63d13d83a1e3",
+      "contract_sha256": "331bdadd3b616835d918c6d98b03866e229ce83c7a77c1fb3e995e6a5cfa36a6",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "b1a7106adbafa0ae099e1a91",
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260822,
+      "input_packet_sha256": "1edbfc8c47a509f813f31bc5d2b20444341bf7f379d8fa40e71c63d13d83a1e3",
+      "contract_sha256": "331bdadd3b616835d918c6d98b03866e229ce83c7a77c1fb3e995e6a5cfa36a6",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "604519a7734607df2741fbb4",
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "model": "open-model-placeholder",
+      "seed": 20260823,
+      "input_packet_sha256": "1edbfc8c47a509f813f31bc5d2b20444341bf7f379d8fa40e71c63d13d83a1e3",
+      "contract_sha256": "331bdadd3b616835d918c6d98b03866e229ce83c7a77c1fb3e995e6a5cfa36a6",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    }
+  ],
+  "private_oracle_sha256": "2faa0facc0507beb00f05f026c6b02eb70de404739f5faffc2a92398e5272b17",
+  "analysis_policy": {
+    "primary_unit": "natural-language requirement",
+    "paired_initial_candidate": true,
+    "cluster_by": "case_id",
+    "primary_comparison": "adequacy_feedback versus adequacy_detect",
+    "secondary_comparison": "adequacy_detect versus prover_only",
+    "timeouts_are_terminal_outcomes": true,
+    "optional_stopping": false
+  },
+  "public_design_sha256": "b9a20bb8c13ecfd01e734bd76947b6304bfa44164071c360bf3865fd00ff748c"
+}

@@ -1,0 +1,314 @@
+{
+  "schema_version": "sylph-tr.paper-a.e-witness-artifact/1.0",
+  "scope": "Existential development witness for the declared E abstraction; not a prevalence estimate or a claim about every internal gate.",
+  "mutation": {
+    "schema_version": "1.0",
+    "mutation_id": "joint-substitute-payload-with-decoy",
+    "operator": "joint_substitute_action_binding",
+    "semantic_target": "payload_binding",
+    "changed_paths": [
+      "transitions[0].emitted_actions[0].arguments",
+      "transitions[1].emitted_actions[0].arguments",
+      "security_properties[0].events[0].arguments",
+      "security_properties[0].events[1].arguments",
+      "security_properties[1].events[0].arguments",
+      "security_properties[1].events[1].arguments"
+    ],
+    "source_dsl_sha256": "ea2afa013131a5e3ad94ceb036ca2b7009794d8ed2237e6af470edd93dfa610f",
+    "mutant_dsl_sha256": "3b45c07a12b16a4eb4660d3dffba9dc95061eda2ba82d74ec9b9a56e0157dbee"
+  },
+  "contract_sha256": "17ba24aef5f59f7e5f539e8a4903c46d045ec5b3c2098cc1f57e1d1513f149de",
+  "adequate": {
+    "protocol_dsl_sha256": "ea2afa013131a5e3ad94ceb036ca2b7009794d8ed2237e6af470edd93dfa610f",
+    "model_sha256": "a4d5e16f8fc5a8965dd5159f52fbdab75de067c40dbec904e49e5fbf8e35af0b",
+    "tamarin_source_sha256": "a4d5e16f8fc5a8965dd5159f52fbdab75de067c40dbec904e49e5fbf8e35af0b",
+    "verifier": {
+      "path": "adequate-tamarin.log",
+      "sha256": "ab5c57a1122233b74e47ae20f54cfbc724363899b57c63395dd9fa47f05c0472",
+      "tamarin_version": "1.12.0",
+      "lemma_verdicts": {
+        "delivery_authentication": "verified",
+        "executable": "verified"
+      },
+      "all_lemmas_verified": true
+    },
+    "observation": {
+      "schema_version": "sylph-tr.paper-a.endogenous-observation/1.0",
+      "schema": {
+        "protocol_schema_version": "1.0",
+        "role_count": 2,
+        "term_count": 2,
+        "state_count": 0,
+        "transition_count": 2,
+        "property_count": 2,
+        "transition_shapes": [
+          [
+            "Alice",
+            false,
+            true,
+            1
+          ],
+          [
+            "Bob",
+            true,
+            false,
+            1
+          ]
+        ]
+      },
+      "types": {
+        "declared_term_type_counts": {
+          "message": 2
+        },
+        "model_action_argument_types": [
+          [
+            "Delivered",
+            [
+              "agent",
+              "agent",
+              "variable:message"
+            ]
+          ],
+          [
+            "Sent",
+            [
+              "agent",
+              "agent",
+              "variable:message"
+            ]
+          ]
+        ],
+        "property_event_argument_types": [
+          [
+            "Delivered",
+            [
+              "agent",
+              "agent",
+              "variable:message"
+            ]
+          ],
+          [
+            "Delivered",
+            [
+              "agent",
+              "agent",
+              "variable:message"
+            ]
+          ],
+          [
+            "Sent",
+            [
+              "agent",
+              "agent",
+              "variable:message"
+            ]
+          ],
+          [
+            "Sent",
+            [
+              "agent",
+              "agent",
+              "variable:message"
+            ]
+          ]
+        ]
+      },
+      "interface": {
+        "model_actions": [
+          [
+            "Delivered",
+            3
+          ],
+          [
+            "Sent",
+            3
+          ]
+        ],
+        "property_actions": [
+          [
+            "Delivered",
+            3
+          ],
+          [
+            "Delivered",
+            3
+          ],
+          [
+            "Sent",
+            3
+          ],
+          [
+            "Sent",
+            3
+          ]
+        ],
+        "property_kinds": [
+          "exists_trace",
+          "noninjective_agreement"
+        ]
+      },
+      "verify": {
+        "tamarin_version": "1.12.0",
+        "lemma_verdicts": {
+          "delivery_authentication": "verified",
+          "executable": "verified"
+        }
+      },
+      "well_formed": true,
+      "observation_sha256": "a9c9f5e34c1baa5769ea7323093ce3177953c701573380d5cc3c17efc4281f85"
+    },
+    "adequacy_passed": true,
+    "certificate_sha256": "1ae1764b08fb7d6099d8f335737e10f6fb6081227d657caaeaf8a627e9c223d7"
+  },
+  "drifted": {
+    "protocol_dsl_sha256": "3b45c07a12b16a4eb4660d3dffba9dc95061eda2ba82d74ec9b9a56e0157dbee",
+    "model_sha256": "9e6b6d491a26efe1d99c86514213090319442e47a5b5f497effe5e091de8d6e5",
+    "tamarin_source_sha256": "9e6b6d491a26efe1d99c86514213090319442e47a5b5f497effe5e091de8d6e5",
+    "verifier": {
+      "path": "drifted-tamarin.log",
+      "sha256": "7b35cc432489ed80a19a9c902d05529c09e996528ff8c96561293d1884632e59",
+      "tamarin_version": "1.12.0",
+      "lemma_verdicts": {
+        "delivery_authentication": "verified",
+        "executable": "verified"
+      },
+      "all_lemmas_verified": true
+    },
+    "observation": {
+      "schema_version": "sylph-tr.paper-a.endogenous-observation/1.0",
+      "schema": {
+        "protocol_schema_version": "1.0",
+        "role_count": 2,
+        "term_count": 2,
+        "state_count": 0,
+        "transition_count": 2,
+        "property_count": 2,
+        "transition_shapes": [
+          [
+            "Alice",
+            false,
+            true,
+            1
+          ],
+          [
+            "Bob",
+            true,
+            false,
+            1
+          ]
+        ]
+      },
+      "types": {
+        "declared_term_type_counts": {
+          "message": 2
+        },
+        "model_action_argument_types": [
+          [
+            "Delivered",
+            [
+              "agent",
+              "agent",
+              "variable:message"
+            ]
+          ],
+          [
+            "Sent",
+            [
+              "agent",
+              "agent",
+              "variable:message"
+            ]
+          ]
+        ],
+        "property_event_argument_types": [
+          [
+            "Delivered",
+            [
+              "agent",
+              "agent",
+              "variable:message"
+            ]
+          ],
+          [
+            "Delivered",
+            [
+              "agent",
+              "agent",
+              "variable:message"
+            ]
+          ],
+          [
+            "Sent",
+            [
+              "agent",
+              "agent",
+              "variable:message"
+            ]
+          ],
+          [
+            "Sent",
+            [
+              "agent",
+              "agent",
+              "variable:message"
+            ]
+          ]
+        ]
+      },
+      "interface": {
+        "model_actions": [
+          [
+            "Delivered",
+            3
+          ],
+          [
+            "Sent",
+            3
+          ]
+        ],
+        "property_actions": [
+          [
+            "Delivered",
+            3
+          ],
+          [
+            "Delivered",
+            3
+          ],
+          [
+            "Sent",
+            3
+          ],
+          [
+            "Sent",
+            3
+          ]
+        ],
+        "property_kinds": [
+          "exists_trace",
+          "noninjective_agreement"
+        ]
+      },
+      "verify": {
+        "tamarin_version": "1.12.0",
+        "lemma_verdicts": {
+          "delivery_authentication": "verified",
+          "executable": "verified"
+        }
+      },
+      "well_formed": true,
+      "observation_sha256": "a9c9f5e34c1baa5769ea7323093ce3177953c701573380d5cc3c17efc4281f85"
+    },
+    "adequacy_passed": false,
+    "failed_obligation_ids": [
+      "bind_payload_m_to_authentication_observations"
+    ],
+    "certificate_sha256": "841e7e0f6f93e324f084f34dd7644fa9d9038d185c304a956bcd658a028155ea"
+  },
+  "claims": {
+    "both_verifier_successful": true,
+    "e_equivalent": true,
+    "adequacy_different": true
+  },
+  "artifact_sha256": "0e8f8de2cfc3219b229bae589ca0d44ae88b84ec38e9b9e91e6d8115925110d1"
+}

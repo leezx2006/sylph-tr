@@ -1,0 +1,77 @@
+theory KatzYungKeyExchange
+begin
+
+builtins: hashing, diffie-hellman
+
+/* Protocol rules */
+
+rule Register_pk:
+    [ Fr(~ltk) ]
+    --> [ !Ltk($A, ~ltk), !Pk($A, 'g'^~ltk), Out('g'^~ltk) ]
+
+rule Reveal_ltk:
+    [ !Ltk($A, ~ltk) ]
+    --[ LtkReveal($A) ]->
+    [ Out(~ltk) ]
+
+rule Client_1:
+    [ Fr(~rC), Fr(~y), !Ltk($C, ~ltkC) ]
+    --[ ClientStarted($C, $S, ~rC) ]->
+    [ Client_1($C, $S, ~rC, ~y, ~ltkC), Out(<$C, ~rC>) ]
+
+rule Server_1:
+    [ Client_1($C, $S, ~rC, ~y, ~ltkC), In(<$C', ~rC'>), Fr(~rS), Fr(~x), !Ltk($S, ~ltkS) ]
+    --[ ServerResponded($S, $C, ~rC', ~rS, 'g'^~x) ]->
+    [ Server_1($S, $C, ~rC', ~rS, ~x, ~ltkS, ~y, ~ltkC),
+      Out(<'g'^~x, ~rS, sign(~ltkS, <'g'^~x, ~rC', ~rS, $C>)>) ]
+
+rule Client_2:
+    [ Server_1($S, $C, ~rC, ~rS, ~x, ~ltkS, ~y, ~ltkC), In(<gX, ~rS', sig>), !Pk($S, 'g'^~ltkS') ]
+    --[ ClientFinished($C, $S, ~rC, ~rS', gX, 'g'^~y, h(<(gX)^~y, ('g'^~ltkS')^~y, $C, $S>)) ]->
+    [ Client_2($S, $C, ~rC, ~rS', ~x, ~ltkS, ~y, ~ltkC, gX, sig),
+      Out(<'g'^~y, sign(~ltkC, <'g'^~y, ~rC, ~rS', $S>)>) ]
+
+rule Server_2:
+    [ Client_2($S, $C, ~rC, ~rS, ~x, ~ltkS, ~y, ~ltkC, gX, sig), In(<gY, sigC>), !Pk($C, 'g'^~ltkC') ]
+    --[ ServerFinished($S, $C, ~rC, ~rS, gX, gY, h(<(gX)^~x, gY^~x, $C, $S>)) ]->
+    [ ]
+
+/* Security properties */
+
+lemma HonestTrace:
+    exists-trace
+    "Ex #i #j #k #l C S rC rS x y ltkC ltkS.
+        ClientStarted(C, S, rC) @ i
+        & ServerResponded(S, C, rC, rS, 'g'^x) @ j
+        & ClientFinished(C, S, rC, rS, 'g'^x, 'g'^y, h(<('g'^x)^y, ('g'^ltkS)^y, C, S>)) @ k
+        & ServerFinished(S, C, rC, rS, 'g'^x, 'g'^y, h(<('g'^x)^x, ('g'^y)^x, C, S>)) @ l
+        & not(Ex #r. LtkReveal(C) @ r)
+        & not(Ex #r. LtkReveal(S) @ r)"
+
+lemma KeySecrecy:
+    "All C S k #i.
+        (ClientFinished(C, S, rC, rS, gX, gY, k) @ i
+        | ServerFinished(S, C, rC, rS, gX, gY, k) @ i)
+        & not(Ex #r. LtkReveal(C) @ r)
+        & not(Ex #r. LtkReveal(S) @ r)
+    ==> not(Ex #j. K(k) @ j)"
+
+lemma ClientLiveness:
+    "All C S rC gY k #i.
+        ClientFinished(C, S, rC, rS, gX, gY, k) @ i
+    ==> (Ex #j. ServerResponded(S, C, rC, rS, gX) @ j & j < i)
+        | (Ex #r. LtkReveal(S) @ r)"
+
+lemma ServerLiveness:
+    "All S C rS gX k #i.
+        ServerFinished(S, C, rC, rS, gX, gY, k) @ i
+    ==> (Ex #j. ClientStarted(C, S, rC) @ j & j < i)
+        | (Ex #r. LtkReveal(C) @ r)"
+
+lemma SessionKeyConsistency:
+    "All C S rC rS gX gY k1 k2 #i #j.
+        ClientFinished(C, S, rC, rS, gX, gY, k1) @ i
+        & ClientFinished(C, S, rC, rS, gX, gY, k2) @ j
+    ==> k1 = k2"
+
+end

@@ -1,0 +1,131 @@
+maude tool: 'maude'
+ checking version: tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023
+
+This program comes with ABSOLUTELY NO WARRANTY. It is free software, and you
+are welcome to redistribute it according to its LICENSE, see
+'https://github.com/tamarin-prover/tamarin-prover/blob/master/LICENSE'.
+
+3.5.1. OK.
+ checking installation: OK.
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5.1
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+maude tool: 'maude'
+ checking version: 3.5.1. OK.
+ checking installation: OK.
+[Theory SylphTR_SymmetricTransport] Theory loaded
+[Theory SylphTR_SymmetricTransport] Theory translated
+[Theory SylphTR_SymmetricTransport] Derivation checks started
+[Theory SylphTR_SymmetricTransport] Derivation checks ended
+[Theory SylphTR_SymmetricTransport] Theory closed
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+theory SylphTR_SymmetricTransport
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: fst/1, pair/2, sdec/2, senc/2, snd/1
+equations:
+    fst(<x.1, x.2>) = x.1,
+    sdec(senc(x.1, x.2), x.2) = x.1,
+    snd(<x.1, x.2>) = x.2
+
+rule (modulo E) SetupShared_kab:
+   [ Fr( ~key_kab ) ]
+  --[ Registered_kab( 'Alice', 'Bob' ) ]->
+   [ !Shared_kab( 'Alice', 'Bob', ~key_kab ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Step_alice_send:
+   [ Fr( ~M ), Fr( ~Decoy ), !Shared_kab( 'Alice', 'Bob', key_kab ) ]
+  --[ Sent( 'Alice', 'Bob', ~Decoy ) ]->
+   [ Out( senc(<~M, ~Decoy>, key_kab) ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Step_bob_receive:
+   [ !Shared_kab( 'Alice', 'Bob', key_kab ), In( senc(<M, Decoy>, key_kab) )
+   ]
+  --[ Delivered( 'Alice', 'Bob', Decoy ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+lemma executable:
+  exists-trace
+  "∃ Decoy #i #j.
+    ((Sent( 'Alice', 'Bob', Decoy ) @ #i) ∧
+     (Delivered( 'Alice', 'Bob', Decoy ) @ #j)) ∧
+    (#i < #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ Decoy #i #j.
+  (Sent( 'Alice', 'Bob', Decoy ) @ #i) ∧
+  (Delivered( 'Alice', 'Bob', Decoy ) @ #j)
+ ∧
+  #i < #j"
+*/
+simplify
+solve( !Shared_kab( 'Alice', 'Bob', key_kab ) ▶₂ #i )
+  case SetupShared_kab
+  solve( !Shared_kab( 'Alice', 'Bob', key_kab.1 ) ▶₀ #j )
+    case SetupShared_kab
+    solve( !KU( senc(<M.1, ~Decoy>, ~key_kab.1) ) @ #vk )
+      case Step_alice_send
+      SOLVED // trace found
+    qed
+  qed
+qed
+
+lemma delivery_authentication:
+  all-traces
+  "∀ Decoy #j.
+    (Delivered( 'Alice', 'Bob', Decoy ) @ #j) ⇒
+    (∃ #i. (Sent( 'Alice', 'Bob', Decoy ) @ #i) ∧ (#i < #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ Decoy #j.
+  (Delivered( 'Alice', 'Bob', Decoy ) @ #j)
+ ∧
+  ∀ #i. (Sent( 'Alice', 'Bob', Decoy ) @ #i) ⇒ ¬(#i < #j)"
+*/
+simplify
+solve( !Shared_kab( 'Alice', 'Bob', key_kab ) ▶₀ #j )
+  case SetupShared_kab
+  solve( !KU( senc(<M, Decoy>, ~key_kab) ) @ #vk )
+    case Step_alice_send
+    by contradiction /* from formulas */
+  next
+    case c_senc
+    by solve( !KU( ~key_kab ) @ #vk.2 )
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5.1
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: /home/leezx/.local/state/sylph-tr/paper-a-ewitness-v1/drift-e-witness.spthy
+
+  processing time: 0.79s
+  
+  executable (exists-trace): verified (5 steps)
+  delivery_authentication (all-traces): verified (5 steps)
+
+==============================================================================

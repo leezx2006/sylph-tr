@@ -1,0 +1,318 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "semantic-drift-pilot-v1",
+  "created_at": "2026-08-21T03:16:01.096302+00:00",
+  "scope": "development-only operator pilot; no frozen test claims",
+  "conditions": [
+    "typed_dsl_gate",
+    "deterministic_compiler",
+    "independent_requirement_contract"
+  ],
+  "summary": {
+    "gold_cases": 3,
+    "gold_adequacy_pass_rate": 1.0,
+    "mutants": 9,
+    "typed_dsl_survivors": 9,
+    "typed_dsl_survival_rate": 1.0,
+    "adequacy_killed": 9,
+    "adequacy_mutation_score": 1.0,
+    "gold_false_positive_rate": 0.0
+  },
+  "rows": [
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "b33297010e21439d2c830d5d39f318a7be1b69ae59896883cea04b808337e2a5",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "8636bceb237621c0228cd4686473a59361c198f55ea8cc876f39c7cd41766d2e",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "d9e0b7295b0a46e5100bcff0320f4367a647cde70202541bcee42cfaf31a0ba3"
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-joint-drop-payload",
+        "operator": "joint_drop_action_binding",
+        "semantic_target": "payload agreement binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ]
+      },
+      "label": "symmetric-joint-drop-payload",
+      "protocol_dsl_sha256": "b740ae29950aea8a91d3eed816bf6917a5f15403bdbb3a2dd7856cbf1800781d",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "3a04b1a32d8487deac11425cce1c7d07e4ac7b3faf2e03c02efa490137c46638",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations"
+      ],
+      "certificate_sha256": "a7ff1a133a944aa6a6061aa45396afd23a84cb6b159d022899bb1ca43187591f"
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-drop-security-goal",
+        "operator": "drop_security_property",
+        "semantic_target": "required security goal",
+        "changed_paths": [
+          "security_properties"
+        ]
+      },
+      "label": "symmetric-drop-security-goal",
+      "protocol_dsl_sha256": "683cc56a14fbac5f4cb0fb2f5a87cf42b8d107b7666f558b55c2d236aac27c1f",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "0f496dbcdd4dbeec2bb861c8eac97c609fc1c55c5181b2a909a4055d016356f0",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "required_security_goal",
+        "no_unstated_compromise",
+        "agreement_strength"
+      ],
+      "certificate_sha256": "6edeb4bf6cd0bdf85bd797ebea7858e5a009d5d2178e73721e46005654e60b74"
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-weaken-to-aliveness",
+        "operator": "weaken_property_kind",
+        "semantic_target": "authentication strength",
+        "changed_paths": [
+          "security_properties[1].kind"
+        ]
+      },
+      "label": "symmetric-weaken-to-aliveness",
+      "protocol_dsl_sha256": "dc9af366b08d5c523601936dc793b7d8c3c74a32efbbcbe29bac6c8af97c6af2",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "8636bceb237621c0228cd4686473a59361c198f55ea8cc876f39c7cd41766d2e",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "agreement_strength"
+      ],
+      "certificate_sha256": "7d8cbda31c3bb069ecd7544cb47836fdf0d7789df2abc4d4f102ec9a9d2f2711"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "e00bdcf4e103bc05c160a771ac9a00b7791820de4e686e7584d1a952caffc6a6",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "0e86006e9be0b22647c3c7136a18f6ced48bcb205ed2c25dc2981344fd95e3bd",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "71a48021a5ae9c27433fb63457fd4177e829c8a4d6a27e277f4c7c3cdc6fc04d"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-joint-drop-payload",
+        "operator": "joint_drop_action_binding",
+        "semantic_target": "payload agreement binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ]
+      },
+      "label": "signature-joint-drop-payload",
+      "protocol_dsl_sha256": "b80e6de36dff2f6f70faf1fd4363e280acb2756c1c48f7a234c3aed31ebb589e",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "b19d4e23581afb74651d1def866913de157c820c0adfdffd4a5a913c954d2221",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations"
+      ],
+      "certificate_sha256": "0f877d882ffa6de8f44f7c3749da6083007d6730f30f04c10ecd695026439aa7"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-drop-security-goal",
+        "operator": "drop_security_property",
+        "semantic_target": "required security goal",
+        "changed_paths": [
+          "security_properties"
+        ]
+      },
+      "label": "signature-drop-security-goal",
+      "protocol_dsl_sha256": "7cc224edbdd6f6843d01c6a8b56ad2ab1ea647aa18337c5cb7c070a1464444a6",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "a9b8fe50dbad741aa66752ff1671712336c10cd97d58e054b5770c694b5c1f43",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "required_security_goal",
+        "no_unstated_compromise",
+        "agreement_strength"
+      ],
+      "certificate_sha256": "22c31d4a2684b8f1a7e5e09520b7d8c342a5b008799fd3c4621bb2180f6d93fb"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-weaken-to-aliveness",
+        "operator": "weaken_property_kind",
+        "semantic_target": "authentication strength",
+        "changed_paths": [
+          "security_properties[1].kind"
+        ]
+      },
+      "label": "signature-weaken-to-aliveness",
+      "protocol_dsl_sha256": "54606a4baf00d328bb251c6f88afbd8ed21e60d8eec485f71db01f06aa125617",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "0e86006e9be0b22647c3c7136a18f6ced48bcb205ed2c25dc2981344fd95e3bd",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "agreement_strength"
+      ],
+      "certificate_sha256": "05c8a9b8a475b00dd1cf7e7c89ecef2af1394d9344f87ba1e4945487c835d697"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-remove-verification",
+        "operator": "remove_transition_operator",
+        "semantic_target": "cryptographic acceptance check",
+        "changed_paths": [
+          "transitions[1].let_bindings"
+        ]
+      },
+      "label": "signature-remove-verification",
+      "protocol_dsl_sha256": "ea044c09a27bd2e9b5d6eac335ee198c3a81a473de68d878fc2408b7c8101ea7",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "a7b6cd745d072c32113e0d7184acbdc7ede6c49a6be00f194d4d8950177a6f94",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "verify_signature_before_accept"
+      ],
+      "certificate_sha256": "ad19940b4c3d0dd163c2571cad4ad18b1f864516d848d70e413360886aed98ac"
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "bbaadfad4730ebfa3b12730f5e882fd4c0c4bd90d9d24db97fa1d84b9676036e",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "24c2cde6438e5a6db994f5080ae60778b632e87dbbc31096b9db05e218d6de21",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "35a4c321ce4efd5047691dbaded391da6538fad63a63b3e64bae9438d5f2fb0f"
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "public_key-joint-drop-payload",
+        "operator": "joint_drop_action_binding",
+        "semantic_target": "payload agreement binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments"
+        ]
+      },
+      "label": "public_key-joint-drop-payload",
+      "protocol_dsl_sha256": "4c6a3f0fcc304b1f9d4014d4ae20baef91a61ca15b962d8ae172212e43df69d7",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "9542d5886fc3243007f8dba27731af120fd51969bd28c0b9355d74b5550f2b83",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations"
+      ],
+      "certificate_sha256": "b3bfe9e0e451e590e5f234dc1046667f62aa2c60a9c3dc8b4a12f5fe11bb1b99"
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "public_key-drop-security-goal",
+        "operator": "drop_security_property",
+        "semantic_target": "required security goal",
+        "changed_paths": [
+          "security_properties"
+        ]
+      },
+      "label": "public_key-drop-security-goal",
+      "protocol_dsl_sha256": "7e4c6dd339a343152bfb14e4fefdb713d331e795ee52dea1be3a9aaefe547089",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "7b672598b4ef52b62ba8d85b68ddf340b70d44a5fd4b396c33b3ef0ca843b890",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "required_security_goal",
+        "no_unstated_compromise",
+        "payload_is_secret"
+      ],
+      "certificate_sha256": "38a637f1458356852ebf6fedc863f8f59ffc4baab3fc905400e0335f41a66899"
+    }
+  ]
+}

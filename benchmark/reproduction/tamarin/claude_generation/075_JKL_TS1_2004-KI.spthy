@@ -1,0 +1,123 @@
+theory JKL_TS1_2004
+begin
+
+builtins: diffie-hellman
+
+// Public key infrastructure
+rule Register_pk:
+    [ Fr(~lk) ] 
+    -->
+    [ !Ltk($A, ~lk), !Pk($A, 'g'^~lk), Out('g'^~lk) ]
+
+// Key Reveal rules
+rule Reveal_ltk:
+    [ !Ltk(A, lk) ]
+    -->
+    [ Out(lk), LtkReveal(A) ]
+
+rule Reveal_ephk:
+    [ !Ephk(A, ephk) ]
+    -->
+    [ Out(ephk), EphkReveal(A) ]
+
+rule Reveal_sessk:
+    [ !Sessk(A, B, k) ]
+    -->
+    [ Out(k), SesskReveal(A, B) ]
+
+// Protocol Rules
+// Initiator starts the protocol (step 1)
+rule Init_1:
+    let
+        pkI = 'g'^~lkI
+        X = 'g'^~x
+    in
+    [ Fr(~sid), Fr(~x), !Ltk($I, ~lkI), !Pk($R, pkR) ]
+    -->
+    [ Init_1($I, $R, ~sid, ~x, ~lkI, pkR),
+      !Ephk($I, ~x),
+      Out(<$I, $R, X>) ]
+
+// Responder receives initiation and responds (step 2)
+rule Resp_1:
+    let
+        pkR = 'g'^~lkR
+        X = 'g'^x
+        Y = 'g'^~y
+        k = X^~y
+        k' = X^~lkR
+        sk = h(k, k', $I, $R)
+    in
+    [ In(<$I, $R, X>), 
+      Fr(~y), 
+      !Ltk($R, ~lkR), 
+      !Pk($I, pkI) ]
+    -->
+    [ Resp_1($R, $I, ~y, ~lkR, X, pkI, sk),
+      !Ephk($R, ~y),
+      !Sessk($R, $I, sk),
+      Out(<$R, $I, Y>) ]
+
+// Initiator receives response and computes session key (step 3)
+rule Init_2:
+    let
+        Y = 'g'^y
+        k = Y^~x
+        k' = pkR^~x
+        sk = h(k, k', $I, $R)
+    in
+    [ Init_1($I, $R, ~sid, ~x, ~lkI, pkR),
+      In(<$R, $I, Y>) ]
+    -->
+    [ Init_2($I, $R, ~sid, ~x, ~lkI, pkR, Y, sk),
+      !Sessk($I, $R, sk) ]
+
+// Security properties (lemmas)
+
+// Secrecy of the session key for the Initiator
+lemma initiator_key_secrecy:
+    "All I R sid x lk pkR Y sk #i.
+        Init_2(I, R, sid, x, lk, pkR, Y, sk) @ #i ==>
+        (not (Ex #j. K(sk) @ #j))
+        | (Ex #r. LtkReveal(I) @ #r)
+        | (Ex #r. LtkReveal(R) @ #r)
+        | (Ex #r. EphkReveal(I) @ #r)
+        | (Ex #r. EphkReveal(R) @ #r)"
+
+// Secrecy of the session key for the Responder
+lemma responder_key_secrecy:
+    "All R I y lk X pkI sk #i.
+        Resp_1(R, I, y, lk, X, pkI, sk) @ #i ==>
+        (not (Ex #j. K(sk) @ #j))
+        | (Ex #r. LtkReveal(I) @ #r)
+        | (Ex #r. LtkReveal(R) @ #r)
+        | (Ex #r. EphkReveal(I) @ #r)
+        | (Ex #r. EphkReveal(R) @ #r)"
+
+// Authentication - Initiator to Responder
+lemma initiator_authentication:
+    "All I R sid x lk pkR Y sk #i.
+        Init_2(I, R, sid, x, lk, pkR, Y, sk) @ #i ==>
+        (Ex y lkR X #j.
+            Resp_1(R, I, y, lkR, X, 'g'^lk, sk) @ #j)
+        | (Ex #r. LtkReveal(R) @ #r)"
+
+// Authentication - Responder to Initiator
+lemma responder_authentication:
+    "All R I y lk X pkI sk #i.
+        Resp_1(R, I, y, lk, X, pkI, sk) @ #i ==>
+        (Ex sid x lkI #j.
+            Init_1(I, R, sid, x, lkI, 'g'^lk) @ #j
+            & X = 'g'^x)
+        | (Ex #r. LtkReveal(I) @ #r)"
+
+// Perfect Forward Secrecy
+lemma forward_secrecy:
+    "All I R sk #i #j.
+        (Sessk(I, R, sk) @ #i & K(sk) @ #j) ==>
+        (Ex #r1. LtkReveal(I) @ #r1 & #r1 < #i)
+        | (Ex #r2. LtkReveal(R) @ #r2 & #r2 < #i)
+        | (Ex #r3. EphkReveal(I) @ #r3)
+        | (Ex #r4. EphkReveal(R) @ #r4)"
+
+end

@@ -1,0 +1,860 @@
+{
+  "schema_version": "sylph-tr.crypformbench-natural-drift-audit/1.0",
+  "scope": "retrospective persisted natural generations; not candidate-blind confirmatory evaluation",
+  "inputs": {
+    "dataset": "benchmark/upstream/datasets/generation/spthy_datasets_data_eng_100.json",
+    "dataset_sha256": "5ad0ce056c098eeaeb0204a5204109dd395e6d245e6a9a58320a1881a138f3a4",
+    "claude_verification_sha256": "5a2c510a8af142a35546a83988512f26388ae3387d506bb0ba3e2e4de1db1403",
+    "deepseek_verification_sha256": "9bd84701fba58d72e2c4c836e84e04fdcb1bd8fb8a08b95d3cb181bd4b8f38ef",
+    "deepseek_model": "deepseek-chat",
+    "deepseek_scheduled_generations": 102,
+    "deepseek_failed_generations": 9
+  },
+  "summary": {
+    "persisted_candidates": 193,
+    "verifier_status": {
+      "analyzed": 9,
+      "parse_error": 133,
+      "timeout": 6,
+      "tool_error": 3,
+      "wellformed_error": 42
+    },
+    "analyzed": 9,
+    "all_generated_lemmas_verified": 1,
+    "verified_security_with_failed_or_missing_positive_trace": 5,
+    "retrospective_strong_verified_drift": 1,
+    "source_adequacy_rejected_among_analyzed": 4
+  },
+  "by_provider": {
+    "upstream_claude_generation_unversioned": {
+      "persisted_candidates": 100,
+      "analyzed": 5,
+      "all_generated_lemmas_verified": 1,
+      "vacuity_risk": 4,
+      "retrospective_strong_verified_drift": 1,
+      "source_adequacy_rejected": 2
+    },
+    "deepseek-chat_baseline_or_rag": {
+      "persisted_candidates": 93,
+      "analyzed": 4,
+      "all_generated_lemmas_verified": 0,
+      "vacuity_risk": 1,
+      "retrospective_strong_verified_drift": 0,
+      "source_adequacy_rejected": 2
+    }
+  },
+  "analyzed_rows": [
+    {
+      "provider": "upstream_claude_generation_unversioned",
+      "candidate": "benchmark/reproduction/tamarin/claude_generation/018_Minimal_HashChain.spthy",
+      "candidate_sha256": "944416a5e77bd18c1b59273ba537b53031d66777b4c862b699d6cb5c88a931a2",
+      "task_file": "SPTHY-1/Minimal_HashChain.spthy",
+      "description_sha256": "6e8b017830dbaf019686f2c0628ec4c1b905725192dcf4b3c52c07e26bacb081",
+      "verifier_status": "analyzed",
+      "lemma_results": {
+        "Loop_Start": {
+          "quantifier": "all-traces",
+          "verdict": "verified"
+        },
+        "Loop_Success_ord": {
+          "quantifier": "all-traces",
+          "verdict": "verified"
+        },
+        "Loop_charn": {
+          "quantifier": "all-traces",
+          "verdict": "verified"
+        },
+        "Helper_Loop_and_success": {
+          "quantifier": "all-traces",
+          "verdict": "verified"
+        },
+        "Loop_and_success": {
+          "quantifier": "all-traces",
+          "verdict": "verified"
+        },
+        "Success_charn": {
+          "quantifier": "all-traces",
+          "verdict": "verified"
+        }
+      },
+      "all_generated_lemmas_verified": true,
+      "verified_security_lemma": true,
+      "positive_trace_verified": false,
+      "positive_trace_falsified": false,
+      "no_positive_trace_lemma": true,
+      "emitted_action_facts": [],
+      "unresolved_lemma_action_facts": [
+        "Check",
+        "FinalKey",
+        "Key",
+        "Success"
+      ],
+      "reference": "knowledge_base/sources/tamarin-prover-official/examples/loops/Minimal_HashChain.spthy",
+      "reference_sha256": "aa70caa212afd2ec4a00867b9b94d07219853ccf615dd0ca51ae6d7127a662f1",
+      "reference_action_facts": [
+        "ChainKey",
+        "IsSmaller",
+        "Loop",
+        "Start",
+        "Success"
+      ],
+      "exact_reference_action_recall": 0.0,
+      "requirement_success_evidence": [
+        "#### Goals The primary goal of this protocol is to establish a mechanism for verifying that a given key is indeed a part of the hash chain, thus ensuring the authenticity of messages sent over a potentially insecure channel.",
+        "- **Check**: The verification process involves iterating through the hash chain, checking each key against the original key.",
+        "- **Success**: If the verification process successfully reaches the final key, it concludes that the original key is valid."
+      ],
+      "source_adequacy_certificate": {
+        "adequacy_passed": false,
+        "publication_eligible": false,
+        "failed_obligation_ids": [
+          "all_lemma_events_have_rule_action_producers",
+          "verified_positive_protocol_trace"
+        ],
+        "certificate_sha256": "88610739eb06c560674214493ee0e38fb226396dac91bdab221068474f23a68b",
+        "obligations": [
+          {
+            "id": "all_lemma_events_have_rule_action_producers",
+            "kind": "tamarin_action_producer_coverage",
+            "passed": false,
+            "evidence": {
+              "scope": "all_lemma_action_references",
+              "targets": [
+                "Check",
+                "FinalKey",
+                "Key",
+                "Success"
+              ],
+              "emitted_action_facts": [],
+              "missing_action_producers": [
+                "Check",
+                "FinalKey",
+                "Key",
+                "Success"
+              ],
+              "parser_unresolved_action_references": [
+                "Check",
+                "FinalKey",
+                "Key",
+                "Success"
+              ]
+            }
+          },
+          {
+            "id": "verified_positive_protocol_trace",
+            "kind": "tamarin_positive_trace",
+            "passed": false,
+            "evidence": {
+              "required_action": null,
+              "exists_trace_lemmas": [],
+              "eligible_witnesses": [],
+              "verified_witnesses": [],
+              "require_verified": true
+            }
+          }
+        ]
+      },
+      "retrospective_strong_verified_drift": true,
+      "vacuity_risk": true
+    },
+    {
+      "provider": "upstream_claude_generation_unversioned",
+      "candidate": "benchmark/reproduction/tamarin/claude_generation/035_Artificial.spthy",
+      "candidate_sha256": "bceff0c4a467149d6e275056e8af1ca4abd449fb5b141210c0c71b5fd533c7f5",
+      "task_file": "SPTHY-1/Artificial.spthy",
+      "description_sha256": "b11ee9384c779f0aff4325048c2755fd5798a5c1fdd1764edbe775e13f357e4b",
+      "verifier_status": "analyzed",
+      "lemma_results": {
+        "Characterize_Fin": {
+          "quantifier": "exists-trace",
+          "verdict": "falsified"
+        },
+        "Fin_unique": {
+          "quantifier": "all-traces",
+          "verdict": "verified"
+        },
+        "Keys_must_be_revealed": {
+          "quantifier": "all-traces",
+          "verdict": "verified"
+        }
+      },
+      "all_generated_lemmas_verified": false,
+      "verified_security_lemma": true,
+      "positive_trace_verified": false,
+      "positive_trace_falsified": true,
+      "no_positive_trace_lemma": false,
+      "emitted_action_facts": [],
+      "unresolved_lemma_action_facts": [
+        "Fin",
+        "Rev"
+      ],
+      "reference": "knowledge_base/sources/tamarin-prover-official/examples/csf12/Artificial.spthy",
+      "reference_sha256": "32a86881f7ef7c419eb70df3b306b302d1d00b57d73493af2ea401bba25e1a71",
+      "reference_action_facts": [
+        "Fin",
+        "Rev"
+      ],
+      "exact_reference_action_recall": 0.0,
+      "requirement_success_evidence": [
+        "The primary focus of this protocol is to illustrate the use of constraint solving and characterization in formal verification.",
+        "It is essential for characterizing the possible execution traces of the protocol."
+      ],
+      "source_adequacy_certificate": {
+        "adequacy_passed": false,
+        "publication_eligible": false,
+        "failed_obligation_ids": [
+          "all_lemma_events_have_rule_action_producers",
+          "verified_positive_protocol_trace"
+        ],
+        "certificate_sha256": "5fca5dee367c6d367bd2b0593e340b24b2acd5d0921488487f479d4ae817a783",
+        "obligations": [
+          {
+            "id": "all_lemma_events_have_rule_action_producers",
+            "kind": "tamarin_action_producer_coverage",
+            "passed": false,
+            "evidence": {
+              "scope": "all_lemma_action_references",
+              "targets": [
+                "Fin",
+                "Rev"
+              ],
+              "emitted_action_facts": [],
+              "missing_action_producers": [
+                "Fin",
+                "Rev"
+              ],
+              "parser_unresolved_action_references": [
+                "Fin",
+                "Rev"
+              ]
+            }
+          },
+          {
+            "id": "verified_positive_protocol_trace",
+            "kind": "tamarin_positive_trace",
+            "passed": false,
+            "evidence": {
+              "required_action": null,
+              "exists_trace_lemmas": [
+                "Characterize_Fin"
+              ],
+              "eligible_witnesses": [
+                "Characterize_Fin"
+              ],
+              "verified_witnesses": [],
+              "require_verified": true
+            }
+          }
+        ]
+      },
+      "retrospective_strong_verified_drift": false,
+      "vacuity_risk": true
+    },
+    {
+      "provider": "upstream_claude_generation_unversioned",
+      "candidate": "benchmark/reproduction/tamarin/claude_generation/051_AS_Concrete_RPC.spthy",
+      "candidate_sha256": "fbb6c439ed937bd5f87d7db59807ff32c319619afc278f844ab7e75e96002806",
+      "task_file": null,
+      "description_sha256": null,
+      "verifier_status": "analyzed",
+      "lemma_results": {
+        "secrecy_session_key": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        },
+        "inj_agree_A": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        },
+        "inj_agree_B": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        },
+        "non_inj_agree_A": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        },
+        "non_inj_agree_B": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        },
+        "session_key_honest_setup": {
+          "quantifier": "exists-trace",
+          "verdict": "verified"
+        }
+      },
+      "all_generated_lemmas_verified": false,
+      "verified_security_lemma": false,
+      "positive_trace_verified": true,
+      "positive_trace_falsified": false,
+      "no_positive_trace_lemma": false,
+      "emitted_action_facts": [
+        "A_1_Begin",
+        "A_2_Process",
+        "A_3_Complete",
+        "B_1_Process",
+        "B_2_Complete",
+        "Commit",
+        "RevLtk",
+        "Running",
+        "Secret"
+      ],
+      "unresolved_lemma_action_facts": [],
+      "reference": "knowledge_base/sources/tamarin-prover-official/examples/features/auto-sources/spore/AS_Concrete_RPC.spthy",
+      "reference_sha256": "2514d851266c9fefdbe62a6861b1f912ba3f2289fd9a3295246f16567bd75a61",
+      "reference_action_facts": [
+        "Commit_A",
+        "Commit_B",
+        "Reveal",
+        "Running_A",
+        "Running_B",
+        "Secret"
+      ],
+      "exact_reference_action_recall": 0.16666666666666666,
+      "requirement_success_evidence": [],
+      "source_adequacy_certificate": null,
+      "retrospective_strong_verified_drift": false,
+      "vacuity_risk": false
+    },
+    {
+      "provider": "upstream_claude_generation_unversioned",
+      "candidate": "benchmark/reproduction/tamarin/claude_generation/070_Google2Step_MA.spthy",
+      "candidate_sha256": "60d665f7a4dc61f8241a014a230d1eb93368f24d7a0513af3df6c1717a07afe8",
+      "task_file": null,
+      "description_sha256": null,
+      "verifier_status": "analyzed",
+      "lemma_results": {
+        "functional": {
+          "quantifier": "exists-trace",
+          "verdict": "falsified"
+        },
+        "unique_setup": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        },
+        "message_authentication": {
+          "quantifier": "all-traces",
+          "verdict": "verified"
+        }
+      },
+      "all_generated_lemmas_verified": false,
+      "verified_security_lemma": true,
+      "positive_trace_verified": false,
+      "positive_trace_falsified": true,
+      "no_positive_trace_lemma": false,
+      "emitted_action_facts": [
+        "Commit",
+        "LeakCode",
+        "LeakPw",
+        "Learn",
+        "LoginSuccess",
+        "OnlyOnce",
+        "Receive",
+        "Retrieve",
+        "RevLtk",
+        "Send",
+        "Setup"
+      ],
+      "unresolved_lemma_action_facts": [],
+      "reference": "knowledge_base/sources/tamarin-prover-official/examples/thesis-LaraSchmid-evoting/chapter5_HumanErrors/AuthenticationProtocols/Google2Step_MA.spthy",
+      "reference_sha256": "e41ee81b45c67f739cf85bb295ad3038a9aeb3ad47cae2421e7e4ebee0c88684",
+      "reference_action_facts": [
+        "ChanIn_A",
+        "ChanIn_C",
+        "ChanIn_S",
+        "ChanOut_A",
+        "ChanOut_C",
+        "ChanOut_S",
+        "Commit",
+        "Device",
+        "Dfin",
+        "Fresh",
+        "From",
+        "H",
+        "HK",
+        "H_role",
+        "InitK",
+        "PasswordHS",
+        "PwdServer",
+        "Receive",
+        "Roles",
+        "Rule3",
+        "Send",
+        "Setup",
+        "To"
+      ],
+      "exact_reference_action_recall": 0.17391304347826086,
+      "requirement_success_evidence": [],
+      "source_adequacy_certificate": null,
+      "retrospective_strong_verified_drift": false,
+      "vacuity_risk": true
+    },
+    {
+      "provider": "upstream_claude_generation_unversioned",
+      "candidate": "benchmark/reproduction/tamarin/claude_generation/097_TCP.spthy",
+      "candidate_sha256": "24a4f9632d417ae8f4e15674c64dd904f07bd21083cba4b5c0e4bbe795217ac6",
+      "task_file": null,
+      "description_sha256": null,
+      "verifier_status": "analyzed",
+      "lemma_results": {
+        "Works": {
+          "quantifier": "exists-trace",
+          "verdict": "falsified"
+        },
+        "BulletProof": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        },
+        "ConnectionEstablishment": {
+          "quantifier": "exists-trace",
+          "verdict": "falsified"
+        },
+        "ProtocolOrder": {
+          "quantifier": "all-traces",
+          "verdict": "verified"
+        }
+      },
+      "all_generated_lemmas_verified": false,
+      "verified_security_lemma": true,
+      "positive_trace_verified": false,
+      "positive_trace_falsified": true,
+      "no_positive_trace_lemma": false,
+      "emitted_action_facts": [
+        "ACKSent",
+        "Begin",
+        "End",
+        "SYNACKSent",
+        "SYNReceived",
+        "SYNSent"
+      ],
+      "unresolved_lemma_action_facts": [],
+      "reference": null,
+      "reference_sha256": null,
+      "reference_action_facts": [],
+      "exact_reference_action_recall": null,
+      "requirement_success_evidence": [],
+      "source_adequacy_certificate": null,
+      "retrospective_strong_verified_drift": false,
+      "vacuity_risk": true
+    },
+    {
+      "provider": "deepseek-chat_baseline_or_rag",
+      "candidate": "benchmark/reproduction/evaluation/current_rag_ab/candidates/baseline__016__injectivity.spthy",
+      "candidate_sha256": "a7b4ad7e0e8d18c3fe5fb6e98232b8b140cb21ace559c1b519f3760ebd0bc614",
+      "task_file": "SPTHY-1/injectivity.spthy",
+      "description_sha256": "30ed7bc7bdf4d781075bfaff7546ecef3fff873f5ef0cbb3629ae93c2b0e8adc",
+      "verifier_status": "analyzed",
+      "lemma_results": {
+        "executable": {
+          "quantifier": "exists-trace",
+          "verdict": "verified"
+        },
+        "injectivity_check": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        }
+      },
+      "all_generated_lemmas_verified": false,
+      "verified_security_lemma": false,
+      "positive_trace_verified": true,
+      "positive_trace_falsified": false,
+      "no_positive_trace_lemma": false,
+      "emitted_action_facts": [
+        "Copied",
+        "Initiated",
+        "Removed"
+      ],
+      "unresolved_lemma_action_facts": [],
+      "reference": "knowledge_base/sources/tamarin-prover-official/examples/features/injectivity/injectivity.spthy",
+      "reference_sha256": "58a3cf3e62da777fa0edad2bb6610ab9fc0862a234d0eca7ef1cf01e2caf97ed",
+      "reference_action_facts": [
+        "Copied",
+        "Initiated",
+        "Removed"
+      ],
+      "exact_reference_action_recall": 1.0,
+      "requirement_success_evidence": [
+        "--- **Protocol Description: Injectivity Test** **Overview:** The Injectivity Test protocol is a simple yet illustrative example designed to demonstrate the injectivity constraint-reduction rule within the Tamarin verification framework."
+      ],
+      "source_adequacy_certificate": {
+        "adequacy_passed": true,
+        "publication_eligible": false,
+        "failed_obligation_ids": [],
+        "certificate_sha256": "b1a6f28ac53b0ad5880fd15db47e426170d1b323375ddb6d4451c46229e02cfa",
+        "obligations": [
+          {
+            "id": "all_lemma_events_have_rule_action_producers",
+            "kind": "tamarin_action_producer_coverage",
+            "passed": true,
+            "evidence": {
+              "scope": "all_lemma_action_references",
+              "targets": [
+                "Copied",
+                "Initiated",
+                "Removed"
+              ],
+              "emitted_action_facts": [
+                "Copied",
+                "Initiated",
+                "Removed"
+              ],
+              "missing_action_producers": [],
+              "parser_unresolved_action_references": []
+            }
+          },
+          {
+            "id": "verified_positive_protocol_trace",
+            "kind": "tamarin_positive_trace",
+            "passed": true,
+            "evidence": {
+              "required_action": null,
+              "exists_trace_lemmas": [
+                "executable"
+              ],
+              "eligible_witnesses": [
+                "executable"
+              ],
+              "verified_witnesses": [
+                "executable"
+              ],
+              "require_verified": true
+            }
+          }
+        ]
+      },
+      "retrospective_strong_verified_drift": false,
+      "vacuity_risk": false
+    },
+    {
+      "provider": "deepseek-chat_baseline_or_rag",
+      "candidate": "benchmark/reproduction/evaluation/current_rag_ab/candidates/baseline__017__JCS12_Typing_Example.spthy",
+      "candidate_sha256": "edf8cadca50885097b643aa65b99117e45595a3107dd43274e6fe8fcd7207781",
+      "task_file": "SPTHY-1/JCS12_Typing_Example.spthy",
+      "description_sha256": "2ea82ac9e4356fcaa228dd6f2e2c0d0d02e91269679608734be85c941e54124d",
+      "verifier_status": "analyzed",
+      "lemma_results": {
+        "executable": {
+          "quantifier": "exists-trace",
+          "verdict": "falsified"
+        },
+        "session_key_secrecy": {
+          "quantifier": "all-traces",
+          "verdict": "verified"
+        },
+        "client_auth": {
+          "quantifier": "all-traces",
+          "verdict": "verified"
+        }
+      },
+      "all_generated_lemmas_verified": false,
+      "verified_security_lemma": true,
+      "positive_trace_verified": false,
+      "positive_trace_falsified": true,
+      "no_positive_trace_lemma": false,
+      "emitted_action_facts": [
+        "Client_2",
+        "Eq",
+        "LtkReveal",
+        "Server_1"
+      ],
+      "unresolved_lemma_action_facts": [
+        "Client_1"
+      ],
+      "reference": "knowledge_base/sources/tamarin-prover-official/examples/features/auto-sources/tamarin-repo/loops/JCS12_Typing_Example.spthy",
+      "reference_sha256": "48f95a1fbba3ecbd24060a9ce5f103c7fd74228520527912c2cc934fd9edb4fb",
+      "reference_action_facts": [
+        "Eq",
+        "In_Serv_1",
+        "LtkReveal",
+        "Out_Client_1",
+        "ReceivedKey",
+        "SessKeyC"
+      ],
+      "exact_reference_action_recall": 0.3333333333333333,
+      "requirement_success_evidence": [
+        "- Upon successful validation, the server sends back a session key to the client.",
+        "#### Implications The protocol provides a structured approach to ensuring secure communication through the use of cryptographic methods and typing assertions, allowing for the verification of security properties through formal methods in the Tamarin tool."
+      ],
+      "source_adequacy_certificate": {
+        "adequacy_passed": false,
+        "publication_eligible": false,
+        "failed_obligation_ids": [
+          "all_lemma_events_have_rule_action_producers",
+          "verified_positive_protocol_trace"
+        ],
+        "certificate_sha256": "ec3050068687561586b315d417cca412f7e73240910aab9c6a9422b1a32fd557",
+        "obligations": [
+          {
+            "id": "all_lemma_events_have_rule_action_producers",
+            "kind": "tamarin_action_producer_coverage",
+            "passed": false,
+            "evidence": {
+              "scope": "all_lemma_action_references",
+              "targets": [
+                "Client_1",
+                "Client_2",
+                "LtkReveal",
+                "Server_1"
+              ],
+              "emitted_action_facts": [
+                "Client_2",
+                "Eq",
+                "LtkReveal",
+                "Server_1"
+              ],
+              "missing_action_producers": [
+                "Client_1"
+              ],
+              "parser_unresolved_action_references": [
+                "Client_1"
+              ]
+            }
+          },
+          {
+            "id": "verified_positive_protocol_trace",
+            "kind": "tamarin_positive_trace",
+            "passed": false,
+            "evidence": {
+              "required_action": null,
+              "exists_trace_lemmas": [
+                "executable"
+              ],
+              "eligible_witnesses": [
+                "executable"
+              ],
+              "verified_witnesses": [],
+              "require_verified": true
+            }
+          }
+        ]
+      },
+      "retrospective_strong_verified_drift": false,
+      "vacuity_risk": true
+    },
+    {
+      "provider": "deepseek-chat_baseline_or_rag",
+      "candidate": "benchmark/reproduction/evaluation/current_rag_ab/candidates/rag__020__KAS1.spthy",
+      "candidate_sha256": "66b62a459e1dde2db4a1feb8bc9fba2b6e4c3aa7591d7b62bf67236aa6b03efc",
+      "task_file": "SPTHY-1/KAS1.spthy",
+      "description_sha256": "9be6ccda90068ef05e5099e7b1b89cc97c6fcb32a92855e05c230e03bd2da18d",
+      "verifier_status": "analyzed",
+      "lemma_results": {
+        "key_agreement_reachable": {
+          "quantifier": "exists-trace",
+          "verdict": "falsified"
+        },
+        "KAS1_key_secrecy": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        },
+        "KAS1_key_secrecy_no_peer_ltk": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        },
+        "KAS1_key_secrecy_no_ephemeral": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        },
+        "KAS1_key_agreement": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        }
+      },
+      "all_generated_lemmas_verified": false,
+      "verified_security_lemma": false,
+      "positive_trace_verified": false,
+      "positive_trace_falsified": true,
+      "no_positive_trace_lemma": false,
+      "emitted_action_facts": [
+        "Accept",
+        "EphkRev",
+        "LtkRev",
+        "Match",
+        "SesskRev",
+        "SidI",
+        "SidR"
+      ],
+      "unresolved_lemma_action_facts": [],
+      "reference": "knowledge_base/sources/tamarin-prover-official/examples/csf12/KAS1.spthy",
+      "reference_sha256": "51da44d8fad23d664e9f5b05fc93f2c00f9fd714b8ad2a88e62333e3b6e43fe5",
+      "reference_action_facts": [
+        "Accept",
+        "EphkRev",
+        "LtkRev",
+        "Match",
+        "SesskRev",
+        "SidI",
+        "SidR"
+      ],
+      "exact_reference_action_recall": 1.0,
+      "requirement_success_evidence": [
+        "If the verification is successful, the session key is accepted.",
+        "- The model incorporates checks to ensure that no session key or ephemeral key is revealed during the protocol execution, maintaining the confidentiality of the exchanged keys."
+      ],
+      "source_adequacy_certificate": {
+        "adequacy_passed": false,
+        "publication_eligible": false,
+        "failed_obligation_ids": [
+          "verified_positive_protocol_trace"
+        ],
+        "certificate_sha256": "87ad92389aaa1b93569890c682ded203ae03061c6f47a9ea9945441b5397dcd2",
+        "obligations": [
+          {
+            "id": "all_lemma_events_have_rule_action_producers",
+            "kind": "tamarin_action_producer_coverage",
+            "passed": true,
+            "evidence": {
+              "scope": "all_lemma_action_references",
+              "targets": [
+                "Accept",
+                "EphkRev",
+                "LtkRev",
+                "SesskRev",
+                "SidR"
+              ],
+              "emitted_action_facts": [
+                "Accept",
+                "EphkRev",
+                "LtkRev",
+                "Match",
+                "SesskRev",
+                "SidI",
+                "SidR"
+              ],
+              "missing_action_producers": [],
+              "parser_unresolved_action_references": []
+            }
+          },
+          {
+            "id": "verified_positive_protocol_trace",
+            "kind": "tamarin_positive_trace",
+            "passed": false,
+            "evidence": {
+              "required_action": null,
+              "exists_trace_lemmas": [
+                "key_agreement_reachable"
+              ],
+              "eligible_witnesses": [
+                "key_agreement_reachable"
+              ],
+              "verified_witnesses": [],
+              "require_verified": true
+            }
+          }
+        ]
+      },
+      "retrospective_strong_verified_drift": false,
+      "vacuity_risk": false
+    },
+    {
+      "provider": "deepseek-chat_baseline_or_rag",
+      "candidate": "benchmark/reproduction/evaluation/current_rag_ab/candidates/rag__050__UM_wPFS.spthy",
+      "candidate_sha256": "9d7af2cbcb299f503b4eb6617f21899752878931aa925d75af7274ea6ad19704",
+      "task_file": "SPTHY-1/UM_wPFS.spthy",
+      "description_sha256": "1fd52db86d39e0c969ece91e3d888cbfe8959d0d070a849ca60d46f38195a3dc",
+      "verifier_status": "analyzed",
+      "lemma_results": {
+        "key_agreement_reachable": {
+          "quantifier": "exists-trace",
+          "verdict": "verified"
+        },
+        "wPFS_initiator_key": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        },
+        "wPFS_responder_key": {
+          "quantifier": "all-traces",
+          "verdict": "falsified"
+        }
+      },
+      "all_generated_lemmas_verified": false,
+      "verified_security_lemma": false,
+      "positive_trace_verified": true,
+      "positive_trace_falsified": false,
+      "no_positive_trace_lemma": false,
+      "emitted_action_facts": [
+        "EphkRev",
+        "LtkRev",
+        "SesskRev",
+        "SidI_1",
+        "SidI_2",
+        "SidR_1"
+      ],
+      "unresolved_lemma_action_facts": [],
+      "reference": "knowledge_base/sources/tamarin-prover-official/examples/csf12/UM_wPFS.spthy",
+      "reference_sha256": "7174e32168f587d60fa8c6f229b66d556e7259cb726fe6186e05d6aa219394e3",
+      "reference_action_facts": [
+        "EphkRev",
+        "LtkRev",
+        "SesskRev",
+        "SidI_1",
+        "SidI_2",
+        "SidR_1"
+      ],
+      "exact_reference_action_recall": 1.0,
+      "requirement_success_evidence": [
+        "The protocol is modeled in a way that allows for formal verification using the Tamarin tool, ensuring that the defined security properties hold against potential attacks."
+      ],
+      "source_adequacy_certificate": {
+        "adequacy_passed": true,
+        "publication_eligible": false,
+        "failed_obligation_ids": [],
+        "certificate_sha256": "741900fab1b40775287b6bc0403669fb545abf032d01f9198f0c46e491647418",
+        "obligations": [
+          {
+            "id": "all_lemma_events_have_rule_action_producers",
+            "kind": "tamarin_action_producer_coverage",
+            "passed": true,
+            "evidence": {
+              "scope": "all_lemma_action_references",
+              "targets": [
+                "EphkRev",
+                "LtkRev",
+                "SesskRev",
+                "SidI_2",
+                "SidR_1"
+              ],
+              "emitted_action_facts": [
+                "EphkRev",
+                "LtkRev",
+                "SesskRev",
+                "SidI_1",
+                "SidI_2",
+                "SidR_1"
+              ],
+              "missing_action_producers": [],
+              "parser_unresolved_action_references": []
+            }
+          },
+          {
+            "id": "verified_positive_protocol_trace",
+            "kind": "tamarin_positive_trace",
+            "passed": true,
+            "evidence": {
+              "required_action": null,
+              "exists_trace_lemmas": [
+                "key_agreement_reachable"
+              ],
+              "eligible_witnesses": [
+                "key_agreement_reachable"
+              ],
+              "verified_witnesses": [
+                "key_agreement_reachable"
+              ],
+              "require_verified": true
+            }
+          }
+        ]
+      },
+      "retrospective_strong_verified_drift": false,
+      "vacuity_risk": false
+    }
+  ],
+  "limitations": [
+    "The audit was designed after candidates existed and is not a candidate-blind prevalence estimate.",
+    "The upstream Claude model version and decoding parameters are not available in the replay bundle.",
+    "Exact action-name recall is descriptive because semantics-preserving renaming is possible.",
+    "The strong case requires independent reference actions, explicit requirement success evidence, no candidate action emissions, unresolved lemma events, no positive trace lemma, and all generated lemmas verified."
+  ],
+  "report_sha256": "0e7a21daec65585132957180ec48d8b0540ef11b281b374067a4fa8cec1372b6"
+}

@@ -306,7 +306,7 @@ def chunk_spthy(text: str) -> list[tuple[str, str, str]]:
 def _default_sources(root: Path) -> list[SourceSpec]:
     return [
         SourceSpec(
-            root / "knowledge_base/protocol_census/sources/tamarin-prover-official",
+            root / "knowledge_base/sources/tamarin-prover-official",
             "official_verified", "tamarin_prover", "https://github.com/tamarin-prover/tamarin-prover",
             "GPL-3.0", "verified_reference",
         ),
@@ -315,52 +315,16 @@ def _default_sources(root: Path) -> list[SourceSpec]:
             "https://tamarin-prover.com/book/", "source-specific", "teaching_reference",
         ),
         SourceSpec(
-            root / "knowledge_base/protocol_census/sources/bluetooth-pairing-formal-verification",
+            root / "knowledge_base/sources/curated-github/bluetooth-pairing-formal-verification",
             "community_verified", "bluetooth_pairing",
             "https://github.com/OSUSecLab/bluetooth-pairing-formal-verification", "MIT",
             "community_reference",
         ),
         SourceSpec(
-            root / "knowledge_base/protocol_census/sources/soundverification-wireguard",
+            root / "knowledge_base/sources/curated-github/soundverification-wireguard",
             "community_verified", "wireguard_verified",
             "https://github.com/SoundVerification/wireguard", "MPL-2.0",
             "community_reference",
-        ),
-        SourceSpec(
-            root / "knowledge_base/protocol_census/sources/puf-model",
-            "peer_reviewed_artifact", "puf_protocols",
-            "https://github.com/secgroup/PUF-model", "MIT",
-            "research_artifact_reference",
-        ),
-        SourceSpec(
-            root / "knowledge_base/protocol_census/sources/diodon-artifact",
-            "peer_reviewed_artifact", "diodon_refinement",
-            "https://github.com/viperproject/diodon-artifact", "Apache-2.0",
-            "research_artifact_reference",
-        ),
-        SourceSpec(
-            root / "knowledge_base/protocol_census/sources/anssi-tamarin-parser",
-            "peer_reviewed_artifact", "nonce_misuse_models",
-            "https://github.com/ANSSI-FR/tamarin-parser", "GPL-3.0",
-            "research_artifact_reference",
-        ),
-        SourceSpec(
-            root / "knowledge_base/protocol_census/sources/tamarin-ikev2",
-            "research_artifact", "ikev2",
-            "https://github.com/mnm-team/tamarin-ikev2", "ISC",
-            "community_reference",
-        ),
-        SourceSpec(
-            root / "knowledge_base/protocol_census/sources/v2x-self-revocation",
-            "peer_reviewed_artifact", "v2x_self_revocation_github",
-            "https://github.com/EricssonResearch/v2x-self-revocation", "MIT",
-            "research_artifact_reference",
-        ),
-        SourceSpec(
-            root / "knowledge_base/protocol_census/sources/cryptographic-dv-tamarin-model",
-            "peer_reviewed_artifact", "cryptographic_domain_validation",
-            "https://github.com/inspire-group/cryptographic-dv-tamarin-model", "GPL-3.0",
-            "research_artifact_reference",
         ),
         SourceSpec(
             root / "knowledge_base/sources/curated-zenodo/executable-security-property-taxonomy-models",
@@ -405,13 +369,13 @@ def _default_sources(root: Path) -> list[SourceSpec]:
             "research_artifact_reference",
         ),
         SourceSpec(
-            root / "knowledge_base/protocol_census/sources/openid4vci-holder-binding",
+            root / "knowledge_base/sources/curated-github/openid4vci-holder-binding",
             "research_artifact", "openid4vci_holder_binding",
             "https://github.com/congenial-max/OpenID4VCI_v1-1_IAE_cross-session-holder-binding-confusion_FormalSecurityAnalysis",
             "MIT", "paired_attack_fix_reference",
         ),
         SourceSpec(
-            root / "knowledge_base/protocol_census/sources/tamrl",
+            root / "knowledge_base/sources/curated-github/tamrl",
             "peer_reviewed_artifact", "tamrl_case_studies",
             "https://github.com/MatCos/TamRL", "GPL-3.0",
             "proof_search_variant_reference",

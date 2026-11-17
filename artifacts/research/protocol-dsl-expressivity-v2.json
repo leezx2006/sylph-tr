@@ -1,0 +1,100 @@
+{
+  "schema_version": "sylph-tr.protocol-dsl-expressivity/1.0",
+  "dsl_schema_version": "1.0",
+  "passed": true,
+  "checks": [
+    {
+      "id": "authentication_strength_distinct",
+      "passed": true,
+      "severity": "critical",
+      "evidence": {
+        "formula_hashes": {
+          "aliveness": "2188492bd05019c3967c409c1bccd430ae7188ddb81fbf4eff70d717a0b96e20",
+          "weak_agreement": "29b3db21a0e45ce1da32fd32612ebeaa2809a2b94b04290ae3a440376f5319cc",
+          "noninjective_agreement": "d928d870bc6f50f8a9f48cbe66dd9bba5ef2f274e71df0136ee4bd8763b923c7",
+          "injective_agreement": "451ce19e71c1d1b8cef10c92985a4e79bee6861e21f5395c6ec8ceda021fbf8b"
+        }
+      },
+      "impact": "aliveness, weak agreement, non-injective agreement, and injective agreement cannot be claimed separately"
+    },
+    {
+      "id": "injective_agreement_unique_witness",
+      "passed": true,
+      "severity": "critical",
+      "evidence": {
+        "injective_formula_sha256": "451ce19e71c1d1b8cef10c92985a4e79bee6861e21f5395c6ec8ceda021fbf8b",
+        "noninjective_formula_sha256": "d928d870bc6f50f8a9f48cbe66dd9bba5ef2f274e71df0136ee4bd8763b923c7"
+      },
+      "impact": "replay resistance cannot be established by selecting injective_agreement"
+    },
+    {
+      "id": "dh_shared_secret_arbitrary_base",
+      "passed": true,
+      "severity": "critical",
+      "evidence": {
+        "dh_power_schema_properties": [
+          "base",
+          "exponent",
+          "kind"
+        ],
+        "required": [
+          "kind",
+          "base",
+          "exponent"
+        ]
+      },
+      "impact": "the DSL can express g^x but not (g^y)^x, so authenticated DH key agreement is incomplete"
+    },
+    {
+      "id": "authentication_compromise_exception_compiled",
+      "passed": true,
+      "severity": "critical",
+      "evidence": {
+        "observed_actions": [
+          "Delivered",
+          "Reveal_kab",
+          "Sent"
+        ],
+        "formula_sha256": "ed4d9b6d31513fb306bd3ffb582dabb022aacd6b4ec5f168382d89775e66a624"
+      },
+      "impact": "declared authentication compromise exceptions are metadata unless represented in the lemma"
+    },
+    {
+      "id": "secrecy_compromise_exception_timing",
+      "passed": true,
+      "severity": "high",
+      "evidence": {
+        "reveal_timepoints": [
+          "#r0"
+        ],
+        "ordered_timepoints": [
+          "#j",
+          "#r0"
+        ],
+        "formula_sha256": "4bdabbffbc90f24fbe4ccf248130045f99746d5596ca68d406fc4b8859b40814"
+      },
+      "impact": "an unconstrained future reveal can excuse secrecy retroactively"
+    },
+    {
+      "id": "linear_state_replay_control",
+      "passed": true,
+      "severity": "info",
+      "evidence": {
+        "supported_by": "non-persistent state facts consumed by pre_state"
+      },
+      "impact": "one-time state is expressible even though injective agreement is not"
+    },
+    {
+      "id": "signature_acceptance_check",
+      "passed": true,
+      "severity": "info",
+      "evidence": {
+        "supported_by": "signature_verify plus backend-owned Equality restriction"
+      },
+      "impact": "signature validation before acceptance is expressible"
+    }
+  ],
+  "critical_gaps": [],
+  "all_gaps": [],
+  "report_sha256": "e68e8f5a066e515968fe739ad2a23011fb452caab282749a81f8a88e714240c0"
+}

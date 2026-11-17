@@ -1,0 +1,115 @@
+theory TESLA_Protocol_Scheme1
+begin
+
+builtins: signing, hashing, symmetric-encryption
+
+// Function symbols
+functions: f/1, mac/2
+
+// Basic facts
+// State facts for protocol roles
+// 'St_S_i': Sender's state at step i
+// 'St_R_i': Receiver's state at step i
+
+// Rules for the protocol
+
+/*
+ * Protocol initialization
+ */
+
+// Setup: Generate and prepare keys
+rule Setup_S:
+  [ Fr(~ltkS), Fr(~k1), Fr(~k2), Fr(~k3) ]
+  -->
+  [ !LtK($S, ~ltkS), !SenderKeys($S, ~k1, ~k2, ~k3),
+    Out(pk(~ltkS)), !Pk($S, pk(~ltkS)) ]
+
+rule Setup_R:
+  [ ]
+  -->
+  [ St_R_0($R) ]
+
+// Msg 0a: Receiver sends nonce to Sender
+rule Msg_0a_R_send:
+  [ St_R_0($R), Fr(~nR) ]
+  -->
+  [ St_R_1($R, ~nR), Out(<$R, ~nR>) ]
+
+// Msg 0b: Sender responds with commitment to first key
+rule Msg_0b_S_send:
+  [ !LtK($S, ~ltkS), !SenderKeys($S, ~k1, ~k2, ~k3), In(<$R, nR>) ]
+  -->
+  [ St_S_1($S, $R, ~k1, ~k2, ~k3), 
+    Out(<$S, sign(<f(~k1), nR>, ~ltkS)>) ]
+
+// Receiver verifies Msg 0b
+rule Msg_0b_R_recv:
+  [ St_R_1($R, nR), !Pk($S, pk(~ltkS)), 
+    In(<$S, signature>) ]
+  let 
+    signature = sign(<commitment, nR>, ~ltkS)
+  in
+  [ St_R_2($R, $S, commitment, nR) ]
+
+/*
+ * Authenticated broadcast phase
+ */
+
+// Msg 1: Sender broadcasts first data message with MAC
+rule Msg_1_S_send:
+  [ St_S_1($S, $R, ~k1, ~k2, ~k3), Fr(~m1) ]
+  let 
+    D1 = <~m1, f(~k2)>
+  in
+  [ St_S_2($S, $R, ~k1, ~k2, ~k3, ~m1), 
+    Out(<D1, mac(~k1, D1)>) ]
+
+// Msg 2: Sender sends second data message with MAC and previous key
+rule Msg_2_S_send:
+  [ St_S_2($S, $R, ~k1, ~k2, ~k3, ~m1), Fr(~m2) ]
+  let 
+    D2 = <~m2, f(~k3), ~k1>
+  in
+  [ St_S_3($S, $R, ~k1, ~k2, ~k3, ~m1, ~m2), 
+    Out(<D2, mac(~k2, D2)>) ]
+
+// Receiver receives and verifies Msg 1 (initially stores for later verification)
+rule Msg_1_R_recv:
+  [ St_R_2($R, $S, commitment, nR), In(<D1, mac1>) ]
+  -->
+  [ St_R_3($R, $S, commitment, D1, mac1) ]
+
+// Receiver verifies Msg 1 after receiving Msg 2 (which reveals k1)
+rule Msg_2_R_recv_and_verify_Msg_1:
+  [ St_R_3($R, $S, commitment, D1, mac1), 
+    In(<D2, mac2>) ]
+  let
+    D1 = <m1, f_k2>
+    D2 = <m2, f_k3, k1>
+  in
+  // Verify the following:
+  // 1. commitment == f(k1)
+  // 2. mac1 == mac(k1, D1)
+  // 3. mac2 == mac(k2, D2)
+  [ St_R_4($R, $S, m1, m2, f_k2, f_k3, k1),
+    Verified($R, $S, m1) ]
+  
+
+/*
+ * Authentication property
+ */
+
+// Lemma for secure authentication of messages
+lemma message_authentication:
+  "All R S m #i.
+    Verified(R, S, m) @ i ==>
+    (Ex #j. SentByS(S, m) @ j & j < i) |
+    (Ex ltk #r. RevealLtk(S, ltk) @ r & r < i)"
+
+// Enabling adversary capabilities for analysis
+rule Reveal_Ltk:
+  [ !LtK($A, ltkA) ]
+  -->
+  [ Out(ltkA), RevealLtk($A, ltkA) ]
+
+end

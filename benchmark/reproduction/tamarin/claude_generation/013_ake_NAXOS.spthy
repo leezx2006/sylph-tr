@@ -1,0 +1,92 @@
+theory NAXOS
+begin
+
+builtins: diffie-hellman
+
+// Function symbols for hashing
+functions: h1/1, h2/4
+
+/* 
+ * Protocol:	NAXOS
+ * Modeler: 	Jannik Dreier, Ralf Sasse
+ * Trace-Version by: Cas Cremers, Benedikt Schmidt
+ * Date: 	January 2012 / April 2012
+ * Source: 	"Stronger Security of Authenticated Key Exchange"
+ *          by LaMacchia, Lauter, Mityagin, 2007
+ */
+
+// Public key infrastructure
+rule Register_pk:
+    [ Fr(~lk) ]
+  --[ Register($A, ~lk) ]->
+    [ !Ltk($A, ~lk), !Pk($A, 'g'^~lk), Out('g'^~lk) ]
+
+rule Get_pk:
+    [ !Pk(A, pk) ]
+  -->
+    [ Out(pk) ]
+
+rule Reveal_ltk:
+    [ !Ltk(A, lk) ]
+  --[ RevLtk(A) ]->
+    [ Out(lk) ]
+
+// Protocol rules
+rule Init_1:
+    [ Fr(~eskI), !Ltk(I, ~lkI), !Pk(R, pkR) ]
+  --[ SidI_1(I, R, ~eskI) ]->
+    [ Init_1(I, R, ~eskI, ~lkI, pkR),
+      Out(<I, 'g'^h1(~eskI, ~lkI)>) ]
+
+rule Resp_1:
+    [ Fr(~eskR), !Ltk(R, ~lkR), !Pk(I, pkI), In(<I, X>) ]
+  --[ SidR_1(R, I, ~eskR, X) ]->
+    [ Resp_1(R, I, ~eskR, ~lkR, pkI, X),
+      Out(<R, 'g'^h1(~eskR, ~lkR)>),
+      !SessionKey(R, I, ~eskR, h2(X^~lkR, pkI^h1(~eskR, ~lkR), X^h1(~eskR, ~lkR), I)) ]
+
+rule Init_2:
+    [ Init_1(I, R, ~eskI, ~lkI, pkR), In(<R, Y>) ]
+  --[ SidI_2(I, R, ~eskI, 'g'^h1(~eskI, ~lkI), Y),
+      Completed(I, R, h2(pkR^h1(~eskI, ~lkI), Y^~lkI, Y^h1(~eskI, ~lkI), R)) ]->
+    [ !SessionKey(I, R, ~eskI, h2(pkR^h1(~eskI, ~lkI), Y^~lkI, Y^h1(~eskI, ~lkI), R)) ]
+
+// Reveal session key
+rule Sessionkey_reveal:
+    [ !SessionKey(A, B, eskA, k) ]
+  --[ RevealSessionKey(A, B, eskA) ]->
+    [ Out(k) ]
+
+// Restrictions
+restriction OneRegistration:
+    "All A lk1 lk2 #i #j. Register(A, lk1)@i & Register(A, lk2)@j ==> #i = #j"
+
+// Properties (lemmas)
+lemma key_agreement_reachable:
+    exists-trace
+    "Ex I R k #i. Completed(I, R, k)@i & not(Ex #r. RevLtk(I)@r) & not(Ex #r. RevLtk(R)@r)"
+
+// Key Secrecy - if a session key is established between honest parties and
+// their long-term keys aren't compromised, then the key remains secret
+lemma key_secrecy:
+    "All I R k #i.
+     Completed(I, R, k)@i & not(Ex #r. RevLtk(I)@r) & not(Ex #r. RevLtk(R)@r)
+     ==> not(Ex #j. K(k)@j)"
+
+// Perfect Forward Secrecy - even if long-term keys are compromised after
+// the session, the session key remains secure
+lemma perfect_forward_secrecy:
+    "All I R k #i #j #l.
+     Completed(I, R, k)@i & K(k)@j & RevLtk(I)@l
+     ==> (Ex #r. RevLtk(R)@r & r < i) | (Ex #s. RevLtk(I)@s & s < i)"
+
+// Session key consistency - matching sessions accept the same key
+lemma session_key_consistency:
+    "All I R eskI X Y k1 k2 #i #j.
+     SidI_2(I, R, eskI, X, Y)@i &
+     SidR_1(R, I, eskR, X)@j &
+     !SessionKey(I, R, eskI, k1)@i &
+     !SessionKey(R, I, eskR, k2)@j
+     ==> k1 = k2"
+
+end

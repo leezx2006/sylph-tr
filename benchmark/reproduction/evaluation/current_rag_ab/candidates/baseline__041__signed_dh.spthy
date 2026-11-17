@@ -1,0 +1,64 @@
+theory SignedDHProtocol
+begin
+
+builtins: diffie-hellman
+
+functions: pk/1, sk/1, aenc/2, adec/2
+
+equations:
+  adec(aenc(x.1, sk(x.2)), pk(x.2)) = x.1,
+  adec(aenc(x.1, pk(x.2)), sk(x.2)) = x.1
+
+rule Register_pk:
+  [ Fr(~ltk) ]
+  -->
+  [ !Pk($A, pk(~ltk)), !Ltk($A, ~ltk) ]
+
+rule dh_1_A:
+  let
+    msg = aenc(<'One', $A, $B, ~x>, pk($B))
+  in
+  [ Fr(~x), !Ltk($A, ~ltkA), !Pk($B, pkB) ]
+  -->
+  [ Out(msg), State_A1($A, $B, ~x, ~ltkA, pkB) ]
+
+rule dh_2_B:
+  let
+    msg = aenc(<'Two', ~y>, pk($A))
+  in
+  [ !Ltk($B, ~ltkB), !Pk($A, pkA), In(aenc(<'One', $A, $B, x>, pk($B))) ]
+  -->
+  [ Out(msg), State_B1($A, $B, x, ~y, ~ltkB, pkA), Secret_B($A, $B, ~y, x) ]
+
+rule dh_2_A:
+  [ State_A1($A, $B, ~x, ~ltkA, pkB), In(aenc(<'Two', y>, pk($A))) ]
+  -->
+  [ Secret_A($A, $B, ~x, y) ]
+
+lemma executable:
+  exists-trace
+    "Ex #t1 #t2 #t3 #t4.
+      #t1 < #t2 & #t2 < #t3 & #t3 < #t4 &
+      State_A1($A, $B, ~x, ~ltkA, pkB) @ #t2 &
+      State_B1($A, $B, x, ~y, ~ltkB, pkA) @ #t3 &
+      Secret_A($A, $B, ~x, y) @ #t4"
+
+lemma key_secrecy_alice:
+  all-traces
+    "All A B x y #i.
+      Secret_A(A, B, x, y) @ #i
+      ==> not (Ex m #j. K(m) @ #j & m = x)"
+
+lemma key_secrecy_bob:
+  all-traces
+    "All A B x y #i.
+      Secret_B(A, B, x, y) @ #i
+      ==> not (Ex m #j. K(m) @ #j & m = y)"
+
+lemma key_secrecy:
+  all-traces
+    "All A B x y #i.
+      (Secret_A(A, B, x, y) @ #i | Secret_B(A, B, x, y) @ #i)
+      ==> not (Ex m #j. K(m) @ #j & (m = x | m = y))"
+
+end

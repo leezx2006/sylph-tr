@@ -1,0 +1,117 @@
+theory PR_1_Voting
+begin
+
+builtins: asymmetric-encryption, signing
+
+/* ============
+   PROTOCOL RULES
+   ============ */
+
+rule Setup:
+  [ Fr(~ltkVoter)
+  ]
+  --[ SetupDone($H, $S, $P)
+    , VoterKey($H, pk(~ltkVoter))
+    ]->
+  [ !VoterKey($H, pk(~ltkVoter))
+  , !Ltk($H, ~ltkVoter)
+  , !Server($S)
+  , !TrustedParty($P)
+  ]
+
+rule VoterSendsBallot:
+  [ !VoterKey($H, pkV)
+  , !Ltk($H, ltkV)
+  , !Server($S)
+  , !TrustedParty($P)
+  , Fr(~ballot)
+  ]
+  --[ VoterSent($H, $P, ~ballot)
+    , Running($H, $P, ~ballot)
+    ]->
+  [ BallotSent($H, $P, ~ballot)
+  , Out(sign(~ballot, ltkV))
+  ]
+
+rule PartyForwardsBallot:
+  [ BallotSent($H, $P, ballot)
+  , !TrustedParty($P)
+  , !Server($S)
+  ]
+  --[ PartyForwarded($P, $S, ballot)
+    ]->
+  [ BallotForwarded($P, $S, ballot)
+  , Out(ballot)
+  ]
+
+rule ServerReceivesBallot:
+  [ BallotForwarded($P, $S, ballot)
+  , !Server($S)
+  , !VoterKey($H, pkV)
+  ]
+  --[ ServerReceived($S, $H, ballot)
+    , Running($S, $H, ballot)
+    ]->
+  [ BallotReceived($S, $H, ballot)
+  ]
+
+rule ServerProcessesBallot:
+  [ BallotReceived($S, $H, ballot)
+  , !Server($S)
+  , Fr(~bs)
+  , Fr(~vs)
+  ]
+  --[ ServerProcessed($S, $H, ballot)
+    , Commit($S, $H, ballot)
+    ]->
+  [ BallotRecorded($S, $H, ballot)
+  , BallotStatus($S, $H, ballot, ~bs)
+  , VoteStatus($S, $H, ballot, ~vs)
+  , Out(~bs)
+  , Out(~vs)
+  ]
+
+rule ServerTalliesVotes:
+  [ BallotRecorded($S, $H, ballot)
+  , !Server($S)
+  ]
+  --[ VoteTallied($S, $H, ballot)
+    ]->
+  [ VoteTalliedState($S, $H, ballot)
+  , Out(<ballot, 'tallied'>)
+  ]
+
+/* ============
+   RESTRICTIONS
+   ============ */
+
+restriction SingleSetup:
+  "All #i #j. SetupDone($H, $S, $P) @ #i & SetupDone($H, $S, $P) @ #j ==> #i = #j"
+
+/* ============
+   LEMMAS
+   ============ */
+
+lemma functional [exists-trace]:
+  "Ex ballot #i #j.
+    BallotRecorded($S, $H, ballot) @ #i
+    & VoteTallied($S, $H, ballot) @ #j
+    & #i < #j"
+
+lemma AuthP:
+  "All ballot #i.
+    ServerProcessed($S, $H, ballot) @ #i
+    ==> (Ex #j. VoterSent($H, $P, ballot) @ #j & #j < #i)"
+
+lemma weak_agreement_voter_server:
+  "All ballot #i.
+    Commit($S, $H, ballot) @ #i
+    ==> (Ex #j. Running($H, $P, ballot) @ #j & #j < #i)"
+
+lemma vote_integrity:
+  "All ballot1 ballot2 #i #j.
+    VoteTallied($S, $H, ballot1) @ #i
+    & VoteTallied($S, $H, ballot2) @ #j
+    ==> ballot1 = ballot2"
+
+end

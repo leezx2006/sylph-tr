@@ -1,0 +1,45 @@
+theory MultisetSourceBug
+begin
+
+builtins: multiset
+
+// Rule 1: Create and store a fresh value
+rule CreateAndStoreFresh:
+    [ Fr(~x) ]
+  -->
+    [ St(~x) ]
+
+// Rule 2: Send a message variable from a multiset
+rule Send_multiset_msgVar:
+    [ St(x), In(y) ]
+  -->
+    [ Out(x+y) ]
+
+// Rule 3: Send a fresh variable from a multiset
+rule Send_multiset_freshVar:
+    [ St(~x), In(y) ]
+  -->
+    [ Out(~x+y) ]
+
+// Lemma 1: Test secrecy of message variable
+lemma secret_msgVar:
+  "All x i j #i #j. 
+    Secret_MsgVar(x)@i & K(x)@j ==> F"
+
+// Lemma 2: Test secrecy of fresh variable
+lemma secret_freshVar:
+  "All x i j #i #j. 
+    Secret_FreshVar(x)@i & K(x)@j ==> F"
+
+// Missing action facts to trigger the lemmas
+rule Secret_MsgVar:
+    [ St(x) ]
+  --[ Secret_MsgVar(x) ]->
+    [ ]
+
+rule Secret_FreshVar:
+    [ St(~x) ]
+  --[ Secret_FreshVar(~x) ]->
+    [ ]
+
+end

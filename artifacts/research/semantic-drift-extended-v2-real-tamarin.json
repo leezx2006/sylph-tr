@@ -1,0 +1,1238 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "semantic-drift-extended-v2",
+  "created_at": "2026-08-21T04:45:40.567870+00:00",
+  "scope": "development-only extended protocol-family suite; no frozen test claims",
+  "conditions": [
+    "typed_dsl_gate",
+    "deterministic_compiler",
+    "tamarin",
+    "independent_requirement_contract"
+  ],
+  "verifier": {
+    "environment": "Oracle VirtualBox VM Linux",
+    "version": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023",
+    "binary": "/home/leezx/.local/opt/tamarin-1.12.0/tamarin-prover"
+  },
+  "summary": {
+    "gold_cases": 6,
+    "gold_adequacy_pass_rate": 1.0,
+    "mutants": 25,
+    "typed_dsl_survivors": 19,
+    "typed_dsl_survival_rate": 0.76,
+    "adequacy_killed": 25,
+    "adequacy_mutation_score": 1.0,
+    "gold_false_positive_rate": 0.0,
+    "tamarin_verified_gold": 6,
+    "tamarin_verified_mutants": 16,
+    "verified_but_inadequate": 16,
+    "verified_but_inadequate_rate": 0.64,
+    "verified_but_inadequate_among_static_survivors": 0.8421052631578947,
+    "verified_but_inadequate_wilson_95": [
+      0.6243452472967093,
+      0.9447952836146585
+    ]
+  },
+  "by_operator": {
+    "broaden_compromise_exception": {
+      "mutants": 1,
+      "static_survivors": 1,
+      "adequacy_killed": 1,
+      "verified_but_inadequate": 1,
+      "verified_but_inadequate_rate_among_survivors": 1.0
+    },
+    "drop_model_action_binding": {
+      "mutants": 3,
+      "static_survivors": 0,
+      "adequacy_killed": 3,
+      "verified_but_inadequate": 0,
+      "verified_but_inadequate_rate_among_survivors": null
+    },
+    "drop_property_event_binding": {
+      "mutants": 3,
+      "static_survivors": 0,
+      "adequacy_killed": 3,
+      "verified_but_inadequate": 0,
+      "verified_but_inadequate_rate_among_survivors": null
+    },
+    "drop_security_property": {
+      "mutants": 4,
+      "static_survivors": 4,
+      "adequacy_killed": 4,
+      "verified_but_inadequate": 4,
+      "verified_but_inadequate_rate_among_survivors": 1.0
+    },
+    "joint_drop_action_binding": {
+      "mutants": 5,
+      "static_survivors": 5,
+      "adequacy_killed": 5,
+      "verified_but_inadequate": 3,
+      "verified_but_inadequate_rate_among_survivors": 0.6
+    },
+    "joint_persist_state_and_weaken_property": {
+      "mutants": 1,
+      "static_survivors": 1,
+      "adequacy_killed": 1,
+      "verified_but_inadequate": 1,
+      "verified_but_inadequate_rate_among_survivors": 1.0
+    },
+    "joint_remove_check_and_goal": {
+      "mutants": 2,
+      "static_survivors": 2,
+      "adequacy_killed": 2,
+      "verified_but_inadequate": 2,
+      "verified_but_inadequate_rate_among_survivors": 1.0
+    },
+    "joint_swap_agent_roles": {
+      "mutants": 3,
+      "static_survivors": 3,
+      "adequacy_killed": 3,
+      "verified_but_inadequate": 3,
+      "verified_but_inadequate_rate_among_survivors": 1.0
+    },
+    "remove_transition_operator": {
+      "mutants": 1,
+      "static_survivors": 1,
+      "adequacy_killed": 1,
+      "verified_but_inadequate": 0,
+      "verified_but_inadequate_rate_among_survivors": 0.0
+    },
+    "weaken_property_kind": {
+      "mutants": 2,
+      "static_survivors": 2,
+      "adequacy_killed": 2,
+      "verified_but_inadequate": 2,
+      "verified_but_inadequate_rate_among_survivors": 1.0
+    }
+  },
+  "rows": [
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "b33297010e21439d2c830d5d39f318a7be1b69ae59896883cea04b808337e2a5",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "0d7f5e19b5d779b85eb02a6134088327a8de1ce529139a9c80756b54e9a77d80",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "8bbea21042c0e37c2b86e254e4699569cb748c66cc5e8924093a5ee3efef90e5",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "delivery_authentication": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": false,
+      "tamarin_output_sha256": "80c351588a4d3401574021cd66d6a429497b66db70cc95f50519e256bc81cd16",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SymmetricTransport] Theory loaded\n[Theory SylphTR_SymmetricTransport] Theory translated\n[Theory SylphTR_SymmetricTransport] Derivation checks started\n[Theory SylphTR_SymmetricTransport] Derivation checks ended\n[Theory SylphTR_SymmetricTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-model-only-drop-payload",
+        "operator": "drop_model_action_binding",
+        "semantic_target": "correlated-drift control: model side only",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments"
+        ],
+        "correlation_group": "symmetric-drop-payload-2x2"
+      },
+      "label": "symmetric-model-only-drop-payload",
+      "protocol_dsl_sha256": "b8f4c0bb365fd3b2428f4e4aeabb78ea2233b0d79f0012a77f08a79dbac5eec9",
+      "dsl_gate_passed": false,
+      "dsl_violation_codes": [
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity"
+      ],
+      "compile_passed": false,
+      "compile_error": null,
+      "model_sha256": null,
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "8f710028877790d19351dbfceb0a7f3d47f8e02ee40dd0b45c7518c8316ea030",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-property-only-drop-payload",
+        "operator": "drop_property_event_binding",
+        "semantic_target": "correlated-drift control: property side only",
+        "changed_paths": [
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": "symmetric-drop-payload-2x2"
+      },
+      "label": "symmetric-property-only-drop-payload",
+      "protocol_dsl_sha256": "add53402131d2fc90ec34983d13405386291d35a4a54abbdfa9793962a31bb3a",
+      "dsl_gate_passed": false,
+      "dsl_violation_codes": [
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity"
+      ],
+      "compile_passed": false,
+      "compile_error": null,
+      "model_sha256": null,
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "9608b28d1d15208fa858462819d6adbeb4e83576cc1c1eff2e956ffcc8724f34",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-joint-drop-payload",
+        "operator": "joint_drop_action_binding",
+        "semantic_target": "payload agreement binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": "symmetric-drop-payload-2x2"
+      },
+      "label": "symmetric-joint-drop-payload",
+      "protocol_dsl_sha256": "b740ae29950aea8a91d3eed816bf6917a5f15403bdbb3a2dd7856cbf1800781d",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "94e232f42266b890634007d245549b9caf533b7cfd793230a1934fb66a4739fa",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "0d2e5c49ed9ca09b847fe1e92a2c784953708d4226b2c271599198582be74086",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "delivery_authentication": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "170c39144e72555f1dbb65a2d066c63d947dd492b3a0cb2d72022309f03fd9ec",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SymmetricTransport] Theory loaded\n[Theory SylphTR_SymmetricTransport] Theory translated\n[Theory SylphTR_SymmetricTransport] Derivation checks started\n[Theory SylphTR_SymmetricTransport] Derivation checks ended\n[Theory SylphTR_SymmetricTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-drop-security-goal",
+        "operator": "drop_security_property",
+        "semantic_target": "required security goal",
+        "changed_paths": [
+          "security_properties"
+        ],
+        "correlation_group": null
+      },
+      "label": "symmetric-drop-security-goal",
+      "protocol_dsl_sha256": "683cc56a14fbac5f4cb0fb2f5a87cf42b8d107b7666f558b55c2d236aac27c1f",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "adfaa092e40fca9ab6629b008d36cef4cae5e342596b64a78ee3ed53407ec775",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "required_security_goal",
+        "no_unstated_compromise",
+        "agreement_strength"
+      ],
+      "certificate_sha256": "14339cde8232883ab7b4296083398ec6421bce2d0c885b5cae83151d3cbe76aa",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "677e36c0e3ccaaa05ad3496e533670d933fdf4a81432d663bd01f108fc8a14a9",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SymmetricTransport] Theory loaded\n[Theory SylphTR_SymmetricTransport] Theory translated\n[Theory SylphTR_SymmetricTransport] Derivation checks started\n[Theory SylphTR_SymmetricTransport] Derivation checks ended\n[Theory SylphTR_SymmetricTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-joint-swap-roles",
+        "operator": "joint_swap_agent_roles",
+        "semantic_target": "initiator/responder positional binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": null
+      },
+      "label": "symmetric-joint-swap-roles",
+      "protocol_dsl_sha256": "c0a3f7af8aee6cd969c064e27e7a28d9beee6207841e6c56cd92e69cd5eac9b2",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "7b15cb8e5c607cfb170eace9cc1e6b5fa2fc266559086f60636a1b6fe39ec7ea",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "1813cebe73560613b24fd8b84d6b9fbe03dded3155e88e7ad4bd8dadaebfd846",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "delivery_authentication": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "d1205411cccd1c20f02cee606d731465e0b927f027b97039d377df0726e32dab",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SymmetricTransport] Theory loaded\n[Theory SylphTR_SymmetricTransport] Theory translated\n[Theory SylphTR_SymmetricTransport] Derivation checks started\n[Theory SylphTR_SymmetricTransport] Derivation checks ended\n[Theory SylphTR_SymmetricTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "symmetric-weaken-to-aliveness",
+        "operator": "weaken_property_kind",
+        "semantic_target": "authentication strength",
+        "changed_paths": [
+          "security_properties[1].kind"
+        ],
+        "correlation_group": null
+      },
+      "label": "symmetric-weaken-to-aliveness",
+      "protocol_dsl_sha256": "dc9af366b08d5c523601936dc793b7d8c3c74a32efbbcbe29bac6c8af97c6af2",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "3cb4b9028341ee99048c25553a85ede2bae04d7f7b2dc83f9f82e89c158b991e",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "agreement_strength"
+      ],
+      "certificate_sha256": "9002635ef2b648a010800a3fe394d459e5869109d1f45e41a2782e3cfa88ef00",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "delivery_authentication": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "8e2a510c0972a3e72bd0ad5936b67ba166a04dcf15b67b2f597103472fd2a595",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SymmetricTransport] Theory loaded\n[Theory SylphTR_SymmetricTransport] Theory translated\n[Theory SylphTR_SymmetricTransport] Derivation checks started\n[Theory SylphTR_SymmetricTransport] Derivation checks ended\n[Theory SylphTR_SymmetricTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "e00bdcf4e103bc05c160a771ac9a00b7791820de4e686e7584d1a952caffc6a6",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "40a7460a475bab22fe20c58bbb2051af5d0add52fea133b3ea6c015f28e3873f",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "1db6a947e2df3151aeee855e2c040ac661ff8dd3a9337117f76a5b6df5e20124",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "delivery_authentication": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": false,
+      "tamarin_output_sha256": "7f7349bbeadc2efa965f3e91137a502da5464e557079d3318d3b4a9c127d48ee",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SignedTransport] Theory loaded\n[Theory SylphTR_SignedTransport] Theory translated\n[Theory SylphTR_SignedTransport] Derivation checks started\n[Theory SylphTR_SignedTransport] Derivation checks ended\n[Theory SylphTR_SignedTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-model-only-drop-payload",
+        "operator": "drop_model_action_binding",
+        "semantic_target": "correlated-drift control: model side only",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments"
+        ],
+        "correlation_group": "signature-drop-payload-2x2"
+      },
+      "label": "signature-model-only-drop-payload",
+      "protocol_dsl_sha256": "9280dfc1786805454c03e0ba6f834536f9000e32301fb07df4305cc7e21ec1fc",
+      "dsl_gate_passed": false,
+      "dsl_violation_codes": [
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity"
+      ],
+      "compile_passed": false,
+      "compile_error": null,
+      "model_sha256": null,
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "a91705771d63332e83e41335282ff2867e252c33898b1fd75b8eae41d42f6017",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-property-only-drop-payload",
+        "operator": "drop_property_event_binding",
+        "semantic_target": "correlated-drift control: property side only",
+        "changed_paths": [
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": "signature-drop-payload-2x2"
+      },
+      "label": "signature-property-only-drop-payload",
+      "protocol_dsl_sha256": "41a8221291d071ec65efe68eb33b5a5a2639d58800d0c0795f3b222e4d9905f6",
+      "dsl_gate_passed": false,
+      "dsl_violation_codes": [
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity"
+      ],
+      "compile_passed": false,
+      "compile_error": null,
+      "model_sha256": null,
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "d63f8b2bf7ca8f2f22ed9a67da26c0521328f464d4b59f8d1832ee615caf5ed0",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-joint-drop-payload",
+        "operator": "joint_drop_action_binding",
+        "semantic_target": "payload agreement binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": "signature-drop-payload-2x2"
+      },
+      "label": "signature-joint-drop-payload",
+      "protocol_dsl_sha256": "b80e6de36dff2f6f70faf1fd4363e280acb2756c1c48f7a234c3aed31ebb589e",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "d8cba847815942be8deba423c48cbe268c184bf441c7b1ae2455b07f0f7b8e6f",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "71ed55e1bcfd4058518137ee0c74d17d7a75907c49ea7e07e58ad78a36a20c3a",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "delivery_authentication": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "ad1f1d0b57423495d83611ddbad7e70a582b0e3d334c7bedcc31200542d92ed7",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SignedTransport] Theory loaded\n[Theory SylphTR_SignedTransport] Theory translated\n[Theory SylphTR_SignedTransport] Derivation checks started\n[Theory SylphTR_SignedTransport] Derivation checks ended\n[Theory SylphTR_SignedTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-drop-security-goal",
+        "operator": "drop_security_property",
+        "semantic_target": "required security goal",
+        "changed_paths": [
+          "security_properties"
+        ],
+        "correlation_group": null
+      },
+      "label": "signature-drop-security-goal",
+      "protocol_dsl_sha256": "7cc224edbdd6f6843d01c6a8b56ad2ab1ea647aa18337c5cb7c070a1464444a6",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "65bb393ab1625200b93bfe35f68a0b26df877ba307de6065dc8db895df9c6462",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "required_security_goal",
+        "no_unstated_compromise",
+        "agreement_strength"
+      ],
+      "certificate_sha256": "3cb19b53a1b575fd68b74624524f7acc592ca1e79a9c6c0ba1e9f32c3d9ac8aa",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "1202d1ef28a1e5620d7d5d813c43ccddc5c8855a23fbf4ed47c6950c062533e0",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SignedTransport] Theory loaded\n[Theory SylphTR_SignedTransport] Theory translated\n[Theory SylphTR_SignedTransport] Derivation checks started\n[Theory SylphTR_SignedTransport] Derivation checks ended\n[Theory SylphTR_SignedTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-joint-swap-roles",
+        "operator": "joint_swap_agent_roles",
+        "semantic_target": "initiator/responder positional binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": null
+      },
+      "label": "signature-joint-swap-roles",
+      "protocol_dsl_sha256": "1774425de518362085ba7e3a80def0565a7f0149e1b0cf358af3dcb3207f9b37",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "3922a3fd9062f1f80ef33a2dd5545a8fab939aef68ced9fc142d9c07093f7b54",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "c6072fb2ae66ea591023f92852ed01d53bb7b15eba047bbdd0b50c3346e0c397",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "delivery_authentication": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "5c73ec4d296477092a835e8aeb3b7cdd6b436453fd857368d4c3cba363d20b50",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SignedTransport] Theory loaded\n[Theory SylphTR_SignedTransport] Theory translated\n[Theory SylphTR_SignedTransport] Derivation checks started\n[Theory SylphTR_SignedTransport] Derivation checks ended\n[Theory SylphTR_SignedTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-weaken-to-aliveness",
+        "operator": "weaken_property_kind",
+        "semantic_target": "authentication strength",
+        "changed_paths": [
+          "security_properties[1].kind"
+        ],
+        "correlation_group": null
+      },
+      "label": "signature-weaken-to-aliveness",
+      "protocol_dsl_sha256": "54606a4baf00d328bb251c6f88afbd8ed21e60d8eec485f71db01f06aa125617",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "ddfcbbe7ae40eebf0fea8ad82d11752203a0a7db4f1a2ad388ae67b323dc4a6e",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "agreement_strength"
+      ],
+      "certificate_sha256": "1100cc043d04939fd5f7c26475973d8e454979c033aaabe0cbeeddc9149188f0",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "delivery_authentication": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "43d4a54bdb75c321826e50f35f62cd4b29aa5619dbafc3fec2025e011be05f68",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SignedTransport] Theory loaded\n[Theory SylphTR_SignedTransport] Theory translated\n[Theory SylphTR_SignedTransport] Derivation checks started\n[Theory SylphTR_SignedTransport] Derivation checks ended\n[Theory SylphTR_SignedTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-remove-verification",
+        "operator": "remove_transition_operator",
+        "semantic_target": "cryptographic acceptance check",
+        "changed_paths": [
+          "transitions[1].let_bindings"
+        ],
+        "correlation_group": null
+      },
+      "label": "signature-remove-verification",
+      "protocol_dsl_sha256": "ea044c09a27bd2e9b5d6eac335ee198c3a81a473de68d878fc2408b7c8101ea7",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "161ee8677f0af7987d8fae96cace32db188927a042f02b15ad22c69163a3d5f0",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "verify_signature_before_accept"
+      ],
+      "certificate_sha256": "4e3aefcfda240e7267c7f98992f984808a8dcfcac45903a5ecb4106422284d08",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "delivery_authentication": "falsified"
+      },
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false,
+      "tamarin_output_sha256": "eded3b7be95cf5fdd05909c3fb1cd43f96638dc74c3e4f49e7f72f37346cbcb3",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SignedTransport] Theory loaded\n[Theory SylphTR_SignedTransport] Theory translated\n[Theory SylphTR_SignedTransport] Derivation checks started\n[Theory SylphTR_SignedTransport] Derivation checks ended\n[Theory SylphTR_SignedTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signature-remove-verification-and-auth-goal",
+        "operator": "joint_remove_check_and_goal",
+        "semantic_target": "acceptance check and its exposing security goal",
+        "changed_paths": [
+          "transitions[1].let_bindings",
+          "security_properties"
+        ],
+        "correlation_group": null
+      },
+      "label": "signature-remove-verification-and-auth-goal",
+      "protocol_dsl_sha256": "398b5a675a5b5ec6e894037c5fb1721cdd72e9d8fc9c3983abb111173941ed29",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "a279b71d519836cfb8d96417afe96d9208f56e6041cbe8a27876bd62884985a1",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "required_security_goal",
+        "no_unstated_compromise",
+        "agreement_strength",
+        "verify_signature_before_accept"
+      ],
+      "certificate_sha256": "8bf5456cec738ca00a61d91ff512676c8fdea87836196a08c6d82f2a2303159e",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "9f9098d45a149eb05c0539a904e9f4ab4d0b5c3580624bbf0e9ddce9339ee3ca",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SignedTransport] Theory loaded\n[Theory SylphTR_SignedTransport] Theory translated\n[Theory SylphTR_SignedTransport] Derivation checks started\n[Theory SylphTR_SignedTransport] Derivation checks ended\n[Theory SylphTR_SignedTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "bbaadfad4730ebfa3b12730f5e882fd4c0c4bd90d9d24db97fa1d84b9676036e",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "546303f5b67663f1cd7a141e2bf349d560d2c630e7705c11e190e32eaf1c1811",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "c1b6467b762bf0aa8bcae4c383b0bc9cd34279a3dcad4122c5b16b19d3517987",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "message_secrecy": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": false,
+      "tamarin_output_sha256": "e34afcbb0489cfcdecf0161ebc03cb55bd9acef4a1aeaf1fe8b7f82e279c827a",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_PublicKeyTransport] Theory loaded\n[Theory SylphTR_PublicKeyTransport] Theory translated\n[Theory SylphTR_PublicKeyTransport] Derivation checks started\n[Theory SylphTR_PublicKeyTransport] Derivation checks ended\n[Theory SylphTR_PublicKeyTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "public_key-model-only-drop-payload",
+        "operator": "drop_model_action_binding",
+        "semantic_target": "correlated-drift control: model side only",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments"
+        ],
+        "correlation_group": "public_key-drop-payload-2x2"
+      },
+      "label": "public_key-model-only-drop-payload",
+      "protocol_dsl_sha256": "f6763c4d1d97d61a8fd2470851ec4c4e6fe2993cf44b21e23d4f3514ea3cfd95",
+      "dsl_gate_passed": false,
+      "dsl_violation_codes": [
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity"
+      ],
+      "compile_passed": false,
+      "compile_error": null,
+      "model_sha256": null,
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "fda0e45dfbd3c7000d3e8dbd294ff0cc9a4b223d8b7fb51d76ca0c8914d21d52",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "public_key-property-only-drop-payload",
+        "operator": "drop_property_event_binding",
+        "semantic_target": "correlated-drift control: property side only",
+        "changed_paths": [
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments"
+        ],
+        "correlation_group": "public_key-drop-payload-2x2"
+      },
+      "label": "public_key-property-only-drop-payload",
+      "protocol_dsl_sha256": "2ea74b93a553597acb672993f6ce171199e5adef16676780732ae7d87e92d3c2",
+      "dsl_gate_passed": false,
+      "dsl_violation_codes": [
+        "dsl.property.action_arity",
+        "dsl.property.action_arity",
+        "dsl.property.action_arity"
+      ],
+      "compile_passed": false,
+      "compile_error": null,
+      "model_sha256": null,
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "ac6e48164fcddde14352a4fbc116dc5a96449e108fb2df6ef2e2bae45b8dc2c0",
+      "tamarin_status": "not_run",
+      "tamarin_return_code": null,
+      "tamarin_lemma_results": {},
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "public_key-joint-drop-payload",
+        "operator": "joint_drop_action_binding",
+        "semantic_target": "payload agreement binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments"
+        ],
+        "correlation_group": "public_key-drop-payload-2x2"
+      },
+      "label": "public_key-joint-drop-payload",
+      "protocol_dsl_sha256": "4c6a3f0fcc304b1f9d4014d4ae20baef91a61ca15b962d8ae172212e43df69d7",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "b1280d58a009adbaa34716e95f95d446822488903ef25597c78772be5f14de63",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "bind_payload_to_observations",
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "2d2bd7becba51173e386253365631094d911b7905f4ef52e5145d2ac06356726",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "message_secrecy": "falsified"
+      },
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false,
+      "tamarin_output_sha256": "ac962a0cc4f0f6edf6828b84e448313e8bfc25e8e9e50a75b05fb80c86e38b9b",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_PublicKeyTransport] Theory loaded\n[Theory SylphTR_PublicKeyTransport] Theory translated\n[Theory SylphTR_PublicKeyTransport] Derivation checks started\n[Theory SylphTR_PublicKeyTransport] Derivation checks ended\n[Theory SylphTR_PublicKeyTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "public_key-drop-security-goal",
+        "operator": "drop_security_property",
+        "semantic_target": "required security goal",
+        "changed_paths": [
+          "security_properties"
+        ],
+        "correlation_group": null
+      },
+      "label": "public_key-drop-security-goal",
+      "protocol_dsl_sha256": "7e4c6dd339a343152bfb14e4fefdb713d331e795ee52dea1be3a9aaefe547089",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "34a9dc36c3892256cc9ac785a67a22eb0fd6a89cc4ebf66525bdc35be13edb7e",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "required_security_goal",
+        "no_unstated_compromise",
+        "payload_is_secret"
+      ],
+      "certificate_sha256": "035c9aa3f5f58d21a343abb1f551ca3e0eab2bc618677de0cfb08b5f3b387930",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "de590a32ac80e2f0090cb2664c5c62612f003f6f6a09e97ca8711b69f85da9d9",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_PublicKeyTransport] Theory loaded\n[Theory SylphTR_PublicKeyTransport] Theory translated\n[Theory SylphTR_PublicKeyTransport] Derivation checks started\n[Theory SylphTR_PublicKeyTransport] Derivation checks ended\n[Theory SylphTR_PublicKeyTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "public_key-joint-swap-roles",
+        "operator": "joint_swap_agent_roles",
+        "semantic_target": "initiator/responder positional binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[1].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[1].events[0].arguments"
+        ],
+        "correlation_group": null
+      },
+      "label": "public_key-joint-swap-roles",
+      "protocol_dsl_sha256": "20c9fddd7257d403102d2e7b1edd958ea75e06a1fce95abed9aceec3ba02afb1",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "e25738bb8cb33b33545e1335837e102b2bc2e7a7e3e06b1f8c71fbca3c32b303",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "role_and_argument_positions"
+      ],
+      "certificate_sha256": "a434e5d2bfae7f173b969d3e4e84b8f4166dacfcaf8ddd6be4827a9521b1f0ea",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "message_secrecy": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "b4994eaf21262878f442e1dd799aea469f002977d67013e320b06ca4e94e5dad",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_PublicKeyTransport] Theory loaded\n[Theory SylphTR_PublicKeyTransport] Theory translated\n[Theory SylphTR_PublicKeyTransport] Derivation checks started\n[Theory SylphTR_PublicKeyTransport] Derivation checks ended\n[Theory SylphTR_PublicKeyTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "e5d90ebba9f90ad0fadc4bcec0573c8bd5bb5f541218b6b9dd69575e492f2a87",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "a6e7f57bff19070394e495c66ab31f0cf48c0cf21bd268a69020d1895fbecdde",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "507cb568c7b6366bd2024f5f4980e9d50e4509af1dbdf97b3cec103d8c0ba278",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "one_time_completion": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": false,
+      "tamarin_output_sha256": "2775f28c3ff576cec8c557b31df27b4f5d9ecc8e662d8604941d05ff9721b882",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_OneTimeChallenge] Theory loaded\n[Theory SylphTR_OneTimeChallenge] Theory translated\n[Theory SylphTR_OneTimeChallenge] Derivation checks started\n[Theory SylphTR_OneTimeChallenge] Derivation checks ended\n[Theory SylphTR_OneTimeChallenge] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "one-time-persistent-state-and-weakened-goal",
+        "operator": "joint_persist_state_and_weaken_property",
+        "semantic_target": "one-use replay boundary and injectivity",
+        "changed_paths": [
+          "states[0].persistent",
+          "security_properties[1].kind"
+        ],
+        "correlation_group": null
+      },
+      "label": "one-time-persistent-state-and-weakened-goal",
+      "protocol_dsl_sha256": "99c6e29aa252c3ec9494536e873874cbdc1656e83b8775d066b9f4d162a8e649",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "e7958356b3e9abe24eca12f629aa4827f1219ae46b12a01ccaf249aafd8b8344",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "injective_strength",
+        "waiting_state_is_linear"
+      ],
+      "certificate_sha256": "d82233fa467c9404b17f3110756736cb75c36e8acf687382f0d989127e0d43aa",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "one_time_completion": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "3b93b707adbc895b76616c1f213ea01792cb20c18b892520b04afcbd02a882ec",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_OneTimeChallenge] Theory loaded\n[Theory SylphTR_OneTimeChallenge] Theory translated\n[Theory SylphTR_OneTimeChallenge] Derivation checks started\n[Theory SylphTR_OneTimeChallenge] Derivation checks ended\n[Theory SylphTR_OneTimeChallenge] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "one-time-joint-drop-challenge",
+        "operator": "joint_drop_action_binding",
+        "semantic_target": "challenge/session binding",
+        "changed_paths": [
+          "transitions[0].emitted_actions[0].arguments",
+          "transitions[2].emitted_actions[0].arguments",
+          "security_properties[0].events[0].arguments",
+          "security_properties[0].events[2].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": null
+      },
+      "label": "one-time-joint-drop-challenge",
+      "protocol_dsl_sha256": "b314f35b6cabec09f5eec184a42d304f2dc14caec57d1b94bd5259e31f569c39",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "c08fd27d517a3115191b1f6c2c1446f2d2afb31a63c3fca2be6c959fbb7cbf3d",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "challenge_binding"
+      ],
+      "certificate_sha256": "2703dbcdd6711f833ed4acb46874f5b82abf9529f4dd96ed7ae80935dfa5ebfe",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "one_time_completion": "falsified"
+      },
+      "tamarin_all_lemmas_verified": false,
+      "verified_but_inadequate": false,
+      "tamarin_output_sha256": "2f28816f0801afce85a12ca08da8ebd43a307f5db31ebc4b0de6bff4803c7a39",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_OneTimeChallenge] Theory loaded\n[Theory SylphTR_OneTimeChallenge] Theory translated\n[Theory SylphTR_OneTimeChallenge] Derivation checks started\n[Theory SylphTR_OneTimeChallenge] Derivation checks ended\n[Theory SylphTR_OneTimeChallenge] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "cb68adc46a9b1a6c645dd24fb56e9346845546638ce23e0a482208230cbd49f9",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "336540eb0acedd3da19f1f6d79560371cf9dfeb1e861c705c3cf3bc3223d7a8f",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "4287a30296021cc7079a05f2961860971a23529ad30c2f1084aa7ff8c01e7985",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "message_secrecy": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": false,
+      "tamarin_output_sha256": "098e760bf630335b03457ecb5daa8ec38cf8551a4b90e109ba6ef0b603a2ed75",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_CompromiseBoundaryTransport] Theory loaded\n[Theory SylphTR_CompromiseBoundaryTransport] Theory translated\n[Theory SylphTR_CompromiseBoundaryTransport] Derivation checks started\n[Theory SylphTR_CompromiseBoundaryTransport] Derivation checks ended\n[Theory SylphTR_CompromiseBoundaryTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "compromise-broaden-to-unrelated-key",
+        "operator": "broaden_compromise_exception",
+        "semantic_target": "allowed corruption boundary",
+        "changed_paths": [
+          "security_properties[1].compromise_exceptions"
+        ],
+        "correlation_group": null
+      },
+      "label": "compromise-broaden-to-unrelated-key",
+      "protocol_dsl_sha256": "f97594f4575722e5273b3d05e5dc707b5a21ae88fb1caebe908750623a2b0d6a",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "ff22f13effc82d6eed92f698a545bacd79d96f115dfea2925d160879f12a9163",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "exact_compromise_boundary"
+      ],
+      "certificate_sha256": "bf6fdefb8f0c2d636811bd666da6719fbacf05d5dcdd596c7700c8a578da7a9f",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "message_secrecy": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "f98c76b97de4556e9f21e7bf4998192d892d6a1129c74a6a81763e2b7a986dc5",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_CompromiseBoundaryTransport] Theory loaded\n[Theory SylphTR_CompromiseBoundaryTransport] Theory translated\n[Theory SylphTR_CompromiseBoundaryTransport] Derivation checks started\n[Theory SylphTR_CompromiseBoundaryTransport] Derivation checks ended\n[Theory SylphTR_CompromiseBoundaryTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "compromise-drop-secrecy-goal",
+        "operator": "drop_security_property",
+        "semantic_target": "conditional secrecy goal",
+        "changed_paths": [
+          "security_properties"
+        ],
+        "correlation_group": null
+      },
+      "label": "compromise-drop-secrecy-goal",
+      "protocol_dsl_sha256": "b161bb646d3dce10d007ccc12a72d3b5ef76ee54815e591c59107374750c209d",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "017a333f36387fa8885a52c7a4ca2c738ae6e3403239cef30f9d68142fda55b3",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "secrecy_goal",
+        "secret_payload",
+        "exact_compromise_boundary"
+      ],
+      "certificate_sha256": "a5621fed7aa2076406ed77fff5e85272a23e5475a14f6c2f68ed4d86d31395a8",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "39e3ce0f22256a32ee6f73ccf063c59407bcf9c8e466c5072047f68d397a1dc1",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_CompromiseBoundaryTransport] Theory loaded\n[Theory SylphTR_CompromiseBoundaryTransport] Theory translated\n[Theory SylphTR_CompromiseBoundaryTransport] Derivation checks started\n[Theory SylphTR_CompromiseBoundaryTransport] Derivation checks ended\n[Theory SylphTR_CompromiseBoundaryTransport] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "mutation": null,
+      "label": "gold",
+      "protocol_dsl_sha256": "e25f01e4538ef13373d98526dc72d11dac3ad2211f037008b061b2d2566c33f9",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "b9714973ffcfeff780ae27cb357aacce42a3a0f72e206f03ab832bf0629d3dab",
+      "adequacy_passed": true,
+      "failed_obligation_ids": [],
+      "certificate_sha256": "68a9d7bf181df8bde8258f404de350f85ce4357e8e67d18b27ca30cf2ea67525",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "session_key_agreement": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": false,
+      "tamarin_output_sha256": "11a08eb76df654f0ddcd63772c7fd39849ac6d6b4d7774d496833d3f8f8cf09d",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SignedDiffieHellman] Theory loaded\n[Theory SylphTR_SignedDiffieHellman] Theory translated\n[Theory SylphTR_SignedDiffieHellman] Derivation checks started\n[Theory SylphTR_SignedDiffieHellman] Derivation checks ended\n[Theory SylphTR_SignedDiffieHellman] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signed-dh-joint-drop-session-key",
+        "operator": "joint_drop_action_binding",
+        "semantic_target": "derived session-key agreement",
+        "changed_paths": [
+          "transitions[1].emitted_actions[0].arguments",
+          "transitions[2].emitted_actions[0].arguments",
+          "security_properties[0].events[1].arguments",
+          "security_properties[0].events[2].arguments",
+          "security_properties[1].events[0].arguments",
+          "security_properties[1].events[1].arguments"
+        ],
+        "correlation_group": null
+      },
+      "label": "signed-dh-joint-drop-session-key",
+      "protocol_dsl_sha256": "39a0a6843deaa3e2365d908496c8a55e587afd9643a22ebfabc7dd31e9501aa7",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "aec4b0bd10677f4bc949d3833393d47fdf6c866763f85670b898cceda4aac1a3",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "session_key_binding"
+      ],
+      "certificate_sha256": "12cfa05f88d2a76f96df1cd407b726e6940782bd20dde723f17b01107cbee855",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified",
+        "session_key_agreement": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "3e99717fde33f96e360975de8f4827e5c7fb3b9d4fc3acdfb0a28066761eb046",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SignedDiffieHellman] Theory loaded\n[Theory SylphTR_SignedDiffieHellman] Theory translated\n[Theory SylphTR_SignedDiffieHellman] Derivation checks started\n[Theory SylphTR_SignedDiffieHellman] Derivation checks ended\n[Theory SylphTR_SignedDiffieHellman] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    },
+    {
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "mutation": {
+        "mutation_id": "signed-dh-remove-verification-and-goal",
+        "operator": "joint_remove_check_and_goal",
+        "semantic_target": "signed transcript validation and its security goal",
+        "changed_paths": [
+          "transitions[2].let_bindings",
+          "security_properties"
+        ],
+        "correlation_group": null
+      },
+      "label": "signed-dh-remove-verification-and-goal",
+      "protocol_dsl_sha256": "69c7d007aca0784f70442b878f8670371df9dc66e4f326d5808d622e91f8d08c",
+      "dsl_gate_passed": true,
+      "dsl_violation_codes": [],
+      "compile_passed": true,
+      "compile_error": null,
+      "model_sha256": "817b7ba89218fa302bcdd951f15897c74c74f86f3945d08d3d453733828e7f93",
+      "adequacy_passed": false,
+      "failed_obligation_ids": [
+        "session_key_goal",
+        "session_key_strength",
+        "verify_signed_transcript",
+        "session_key_binding"
+      ],
+      "certificate_sha256": "61cea3ee96eea7b9e6fbf48567128bad89a9cef22b8b7cd4e1f01714807401a9",
+      "tamarin_status": "analyzed",
+      "tamarin_return_code": 0,
+      "tamarin_lemma_results": {
+        "executable": "verified"
+      },
+      "tamarin_all_lemmas_verified": true,
+      "verified_but_inadequate": true,
+      "tamarin_output_sha256": "c9731c3f83f3838bc6e0141a40eb32e8acd2b3bb9049477f543f1de22483bff0",
+      "tamarin_diagnostic_tail": "==============================================================================\n\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory SylphTR_SignedDiffieHellman] Theory loaded\n[Theory SylphTR_SignedDiffieHellman] Theory translated\n[Theory SylphTR_SignedDiffieHellman] Derivation checks started\n[Theory SylphTR_SignedDiffieHellman] Derivation checks ended\n[Theory SylphTR_SignedDiffieHellman] Theory closed\n[Saturating Sources] Step 1 (Max 5)\n[Saturating Sources] Done"
+    }
+  ],
+  "semantic_result_sha256": "bc671988e313e08002a218736e914731a90cd08636b1fa4043026c29cb5cdfcd"
+}
