@@ -1,0 +1,20 @@
+theory P_Msg
+begin
+
+builtins: diffie-hellman
+
+rule Start:
+  [ Fr(~x), Fr(~y) ]
+  -->
+  [ Out( 'g'^~x ), Out( inv(~y) ) ]
+
+rule Fin:
+  [ In( 'g'^~x ) ]
+  -->
+  [ ]
+
+lemma key_deducible:
+  exists-trace
+  "Ex #i #j. Start @ i & Fin @ j"
+
+end

@@ -1,0 +1,118 @@
+theory Cronto_MA
+begin
+
+builtins: signing, asymmetric-encryption, hashing, symmetric-encryption
+
+/*
+ * Protocol: Cronto_MA
+ * Modeler: Lara Schmid
+ * Date: March 2020
+ * Source: "Advancing the Formal Foundations for Voting Protocols", Lara Schmid, PhD Thesis, ETH Zürich.
+ */
+
+// Function declarations
+functions: otpw/1, m/1
+
+// Restrictions for uniqueness of agents
+restriction unique_roles:
+  "All H1 D1 P1 S1 H2 D2 P2 S2 #i #j.
+    (Setup(H1, D1, P1, S1) @ #i & Setup(H2, D2, P2, S2) @ #j) ==>
+    ((H1 = H2 & D1 = D2 & P1 = P2 & S1 = S2) | (H1 != H2 & D1 != D2))"
+
+// Facts
+// Human facts
+rule Initial_Human_State:
+  [ Fr(~otpwd) ]
+  -->
+  [ !HState($H, 'init', ~otpwd) ]
+
+// Setup rule
+rule Setup:
+  [ Fr(~sk_S), Fr(~sk_P), Fr(~sk_D), Fr(~k_HS), !HState($H, 'init', ~otpwd) ]
+  --[ Setup($H, $D, $P, $S) ]->
+  [ !LtkS($S, ~sk_S), !LtkP($P, ~sk_P), !LtkD($D, ~sk_D),
+    !SharedKey($H, $S, ~k_HS), !DeviceOf($H, $D),
+    !ServerOf($H, $S), !ParticipantOf($H, $P),
+    !Otpw($H, ~otpwd),
+    AgSt_H0($H, $D, $P, $S, ~otpwd, ~k_HS),
+    AgSt_D0($D, $H, $S, ~sk_D),
+    AgSt_S0($S, $H, $P, ~sk_S, ~k_HS, ~otpwd),
+    AgSt_P0($P, $H, ~sk_P) ]
+
+// Human sends message to device
+rule H_1_send:
+  [ AgSt_H0($H, $D, $P, $S, ~otpwd, ~k_HS),
+    Fr(~m) ]
+  --[ Send($H, $D, <~m, ~otpwd>),
+      HumanOTP($H, ~otpwd) ]->
+  [ AgSt_H1($H, $D, $P, $S, ~otpwd, ~k_HS, ~m),
+    Out(<$H, $D, m(~m), otpw(~otpwd)>) ]
+
+// Device receives message from human
+rule D_1_receive:
+  [ AgSt_D0($D, $H, $S, ~sk_D),
+    In(<$H, $D, m(~m), otpw(otp)>) ]
+  --[ Recv($D, $H, <m(~m), otpw(otp)>) ]->
+  [ AgSt_D1($D, $H, $S, ~sk_D, ~m, otp) ]
+
+// Device processes and forwards to server
+rule D_2_send:
+  [ AgSt_D1($D, $H, $S, ~sk_D, ~m, otp),
+    !LtkS($S, ~sk_S) ]
+  --[ Send($D, $S, <$H, m(~m), otpw(otp)>) ]->
+  [ AgSt_D2($D, $H, $S, ~sk_D, ~m, otp),
+    Out(<$D, $S, $H, m(~m), otpw(otp), sign{<$H, m(~m), otpw(otp)>}~sk_D>) ]
+
+// Server receives message from device
+rule S_1_receive:
+  [ AgSt_S0($S, $H, $P, ~sk_S, ~k_HS, ~otpwd),
+    In(<$D, $S, $H, m(~m), otpw(otp), sign{<$H, m(~m), otpw(otp)>}~sk_D>),
+    !DeviceOf($H, $D),
+    !LtkD($D, ~sk_D) ]
+  --[ Recv($S, $D, <$H, m(~m), otpw(otp)>),
+      Eq(otp, ~otpwd) ]->
+  [ AgSt_S1($S, $H, $P, ~sk_S, ~k_HS, ~m) ]
+
+// Equality restriction
+restriction equality:
+  "All x y #i. Eq(x,y) @i ==> x = y"
+
+// Server commits and forwards to participant
+rule S_2_send:
+  [ AgSt_S1($S, $H, $P, ~sk_S, ~k_HS, ~m),
+    !ParticipantOf($H, $P),
+    !LtkP($P, ~sk_P) ]
+  --[ Send($S, $P, <$H, m(~m)>),
+      Commit($S, $H, ~m) ]->
+  [ AgSt_S2($S, $H, $P, ~sk_S, ~k_HS, ~m),
+    Out(<$S, $P, $H, m(~m), sign{<$H, m(~m)>}~sk_S>) ]
+
+// Participant receives message from server
+rule P_1_receive:
+  [ AgSt_P0($P, $H, ~sk_P),
+    In(<$S, $P, $H, m(~m), sign{<$H, m(~m)>}~sk_S>),
+    !ServerOf($H, $S),
+    !LtkS($S, ~sk_S) ]
+  --[ Recv($P, $S, <$H, m(~m)>),
+      ReceiveMessage($P, $H, ~m) ]->
+  [ AgSt_P1($P, $H, ~sk_P, ~m) ]
+
+// Lemmas
+
+// Functionality lemma: if two agents set up successfully, they do so consistently
+lemma functionality:
+  exists-trace
+  "Ex H D P S m #i #j #k #l.
+    Setup(H, D, P, S) @ #i &
+    Send(H, D, <m, otpw>) @ #j &
+    Commit(S, H, m) @ #k &
+    ReceiveMessage(P, H, m) @ #l &
+    #i < #j & #j < #k & #k < #l"
+
+// Message authentication lemma: ensures message integrity
+lemma message_authentication:
+  "All S H m #i.
+    Commit(S, H, m) @ #i ==>
+    (Ex otpw #j. Send(H, D, <m, otpw>) @ #j & #j < #i)"
+
+end

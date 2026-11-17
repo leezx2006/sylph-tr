@@ -1,0 +1,106 @@
+theory OTP_over_SMS
+begin
+builtins: hashing, asymmetric-encryption, symmetric-encryption
+
+// Protocol roles and message types
+functions: pk/1, h/1, senc/2, aenc/2, sign/2
+
+// Action facts for security properties
+actions:
+    EntityAuth : : Human, Server
+    DeviceAuth : : Device, Server
+    SetupComplete : : Human, Device, Server
+
+// Setup phase: Human initializes identity and establishes keys
+rule Setup_Human_Device:
+    [ Fr(~hkey) ]
+    -->
+    [ !HumanKey($H, ~hkey)
+    , Out( ~hkey )
+    , SetupComplete($H, ~D, ~S)
+    ]
+
+rule Setup_Device_Server:
+    [ Fr(~dkey)
+    , !HumanKey($H, hkey)
+    ]
+    -->
+    [ !DeviceKey(~D, ~dkey)
+    , !ServerKey(~S, ~dkey)
+    , Out( ~dkey )
+    ]
+
+// Server generates and sends OTP to Device via secure channel
+rule Server_Sends_OTP:
+    [ !ServerKey(~S, dkey)
+    , Fr(~otp)
+    , !HumanKey($H, hkey)
+    ]
+    -->
+    [ !OTP(~S, ~otp)
+    , Out( senc(~otp, dkey) )
+    , EntityAuth($H, ~S)
+    ]
+
+// Device receives OTP and forwards to Human
+rule Device_Receives_OTP:
+    [ !DeviceKey(~D, dkey)
+    , In( senc(otp, dkey) )
+    ]
+    -->
+    [ Out( otp )
+    , DeviceAuth(~D, ~S)
+    ]
+
+// Human receives OTP and sends it back to Server
+rule Human_Receives_OTP:
+    [ !HumanKey($H, hkey)
+    , In( otp )
+    ]
+    -->
+    [ Out( otp )
+    ]
+
+// Server verifies OTP from Human
+rule Server_Verifies_OTP:
+    [ !ServerKey(~S, dkey)
+    , !OTP(~S, otp)
+    , In( otp )
+    ]
+    -->
+    [ EntityAuth($H, ~S)
+    ]
+
+// Lemma: Functionality - Setup phase is unique for each agent
+lemma functionality_setup:
+    exists-trace
+    "∃ H D S #i #j.
+        SetupComplete(H, D, S) @ #i
+        & SetupComplete(H, D, S) @ #j
+        & #i < #j"
+
+// Lemma: Entity Authentication - Human can authenticate to Server
+lemma entity_authentication:
+    all-traces
+    "∀ H S #i.
+        EntityAuth(H, S) @ #i
+        ⇒ (∃ #j. #j < #i & EntityAuth(H, S) @ #j)"
+
+// Lemma: Device Authentication - Server can authenticate Device
+lemma device_authentication:
+    all-traces
+    "∀ D S #i.
+        DeviceAuth(D, S) @ #i
+        ⇒ (∃ #j. #j < #i & DeviceAuth(D, S) @ #j)"
+
+// Lemma: Executability - Protocol can run to completion
+lemma executable:
+    exists-trace
+    "∃ H D S #i #j #k.
+        SetupComplete(H, D, S) @ #i
+        & EntityAuth(H, S) @ #j
+        & DeviceAuth(D, S) @ #k
+        & #i < #j
+        & #j < #k"
+
+end

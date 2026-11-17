@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import datetime, timezone
-import errno
 import hashlib
 import importlib.metadata
 import gc
@@ -36,47 +35,6 @@ def _sha256_file(path: Path) -> str:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
-
-
-def faiss_readable_index_path(
-    index_path: Path,
-    *,
-    expected_sha256: str | None = None,
-    cache_root: Path | None = None,
-) -> Path:
-    """Return an integrity-bound ASCII path for FAISS on Windows."""
-
-    source = index_path.resolve()
-    actual_sha256 = _sha256_file(source)
-    if expected_sha256 and actual_sha256 != expected_sha256:
-        raise ValueError("FAISS index hash does not match manifest")
-    try:
-        str(source).encode("ascii")
-        return source
-    except UnicodeEncodeError:
-        if os.name != "nt":
-            return source
-    configured_root = os.environ.get("SYLPH_TR_FAISS_PATH_CACHE")
-    mirror_root = Path(
-        cache_root
-        or configured_root
-        or Path(tempfile.gettempdir()) / "sylph-tr-faiss-cache"
-    ).resolve()
-    try:
-        str(mirror_root).encode("ascii")
-    except UnicodeEncodeError as exc:
-        raise ValueError("FAISS path cache must use an ASCII-only path") from exc
-    mirror_dir = mirror_root / actual_sha256
-    mirror_dir.mkdir(parents=True, exist_ok=True)
-    mirror = mirror_dir / "vectors.faiss"
-    if not mirror.is_file() or _sha256_file(mirror) != actual_sha256:
-        temporary = mirror_dir / f"vectors-{os.getpid()}-{threading.get_ident()}.tmp"
-        shutil.copyfile(source, temporary)
-        if _sha256_file(temporary) != actual_sha256:
-            temporary.unlink(missing_ok=True)
-            raise ValueError("FAISS ASCII mirror failed its integrity check")
-        os.replace(temporary, mirror)
-    return mirror
 
 
 def _canonical_json(value: Any) -> str:
@@ -266,14 +224,11 @@ def build_neural_vector_store(
     model_cache: Path,
     batch_size: int = 64,
     threads: int = 8,
-    temporary_parent: Path | None = None,
 ) -> dict[str, Any]:
     faiss, np, _TextEmbedding = _imports()
     TextEmbedding = _configured_text_embedding()
     started = time.perf_counter()
     output_dir.mkdir(parents=True, exist_ok=True)
-    build_parent = (temporary_parent or output_dir.parent).resolve()
-    build_parent.mkdir(parents=True, exist_ok=True)
     model_cache.mkdir(parents=True, exist_ok=True)
     _verify_cached_model_file(model_cache)
     encoder = TextEmbedding(
@@ -298,9 +253,7 @@ def build_neural_vector_store(
     previous_index_path = output_dir / "vectors.faiss"
     previous_metadata_path = output_dir / "metadata.sqlite3"
     if previous_index_path.is_file() and previous_metadata_path.is_file():
-        previous_index = faiss.read_index(
-            str(faiss_readable_index_path(previous_index_path))
-        )
+        previous_index = faiss.read_index(str(previous_index_path))
         with sqlite3.connect(previous_metadata_path) as previous_connection:
             previous_connection.row_factory = sqlite3.Row
             previous_rows = list(previous_connection.execute(
@@ -317,11 +270,7 @@ def build_neural_vector_store(
                     )
         del previous_index
         gc.collect()
-    # FAISS 1.15 on Windows opens paths through a narrow-character API.  A
-    # caller can therefore place only the temporary FAISS file under an ASCII
-    # path and still atomically publish the finished artifacts to a Unicode
-    # repository path with Python's Unicode-aware filesystem operations.
-    with tempfile.TemporaryDirectory(prefix="vector-build-", dir=build_parent) as temp_name:
+    with tempfile.TemporaryDirectory(prefix="vector-build-", dir=output_dir.parent) as temp_name:
         temp = Path(temp_name)
         metadata_path = temp / "metadata.sqlite3"
         index_path = temp / "vectors.faiss"
@@ -451,17 +400,7 @@ def build_neural_vector_store(
                 try:
                     os.replace(source, destination)
                     break
-                except OSError as exc:
-                    # ``temporary_parent`` may deliberately be on an ASCII
-                    # path on another Windows volume.  Cross-volume replace
-                    # is impossible, so publish a byte-identical generated
-                    # artifact and remove the temporary source.
-                    if exc.errno == errno.EXDEV or getattr(exc, "winerror", None) == 17:
-                        shutil.copyfile(source, destination)
-                        source.unlink()
-                        break
-                    if not isinstance(exc, PermissionError):
-                        raise
+                except PermissionError:
                     if attempt == 4:
                         shutil.copyfile(source, destination)
                         source.unlink()
@@ -491,14 +430,7 @@ class NeuralVectorStore:
         TextEmbedding = _configured_text_embedding()
         self._faiss = faiss
         self._np = np
-        expected_index_hash = str(
-            self.manifest.get("artifacts_sha256", {}).get("vectors.faiss", "")
-        )
-        self.faiss_load_path = faiss_readable_index_path(
-            self.index_path,
-            expected_sha256=expected_index_hash or None,
-        )
-        self.index = faiss.read_index(str(self.faiss_load_path))
+        self.index = faiss.read_index(str(self.index_path))
         if self.index.ntotal != self.manifest["document_count"]:
             raise ValueError("FAISS vector count does not match manifest")
         with sqlite3.connect(self.metadata_path) as connection:
@@ -628,5 +560,4 @@ class NeuralVectorStore:
 
 __all__ = [
     "MODEL_NAME", "NeuralVectorStore", "VECTOR_DIMENSIONS", "build_neural_vector_store",
-    "faiss_readable_index_path",
 ]

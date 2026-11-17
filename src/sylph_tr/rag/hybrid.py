@@ -19,7 +19,6 @@ from .semantic_vector import ENCODER_NAME, SemanticVectorIndex
 from .cross_protocol_graph import CrossProtocolGraphRag
 from .governance import KnowledgeGovernanceIndex
 from .model_level import ModelLevelIndex
-from .ranking import reciprocal_rank_contribution
 
 
 RRF_K = 60
@@ -299,14 +298,14 @@ class HybridTamarinRetriever:
             template_id = str(item["template_id"])
             template_seed_data[template_id] = item
             template_seed_scores[template_id] = template_seed_scores.get(template_id, 0.0) + (
-                reciprocal_rank_contribution(rank=rank, weight=CHANNEL_WEIGHTS["property_template_bm25"], rrf_k=RRF_K)
+                CHANNEL_WEIGHTS["property_template_bm25"] / (RRF_K + rank)
             )
         for rank, item in enumerate(vector_templates, 1):
             template = item["metadata"]
             template_id = str(template["template_id"])
             template_seed_data[template_id] = template
             template_seed_scores[template_id] = template_seed_scores.get(template_id, 0.0) + (
-                reciprocal_rank_contribution(rank=rank, weight=CHANNEL_WEIGHTS["semantic_vector"], rrf_k=RRF_K)
+                CHANNEL_WEIGHTS["semantic_vector"] / (RRF_K + rank)
             )
         best_template = None
         if template_seed_scores:
@@ -373,7 +372,7 @@ class HybridTamarinRetriever:
                 governance_rejections[channel] += 1
                 return
             candidate = candidates.setdefault(key, {"hit": governed, "rrf_score": 0.0, "channels": {}})
-            contribution = reciprocal_rank_contribution(rank=rank, weight=CHANNEL_WEIGHTS[channel], rrf_k=RRF_K)
+            contribution = CHANNEL_WEIGHTS[channel] / (RRF_K + rank)
             candidate["rrf_score"] += contribution
             candidate["channels"][channel] = {"rank": rank, "contribution": round(contribution, 8)}
             if len(governed.get("text", "")) > len(candidate["hit"].get("text", "")):

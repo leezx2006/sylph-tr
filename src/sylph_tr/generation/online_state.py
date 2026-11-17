@@ -211,7 +211,6 @@ def new_online_state(
             "selected_primitives": [],
             "selected_equational_theories": [],
             "template_history": [],
-            "completion": None,
         },
         "Gamma": {
             "schema_version": "sylph-tr.online-gamma/1.0",
@@ -295,7 +294,6 @@ def validate_online_state(state: Mapping[str, Any]) -> None:
             "selected_primitives",
             "selected_equational_theories",
             "template_history",
-            "completion",
         },
         path="$.A",
     )
@@ -320,29 +318,6 @@ def validate_online_state(state: Mapping[str, Any]) -> None:
     ):
         if not isinstance(ast[field], list):
             raise OnlineStateError(f"A.{field} must be an array")
-    completion = ast["completion"]
-    if completion is not None:
-        if not isinstance(completion, Mapping):
-            raise OnlineStateError("A.completion must be null or an object")
-        _require_exact_keys(
-            completion,
-            required={
-                "status",
-                "protocol_dsl_sha256",
-                "batch_validation_sha256",
-                "finish_action_signature",
-            },
-            path="$.A.completion",
-        )
-        if completion["status"] != "finished":
-            raise OnlineStateError("A.completion.status must be finished")
-        for field in (
-            "protocol_dsl_sha256",
-            "batch_validation_sha256",
-            "finish_action_signature",
-        ):
-            if not _is_sha256(completion[field]):
-                raise OnlineStateError(f"A.completion.{field} must be a sha256")
 
     gamma = state["Gamma"]
     _require_exact_keys(

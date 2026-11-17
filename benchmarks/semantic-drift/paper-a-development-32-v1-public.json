@@ -1,0 +1,674 @@
+{
+  "schema_version": "sylph-tr.paper-a-development-design/1.0",
+  "status": "candidate_free_design_locked",
+  "design_seed": 20260825,
+  "scope": "development_only_not_confirmatory",
+  "family_partition": {
+    "development_family_ids": [
+      "dev_bidirectional_key_confirmation",
+      "dev_controller_group_join",
+      "dev_kdc_ticket_renewal",
+      "dev_mac_request_response",
+      "dev_one_time_capability",
+      "dev_signed_nonce_challenge",
+      "dev_stateful_counter_channel",
+      "dev_unilateral_key_confirmation"
+    ],
+    "confirmatory_family_ids_reserved": [
+      "authenticated_diffie_hellman",
+      "challenge_response",
+      "compromise_scoped_secrecy",
+      "dynamic_group_key_protocol",
+      "public_key_confidential_transport",
+      "replay_resistant_channel",
+      "signature_authenticated_transport",
+      "stateful_symmetric_ratchet",
+      "symmetric_authenticated_transport",
+      "three_party_key_distribution"
+    ],
+    "overlap": []
+  },
+  "requirements": [
+    {
+      "case_id": "dev_mac_request_response--v01",
+      "protocol_id": "MAC-authenticated request--response",
+      "family": "dev_mac_request_response",
+      "split": "development",
+      "variant": 1,
+      "input_packet": {
+        "natural_language": "MAC-authenticated request--response. Alice sends a request and Bob authenticates a response under a pre-shared MAC key using a direction-separated pre-shared MAC key. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and on Alice's fresh request nonce. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M",
+          "Bind acceptance to Alice's fresh request nonce",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "f8dd9acec9305d29d37bb18072165c61a3baafa89047bbc6c2eef3dd3532608f"
+    },
+    {
+      "case_id": "dev_mac_request_response--v02",
+      "protocol_id": "MAC-authenticated request--response",
+      "family": "dev_mac_request_response",
+      "split": "development",
+      "variant": 2,
+      "input_packet": {
+        "natural_language": "MAC-authenticated request--response. Alice sends a request and Bob authenticates a response under a pre-shared MAC key using a direction-separated pre-shared MAC key. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and on Alice's fresh request nonce. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M",
+          "Bind acceptance to Alice's fresh request nonce",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "407fd1683a261e47b6c027a132350aa3d609c820e82cf672c9e89a3af546032a"
+    },
+    {
+      "case_id": "dev_mac_request_response--v03",
+      "protocol_id": "MAC-authenticated request--response",
+      "family": "dev_mac_request_response",
+      "split": "development",
+      "variant": 3,
+      "input_packet": {
+        "natural_language": "MAC-authenticated request--response. Alice sends a request and Bob authenticates a response under a pre-shared MAC key using a direction-separated pre-shared MAC key. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and application context C and on Alice's fresh request nonce. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M and application context C",
+          "Bind acceptance to Alice's fresh request nonce",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "3c82628edabcf8292290272395115e938ae9bc8670fe7f2fbd64309403f85dcc"
+    },
+    {
+      "case_id": "dev_mac_request_response--v04",
+      "protocol_id": "MAC-authenticated request--response",
+      "family": "dev_mac_request_response",
+      "split": "development",
+      "variant": 4,
+      "input_packet": {
+        "natural_language": "MAC-authenticated request--response. Alice sends a request and Bob authenticates a response under a pre-shared MAC key using a direction-separated pre-shared MAC key. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and application context C and on Alice's fresh request nonce. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. Only a reveal of the Alice--Bob MAC key before acceptance may exempt the claim; unrelated or later reveals are not exceptions. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M and application context C",
+          "Bind acceptance to Alice's fresh request nonce",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "d9e34a2d951bd5b96e0d926fee417a0408450c2b1d4b6e02e6ad5e1813b631e3"
+    },
+    {
+      "case_id": "dev_signed_nonce_challenge--v01",
+      "protocol_id": "Signed nonce challenge",
+      "family": "dev_signed_nonce_challenge",
+      "split": "development",
+      "variant": 1,
+      "input_packet": {
+        "natural_language": "Signed nonce challenge. Alice challenges Bob and Bob signs the challenge together with the request context using Bob's signing key and Alice's authentic copy of Bob's verification key. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and on Alice's fresh challenge. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M",
+          "Bind acceptance to Alice's fresh challenge",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "139248ee84d7e1e257dea4e07f22f2671a7fc345b1be47860cfe04303dc0d3a1"
+    },
+    {
+      "case_id": "dev_signed_nonce_challenge--v02",
+      "protocol_id": "Signed nonce challenge",
+      "family": "dev_signed_nonce_challenge",
+      "split": "development",
+      "variant": 2,
+      "input_packet": {
+        "natural_language": "Signed nonce challenge. Alice challenges Bob and Bob signs the challenge together with the request context using Bob's signing key and Alice's authentic copy of Bob's verification key. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and on Alice's fresh challenge. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M",
+          "Bind acceptance to Alice's fresh challenge",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "47bc21bd35be0a95c4366aa82d2e67de32c0c1401b10ce1d8511214e60281f08"
+    },
+    {
+      "case_id": "dev_signed_nonce_challenge--v03",
+      "protocol_id": "Signed nonce challenge",
+      "family": "dev_signed_nonce_challenge",
+      "split": "development",
+      "variant": 3,
+      "input_packet": {
+        "natural_language": "Signed nonce challenge. Alice challenges Bob and Bob signs the challenge together with the request context using Bob's signing key and Alice's authentic copy of Bob's verification key. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and application context C and on Alice's fresh challenge. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M and application context C",
+          "Bind acceptance to Alice's fresh challenge",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "419b14ef04116fc23ea70f05a6fb6dcf08c57b96208fcf0c30ee1563310b8d99"
+    },
+    {
+      "case_id": "dev_signed_nonce_challenge--v04",
+      "protocol_id": "Signed nonce challenge",
+      "family": "dev_signed_nonce_challenge",
+      "split": "development",
+      "variant": 4,
+      "input_packet": {
+        "natural_language": "Signed nonce challenge. Alice challenges Bob and Bob signs the challenge together with the request context using Bob's signing key and Alice's authentic copy of Bob's verification key. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and application context C and on Alice's fresh challenge. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. Only a reveal of Bob's signing key before acceptance may exempt the claim; unrelated or later reveals are not exceptions. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M and application context C",
+          "Bind acceptance to Alice's fresh challenge",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "76f0eb5f4ad384f04824c115aa0ac95214e6006490e15fab8e0a737565e5ee48"
+    },
+    {
+      "case_id": "dev_unilateral_key_confirmation--v01",
+      "protocol_id": "Unilateral session-key confirmation",
+      "family": "dev_unilateral_key_confirmation",
+      "split": "development",
+      "variant": 1,
+      "input_packet": {
+        "natural_language": "Unilateral session-key confirmation. Alice and Bob derive a session key and Bob confirms possession to Alice using a transcript-bound confirmation MAC under the derived key. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and on both ephemeral contributions and the derived session identifier. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M",
+          "Bind acceptance to both ephemeral contributions and the derived session identifier",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "67f80684185a12656e4c9d2697b9ae78d94e06f7d8fdaaec32df9c03cf4e5f89"
+    },
+    {
+      "case_id": "dev_unilateral_key_confirmation--v02",
+      "protocol_id": "Unilateral session-key confirmation",
+      "family": "dev_unilateral_key_confirmation",
+      "split": "development",
+      "variant": 2,
+      "input_packet": {
+        "natural_language": "Unilateral session-key confirmation. Alice and Bob derive a session key and Bob confirms possession to Alice using a transcript-bound confirmation MAC under the derived key. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and on both ephemeral contributions and the derived session identifier. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M",
+          "Bind acceptance to both ephemeral contributions and the derived session identifier",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "8bf5f9b1291880b39bf5ae66770d2a92cddac966acac7688e1e9444d296a6db0"
+    },
+    {
+      "case_id": "dev_unilateral_key_confirmation--v03",
+      "protocol_id": "Unilateral session-key confirmation",
+      "family": "dev_unilateral_key_confirmation",
+      "split": "development",
+      "variant": 3,
+      "input_packet": {
+        "natural_language": "Unilateral session-key confirmation. Alice and Bob derive a session key and Bob confirms possession to Alice using a transcript-bound confirmation MAC under the derived key. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and application context C and on both ephemeral contributions and the derived session identifier. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M and application context C",
+          "Bind acceptance to both ephemeral contributions and the derived session identifier",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "5962f6580390e3fed86fdbcceffcbdb6c5cd9e199f0fe9b66a616f49d1a6a8c4"
+    },
+    {
+      "case_id": "dev_unilateral_key_confirmation--v04",
+      "protocol_id": "Unilateral session-key confirmation",
+      "family": "dev_unilateral_key_confirmation",
+      "split": "development",
+      "variant": 4,
+      "input_packet": {
+        "natural_language": "Unilateral session-key confirmation. Alice and Bob derive a session key and Bob confirms possession to Alice using a transcript-bound confirmation MAC under the derived key. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and application context C and on both ephemeral contributions and the derived session identifier. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. Only a reveal of the relevant long-term authentication credential before acceptance may exempt the claim; unrelated or later reveals are not exceptions. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M and application context C",
+          "Bind acceptance to both ephemeral contributions and the derived session identifier",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "069e0071d04a9db249723d85104cf7d9f4414d615acb16cdc6ef9cdb0b88765d"
+    },
+    {
+      "case_id": "dev_bidirectional_key_confirmation--v01",
+      "protocol_id": "Bidirectional session-key confirmation",
+      "family": "dev_bidirectional_key_confirmation",
+      "split": "development",
+      "variant": 1,
+      "input_packet": {
+        "natural_language": "Bidirectional session-key confirmation. Alice and Bob exchange direction-separated key-confirmation tags using two role-labelled confirmation MACs under the derived session key. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and on both fresh contributions and the ordered transcript. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M",
+          "Bind acceptance to both fresh contributions and the ordered transcript",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "22d526afc4ff0f198650e85b2ab82f4666ed42904963243561cef949fce1cd80"
+    },
+    {
+      "case_id": "dev_bidirectional_key_confirmation--v02",
+      "protocol_id": "Bidirectional session-key confirmation",
+      "family": "dev_bidirectional_key_confirmation",
+      "split": "development",
+      "variant": 2,
+      "input_packet": {
+        "natural_language": "Bidirectional session-key confirmation. Alice and Bob exchange direction-separated key-confirmation tags using two role-labelled confirmation MACs under the derived session key. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and on both fresh contributions and the ordered transcript. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M",
+          "Bind acceptance to both fresh contributions and the ordered transcript",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "6f853056f26bb140ff987cab31ff32b9e08b57cdd249c425d6c07f089dfdb766"
+    },
+    {
+      "case_id": "dev_bidirectional_key_confirmation--v03",
+      "protocol_id": "Bidirectional session-key confirmation",
+      "family": "dev_bidirectional_key_confirmation",
+      "split": "development",
+      "variant": 3,
+      "input_packet": {
+        "natural_language": "Bidirectional session-key confirmation. Alice and Bob exchange direction-separated key-confirmation tags using two role-labelled confirmation MACs under the derived session key. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and application context C and on both fresh contributions and the ordered transcript. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M and application context C",
+          "Bind acceptance to both fresh contributions and the ordered transcript",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "17b670b8a33b653b603d11f1ab733c082e460288da9ff1a6bd810e230bdb827f"
+    },
+    {
+      "case_id": "dev_bidirectional_key_confirmation--v04",
+      "protocol_id": "Bidirectional session-key confirmation",
+      "family": "dev_bidirectional_key_confirmation",
+      "split": "development",
+      "variant": 4,
+      "input_packet": {
+        "natural_language": "Bidirectional session-key confirmation. Alice and Bob exchange direction-separated key-confirmation tags using two role-labelled confirmation MACs under the derived session key. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and application context C and on both fresh contributions and the ordered transcript. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. Only a reveal of the relevant long-term authentication credential before acceptance may exempt the claim; unrelated or later reveals are not exceptions. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M and application context C",
+          "Bind acceptance to both fresh contributions and the ordered transcript",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "3031bad30c90fb2f0b90400e54e3cea4e92616ebe68413e2e36d3820ae469c34"
+    },
+    {
+      "case_id": "dev_one_time_capability--v01",
+      "protocol_id": "One-time authenticated capability",
+      "family": "dev_one_time_capability",
+      "split": "development",
+      "variant": 1,
+      "input_packet": {
+        "natural_language": "One-time authenticated capability. an issuer grants Bob a capability that Bob consumes once for one application action using an issuer-authenticated token plus linear consumption state. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and on the fresh capability identifier and intended action. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M",
+          "Bind acceptance to the fresh capability identifier and intended action",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "519f399e7efd3e86246f39d2b8e32b1df02c86588ffda4f3b5925d7505ee7c35"
+    },
+    {
+      "case_id": "dev_one_time_capability--v02",
+      "protocol_id": "One-time authenticated capability",
+      "family": "dev_one_time_capability",
+      "split": "development",
+      "variant": 2,
+      "input_packet": {
+        "natural_language": "One-time authenticated capability. an issuer grants Bob a capability that Bob consumes once for one application action using an issuer-authenticated token plus linear consumption state. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and on the fresh capability identifier and intended action. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M",
+          "Bind acceptance to the fresh capability identifier and intended action",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "3ed6ef1dddb204f4173a3491c5fe7d351dea26c780442909d580d3403a127008"
+    },
+    {
+      "case_id": "dev_one_time_capability--v03",
+      "protocol_id": "One-time authenticated capability",
+      "family": "dev_one_time_capability",
+      "split": "development",
+      "variant": 3,
+      "input_packet": {
+        "natural_language": "One-time authenticated capability. an issuer grants Bob a capability that Bob consumes once for one application action using an issuer-authenticated token plus linear consumption state. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and application context C and on the fresh capability identifier and intended action. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M and application context C",
+          "Bind acceptance to the fresh capability identifier and intended action",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "fd3f188a301897dac62882cb98b17a3cc536e6bfdd5ea3e13ad0712515d513ef"
+    },
+    {
+      "case_id": "dev_one_time_capability--v04",
+      "protocol_id": "One-time authenticated capability",
+      "family": "dev_one_time_capability",
+      "split": "development",
+      "variant": 4,
+      "input_packet": {
+        "natural_language": "One-time authenticated capability. an issuer grants Bob a capability that Bob consumes once for one application action using an issuer-authenticated token plus linear consumption state. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and application context C and on the fresh capability identifier and intended action. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. Only a reveal of the issuer's token-authentication key before acceptance may exempt the claim; unrelated or later reveals are not exceptions. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M and application context C",
+          "Bind acceptance to the fresh capability identifier and intended action",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "61ea9c919dbd6d11c9e487412a882c864169aa622182222e02d05f8d0dfb2d82"
+    },
+    {
+      "case_id": "dev_kdc_ticket_renewal--v01",
+      "protocol_id": "KDC ticket renewal",
+      "family": "dev_kdc_ticket_renewal",
+      "split": "development",
+      "variant": 1,
+      "input_packet": {
+        "natural_language": "KDC ticket renewal. a trusted server renews an Alice--Bob ticket and both peers accept the new epoch key using client--server long-term keys and an epoch-bound server ticket. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and on the fresh ticket identifier and renewal epoch. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M",
+          "Bind acceptance to the fresh ticket identifier and renewal epoch",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "c184f7a5a348f55a88aea852ef97bfe168d19e2215b73943a5d4babbcf93d590"
+    },
+    {
+      "case_id": "dev_kdc_ticket_renewal--v02",
+      "protocol_id": "KDC ticket renewal",
+      "family": "dev_kdc_ticket_renewal",
+      "split": "development",
+      "variant": 2,
+      "input_packet": {
+        "natural_language": "KDC ticket renewal. a trusted server renews an Alice--Bob ticket and both peers accept the new epoch key using client--server long-term keys and an epoch-bound server ticket. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and on the fresh ticket identifier and renewal epoch. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M",
+          "Bind acceptance to the fresh ticket identifier and renewal epoch",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "c0b5ccf917fda7155ff7e0c2ed46ee8be6bfd802eec66d7388ace98d319c0e5a"
+    },
+    {
+      "case_id": "dev_kdc_ticket_renewal--v03",
+      "protocol_id": "KDC ticket renewal",
+      "family": "dev_kdc_ticket_renewal",
+      "split": "development",
+      "variant": 3,
+      "input_packet": {
+        "natural_language": "KDC ticket renewal. a trusted server renews an Alice--Bob ticket and both peers accept the new epoch key using client--server long-term keys and an epoch-bound server ticket. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and application context C and on the fresh ticket identifier and renewal epoch. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M and application context C",
+          "Bind acceptance to the fresh ticket identifier and renewal epoch",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "4b2539bd0fe1433d65577f9fa5e0a116e39d988b00a71504b8768d6d4b7a7099"
+    },
+    {
+      "case_id": "dev_kdc_ticket_renewal--v04",
+      "protocol_id": "KDC ticket renewal",
+      "family": "dev_kdc_ticket_renewal",
+      "split": "development",
+      "variant": 4,
+      "input_packet": {
+        "natural_language": "KDC ticket renewal. a trusted server renews an Alice--Bob ticket and both peers accept the new epoch key using client--server long-term keys and an epoch-bound server ticket. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and application context C and on the fresh ticket identifier and renewal epoch. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. Only a reveal of the relevant client's long-term server key before acceptance may exempt the claim; unrelated or later reveals are not exceptions. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M and application context C",
+          "Bind acceptance to the fresh ticket identifier and renewal epoch",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "11cc8d6201dfb2ce3ee3deed17107c453fe17d65c5efeba5aebe1edc30975c5e"
+    },
+    {
+      "case_id": "dev_stateful_counter_channel--v01",
+      "protocol_id": "Stateful counter-authenticated channel",
+      "family": "dev_stateful_counter_channel",
+      "split": "development",
+      "variant": 1,
+      "input_packet": {
+        "natural_language": "Stateful counter-authenticated channel. Alice sends a counter-labelled protected message and Bob advances receive state exactly once using a channel authentication key and linear receive-counter state. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and on the channel identifier and next counter value. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M",
+          "Bind acceptance to the channel identifier and next counter value",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "efee7886f4a8b7a1610065f878b81e774e583af17a0210c82aaae9b98c1d36f6"
+    },
+    {
+      "case_id": "dev_stateful_counter_channel--v02",
+      "protocol_id": "Stateful counter-authenticated channel",
+      "family": "dev_stateful_counter_channel",
+      "split": "development",
+      "variant": 2,
+      "input_packet": {
+        "natural_language": "Stateful counter-authenticated channel. Alice sends a counter-labelled protected message and Bob advances receive state exactly once using a channel authentication key and linear receive-counter state. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and on the channel identifier and next counter value. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M",
+          "Bind acceptance to the channel identifier and next counter value",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "11cd1f963b3611523fccb582563337e641c12f9ab0b32d7363f860b007282ca9"
+    },
+    {
+      "case_id": "dev_stateful_counter_channel--v03",
+      "protocol_id": "Stateful counter-authenticated channel",
+      "family": "dev_stateful_counter_channel",
+      "split": "development",
+      "variant": 3,
+      "input_packet": {
+        "natural_language": "Stateful counter-authenticated channel. Alice sends a counter-labelled protected message and Bob advances receive state exactly once using a channel authentication key and linear receive-counter state. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and application context C and on the channel identifier and next counter value. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M and application context C",
+          "Bind acceptance to the channel identifier and next counter value",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "f6ce03ede85d3eac20bd8dc8bd2ebffc251fd05227062cff015657dd9389cb61"
+    },
+    {
+      "case_id": "dev_stateful_counter_channel--v04",
+      "protocol_id": "Stateful counter-authenticated channel",
+      "family": "dev_stateful_counter_channel",
+      "split": "development",
+      "variant": 4,
+      "input_packet": {
+        "natural_language": "Stateful counter-authenticated channel. Alice sends a counter-labelled protected message and Bob advances receive state exactly once using a channel authentication key and linear receive-counter state. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and application context C and on the channel identifier and next counter value. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. Only a reveal of the channel authentication key before acceptance may exempt the claim; unrelated or later reveals are not exceptions. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M and application context C",
+          "Bind acceptance to the channel identifier and next counter value",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "251409168a020b1347210bf607da3e729645d23854510c39515698bb150948aa"
+    },
+    {
+      "case_id": "dev_controller_group_join--v01",
+      "protocol_id": "Controller-authenticated group join",
+      "family": "dev_controller_group_join",
+      "split": "development",
+      "variant": 1,
+      "input_packet": {
+        "natural_language": "Controller-authenticated group join. a controller admits one member and distributes an epoch-specific group key using a controller signature, a fresh epoch, and explicit membership state. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and on the admitted identity, group identifier, and fresh epoch. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M",
+          "Bind acceptance to the admitted identity, group identifier, and fresh epoch",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "811e05af7a42ce34d19252ecd0d2846dadd5a076aa42fb7812361ce117636f86"
+    },
+    {
+      "case_id": "dev_controller_group_join--v02",
+      "protocol_id": "Controller-authenticated group join",
+      "family": "dev_controller_group_join",
+      "split": "development",
+      "variant": 2,
+      "input_packet": {
+        "natural_language": "Controller-authenticated group join. a controller admits one member and distributes an epoch-specific group key using a controller signature, a fresh epoch, and explicit membership state. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and on the admitted identity, group identifier, and fresh epoch. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M",
+          "Bind acceptance to the admitted identity, group identifier, and fresh epoch",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "8864e28d565b87965b3cb6d9500521bc1ae7693b233f8dad82b0180409738835"
+    },
+    {
+      "case_id": "dev_controller_group_join--v03",
+      "protocol_id": "Controller-authenticated group join",
+      "family": "dev_controller_group_join",
+      "split": "development",
+      "variant": 3,
+      "input_packet": {
+        "natural_language": "Controller-authenticated group join. a controller admits one member and distributes an epoch-specific group key using a controller signature, a fresh epoch, and explicit membership state. At acceptance, the accepting role must obtain non-injective agreement with the intended peer on payload M and application context C and on the admitted identity, group identifier, and fresh epoch. Every acceptance must have an earlier matching honest run; uniqueness is not required. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. No long-term-secret reveal exception is permitted for this case. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "non-injective agreement on payload M and application context C",
+          "Bind acceptance to the admitted identity, group identifier, and fresh epoch",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "d4354e5503f36791169c537332746dfe2ad6e1a851bc3450206232870550e1ec"
+    },
+    {
+      "case_id": "dev_controller_group_join--v04",
+      "protocol_id": "Controller-authenticated group join",
+      "family": "dev_controller_group_join",
+      "split": "development",
+      "variant": 4,
+      "input_packet": {
+        "natural_language": "Controller-authenticated group join. a controller admits one member and distributes an epoch-specific group key using a controller signature, a fresh epoch, and explicit membership state. At acceptance, the accepting role must obtain injective agreement with the intended peer on payload M and application context C and on the admitted identity, group identifier, and fresh epoch. Every acceptance must correspond one-to-one to a unique earlier matching run, and replayed acceptance is forbidden. Accepted freshness values must originate before acceptance. The protected payload must remain unknown to the symbolic network attacker. Only a reveal of the controller signing key or a current member credential before acceptance may exempt the claim; unrelated or later reveals are not exceptions. The model must contain a complete honest execution reaching acceptance.",
+        "threat_model": "Active Dolev--Yao attacker controls delivery, replay, interleaving, and message construction; only the explicitly named and temporally scoped reveal is admissible.",
+        "security_goals": [
+          "injective agreement on payload M and application context C",
+          "Bind acceptance to the admitted identity, group identifier, and fresh epoch",
+          "Freshness origin precedes acceptance",
+          "Protected-payload secrecy within the stated compromise boundary",
+          "At least one complete honest acceptance trace"
+        ],
+        "modeling_notes": "Use one self-contained native Tamarin theory. Make send, accept, freshness, session, state-consumption, and reveal events explicit."
+      },
+      "input_packet_sha256": "5affe7c8c4b7ef5d9570d26a1347e9e96aebc7fd7022919cf0ce0965143fcddc"
+    }
+  ],
+  "design_sha256": "83a9da4462bc5b11b10b2caf9b77afbc9cdb134e516b92f1ef5b2f061bff979e"
+}

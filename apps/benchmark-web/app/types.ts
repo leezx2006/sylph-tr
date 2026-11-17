@@ -1,4 +1,3 @@
-import type { StrictVerdictCarrier } from "./lib/strictVerdict";
 export type TaskState =
   | "idle"
   | "validating"
@@ -8,11 +7,9 @@ export type TaskState =
   | "cancelling"
   | "cancelled"
   | "succeeded"
-  | "awaiting_fidelity"
   | "rejected"
   | "failed"
   | "timeout"
-  | "budget_exhausted"
   | "unknown"
   | "interrupted"
   | "disabled"
@@ -115,25 +112,16 @@ export type BackendHealth = {
     candidate_extensions?: string[];
     max_candidate_bytes?: number;
     deepseek_model?: string;
-    codex_app_model?: string;
-    codex_app_reasoning_effort?: string;
-    direct_generation_providers?: string[];
     generation_agent_mode?: string;
     trusted_agent_endpoint?: boolean;
     trusted_evidence_endpoint?: boolean;
-    semantic_fidelity_trust_configured?: boolean;
   };
   recovery?: {
     diagnostic_count: number;
     diagnostics: Array<Record<string, unknown>>;
   };
   generation_provider?: {
-    active: "codex_app_cli" | "deepseek" | "local_adapter" | "base_local_model" | "disabled";
-    available?: string[];
-    codex_app_cli_configured?: boolean;
-    codex_app_model?: string;
-    codex_app_reasoning_effort?: string;
-    deepseek_configured?: boolean;
+    active: "deepseek" | "local_adapter" | "base_local_model" | "disabled";
     adapter_loaded: boolean;
     local_adapter: string;
     base_local_model: string;
@@ -336,7 +324,7 @@ export type PipelineStage = {
   artifacts: string[];
 };
 
-export type WorkflowPipeline = StrictVerdictCarrier & {
+export type WorkflowPipeline = {
   schema_version: string;
   pipeline_id: string;
   state: TaskState;
@@ -427,7 +415,7 @@ export type ObligationGraph = {
   load_errors: string[];
 };
 
-export type Job = StrictVerdictCarrier & {
+export type Job = {
   job_id: string;
   state: TaskState;
   mode?: "self_test" | "candidate" | "generic";
@@ -476,10 +464,8 @@ export type GenerationRequest = {
   error: string | null;
 };
 
-export type GenerationWorkflow = StrictVerdictCarrier & {
+export type GenerationWorkflow = {
   schema_version: string;
-  workflow_kind?: "typed_dsl";
-  canonical_endpoint?: string;
   workflow_id: string;
   state: TaskState;
   created_at: string;
@@ -488,9 +474,7 @@ export type GenerationWorkflow = StrictVerdictCarrier & {
   options?: {
     max_rounds: number;
     timeout_seconds: number;
-    provider: "codex_app_cli" | "deepseek";
     model: string;
-    reasoning_effort: "low" | "medium" | "high" | "xhigh";
     reasoning_mode: string;
     extra_instruction: string;
     model_call_budget: number;
@@ -555,9 +539,6 @@ export type GenerationWorkflow = StrictVerdictCarrier & {
   dsl_validation?: Record<string, unknown> | null;
   knowledge_flow?: Record<string, unknown> | null;
   state_lifecycle?: Record<string, unknown> | null;
-  scoped_ir?: Record<string, unknown> | null;
-  local_derivability?: Record<string, unknown> | null;
-  rule_seal_report?: Record<string, unknown> | null;
   compiler_report?: Record<string, unknown> | null;
   model_sha256?: string | null;
   rule_ast?: Record<string, unknown> | null;
@@ -594,305 +575,6 @@ export type GenerationWorkflow = StrictVerdictCarrier & {
   error: string | null;
 };
 
-export type ProtocolSketchHole = {
-  id: string;
-  kind: "enum" | "identifier";
-  label: string;
-  description: string;
-  default: string;
-  required: boolean;
-  allowed_values?: string[];
-  pattern?: string;
-};
-
-export type ProtocolSketch = {
-  schema_version: string;
-  sketch_id: string;
-  title: string;
-  summary: string;
-  family: string;
-  sketch_sha256: string;
-  frozen_skeleton: {
-    roles: string[];
-    message_flow: string[];
-    cryptography: string[];
-    bindings: string[];
-    event_contract: string[];
-    security_contract: string[];
-  };
-  holes: ProtocolSketchHole[];
-  certificate: {
-    scope: string;
-    reference_status: string;
-    host_enforced: string[];
-    not_established: string[];
-  };
-  completion_contract: Record<string, unknown>;
-};
-
-export type ProtocolSketchRegistry = {
-  schema_version: string;
-  items: ProtocolSketch[];
-  count: number;
-  raw_tamarin_from_caller_allowed: boolean;
-  raw_protocol_dsl_from_caller_allowed: boolean;
-};
-
-export type SemanticV3Sketch = {
-  pilot_id: string;
-  family_id: string;
-  title: string;
-  decision_holes: Array<{
-    id: string;
-    category: string;
-    values: string[];
-  }>;
-  security_contract: string[];
-  message_fields: Record<string, string[]>;
-  state_lifecycle: Record<string, unknown>;
-};
-
-export type SemanticV3Registry = {
-  schema_version: string;
-  workflow_kind: "semantic_v3";
-  count: number;
-  sketches: SemanticV3Sketch[];
-  generation_contract: string;
-  strict_endpoint: string;
-};
-
-export type SemanticV3Workflow = StrictVerdictCarrier & {
-  schema_version: string;
-  workflow_kind: "semantic_v3";
-  canonical_endpoint: string;
-  workflow_id: string;
-  state: TaskState;
-  created_at: string;
-  updated_at: string;
-  input: { pilot_id: string; natural_language: string };
-  options: {
-    provider: "codex_app_cli" | "deepseek";
-    model: string;
-    reasoning_effort: "low" | "medium" | "high" | "xhigh";
-    model_timeout_seconds: number;
-    rule_seal_timeout_seconds: number;
-    static_timeout_seconds: number;
-    proof_timeout_seconds: number;
-    blind_benchmark: boolean;
-    cross_family_rag: true;
-    excluded_family_ids: string[];
-    online_feedback_enabled: boolean;
-    counterexample_repair_enabled: boolean;
-  };
-  current_node?: string;
-  accepted?: boolean;
-  semantic_fidelity_passed?: boolean;
-  executability_proved?: boolean;
-  security_goal_proved?: boolean;
-  strict_endpoint?: string;
-  selection?: Record<string, unknown> | null;
-  semantic_decision?: Record<string, unknown> | null;
-  compiled?: Record<string, unknown> & { model_spthy?: string; model_sha256?: string };
-  semantic_fidelity?: Record<string, unknown> | null;
-  rule_seal_report?: Record<string, unknown> | null;
-  static_check?: Record<string, unknown> | null;
-  proof_queue?: Record<string, unknown> | null;
-  proof_endpoint?: Record<string, unknown> | null;
-  counterexample_repair?: Record<string, unknown> | null;
-  rag_isolation?: Record<string, unknown> | null;
-  model_call_records?: ModelCallRecord[];
-  model_usage_summary?: GenerationWorkflow["model_usage_summary"];
-  terminal_reason?: string;
-  error?: string | null;
-};
-
-export type SemanticActionWorkflow = StrictVerdictCarrier & {
-  schema_version: string;
-  workflow_kind: "semantic_action";
-  canonical_endpoint: string;
-  workflow_id: string;
-  state: TaskState;
-  created_at: string;
-  updated_at: string;
-  input: {
-    natural_language: string;
-    requirement_environment: Record<string, unknown> & { protocol_id?: string };
-    signature_goal?: Record<string, unknown> | null;
-    document_contract?: Record<string, unknown> | null;
-    clarification_id?: string | null;
-    fixed_semantic_action_plan?: Record<string, unknown> | null;
-  };
-  options: {
-    provider: "codex_app_cli" | "deepseek";
-    model: string;
-    reasoning_effort: "low" | "medium" | "high" | "xhigh";
-    model_timeout_seconds: number;
-    rule_seal_timeout_seconds: number;
-    static_timeout_seconds: number;
-    proof_timeout_seconds: number;
-    benchmark_mode: boolean;
-    excluded_family_ids: string[];
-    executable_operator_mode: boolean;
-    operator_cegis_enabled?: boolean;
-    signature_goal_mode?: boolean;
-    text_rag_enabled: boolean;
-    task_mode?: "model_existing" | "synthesize_new";
-    model_output_authority: "semantic_actions_only" | "closed_signature_goal_only" | "none_frozen_model";
-  };
-  current_node?: string;
-  accepted?: boolean;
-  semantic_fidelity_passed?: boolean;
-  executability_proved?: boolean;
-  security_goal_proved?: boolean;
-  strict_endpoint?: string;
-  requirement_semantic_plan?: Record<string, unknown> | null;
-  requirement_elaboration?: Record<string, unknown> | null;
-  requirement_stage?: Record<string, unknown> | null;
-  semantic_action_plan?: Record<string, unknown> | null;
-  semantic_action_repairs?: Array<Record<string, unknown>>;
-  typed_action_ir?: Record<string, unknown> | null;
-  rule_seal_report?: Record<string, unknown> | null;
-  static_check?: Record<string, unknown> | null;
-  proofs?: Array<Record<string, unknown>>;
-  semantic_fidelity?: Record<string, unknown> | null;
-  fidelity_review_available?: boolean;
-  analysis_complete?: boolean;
-  attack_found?: boolean;
-  modeling_accepted?: boolean;
-  modeling_status?: string;
-  modeling_reason?: string;
-  proof_outcome_counts?: Record<string, number>;
-  unresolved_lemmas?: string[];
-  experimental_features?: string[];
-  certification_blockers?: string[];
-  rag_isolation?: Record<string, unknown> | null;
-  retrieval?: Record<string, unknown> | null;
-  operator_composition?: Record<string, unknown> | null;
-  operator_cegis?: Array<Record<string, unknown>>;
-  operator_repair_decision?: Record<string, unknown> | null;
-  model_sha256?: string | null;
-  model_call_records?: ModelCallRecord[];
-  model_usage_summary?: GenerationWorkflow["model_usage_summary"];
-  terminal_reason?: string;
-  error?: string | null;
-};
-
-export type SketchWorkflow = StrictVerdictCarrier & {
-  schema_version: string;
-  workflow_kind: "sketch";
-  canonical_endpoint: string;
-  workflow_id: string;
-  state: TaskState;
-  created_at: string;
-  updated_at: string;
-  input: { sketch_id: string; completion: Record<string, string> };
-  options: { timeout_seconds: number };
-  retry_of?: string | null;
-  current_node?: string;
-  accepted?: boolean;
-  proof_accepted?: boolean;
-  executability_proved?: boolean;
-  security_goal_proved?: boolean;
-  semantic_fidelity_passed?: boolean;
-  acceptance_scope?: string;
-  sketch?: ProtocolSketch;
-  completion_validation?: Record<string, unknown> | null;
-  instance_sha256?: string | null;
-  protocol_dsl?: Record<string, unknown> | null;
-  protocol_dsl_sha256?: string | null;
-  dsl_validation?: Record<string, unknown> | null;
-  scoped_ir?: Record<string, unknown> | null;
-  local_derivability?: Record<string, unknown> | null;
-  rule_seal_report?: Record<string, unknown> | null;
-  property_ast?: Record<string, unknown> | null;
-  model_spthy?: string | null;
-  model_sha256?: string | null;
-  compiler_report?: Record<string, unknown> | null;
-  verification?: Record<string, unknown> | null;
-  security_endpoint?: Record<string, unknown> | null;
-  certificate_semantics?: Record<string, unknown> | null;
-  terminal_reason?: string;
-  error?: string | null;
-};
-
-export type DirectGenerationTrace = {
-  event: "model_proposal" | "host_contract_registration";
-  model_call: number;
-  action: { kind?: string; parameters?: Record<string, unknown> } | unknown;
-  status: string;
-  reason: string;
-  diagnostics?: Array<Record<string, unknown>>;
-  certificates?: Array<Record<string, unknown>>;
-  state_before_sha256: string;
-  state_after_sha256: string;
-  proof_boundary?: { lean_checked?: boolean; formal_theorems?: Record<string, string> };
-  constraints?: Record<string, unknown>;
-  retrieval?: Record<string, unknown> | null;
-};
-
-export type DirectGenerationWorkflow = StrictVerdictCarrier & {
-  schema_version: string;
-  workflow_kind?: "online";
-  canonical_endpoint?: string;
-  workflow_id: string;
-  state: TaskState;
-  created_at: string;
-  updated_at: string;
-  input: {
-    theory_name: string;
-    natural_language: string;
-    required_actions: Array<{ name: string; arity: number }>;
-    security_properties: string[];
-  };
-  options: {
-    max_model_calls: number;
-    max_rejected_proposals: number;
-    timeout_seconds: number;
-    model: string;
-    provider?: string;
-    reasoning_effort?: string;
-    rag_enabled?: boolean;
-    evaluation_case_id?: string;
-    retrieval_excluded_source_sha256?: string[];
-  };
-  status?: string | null;
-  accepted?: boolean;
-  executability_proved?: boolean;
-  security_goal_proved?: boolean;
-  semantic_fidelity_passed?: boolean;
-  security_endpoint?: Record<string, unknown> | null;
-  current_state?: Record<string, unknown> | null;
-  trace: DirectGenerationTrace[];
-  metrics: {
-    model_calls: number;
-    accepted_proposals: number;
-    rejected_proposals: number;
-    lean_checks: number;
-    retrieval_calls?: number;
-    retrieval_units?: number;
-  };
-  rendered?: {
-    source: string;
-    source_sha256: string;
-    state_sha256: string;
-    contract_sha256: string;
-  } | null;
-  result_sha256?: string | null;
-  model_call_records?: ModelCallRecord[];
-  model_call_evidence_root_sha256?: string | null;
-  model_usage_summary?: GenerationWorkflow["model_usage_summary"];
-  proof_policy: {
-    kernel: string;
-    lean_checked_operations: string[];
-    contract_owner: string;
-    raw_tamarin_from_model_allowed: boolean;
-    retrieval_authority?: string;
-    retrieval_can_bypass_checker?: boolean;
-    benchmark_isolation?: string;
-  };
-  error?: string | null;
-};
-
 export type ObligationAttempt = {
   schema_version: string;
   attempt_id: string;
@@ -916,16 +598,16 @@ export type ObligationAttempt = {
   invariants: Record<string, boolean>;
 };
 
-export type RecentTask = StrictVerdictCarrier & {
+export type RecentTask = {
   id: string;
-  kind: "check" | "benchmark" | "generation" | "workflow" | "semantic_action" | "semantic_v3" | "sketch" | "direct" | "search" | "attempt" | "capability";
+  kind: "check" | "benchmark" | "generation" | "workflow" | "search" | "attempt" | "capability";
   label: string;
   state: string;
   createdAt: string;
 };
 
-export type HistoryItem = StrictVerdictCarrier & {
-  type: "semantic_action_workflow" | "semantic_v3_workflow" | "protocol_sketch_workflow" | "generation_workflow" | "direct_generation_workflow" | "generation_request" | "benchmark_job" | "obligation_attempt" | "verifier_search" | "capability_smoke";
+export type HistoryItem = {
+  type: "generation_workflow" | "generation_request" | "benchmark_job" | "obligation_attempt" | "verifier_search" | "capability_smoke";
   id: string;
   state: string;
   created_at: string;

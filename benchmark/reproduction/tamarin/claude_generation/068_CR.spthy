@@ -1,0 +1,61 @@
+theory ABSecureCommunicationProtocol
+begin
+
+builtins: hashing
+
+// Public key infrastructure
+functions: h/3
+
+// Facts
+// Secret key shared between A and B
+restriction OnlyOnce:
+  "All x #i #j. OnlyOnce(x)@i & OnlyOnce(x)@j ==> #i = #j"
+
+// Protocol rules
+rule Generate_Key:
+  [ Fr(~k) ]
+  -->
+  [ !Key(~k), Out(h(~k, 'publicKey', 'publicKey')), OnlyOnce(~k)@0 ]
+
+rule A_Initiates:
+  [ Fr(~na), !Key(~k) ]
+  -->
+  [ Out(~na), A_Init(~na, ~k), Challenge(~na)@0 ]
+
+rule B_Responds:
+  [ In(na), !Key(~k), Fr(~nb) ]
+  --[ Response(na)@0 ]->
+  [ Out(<h(na, ~k, ~nb), ~nb>), B_Responded(na, ~nb, ~k) ]
+
+rule A_Confirms:
+  [ A_Init(~na, ~k), In(<hash, nb>) ]
+  --[ 
+    Eq(hash, h(~na, ~k, nb)),
+    Alive(~na, nb)@0,
+    RecentAlive(~na, nb)@0
+  ]->
+  [ A_Confirmed(~na, nb, ~k) ]
+
+// Restrictions and Equations
+restriction Equality:
+  "All x y #i. Eq(x,y)@i ==> x = y"
+
+// Security Properties
+lemma alive:
+  "All na nb #i. Alive(na, nb)@i ==>
+    Ex #j. Response(na)@j & (#j < #i)"
+
+lemma recent_aliveness:
+  "All na nb #i. RecentAlive(na, nb)@i ==>
+    Ex #j. Response(na)@j & (#j < #i) & 
+    (All #k. Challenge(na)@k ==> #k < #j)"
+
+lemma executable:
+  exists-trace
+  "Ex na nb #i #j #k.
+    Challenge(na)@i &
+    Response(na)@j &
+    Alive(na, nb)@k &
+    (#i < #j) & (#j < #k)"
+
+end

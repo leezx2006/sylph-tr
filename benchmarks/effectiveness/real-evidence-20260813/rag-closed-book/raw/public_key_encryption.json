@@ -1,0 +1,3872 @@
+{
+  "created": {
+    "schema_version": "1.0",
+    "request_id": "394086d69f5b4e688c9449e2",
+    "state": "awaiting_agent",
+    "created_at": "2026-08-13T09:55:15.338008+00:00",
+    "updated_at": "2026-08-13T09:55:15.338008+00:00",
+    "input": {
+      "natural_language": "# Public-Key Encrypted Message\n\nA sender encrypts a fresh application message under the receiver's public key.\nOnly the public key is released.  The receiver decrypts the ciphertext and\nrecords the sender identity and plaintext.  The message must remain secret and\nthe case deliberately makes no sender-authentication claim: anybody can encrypt\nunder a public key.\n\nRequired public action interface:\nschema_version: \"1.0\"\nreserved_prefix: SylphTR_\nactions:\n  - name: MessageSecret\n    arity: 1\n    purpose: Marks the freshly generated plaintext as secret.\n  - name: Sent\n    arity: 3\n    purpose: Records the sender, receiver, and plaintext.\n  - name: Received\n    arity: 3\n    purpose: Records successful receiver decryption.",
+      "threat_model": "Dolev-Yao active network attacker",
+      "security_goals": [
+        "honest send and receive traces must be executable",
+        "the fresh application message remains secret",
+        "do not add a sender-authentication claim"
+      ],
+      "modeling_notes": "Emit exactly the required public action facts with the specified arities. Use the production hybrid retriever and deterministic typed-AST renderer. Keep variables premise-derivable and include non-vacuous honest traces."
+    },
+    "source_sha256": "df3bbcf5f7fd0ca0be0bf629dd825b296125718fa567fd3496003427e6f5bfa8",
+    "input_sha256": "d978e04d5cbc6ce74a9b17c322dfd67937d1024ee2c982149c53ee43318bddb5",
+    "prompt_bundle": {
+      "schema_version": "1.0",
+      "request_id": "394086d69f5b4e688c9449e2",
+      "task": "natural-language-to-protocol-ir-to-tamarin",
+      "generation_mode": "vost_cot",
+      "supported_modes": [
+        "vost_cot",
+        "structured_cot",
+        "two_stage"
+      ],
+      "input_sha256": "d978e04d5cbc6ce74a9b17c322dfd67937d1024ee2c982149c53ee43318bddb5",
+      "source_sha256": "df3bbcf5f7fd0ca0be0bf629dd825b296125718fa567fd3496003427e6f5bfa8",
+      "instructions": [
+        "Analyze requirements and ambiguities as a validated structured artifact; do not expose private free-form chain-of-thought.",
+        "Plan focused obligation-aware retrieval queries and retain provenance.",
+        "Interpret the protocol as Protocol IR without emitting Tamarin code.",
+        "Validate the IR deterministically; invalid IR must not reach code generation.",
+        "Create and validate a rule-level TamarinPlan covering every transition, lemma, and leaf obligation.",
+        "Generate typed rule AST units and PropertyAST only from the validated IR and TamarinPlan; the backend compiles every lemma and renders the complete .spthy model deterministically.",
+        "Emit explicit action facts for executability, security lemmas, and semantic auditing.",
+        "Action facts emitted by the same rule occur at one timepoint; never require a strict order between them.",
+        "When a witness requires strict event order, use separate rules connected by a linear state fact.",
+        "Before returning, check that every exists-trace witness is reachable under the generated rules.",
+        "Do not claim a proof; the backend checker will verify any generated model.",
+        "Return JSON following output_contract exactly."
+      ],
+      "input_packet": {
+        "protocol_description": "# Public-Key Encrypted Message\n\nA sender encrypts a fresh application message under the receiver's public key.\nOnly the public key is released.  The receiver decrypts the ciphertext and\nrecords the sender identity and plaintext.  The message must remain secret and\nthe case deliberately makes no sender-authentication claim: anybody can encrypt\nunder a public key.\n\nRequired public action interface:\nschema_version: \"1.0\"\nreserved_prefix: SylphTR_\nactions:\n  - name: MessageSecret\n    arity: 1\n    purpose: Marks the freshly generated plaintext as secret.\n  - name: Sent\n    arity: 3\n    purpose: Records the sender, receiver, and plaintext.\n  - name: Received\n    arity: 3\n    purpose: Records successful receiver decryption.",
+        "threat_model": "Dolev-Yao active network attacker",
+        "security_goals": [
+          "honest send and receive traces must be executable",
+          "the fresh application message remains secret",
+          "do not add a sender-authentication claim"
+        ],
+        "modeling_notes": "Emit exactly the required public action facts with the specified arities. Use the production hybrid retriever and deterministic typed-AST renderer. Keep variables premise-derivable and include non-vacuous honest traces."
+      },
+      "retrieval_context": {
+        "schema_version": "3.0",
+        "retriever": "closed-book-ablation-v1",
+        "corpus_hash": "4ab0c8e52447b9df9faf99371f0ae36d8f352c32175d93c58bbaa66c3d5f70c1",
+        "query_sha256": "aa40acf340887f25a7edf12164ce527af04cef9a0e8f7af3758a29abb1177f80",
+        "obligation_ids": [
+          "O_sim",
+          "O_live_theta",
+          "O_pres_snd",
+          "O_proof"
+        ],
+        "category_filter": [],
+        "property_family_filter": [],
+        "query_expansion": "",
+        "fusion": {
+          "method": "disabled_for_ablation"
+        },
+        "channels": {},
+        "routed": [],
+        "hits": []
+      },
+      "retrieval_binding": {
+        "retriever": "closed-book-ablation-v1",
+        "corpus_hash": "4ab0c8e52447b9df9faf99371f0ae36d8f352c32175d93c58bbaa66c3d5f70c1",
+        "query_sha256": "aa40acf340887f25a7edf12164ce527af04cef9a0e8f7af3758a29abb1177f80",
+        "hit_count": 0
+      },
+      "stage_contracts": {
+        "interpretation": {
+          "output": {
+            "protocol_ir": {
+              "schema_version": "1.0",
+              "theory_name": "Tamarin identifier",
+              "roles": [
+                {
+                  "name": "Alice",
+                  "kind": "honest-role"
+                }
+              ],
+              "builtins": [
+                "asymmetric-encryption",
+                "bilinear-pairing",
+                "diffie-hellman",
+                "hashing",
+                "locations-report",
+                "multiset",
+                "natural-numbers",
+                "reliable-channel",
+                "revealing-signing",
+                "signing",
+                "symmetric-encryption",
+                "xor"
+              ],
+              "functions": [
+                {
+                  "name": "optional_function",
+                  "arity": 1,
+                  "private": false
+                }
+              ],
+              "action_facts": [
+                {
+                  "name": "Send",
+                  "arity": 2,
+                  "parameters": [
+                    "actor",
+                    "message"
+                  ]
+                }
+              ],
+              "state_facts": [
+                {
+                  "name": "AliceState",
+                  "arity": 2,
+                  "parameters": [
+                    "alice",
+                    "nonce"
+                  ],
+                  "persistent": false,
+                  "initially_available": false
+                }
+              ],
+              "messages": [
+                {
+                  "step": 1,
+                  "sender": "Alice",
+                  "receiver": "Bob",
+                  "payload": "symbolic message expression in prose",
+                  "fresh": [
+                    "nonce"
+                  ],
+                  "reads": [
+                    "long-term key"
+                  ],
+                  "input_state": [],
+                  "output_state": [
+                    "AliceState"
+                  ],
+                  "action": "Send"
+                }
+              ],
+              "compromises": [
+                {
+                  "name": "RevealLongTermKey",
+                  "target": "role",
+                  "action": "RevealKey"
+                }
+              ],
+              "security_properties": [
+                {
+                  "goal": "one exact input security goal",
+                  "lemma": "lemma_identifier",
+                  "kind": "reachability|secrecy|authentication|agreement|injective-agreement|custom",
+                  "trigger_action": "ActionFactName",
+                  "peer_action": "optional ActionFactName"
+                }
+              ],
+              "parameter_classes": [
+                "honest-default"
+              ],
+              "witness_lemma_map": {
+                "honest-default": "executable"
+              },
+              "honest_trace_actions": [
+                "Send"
+              ],
+              "goal_lemma_map": [
+                {
+                  "goal": "honest send and receive traces must be executable",
+                  "lemma": "unique_lemma_identifier"
+                },
+                {
+                  "goal": "the fresh application message remains secret",
+                  "lemma": "unique_lemma_identifier"
+                },
+                {
+                  "goal": "do not add a sender-authentication claim",
+                  "lemma": "unique_lemma_identifier"
+                }
+              ],
+              "assumptions": [
+                "explicit modeling assumption"
+              ],
+              "invariants": [
+                "message steps are contiguous and start at one",
+                "all action names are declared with fixed arity",
+                "goal strings are copied exactly from the input packet"
+              ]
+            }
+          },
+          "fail_closed": true,
+          "max_validation_attempts": 3
+        },
+        "code_generation": {
+          "input": "validated protocol_ir and TamarinPlan plus source-attributed retrieval context",
+          "output": {
+            "codegen_units": "typed rule AST list; exact planned-rule bijection",
+            "property_ast": "typed security-property document; exact planned-lemma bijection",
+            "explanation": "string; short modeling rationale",
+            "diagnostics": "string[]",
+            "assumptions": "string[]"
+          },
+          "backend_renderer": "typed-ast-deterministic-v1",
+          "raw_source_from_model_forbidden": true
+        }
+      },
+      "output_contract": {
+        "model_spthy": "string; complete Tamarin theory rendered by the backend",
+        "confirmed_ir": "object; backend-validated Protocol IR from stage 1",
+        "ir_validation": "object; deterministic stage-1 validation report",
+        "codegen_units": "list; validated rules plus backend-compiled lemma AST units",
+        "codegen_validation": "object; deterministic typed-unit validation report",
+        "property_ast": "object; validated model-supplied property semantics",
+        "property_ast_validation": "object; deterministic property validation report",
+        "generation_pipeline": "object; stage hashes and call counts",
+        "explanation": "string; short modeling rationale",
+        "diagnostics": "string[]; known limitations or unresolved ambiguities",
+        "assumptions": "string[]; explicit assumptions used by the model"
+      },
+      "callback": {
+        "method": "POST",
+        "path": "/api/generation-requests/394086d69f5b4e688c9449e2/agent-result",
+        "token_header": "X-Sylph-TR-Agent-Token",
+        "enabled": false
+      }
+    },
+    "agent_result": null,
+    "error": null
+  },
+  "generated": {
+    "schema_version": "1.0",
+    "request_id": "394086d69f5b4e688c9449e2",
+    "state": "agent_result_received",
+    "created_at": "2026-08-13T09:55:15.338008+00:00",
+    "updated_at": "2026-08-13T09:55:33.866470+00:00",
+    "input": {
+      "natural_language": "# Public-Key Encrypted Message\n\nA sender encrypts a fresh application message under the receiver's public key.\nOnly the public key is released.  The receiver decrypts the ciphertext and\nrecords the sender identity and plaintext.  The message must remain secret and\nthe case deliberately makes no sender-authentication claim: anybody can encrypt\nunder a public key.\n\nRequired public action interface:\nschema_version: \"1.0\"\nreserved_prefix: SylphTR_\nactions:\n  - name: MessageSecret\n    arity: 1\n    purpose: Marks the freshly generated plaintext as secret.\n  - name: Sent\n    arity: 3\n    purpose: Records the sender, receiver, and plaintext.\n  - name: Received\n    arity: 3\n    purpose: Records successful receiver decryption.",
+      "threat_model": "Dolev-Yao active network attacker",
+      "security_goals": [
+        "honest send and receive traces must be executable",
+        "the fresh application message remains secret",
+        "do not add a sender-authentication claim"
+      ],
+      "modeling_notes": "Emit exactly the required public action facts with the specified arities. Use the production hybrid retriever and deterministic typed-AST renderer. Keep variables premise-derivable and include non-vacuous honest traces."
+    },
+    "source_sha256": "df3bbcf5f7fd0ca0be0bf629dd825b296125718fa567fd3496003427e6f5bfa8",
+    "input_sha256": "d978e04d5cbc6ce74a9b17c322dfd67937d1024ee2c982149c53ee43318bddb5",
+    "prompt_bundle": {
+      "schema_version": "1.0",
+      "request_id": "394086d69f5b4e688c9449e2",
+      "task": "natural-language-to-protocol-ir-to-tamarin",
+      "generation_mode": "vost_cot",
+      "supported_modes": [
+        "vost_cot",
+        "structured_cot",
+        "two_stage"
+      ],
+      "input_sha256": "d978e04d5cbc6ce74a9b17c322dfd67937d1024ee2c982149c53ee43318bddb5",
+      "source_sha256": "df3bbcf5f7fd0ca0be0bf629dd825b296125718fa567fd3496003427e6f5bfa8",
+      "instructions": [
+        "Analyze requirements and ambiguities as a validated structured artifact; do not expose private free-form chain-of-thought.",
+        "Plan focused obligation-aware retrieval queries and retain provenance.",
+        "Interpret the protocol as Protocol IR without emitting Tamarin code.",
+        "Validate the IR deterministically; invalid IR must not reach code generation.",
+        "Create and validate a rule-level TamarinPlan covering every transition, lemma, and leaf obligation.",
+        "Generate typed rule AST units and PropertyAST only from the validated IR and TamarinPlan; the backend compiles every lemma and renders the complete .spthy model deterministically.",
+        "Emit explicit action facts for executability, security lemmas, and semantic auditing.",
+        "Action facts emitted by the same rule occur at one timepoint; never require a strict order between them.",
+        "When a witness requires strict event order, use separate rules connected by a linear state fact.",
+        "Before returning, check that every exists-trace witness is reachable under the generated rules.",
+        "Do not claim a proof; the backend checker will verify any generated model.",
+        "Return JSON following output_contract exactly."
+      ],
+      "input_packet": {
+        "protocol_description": "# Public-Key Encrypted Message\n\nA sender encrypts a fresh application message under the receiver's public key.\nOnly the public key is released.  The receiver decrypts the ciphertext and\nrecords the sender identity and plaintext.  The message must remain secret and\nthe case deliberately makes no sender-authentication claim: anybody can encrypt\nunder a public key.\n\nRequired public action interface:\nschema_version: \"1.0\"\nreserved_prefix: SylphTR_\nactions:\n  - name: MessageSecret\n    arity: 1\n    purpose: Marks the freshly generated plaintext as secret.\n  - name: Sent\n    arity: 3\n    purpose: Records the sender, receiver, and plaintext.\n  - name: Received\n    arity: 3\n    purpose: Records successful receiver decryption.",
+        "threat_model": "Dolev-Yao active network attacker",
+        "security_goals": [
+          "honest send and receive traces must be executable",
+          "the fresh application message remains secret",
+          "do not add a sender-authentication claim"
+        ],
+        "modeling_notes": "Emit exactly the required public action facts with the specified arities. Use the production hybrid retriever and deterministic typed-AST renderer. Keep variables premise-derivable and include non-vacuous honest traces."
+      },
+      "retrieval_context": {
+        "schema_version": "3.0",
+        "retriever": "closed-book-ablation-v1",
+        "corpus_hash": "4ab0c8e52447b9df9faf99371f0ae36d8f352c32175d93c58bbaa66c3d5f70c1",
+        "query_sha256": "aa40acf340887f25a7edf12164ce527af04cef9a0e8f7af3758a29abb1177f80",
+        "obligation_ids": [
+          "O_sim",
+          "O_live_theta",
+          "O_pres_snd",
+          "O_proof"
+        ],
+        "category_filter": [],
+        "property_family_filter": [],
+        "query_expansion": "",
+        "fusion": {
+          "method": "disabled_for_ablation"
+        },
+        "channels": {},
+        "routed": [],
+        "hits": []
+      },
+      "retrieval_binding": {
+        "retriever": "closed-book-ablation-v1",
+        "corpus_hash": "4ab0c8e52447b9df9faf99371f0ae36d8f352c32175d93c58bbaa66c3d5f70c1",
+        "query_sha256": "aa40acf340887f25a7edf12164ce527af04cef9a0e8f7af3758a29abb1177f80",
+        "hit_count": 0
+      },
+      "stage_contracts": {
+        "interpretation": {
+          "output": {
+            "protocol_ir": {
+              "schema_version": "1.0",
+              "theory_name": "Tamarin identifier",
+              "roles": [
+                {
+                  "name": "Alice",
+                  "kind": "honest-role"
+                }
+              ],
+              "builtins": [
+                "asymmetric-encryption",
+                "bilinear-pairing",
+                "diffie-hellman",
+                "hashing",
+                "locations-report",
+                "multiset",
+                "natural-numbers",
+                "reliable-channel",
+                "revealing-signing",
+                "signing",
+                "symmetric-encryption",
+                "xor"
+              ],
+              "functions": [
+                {
+                  "name": "optional_function",
+                  "arity": 1,
+                  "private": false
+                }
+              ],
+              "action_facts": [
+                {
+                  "name": "Send",
+                  "arity": 2,
+                  "parameters": [
+                    "actor",
+                    "message"
+                  ]
+                }
+              ],
+              "state_facts": [
+                {
+                  "name": "AliceState",
+                  "arity": 2,
+                  "parameters": [
+                    "alice",
+                    "nonce"
+                  ],
+                  "persistent": false,
+                  "initially_available": false
+                }
+              ],
+              "messages": [
+                {
+                  "step": 1,
+                  "sender": "Alice",
+                  "receiver": "Bob",
+                  "payload": "symbolic message expression in prose",
+                  "fresh": [
+                    "nonce"
+                  ],
+                  "reads": [
+                    "long-term key"
+                  ],
+                  "input_state": [],
+                  "output_state": [
+                    "AliceState"
+                  ],
+                  "action": "Send"
+                }
+              ],
+              "compromises": [
+                {
+                  "name": "RevealLongTermKey",
+                  "target": "role",
+                  "action": "RevealKey"
+                }
+              ],
+              "security_properties": [
+                {
+                  "goal": "one exact input security goal",
+                  "lemma": "lemma_identifier",
+                  "kind": "reachability|secrecy|authentication|agreement|injective-agreement|custom",
+                  "trigger_action": "ActionFactName",
+                  "peer_action": "optional ActionFactName"
+                }
+              ],
+              "parameter_classes": [
+                "honest-default"
+              ],
+              "witness_lemma_map": {
+                "honest-default": "executable"
+              },
+              "honest_trace_actions": [
+                "Send"
+              ],
+              "goal_lemma_map": [
+                {
+                  "goal": "honest send and receive traces must be executable",
+                  "lemma": "unique_lemma_identifier"
+                },
+                {
+                  "goal": "the fresh application message remains secret",
+                  "lemma": "unique_lemma_identifier"
+                },
+                {
+                  "goal": "do not add a sender-authentication claim",
+                  "lemma": "unique_lemma_identifier"
+                }
+              ],
+              "assumptions": [
+                "explicit modeling assumption"
+              ],
+              "invariants": [
+                "message steps are contiguous and start at one",
+                "all action names are declared with fixed arity",
+                "goal strings are copied exactly from the input packet"
+              ]
+            }
+          },
+          "fail_closed": true,
+          "max_validation_attempts": 3
+        },
+        "code_generation": {
+          "input": "validated protocol_ir and TamarinPlan plus source-attributed retrieval context",
+          "output": {
+            "codegen_units": "typed rule AST list; exact planned-rule bijection",
+            "property_ast": "typed security-property document; exact planned-lemma bijection",
+            "explanation": "string; short modeling rationale",
+            "diagnostics": "string[]",
+            "assumptions": "string[]"
+          },
+          "backend_renderer": "typed-ast-deterministic-v1",
+          "raw_source_from_model_forbidden": true
+        }
+      },
+      "output_contract": {
+        "model_spthy": "string; complete Tamarin theory rendered by the backend",
+        "confirmed_ir": "object; backend-validated Protocol IR from stage 1",
+        "ir_validation": "object; deterministic stage-1 validation report",
+        "codegen_units": "list; validated rules plus backend-compiled lemma AST units",
+        "codegen_validation": "object; deterministic typed-unit validation report",
+        "property_ast": "object; validated model-supplied property semantics",
+        "property_ast_validation": "object; deterministic property validation report",
+        "generation_pipeline": "object; stage hashes and call counts",
+        "explanation": "string; short modeling rationale",
+        "diagnostics": "string[]; known limitations or unresolved ambiguities",
+        "assumptions": "string[]; explicit assumptions used by the model"
+      },
+      "callback": {
+        "method": "POST",
+        "path": "/api/generation-requests/394086d69f5b4e688c9449e2/agent-result",
+        "token_header": "X-Sylph-TR-Agent-Token",
+        "enabled": false
+      }
+    },
+    "agent_result": {
+      "schema_version": "1.0",
+      "received_at": "2026-08-13T09:55:33.865960+00:00",
+      "received_via": "deepseek_two_stage",
+      "model_spthy": "theory PublicKeyEncryptedMessage\nbegin\n\nbuiltins: asymmetric-encryption\n\nrule Setup_Pk:\n  [ Fr(~receiver), Fr(~public_key) ]\n  --[  ]->\n  [ !Pk(~receiver, ~public_key) ]\n\nrule Setup_Ltk:\n  [ Fr(~receiver), Fr(~private_key) ]\n  --[  ]->\n  [ !Ltk(~receiver, ~private_key) ]\n\nrule Step_1_Sent:\n  [ Fr(~plaintext), !Pk($receiver, ~public_key) ]\n  --[ Sent($sender, $receiver, ~plaintext) ]->\n  [ Out(aenc(~plaintext, ~public_key)) ]\n\nrule Step_2_Received:\n  [ !Ltk($receiver, ~private_key), In(~plaintext) ]\n  --[ Received($sender, $receiver, ~plaintext) ]->\n  [ Out(~plaintext) ]\n\nlemma executable:\n  exists-trace\n  \"Ex sender receiver plaintext #i1 #i2. (Sent(sender, receiver, plaintext) @ #i1 & Received(sender, receiver, plaintext) @ #i2 & #i1 < #i2)\"\n\nlemma message_secret:\n  \"All plaintext #i. (MessageSecret(plaintext) @ #i) ==> (not (Ex #k. K(plaintext) @ #k))\"\n\nlemma no_sender_auth:\n  \"All sender receiver plaintext #i. (Sent(sender, receiver, plaintext) @ #i) ==> (Ex #j. Sent(sender, receiver, plaintext) @ #j)\"\n\nend\n",
+      "confirmed_ir": {
+        "schema_version": "1.0",
+        "theory_name": "PublicKeyEncryptedMessage",
+        "roles": [
+          {
+            "name": "Sender",
+            "kind": "honest-role"
+          },
+          {
+            "name": "Receiver",
+            "kind": "honest-role"
+          }
+        ],
+        "builtins": [
+          "asymmetric-encryption"
+        ],
+        "functions": [],
+        "action_facts": [
+          {
+            "name": "MessageSecret",
+            "arity": 1,
+            "parameters": [
+              "plaintext"
+            ]
+          },
+          {
+            "name": "Sent",
+            "arity": 3,
+            "parameters": [
+              "sender",
+              "receiver",
+              "plaintext"
+            ]
+          },
+          {
+            "name": "Received",
+            "arity": 3,
+            "parameters": [
+              "sender",
+              "receiver",
+              "plaintext"
+            ]
+          }
+        ],
+        "state_facts": [
+          {
+            "name": "Pk",
+            "arity": 2,
+            "parameters": [
+              "receiver",
+              "public_key"
+            ],
+            "persistent": true,
+            "initially_available": true
+          },
+          {
+            "name": "Ltk",
+            "arity": 2,
+            "parameters": [
+              "receiver",
+              "private_key"
+            ],
+            "persistent": true,
+            "initially_available": true
+          }
+        ],
+        "messages": [
+          {
+            "step": 1,
+            "sender": "Sender",
+            "receiver": "Receiver",
+            "payload": "aenc(plaintext, public_key)",
+            "fresh": [
+              "plaintext"
+            ],
+            "reads": [
+              "public_key"
+            ],
+            "input_state": [
+              "Pk"
+            ],
+            "output_state": [],
+            "action": "Sent"
+          },
+          {
+            "step": 2,
+            "sender": "Receiver",
+            "receiver": "Receiver",
+            "payload": "plaintext",
+            "fresh": [],
+            "reads": [
+              "private_key"
+            ],
+            "input_state": [
+              "Ltk"
+            ],
+            "output_state": [],
+            "action": "Received"
+          }
+        ],
+        "compromises": [],
+        "security_properties": [
+          {
+            "goal": "honest send and receive traces must be executable",
+            "lemma": "executable",
+            "kind": "reachability",
+            "trigger_action": "Sent",
+            "peer_action": "Received"
+          },
+          {
+            "goal": "the fresh application message remains secret",
+            "lemma": "message_secret",
+            "kind": "secrecy",
+            "trigger_action": "MessageSecret",
+            "peer_action": null
+          },
+          {
+            "goal": "do not add a sender-authentication claim",
+            "lemma": "no_sender_auth",
+            "kind": "custom",
+            "trigger_action": "Sent",
+            "peer_action": null
+          }
+        ],
+        "parameter_classes": [
+          "honest-default"
+        ],
+        "witness_lemma_map": {
+          "honest-default": "executable"
+        },
+        "honest_trace_actions": [
+          "Sent",
+          "Received"
+        ],
+        "goal_lemma_map": [
+          {
+            "goal": "honest send and receive traces must be executable",
+            "lemma": "executable"
+          },
+          {
+            "goal": "the fresh application message remains secret",
+            "lemma": "message_secret"
+          },
+          {
+            "goal": "do not add a sender-authentication claim",
+            "lemma": "no_sender_auth"
+          }
+        ],
+        "assumptions": [
+          "The public key is known to all, but the private key is only known to the receiver.",
+          "The plaintext is freshly generated by the sender and kept secret.",
+          "No sender authentication is claimed; any party can encrypt under the public key."
+        ],
+        "invariants": [
+          "message steps are contiguous and start at one",
+          "all action names are declared with fixed arity",
+          "goal strings are copied exactly from the input packet"
+        ]
+      },
+      "explanation": "Repaired rule units to use declared state fact names without '!' prefix and added missing Out conclusion for Step_2_Received. PropertyAST remains unchanged as it already satisfied the contract.",
+      "diagnostics": [
+        "Known limitation: no sender authentication is claimed; the correspondence lemma is trivially true.",
+        "generated_by_deepseek_model=deepseek-chat"
+      ],
+      "assumptions": [
+        "The public key is known to all, but the private key is only known to the receiver.",
+        "The plaintext is freshly generated by the sender and kept secret.",
+        "No sender authentication is claimed; any party can encrypt under the public key."
+      ],
+      "ir_validation": {
+        "schema_version": "1.0",
+        "passed": true,
+        "checked_constraints": [
+          "theory_and_roles",
+          "supported_builtins_and_functions",
+          "fixed_action_fact_arities",
+          "state_fact_symbol_table_and_lifecycle",
+          "contiguous_message_flow",
+          "message_role_and_action_binding",
+          "honest_trace_coverage",
+          "parameter_witness_totality",
+          "exact_goal_bijection",
+          "property_action_binding",
+          "compromise_action_binding"
+        ],
+        "violations": [],
+        "protocol_ir": {
+          "schema_version": "1.0",
+          "theory_name": "PublicKeyEncryptedMessage",
+          "roles": [
+            {
+              "name": "Sender",
+              "kind": "honest-role"
+            },
+            {
+              "name": "Receiver",
+              "kind": "honest-role"
+            }
+          ],
+          "builtins": [
+            "asymmetric-encryption"
+          ],
+          "functions": [],
+          "action_facts": [
+            {
+              "name": "MessageSecret",
+              "arity": 1,
+              "parameters": [
+                "plaintext"
+              ]
+            },
+            {
+              "name": "Sent",
+              "arity": 3,
+              "parameters": [
+                "sender",
+                "receiver",
+                "plaintext"
+              ]
+            },
+            {
+              "name": "Received",
+              "arity": 3,
+              "parameters": [
+                "sender",
+                "receiver",
+                "plaintext"
+              ]
+            }
+          ],
+          "state_facts": [
+            {
+              "name": "Pk",
+              "arity": 2,
+              "parameters": [
+                "receiver",
+                "public_key"
+              ],
+              "persistent": true,
+              "initially_available": true
+            },
+            {
+              "name": "Ltk",
+              "arity": 2,
+              "parameters": [
+                "receiver",
+                "private_key"
+              ],
+              "persistent": true,
+              "initially_available": true
+            }
+          ],
+          "messages": [
+            {
+              "step": 1,
+              "sender": "Sender",
+              "receiver": "Receiver",
+              "payload": "aenc(plaintext, public_key)",
+              "fresh": [
+                "plaintext"
+              ],
+              "reads": [
+                "public_key"
+              ],
+              "input_state": [
+                "Pk"
+              ],
+              "output_state": [],
+              "action": "Sent"
+            },
+            {
+              "step": 2,
+              "sender": "Receiver",
+              "receiver": "Receiver",
+              "payload": "plaintext",
+              "fresh": [],
+              "reads": [
+                "private_key"
+              ],
+              "input_state": [
+                "Ltk"
+              ],
+              "output_state": [],
+              "action": "Received"
+            }
+          ],
+          "compromises": [],
+          "security_properties": [
+            {
+              "goal": "honest send and receive traces must be executable",
+              "lemma": "executable",
+              "kind": "reachability",
+              "trigger_action": "Sent",
+              "peer_action": "Received"
+            },
+            {
+              "goal": "the fresh application message remains secret",
+              "lemma": "message_secret",
+              "kind": "secrecy",
+              "trigger_action": "MessageSecret",
+              "peer_action": null
+            },
+            {
+              "goal": "do not add a sender-authentication claim",
+              "lemma": "no_sender_auth",
+              "kind": "custom",
+              "trigger_action": "Sent",
+              "peer_action": null
+            }
+          ],
+          "parameter_classes": [
+            "honest-default"
+          ],
+          "witness_lemma_map": {
+            "honest-default": "executable"
+          },
+          "honest_trace_actions": [
+            "Sent",
+            "Received"
+          ],
+          "goal_lemma_map": [
+            {
+              "goal": "honest send and receive traces must be executable",
+              "lemma": "executable"
+            },
+            {
+              "goal": "the fresh application message remains secret",
+              "lemma": "message_secret"
+            },
+            {
+              "goal": "do not add a sender-authentication claim",
+              "lemma": "no_sender_auth"
+            }
+          ],
+          "assumptions": [
+            "The public key is known to all, but the private key is only known to the receiver.",
+            "The plaintext is freshly generated by the sender and kept secret.",
+            "No sender authentication is claimed; any party can encrypt under the public key."
+          ],
+          "invariants": [
+            "message steps are contiguous and start at one",
+            "all action names are declared with fixed arity",
+            "goal strings are copied exactly from the input packet"
+          ]
+        },
+        "protocol_ir_sha256": "969c47ed75e2d2d76e11ab34720832da901656a8b020fcbc495207b6609cd83a",
+        "input_packet_sha256": "d978e04d5cbc6ce74a9b17c322dfd67937d1024ee2c982149c53ee43318bddb5"
+      },
+      "generation_pipeline": {
+        "schema_version": "1.0",
+        "mode": "two_stage",
+        "stages": [
+          {
+            "name": "protocol_interpretation",
+            "status": "validated",
+            "model_calls": 1,
+            "protocol_ir_sha256": "969c47ed75e2d2d76e11ab34720832da901656a8b020fcbc495207b6609cd83a",
+            "input_packet_sha256": "d978e04d5cbc6ce74a9b17c322dfd67937d1024ee2c982149c53ee43318bddb5"
+          },
+          {
+            "name": "deterministic_planning",
+            "status": "validated",
+            "model_calls": 0,
+            "tamarin_plan_sha256": "caef967c1b29e8f87b1cdfd841b22bae2abffc983af941f3cb7debecbe15ec47"
+          },
+          {
+            "name": "tamarin_codegen",
+            "status": "constraint_passed",
+            "model_calls": 2,
+            "source_sha256": "bd27eddd816bc77a1a365fa775ffce92963fb4ac233c3fd54c3c4a5611cb7f2e",
+            "renderer": "typed-ast-deterministic-v1",
+            "codegen_units_sha256": "8fe957185926376fd67b48fcbd1963cfab2a129d30c69c1e81a5e8c282c908bc"
+          }
+        ],
+        "ir_reused": false,
+        "source_constraint_report": {
+          "schema_version": "1.0",
+          "passed": true,
+          "closed": true,
+          "required_generation_obligations": [
+            "O_anchor",
+            "O_sim",
+            "O_cov",
+            "O_live_theta",
+            "O_pres_snd",
+            "O_proof"
+          ],
+          "satisfied_generation_obligations": [
+            "O_anchor",
+            "O_sim",
+            "O_cov",
+            "O_live_theta",
+            "O_pres_snd",
+            "O_proof"
+          ],
+          "failed_generation_obligations": [],
+          "checked_constraints": [
+            "raw_theory",
+            "bare_action_names",
+            "rule_action_coverage",
+            "state_fact_symbol_table",
+            "message_action_mapping",
+            "parameter_witness_totality",
+            "witness_action_timepoints",
+            "exact_goal_lemma_bijection",
+            "goal_lemma_timepoints"
+          ],
+          "violations": [],
+          "source_sha256": "bd27eddd816bc77a1a365fa775ffce92963fb4ac233c3fd54c3c4a5611cb7f2e",
+          "ir_sha256": "969c47ed75e2d2d76e11ab34720832da901656a8b020fcbc495207b6609cd83a"
+        },
+        "tamarin_plan": {
+          "schema_version": "1.0",
+          "theory_name": "PublicKeyEncryptedMessage",
+          "builtins": [
+            "asymmetric-encryption"
+          ],
+          "action_facts": [
+            {
+              "name": "MessageSecret",
+              "arity": 1,
+              "parameters": [
+                "plaintext"
+              ]
+            },
+            {
+              "name": "Sent",
+              "arity": 3,
+              "parameters": [
+                "sender",
+                "receiver",
+                "plaintext"
+              ]
+            },
+            {
+              "name": "Received",
+              "arity": 3,
+              "parameters": [
+                "sender",
+                "receiver",
+                "plaintext"
+              ]
+            }
+          ],
+          "state_facts": [
+            {
+              "name": "Pk",
+              "arity": 2,
+              "parameters": [
+                "receiver",
+                "public_key"
+              ],
+              "persistent": true,
+              "initially_available": true
+            },
+            {
+              "name": "Ltk",
+              "arity": 2,
+              "parameters": [
+                "receiver",
+                "private_key"
+              ],
+              "persistent": true,
+              "initially_available": true
+            }
+          ],
+          "rules": [
+            {
+              "name": "Setup_Pk",
+              "covers_steps": [],
+              "consumes_state": [],
+              "produces_state": [
+                "Pk"
+              ],
+              "emits_actions": [],
+              "fresh_values": [
+                "receiver",
+                "public_key"
+              ],
+              "network_inputs": [],
+              "network_outputs": []
+            },
+            {
+              "name": "Setup_Ltk",
+              "covers_steps": [],
+              "consumes_state": [],
+              "produces_state": [
+                "Ltk"
+              ],
+              "emits_actions": [],
+              "fresh_values": [
+                "receiver",
+                "private_key"
+              ],
+              "network_inputs": [],
+              "network_outputs": []
+            },
+            {
+              "name": "Step_1_Sent",
+              "covers_steps": [
+                1
+              ],
+              "consumes_state": [
+                "Pk"
+              ],
+              "produces_state": [],
+              "emits_actions": [
+                "Sent"
+              ],
+              "fresh_values": [
+                "plaintext"
+              ],
+              "network_inputs": [],
+              "network_outputs": [
+                "aenc(plaintext, public_key)"
+              ]
+            },
+            {
+              "name": "Step_2_Received",
+              "covers_steps": [
+                2
+              ],
+              "consumes_state": [
+                "Ltk"
+              ],
+              "produces_state": [],
+              "emits_actions": [
+                "Received"
+              ],
+              "fresh_values": [],
+              "network_inputs": [
+                "plaintext"
+              ],
+              "network_outputs": [
+                "plaintext"
+              ]
+            }
+          ],
+          "lemmas": [
+            {
+              "name": "executable",
+              "kind": "exists-trace",
+              "goal": "honest send and receive traces must be executable",
+              "uses_actions": [
+                "Sent",
+                "Received"
+              ]
+            },
+            {
+              "name": "message_secret",
+              "kind": "security",
+              "goal": "the fresh application message remains secret",
+              "uses_actions": [
+                "MessageSecret"
+              ]
+            },
+            {
+              "name": "no_sender_auth",
+              "kind": "security",
+              "goal": "do not add a sender-authentication claim",
+              "uses_actions": [
+                "Sent"
+              ]
+            }
+          ],
+          "obligation_map": [
+            {
+              "obligation_id": "O_sim",
+              "evidence_source": "tamarin_plan_validator",
+              "plan_elements": [
+                "Setup_Pk",
+                "Setup_Ltk",
+                "Step_1_Sent",
+                "Step_2_Received",
+                "executable",
+                "message_secret",
+                "no_sender_auth"
+              ]
+            },
+            {
+              "obligation_id": "O_live_theta",
+              "evidence_source": "tamarin_prover",
+              "plan_elements": [
+                "Setup_Pk",
+                "Setup_Ltk",
+                "Step_1_Sent",
+                "Step_2_Received",
+                "executable",
+                "message_secret",
+                "no_sender_auth"
+              ]
+            },
+            {
+              "obligation_id": "O_pres_snd",
+              "evidence_source": "tamarin_plan_validator",
+              "plan_elements": [
+                "Setup_Pk",
+                "Setup_Ltk",
+                "Step_1_Sent",
+                "Step_2_Received",
+                "executable",
+                "message_secret",
+                "no_sender_auth"
+              ]
+            },
+            {
+              "obligation_id": "O_proof",
+              "evidence_source": "tamarin_prover",
+              "plan_elements": [
+                "Setup_Pk",
+                "Setup_Ltk",
+                "Step_1_Sent",
+                "Step_2_Received",
+                "executable",
+                "message_secret",
+                "no_sender_auth"
+              ]
+            },
+            {
+              "obligation_id": "Tamarin_check",
+              "evidence_source": "tamarin_prover",
+              "plan_elements": [
+                "Setup_Pk",
+                "Setup_Ltk",
+                "Step_1_Sent",
+                "Step_2_Received",
+                "executable",
+                "message_secret",
+                "no_sender_auth"
+              ]
+            }
+          ],
+          "repair_policy": {
+            "immutable": [
+              "protocol_ir_sha256",
+              "message_order",
+              "goal_lemma_map"
+            ],
+            "strategy": "minimal change restricted to failed obligations"
+          }
+        },
+        "tamarin_plan_validation": {
+          "schema_version": "1.0",
+          "passed": true,
+          "violations": [],
+          "normalizations": [],
+          "tamarin_plan": {
+            "schema_version": "1.0",
+            "theory_name": "PublicKeyEncryptedMessage",
+            "builtins": [
+              "asymmetric-encryption"
+            ],
+            "action_facts": [
+              {
+                "name": "MessageSecret",
+                "arity": 1,
+                "parameters": [
+                  "plaintext"
+                ]
+              },
+              {
+                "name": "Sent",
+                "arity": 3,
+                "parameters": [
+                  "sender",
+                  "receiver",
+                  "plaintext"
+                ]
+              },
+              {
+                "name": "Received",
+                "arity": 3,
+                "parameters": [
+                  "sender",
+                  "receiver",
+                  "plaintext"
+                ]
+              }
+            ],
+            "state_facts": [
+              {
+                "name": "Pk",
+                "arity": 2,
+                "parameters": [
+                  "receiver",
+                  "public_key"
+                ],
+                "persistent": true,
+                "initially_available": true
+              },
+              {
+                "name": "Ltk",
+                "arity": 2,
+                "parameters": [
+                  "receiver",
+                  "private_key"
+                ],
+                "persistent": true,
+                "initially_available": true
+              }
+            ],
+            "rules": [
+              {
+                "name": "Setup_Pk",
+                "covers_steps": [],
+                "consumes_state": [],
+                "produces_state": [
+                  "Pk"
+                ],
+                "emits_actions": [],
+                "fresh_values": [
+                  "receiver",
+                  "public_key"
+                ],
+                "network_inputs": [],
+                "network_outputs": []
+              },
+              {
+                "name": "Setup_Ltk",
+                "covers_steps": [],
+                "consumes_state": [],
+                "produces_state": [
+                  "Ltk"
+                ],
+                "emits_actions": [],
+                "fresh_values": [
+                  "receiver",
+                  "private_key"
+                ],
+                "network_inputs": [],
+                "network_outputs": []
+              },
+              {
+                "name": "Step_1_Sent",
+                "covers_steps": [
+                  1
+                ],
+                "consumes_state": [
+                  "Pk"
+                ],
+                "produces_state": [],
+                "emits_actions": [
+                  "Sent"
+                ],
+                "fresh_values": [
+                  "plaintext"
+                ],
+                "network_inputs": [],
+                "network_outputs": [
+                  "aenc(plaintext, public_key)"
+                ]
+              },
+              {
+                "name": "Step_2_Received",
+                "covers_steps": [
+                  2
+                ],
+                "consumes_state": [
+                  "Ltk"
+                ],
+                "produces_state": [],
+                "emits_actions": [
+                  "Received"
+                ],
+                "fresh_values": [],
+                "network_inputs": [
+                  "plaintext"
+                ],
+                "network_outputs": [
+                  "plaintext"
+                ]
+              }
+            ],
+            "lemmas": [
+              {
+                "name": "executable",
+                "kind": "exists-trace",
+                "goal": "honest send and receive traces must be executable",
+                "uses_actions": [
+                  "Sent",
+                  "Received"
+                ]
+              },
+              {
+                "name": "message_secret",
+                "kind": "security",
+                "goal": "the fresh application message remains secret",
+                "uses_actions": [
+                  "MessageSecret"
+                ]
+              },
+              {
+                "name": "no_sender_auth",
+                "kind": "security",
+                "goal": "do not add a sender-authentication claim",
+                "uses_actions": [
+                  "Sent"
+                ]
+              }
+            ],
+            "obligation_map": [
+              {
+                "obligation_id": "O_sim",
+                "evidence_source": "tamarin_plan_validator",
+                "plan_elements": [
+                  "Setup_Pk",
+                  "Setup_Ltk",
+                  "Step_1_Sent",
+                  "Step_2_Received",
+                  "executable",
+                  "message_secret",
+                  "no_sender_auth"
+                ]
+              },
+              {
+                "obligation_id": "O_live_theta",
+                "evidence_source": "tamarin_prover",
+                "plan_elements": [
+                  "Setup_Pk",
+                  "Setup_Ltk",
+                  "Step_1_Sent",
+                  "Step_2_Received",
+                  "executable",
+                  "message_secret",
+                  "no_sender_auth"
+                ]
+              },
+              {
+                "obligation_id": "O_pres_snd",
+                "evidence_source": "tamarin_plan_validator",
+                "plan_elements": [
+                  "Setup_Pk",
+                  "Setup_Ltk",
+                  "Step_1_Sent",
+                  "Step_2_Received",
+                  "executable",
+                  "message_secret",
+                  "no_sender_auth"
+                ]
+              },
+              {
+                "obligation_id": "O_proof",
+                "evidence_source": "tamarin_prover",
+                "plan_elements": [
+                  "Setup_Pk",
+                  "Setup_Ltk",
+                  "Step_1_Sent",
+                  "Step_2_Received",
+                  "executable",
+                  "message_secret",
+                  "no_sender_auth"
+                ]
+              },
+              {
+                "obligation_id": "Tamarin_check",
+                "evidence_source": "tamarin_prover",
+                "plan_elements": [
+                  "Setup_Pk",
+                  "Setup_Ltk",
+                  "Step_1_Sent",
+                  "Step_2_Received",
+                  "executable",
+                  "message_secret",
+                  "no_sender_auth"
+                ]
+              }
+            ],
+            "repair_policy": {
+              "immutable": [
+                "protocol_ir_sha256",
+                "message_order",
+                "goal_lemma_map"
+              ],
+              "strategy": "minimal change restricted to failed obligations"
+            }
+          },
+          "tamarin_plan_sha256": "caef967c1b29e8f87b1cdfd841b22bae2abffc983af941f3cb7debecbe15ec47",
+          "protocol_ir_sha256": "969c47ed75e2d2d76e11ab34720832da901656a8b020fcbc495207b6609cd83a"
+        },
+        "codegen_units": [
+          {
+            "kind": "rule",
+            "name": "Setup_Pk",
+            "let_bindings": [],
+            "premises": [
+              {
+                "name": "Fr",
+                "arguments": [
+                  "~receiver"
+                ],
+                "persistent": false
+              },
+              {
+                "name": "Fr",
+                "arguments": [
+                  "~public_key"
+                ],
+                "persistent": false
+              }
+            ],
+            "actions": [],
+            "conclusions": [
+              {
+                "name": "Pk",
+                "arguments": [
+                  "~receiver",
+                  "~public_key"
+                ],
+                "persistent": true
+              }
+            ]
+          },
+          {
+            "kind": "rule",
+            "name": "Setup_Ltk",
+            "let_bindings": [],
+            "premises": [
+              {
+                "name": "Fr",
+                "arguments": [
+                  "~receiver"
+                ],
+                "persistent": false
+              },
+              {
+                "name": "Fr",
+                "arguments": [
+                  "~private_key"
+                ],
+                "persistent": false
+              }
+            ],
+            "actions": [],
+            "conclusions": [
+              {
+                "name": "Ltk",
+                "arguments": [
+                  "~receiver",
+                  "~private_key"
+                ],
+                "persistent": true
+              }
+            ]
+          },
+          {
+            "kind": "rule",
+            "name": "Step_1_Sent",
+            "let_bindings": [],
+            "premises": [
+              {
+                "name": "Fr",
+                "arguments": [
+                  "~plaintext"
+                ],
+                "persistent": false
+              },
+              {
+                "name": "Pk",
+                "arguments": [
+                  "$receiver",
+                  "~public_key"
+                ],
+                "persistent": true
+              }
+            ],
+            "actions": [
+              {
+                "name": "Sent",
+                "arguments": [
+                  "$sender",
+                  "$receiver",
+                  "~plaintext"
+                ]
+              }
+            ],
+            "conclusions": [
+              {
+                "name": "Out",
+                "arguments": [
+                  "aenc(~plaintext, ~public_key)"
+                ],
+                "persistent": false
+              }
+            ]
+          },
+          {
+            "kind": "rule",
+            "name": "Step_2_Received",
+            "let_bindings": [],
+            "premises": [
+              {
+                "name": "Ltk",
+                "arguments": [
+                  "$receiver",
+                  "~private_key"
+                ],
+                "persistent": true
+              },
+              {
+                "name": "In",
+                "arguments": [
+                  "~plaintext"
+                ],
+                "persistent": false
+              }
+            ],
+            "actions": [
+              {
+                "name": "Received",
+                "arguments": [
+                  "$sender",
+                  "$receiver",
+                  "~plaintext"
+                ]
+              }
+            ],
+            "conclusions": [
+              {
+                "name": "Out",
+                "arguments": [
+                  "~plaintext"
+                ],
+                "persistent": false
+              }
+            ]
+          },
+          {
+            "kind": "lemma",
+            "name": "executable",
+            "trace_quantifier": "exists-trace",
+            "attributes": [],
+            "formula": {
+              "kind": "quantifier",
+              "quantifier": "exists",
+              "variables": [
+                {
+                  "name": "sender",
+                  "sort": "message"
+                },
+                {
+                  "name": "receiver",
+                  "sort": "message"
+                },
+                {
+                  "name": "plaintext",
+                  "sort": "message"
+                },
+                {
+                  "name": "i1",
+                  "sort": "time"
+                },
+                {
+                  "name": "i2",
+                  "sort": "time"
+                }
+              ],
+              "body": {
+                "kind": "and",
+                "operands": [
+                  {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Sent",
+                      "arguments": [
+                        "sender",
+                        "receiver",
+                        "plaintext"
+                      ]
+                    },
+                    "timepoint": "#i1"
+                  },
+                  {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Received",
+                      "arguments": [
+                        "sender",
+                        "receiver",
+                        "plaintext"
+                      ]
+                    },
+                    "timepoint": "#i2"
+                  },
+                  {
+                    "kind": "order",
+                    "left": "#i1",
+                    "right": "#i2",
+                    "operator": "<"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "lemma",
+            "name": "message_secret",
+            "trace_quantifier": "all-traces",
+            "attributes": [],
+            "formula": {
+              "kind": "quantifier",
+              "quantifier": "all",
+              "variables": [
+                {
+                  "name": "plaintext",
+                  "sort": "message"
+                },
+                {
+                  "name": "i",
+                  "sort": "time"
+                }
+              ],
+              "body": {
+                "kind": "implies",
+                "left": {
+                  "kind": "action",
+                  "fact": {
+                    "name": "MessageSecret",
+                    "arguments": [
+                      "plaintext"
+                    ]
+                  },
+                  "timepoint": "#i"
+                },
+                "right": {
+                  "kind": "not",
+                  "operand": {
+                    "kind": "quantifier",
+                    "quantifier": "exists",
+                    "variables": [
+                      {
+                        "name": "k",
+                        "sort": "time"
+                      }
+                    ],
+                    "body": {
+                      "kind": "action",
+                      "fact": {
+                        "name": "K",
+                        "arguments": [
+                          "plaintext"
+                        ]
+                      },
+                      "timepoint": "#k"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "kind": "lemma",
+            "name": "no_sender_auth",
+            "trace_quantifier": "all-traces",
+            "attributes": [],
+            "formula": {
+              "kind": "quantifier",
+              "quantifier": "all",
+              "variables": [
+                {
+                  "name": "sender",
+                  "sort": "message"
+                },
+                {
+                  "name": "receiver",
+                  "sort": "message"
+                },
+                {
+                  "name": "plaintext",
+                  "sort": "message"
+                },
+                {
+                  "name": "i",
+                  "sort": "time"
+                }
+              ],
+              "body": {
+                "kind": "implies",
+                "left": {
+                  "kind": "action",
+                  "fact": {
+                    "name": "Sent",
+                    "arguments": [
+                      "sender",
+                      "receiver",
+                      "plaintext"
+                    ]
+                  },
+                  "timepoint": "#i"
+                },
+                "right": {
+                  "kind": "quantifier",
+                  "quantifier": "exists",
+                  "variables": [
+                    {
+                      "name": "j",
+                      "sort": "time"
+                    }
+                  ],
+                  "body": {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Sent",
+                      "arguments": [
+                        "sender",
+                        "receiver",
+                        "plaintext"
+                      ]
+                    },
+                    "timepoint": "#j"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "codegen_validation": {
+          "schema_version": "1.0",
+          "passed": true,
+          "violations": [],
+          "codegen_units": [
+            {
+              "kind": "rule",
+              "name": "Setup_Pk",
+              "let_bindings": [],
+              "premises": [
+                {
+                  "name": "Fr",
+                  "arguments": [
+                    "~receiver"
+                  ],
+                  "persistent": false
+                },
+                {
+                  "name": "Fr",
+                  "arguments": [
+                    "~public_key"
+                  ],
+                  "persistent": false
+                }
+              ],
+              "actions": [],
+              "conclusions": [
+                {
+                  "name": "Pk",
+                  "arguments": [
+                    "~receiver",
+                    "~public_key"
+                  ],
+                  "persistent": true
+                }
+              ]
+            },
+            {
+              "kind": "rule",
+              "name": "Setup_Ltk",
+              "let_bindings": [],
+              "premises": [
+                {
+                  "name": "Fr",
+                  "arguments": [
+                    "~receiver"
+                  ],
+                  "persistent": false
+                },
+                {
+                  "name": "Fr",
+                  "arguments": [
+                    "~private_key"
+                  ],
+                  "persistent": false
+                }
+              ],
+              "actions": [],
+              "conclusions": [
+                {
+                  "name": "Ltk",
+                  "arguments": [
+                    "~receiver",
+                    "~private_key"
+                  ],
+                  "persistent": true
+                }
+              ]
+            },
+            {
+              "kind": "rule",
+              "name": "Step_1_Sent",
+              "let_bindings": [],
+              "premises": [
+                {
+                  "name": "Fr",
+                  "arguments": [
+                    "~plaintext"
+                  ],
+                  "persistent": false
+                },
+                {
+                  "name": "Pk",
+                  "arguments": [
+                    "$receiver",
+                    "~public_key"
+                  ],
+                  "persistent": true
+                }
+              ],
+              "actions": [
+                {
+                  "name": "Sent",
+                  "arguments": [
+                    "$sender",
+                    "$receiver",
+                    "~plaintext"
+                  ]
+                }
+              ],
+              "conclusions": [
+                {
+                  "name": "Out",
+                  "arguments": [
+                    "aenc(~plaintext, ~public_key)"
+                  ],
+                  "persistent": false
+                }
+              ]
+            },
+            {
+              "kind": "rule",
+              "name": "Step_2_Received",
+              "let_bindings": [],
+              "premises": [
+                {
+                  "name": "Ltk",
+                  "arguments": [
+                    "$receiver",
+                    "~private_key"
+                  ],
+                  "persistent": true
+                },
+                {
+                  "name": "In",
+                  "arguments": [
+                    "~plaintext"
+                  ],
+                  "persistent": false
+                }
+              ],
+              "actions": [
+                {
+                  "name": "Received",
+                  "arguments": [
+                    "$sender",
+                    "$receiver",
+                    "~plaintext"
+                  ]
+                }
+              ],
+              "conclusions": [
+                {
+                  "name": "Out",
+                  "arguments": [
+                    "~plaintext"
+                  ],
+                  "persistent": false
+                }
+              ]
+            },
+            {
+              "kind": "lemma",
+              "name": "executable",
+              "trace_quantifier": "exists-trace",
+              "attributes": [],
+              "formula": {
+                "kind": "quantifier",
+                "quantifier": "exists",
+                "variables": [
+                  {
+                    "name": "sender",
+                    "sort": "message"
+                  },
+                  {
+                    "name": "receiver",
+                    "sort": "message"
+                  },
+                  {
+                    "name": "plaintext",
+                    "sort": "message"
+                  },
+                  {
+                    "name": "i1",
+                    "sort": "time"
+                  },
+                  {
+                    "name": "i2",
+                    "sort": "time"
+                  }
+                ],
+                "body": {
+                  "kind": "and",
+                  "operands": [
+                    {
+                      "kind": "action",
+                      "fact": {
+                        "name": "Sent",
+                        "arguments": [
+                          "sender",
+                          "receiver",
+                          "plaintext"
+                        ]
+                      },
+                      "timepoint": "#i1"
+                    },
+                    {
+                      "kind": "action",
+                      "fact": {
+                        "name": "Received",
+                        "arguments": [
+                          "sender",
+                          "receiver",
+                          "plaintext"
+                        ]
+                      },
+                      "timepoint": "#i2"
+                    },
+                    {
+                      "kind": "order",
+                      "left": "#i1",
+                      "right": "#i2",
+                      "operator": "<"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "kind": "lemma",
+              "name": "message_secret",
+              "trace_quantifier": "all-traces",
+              "attributes": [],
+              "formula": {
+                "kind": "quantifier",
+                "quantifier": "all",
+                "variables": [
+                  {
+                    "name": "plaintext",
+                    "sort": "message"
+                  },
+                  {
+                    "name": "i",
+                    "sort": "time"
+                  }
+                ],
+                "body": {
+                  "kind": "implies",
+                  "left": {
+                    "kind": "action",
+                    "fact": {
+                      "name": "MessageSecret",
+                      "arguments": [
+                        "plaintext"
+                      ]
+                    },
+                    "timepoint": "#i"
+                  },
+                  "right": {
+                    "kind": "not",
+                    "operand": {
+                      "kind": "quantifier",
+                      "quantifier": "exists",
+                      "variables": [
+                        {
+                          "name": "k",
+                          "sort": "time"
+                        }
+                      ],
+                      "body": {
+                        "kind": "action",
+                        "fact": {
+                          "name": "K",
+                          "arguments": [
+                            "plaintext"
+                          ]
+                        },
+                        "timepoint": "#k"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "kind": "lemma",
+              "name": "no_sender_auth",
+              "trace_quantifier": "all-traces",
+              "attributes": [],
+              "formula": {
+                "kind": "quantifier",
+                "quantifier": "all",
+                "variables": [
+                  {
+                    "name": "sender",
+                    "sort": "message"
+                  },
+                  {
+                    "name": "receiver",
+                    "sort": "message"
+                  },
+                  {
+                    "name": "plaintext",
+                    "sort": "message"
+                  },
+                  {
+                    "name": "i",
+                    "sort": "time"
+                  }
+                ],
+                "body": {
+                  "kind": "implies",
+                  "left": {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Sent",
+                      "arguments": [
+                        "sender",
+                        "receiver",
+                        "plaintext"
+                      ]
+                    },
+                    "timepoint": "#i"
+                  },
+                  "right": {
+                    "kind": "quantifier",
+                    "quantifier": "exists",
+                    "variables": [
+                      {
+                        "name": "j",
+                        "sort": "time"
+                      }
+                    ],
+                    "body": {
+                      "kind": "action",
+                      "fact": {
+                        "name": "Sent",
+                        "arguments": [
+                          "sender",
+                          "receiver",
+                          "plaintext"
+                        ]
+                      },
+                      "timepoint": "#j"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "codegen_units_sha256": "8fe957185926376fd67b48fcbd1963cfab2a129d30c69c1e81a5e8c282c908bc",
+          "protocol_ir_sha256": "969c47ed75e2d2d76e11ab34720832da901656a8b020fcbc495207b6609cd83a",
+          "tamarin_plan_sha256": "caef967c1b29e8f87b1cdfd841b22bae2abffc983af941f3cb7debecbe15ec47",
+          "property_ast": {
+            "schema_version": "1.0",
+            "properties": [
+              {
+                "kind": "reachability",
+                "lemma_name": "executable",
+                "goal": "honest send and receive traces must be executable",
+                "events": [
+                  {
+                    "action": "Sent",
+                    "arguments": [
+                      "sender",
+                      "receiver",
+                      "plaintext"
+                    ]
+                  },
+                  {
+                    "action": "Received",
+                    "arguments": [
+                      "sender",
+                      "receiver",
+                      "plaintext"
+                    ]
+                  }
+                ],
+                "ordered": true
+              },
+              {
+                "kind": "secrecy",
+                "lemma_name": "message_secret",
+                "goal": "the fresh application message remains secret",
+                "secret_event": {
+                  "action": "MessageSecret",
+                  "arguments": [
+                    "plaintext"
+                  ]
+                },
+                "secret_variable": "plaintext",
+                "compromise_exceptions": []
+              },
+              {
+                "kind": "correspondence",
+                "lemma_name": "no_sender_auth",
+                "goal": "do not add a sender-authentication claim",
+                "trigger": {
+                  "action": "Sent",
+                  "arguments": [
+                    "sender",
+                    "receiver",
+                    "plaintext"
+                  ]
+                },
+                "witness": {
+                  "action": "Sent",
+                  "arguments": [
+                    "sender",
+                    "receiver",
+                    "plaintext"
+                  ]
+                },
+                "strictly_before": false
+              }
+            ]
+          },
+          "property_ast_validation": {
+            "schema_version": "1.0",
+            "passed": true,
+            "violations": [],
+            "property_ast": {
+              "schema_version": "1.0",
+              "properties": [
+                {
+                  "kind": "reachability",
+                  "lemma_name": "executable",
+                  "goal": "honest send and receive traces must be executable",
+                  "events": [
+                    {
+                      "action": "Sent",
+                      "arguments": [
+                        "sender",
+                        "receiver",
+                        "plaintext"
+                      ]
+                    },
+                    {
+                      "action": "Received",
+                      "arguments": [
+                        "sender",
+                        "receiver",
+                        "plaintext"
+                      ]
+                    }
+                  ],
+                  "ordered": true
+                },
+                {
+                  "kind": "secrecy",
+                  "lemma_name": "message_secret",
+                  "goal": "the fresh application message remains secret",
+                  "secret_event": {
+                    "action": "MessageSecret",
+                    "arguments": [
+                      "plaintext"
+                    ]
+                  },
+                  "secret_variable": "plaintext",
+                  "compromise_exceptions": []
+                },
+                {
+                  "kind": "correspondence",
+                  "lemma_name": "no_sender_auth",
+                  "goal": "do not add a sender-authentication claim",
+                  "trigger": {
+                    "action": "Sent",
+                    "arguments": [
+                      "sender",
+                      "receiver",
+                      "plaintext"
+                    ]
+                  },
+                  "witness": {
+                    "action": "Sent",
+                    "arguments": [
+                      "sender",
+                      "receiver",
+                      "plaintext"
+                    ]
+                  },
+                  "strictly_before": false
+                }
+              ]
+            },
+            "property_ast_sha256": "71f67b9d9d44d3aed2c4afe1586ddb766babf1431e73c06bb3f612a8b08774ce",
+            "protocol_ir_sha256": "969c47ed75e2d2d76e11ab34720832da901656a8b020fcbc495207b6609cd83a",
+            "normalizations": []
+          }
+        }
+      },
+      "tamarin_plan": {
+        "schema_version": "1.0",
+        "theory_name": "PublicKeyEncryptedMessage",
+        "builtins": [
+          "asymmetric-encryption"
+        ],
+        "action_facts": [
+          {
+            "name": "MessageSecret",
+            "arity": 1,
+            "parameters": [
+              "plaintext"
+            ]
+          },
+          {
+            "name": "Sent",
+            "arity": 3,
+            "parameters": [
+              "sender",
+              "receiver",
+              "plaintext"
+            ]
+          },
+          {
+            "name": "Received",
+            "arity": 3,
+            "parameters": [
+              "sender",
+              "receiver",
+              "plaintext"
+            ]
+          }
+        ],
+        "state_facts": [
+          {
+            "name": "Pk",
+            "arity": 2,
+            "parameters": [
+              "receiver",
+              "public_key"
+            ],
+            "persistent": true,
+            "initially_available": true
+          },
+          {
+            "name": "Ltk",
+            "arity": 2,
+            "parameters": [
+              "receiver",
+              "private_key"
+            ],
+            "persistent": true,
+            "initially_available": true
+          }
+        ],
+        "rules": [
+          {
+            "name": "Setup_Pk",
+            "covers_steps": [],
+            "consumes_state": [],
+            "produces_state": [
+              "Pk"
+            ],
+            "emits_actions": [],
+            "fresh_values": [
+              "receiver",
+              "public_key"
+            ],
+            "network_inputs": [],
+            "network_outputs": []
+          },
+          {
+            "name": "Setup_Ltk",
+            "covers_steps": [],
+            "consumes_state": [],
+            "produces_state": [
+              "Ltk"
+            ],
+            "emits_actions": [],
+            "fresh_values": [
+              "receiver",
+              "private_key"
+            ],
+            "network_inputs": [],
+            "network_outputs": []
+          },
+          {
+            "name": "Step_1_Sent",
+            "covers_steps": [
+              1
+            ],
+            "consumes_state": [
+              "Pk"
+            ],
+            "produces_state": [],
+            "emits_actions": [
+              "Sent"
+            ],
+            "fresh_values": [
+              "plaintext"
+            ],
+            "network_inputs": [],
+            "network_outputs": [
+              "aenc(plaintext, public_key)"
+            ]
+          },
+          {
+            "name": "Step_2_Received",
+            "covers_steps": [
+              2
+            ],
+            "consumes_state": [
+              "Ltk"
+            ],
+            "produces_state": [],
+            "emits_actions": [
+              "Received"
+            ],
+            "fresh_values": [],
+            "network_inputs": [
+              "plaintext"
+            ],
+            "network_outputs": [
+              "plaintext"
+            ]
+          }
+        ],
+        "lemmas": [
+          {
+            "name": "executable",
+            "kind": "exists-trace",
+            "goal": "honest send and receive traces must be executable",
+            "uses_actions": [
+              "Sent",
+              "Received"
+            ]
+          },
+          {
+            "name": "message_secret",
+            "kind": "security",
+            "goal": "the fresh application message remains secret",
+            "uses_actions": [
+              "MessageSecret"
+            ]
+          },
+          {
+            "name": "no_sender_auth",
+            "kind": "security",
+            "goal": "do not add a sender-authentication claim",
+            "uses_actions": [
+              "Sent"
+            ]
+          }
+        ],
+        "obligation_map": [
+          {
+            "obligation_id": "O_sim",
+            "evidence_source": "tamarin_plan_validator",
+            "plan_elements": [
+              "Setup_Pk",
+              "Setup_Ltk",
+              "Step_1_Sent",
+              "Step_2_Received",
+              "executable",
+              "message_secret",
+              "no_sender_auth"
+            ]
+          },
+          {
+            "obligation_id": "O_live_theta",
+            "evidence_source": "tamarin_prover",
+            "plan_elements": [
+              "Setup_Pk",
+              "Setup_Ltk",
+              "Step_1_Sent",
+              "Step_2_Received",
+              "executable",
+              "message_secret",
+              "no_sender_auth"
+            ]
+          },
+          {
+            "obligation_id": "O_pres_snd",
+            "evidence_source": "tamarin_plan_validator",
+            "plan_elements": [
+              "Setup_Pk",
+              "Setup_Ltk",
+              "Step_1_Sent",
+              "Step_2_Received",
+              "executable",
+              "message_secret",
+              "no_sender_auth"
+            ]
+          },
+          {
+            "obligation_id": "O_proof",
+            "evidence_source": "tamarin_prover",
+            "plan_elements": [
+              "Setup_Pk",
+              "Setup_Ltk",
+              "Step_1_Sent",
+              "Step_2_Received",
+              "executable",
+              "message_secret",
+              "no_sender_auth"
+            ]
+          },
+          {
+            "obligation_id": "Tamarin_check",
+            "evidence_source": "tamarin_prover",
+            "plan_elements": [
+              "Setup_Pk",
+              "Setup_Ltk",
+              "Step_1_Sent",
+              "Step_2_Received",
+              "executable",
+              "message_secret",
+              "no_sender_auth"
+            ]
+          }
+        ],
+        "repair_policy": {
+          "immutable": [
+            "protocol_ir_sha256",
+            "message_order",
+            "goal_lemma_map"
+          ],
+          "strategy": "minimal change restricted to failed obligations"
+        }
+      },
+      "tamarin_plan_validation": {
+        "schema_version": "1.0",
+        "passed": true,
+        "violations": [],
+        "normalizations": [],
+        "tamarin_plan": {
+          "schema_version": "1.0",
+          "theory_name": "PublicKeyEncryptedMessage",
+          "builtins": [
+            "asymmetric-encryption"
+          ],
+          "action_facts": [
+            {
+              "name": "MessageSecret",
+              "arity": 1,
+              "parameters": [
+                "plaintext"
+              ]
+            },
+            {
+              "name": "Sent",
+              "arity": 3,
+              "parameters": [
+                "sender",
+                "receiver",
+                "plaintext"
+              ]
+            },
+            {
+              "name": "Received",
+              "arity": 3,
+              "parameters": [
+                "sender",
+                "receiver",
+                "plaintext"
+              ]
+            }
+          ],
+          "state_facts": [
+            {
+              "name": "Pk",
+              "arity": 2,
+              "parameters": [
+                "receiver",
+                "public_key"
+              ],
+              "persistent": true,
+              "initially_available": true
+            },
+            {
+              "name": "Ltk",
+              "arity": 2,
+              "parameters": [
+                "receiver",
+                "private_key"
+              ],
+              "persistent": true,
+              "initially_available": true
+            }
+          ],
+          "rules": [
+            {
+              "name": "Setup_Pk",
+              "covers_steps": [],
+              "consumes_state": [],
+              "produces_state": [
+                "Pk"
+              ],
+              "emits_actions": [],
+              "fresh_values": [
+                "receiver",
+                "public_key"
+              ],
+              "network_inputs": [],
+              "network_outputs": []
+            },
+            {
+              "name": "Setup_Ltk",
+              "covers_steps": [],
+              "consumes_state": [],
+              "produces_state": [
+                "Ltk"
+              ],
+              "emits_actions": [],
+              "fresh_values": [
+                "receiver",
+                "private_key"
+              ],
+              "network_inputs": [],
+              "network_outputs": []
+            },
+            {
+              "name": "Step_1_Sent",
+              "covers_steps": [
+                1
+              ],
+              "consumes_state": [
+                "Pk"
+              ],
+              "produces_state": [],
+              "emits_actions": [
+                "Sent"
+              ],
+              "fresh_values": [
+                "plaintext"
+              ],
+              "network_inputs": [],
+              "network_outputs": [
+                "aenc(plaintext, public_key)"
+              ]
+            },
+            {
+              "name": "Step_2_Received",
+              "covers_steps": [
+                2
+              ],
+              "consumes_state": [
+                "Ltk"
+              ],
+              "produces_state": [],
+              "emits_actions": [
+                "Received"
+              ],
+              "fresh_values": [],
+              "network_inputs": [
+                "plaintext"
+              ],
+              "network_outputs": [
+                "plaintext"
+              ]
+            }
+          ],
+          "lemmas": [
+            {
+              "name": "executable",
+              "kind": "exists-trace",
+              "goal": "honest send and receive traces must be executable",
+              "uses_actions": [
+                "Sent",
+                "Received"
+              ]
+            },
+            {
+              "name": "message_secret",
+              "kind": "security",
+              "goal": "the fresh application message remains secret",
+              "uses_actions": [
+                "MessageSecret"
+              ]
+            },
+            {
+              "name": "no_sender_auth",
+              "kind": "security",
+              "goal": "do not add a sender-authentication claim",
+              "uses_actions": [
+                "Sent"
+              ]
+            }
+          ],
+          "obligation_map": [
+            {
+              "obligation_id": "O_sim",
+              "evidence_source": "tamarin_plan_validator",
+              "plan_elements": [
+                "Setup_Pk",
+                "Setup_Ltk",
+                "Step_1_Sent",
+                "Step_2_Received",
+                "executable",
+                "message_secret",
+                "no_sender_auth"
+              ]
+            },
+            {
+              "obligation_id": "O_live_theta",
+              "evidence_source": "tamarin_prover",
+              "plan_elements": [
+                "Setup_Pk",
+                "Setup_Ltk",
+                "Step_1_Sent",
+                "Step_2_Received",
+                "executable",
+                "message_secret",
+                "no_sender_auth"
+              ]
+            },
+            {
+              "obligation_id": "O_pres_snd",
+              "evidence_source": "tamarin_plan_validator",
+              "plan_elements": [
+                "Setup_Pk",
+                "Setup_Ltk",
+                "Step_1_Sent",
+                "Step_2_Received",
+                "executable",
+                "message_secret",
+                "no_sender_auth"
+              ]
+            },
+            {
+              "obligation_id": "O_proof",
+              "evidence_source": "tamarin_prover",
+              "plan_elements": [
+                "Setup_Pk",
+                "Setup_Ltk",
+                "Step_1_Sent",
+                "Step_2_Received",
+                "executable",
+                "message_secret",
+                "no_sender_auth"
+              ]
+            },
+            {
+              "obligation_id": "Tamarin_check",
+              "evidence_source": "tamarin_prover",
+              "plan_elements": [
+                "Setup_Pk",
+                "Setup_Ltk",
+                "Step_1_Sent",
+                "Step_2_Received",
+                "executable",
+                "message_secret",
+                "no_sender_auth"
+              ]
+            }
+          ],
+          "repair_policy": {
+            "immutable": [
+              "protocol_ir_sha256",
+              "message_order",
+              "goal_lemma_map"
+            ],
+            "strategy": "minimal change restricted to failed obligations"
+          }
+        },
+        "tamarin_plan_sha256": "caef967c1b29e8f87b1cdfd841b22bae2abffc983af941f3cb7debecbe15ec47",
+        "protocol_ir_sha256": "969c47ed75e2d2d76e11ab34720832da901656a8b020fcbc495207b6609cd83a"
+      },
+      "property_ast": {
+        "schema_version": "1.0",
+        "properties": [
+          {
+            "kind": "reachability",
+            "lemma_name": "executable",
+            "goal": "honest send and receive traces must be executable",
+            "events": [
+              {
+                "action": "Sent",
+                "arguments": [
+                  "sender",
+                  "receiver",
+                  "plaintext"
+                ]
+              },
+              {
+                "action": "Received",
+                "arguments": [
+                  "sender",
+                  "receiver",
+                  "plaintext"
+                ]
+              }
+            ],
+            "ordered": true
+          },
+          {
+            "kind": "secrecy",
+            "lemma_name": "message_secret",
+            "goal": "the fresh application message remains secret",
+            "secret_event": {
+              "action": "MessageSecret",
+              "arguments": [
+                "plaintext"
+              ]
+            },
+            "secret_variable": "plaintext",
+            "compromise_exceptions": []
+          },
+          {
+            "kind": "correspondence",
+            "lemma_name": "no_sender_auth",
+            "goal": "do not add a sender-authentication claim",
+            "trigger": {
+              "action": "Sent",
+              "arguments": [
+                "sender",
+                "receiver",
+                "plaintext"
+              ]
+            },
+            "witness": {
+              "action": "Sent",
+              "arguments": [
+                "sender",
+                "receiver",
+                "plaintext"
+              ]
+            },
+            "strictly_before": false
+          }
+        ]
+      },
+      "property_ast_validation": {
+        "schema_version": "1.0",
+        "passed": true,
+        "violations": [],
+        "property_ast": {
+          "schema_version": "1.0",
+          "properties": [
+            {
+              "kind": "reachability",
+              "lemma_name": "executable",
+              "goal": "honest send and receive traces must be executable",
+              "events": [
+                {
+                  "action": "Sent",
+                  "arguments": [
+                    "sender",
+                    "receiver",
+                    "plaintext"
+                  ]
+                },
+                {
+                  "action": "Received",
+                  "arguments": [
+                    "sender",
+                    "receiver",
+                    "plaintext"
+                  ]
+                }
+              ],
+              "ordered": true
+            },
+            {
+              "kind": "secrecy",
+              "lemma_name": "message_secret",
+              "goal": "the fresh application message remains secret",
+              "secret_event": {
+                "action": "MessageSecret",
+                "arguments": [
+                  "plaintext"
+                ]
+              },
+              "secret_variable": "plaintext",
+              "compromise_exceptions": []
+            },
+            {
+              "kind": "correspondence",
+              "lemma_name": "no_sender_auth",
+              "goal": "do not add a sender-authentication claim",
+              "trigger": {
+                "action": "Sent",
+                "arguments": [
+                  "sender",
+                  "receiver",
+                  "plaintext"
+                ]
+              },
+              "witness": {
+                "action": "Sent",
+                "arguments": [
+                  "sender",
+                  "receiver",
+                  "plaintext"
+                ]
+              },
+              "strictly_before": false
+            }
+          ]
+        },
+        "property_ast_sha256": "71f67b9d9d44d3aed2c4afe1586ddb766babf1431e73c06bb3f612a8b08774ce",
+        "protocol_ir_sha256": "969c47ed75e2d2d76e11ab34720832da901656a8b020fcbc495207b6609cd83a",
+        "normalizations": []
+      },
+      "codegen_units": [
+        {
+          "kind": "rule",
+          "name": "Setup_Pk",
+          "let_bindings": [],
+          "premises": [
+            {
+              "name": "Fr",
+              "arguments": [
+                "~receiver"
+              ],
+              "persistent": false
+            },
+            {
+              "name": "Fr",
+              "arguments": [
+                "~public_key"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [],
+          "conclusions": [
+            {
+              "name": "Pk",
+              "arguments": [
+                "~receiver",
+                "~public_key"
+              ],
+              "persistent": true
+            }
+          ]
+        },
+        {
+          "kind": "rule",
+          "name": "Setup_Ltk",
+          "let_bindings": [],
+          "premises": [
+            {
+              "name": "Fr",
+              "arguments": [
+                "~receiver"
+              ],
+              "persistent": false
+            },
+            {
+              "name": "Fr",
+              "arguments": [
+                "~private_key"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [],
+          "conclusions": [
+            {
+              "name": "Ltk",
+              "arguments": [
+                "~receiver",
+                "~private_key"
+              ],
+              "persistent": true
+            }
+          ]
+        },
+        {
+          "kind": "rule",
+          "name": "Step_1_Sent",
+          "let_bindings": [],
+          "premises": [
+            {
+              "name": "Fr",
+              "arguments": [
+                "~plaintext"
+              ],
+              "persistent": false
+            },
+            {
+              "name": "Pk",
+              "arguments": [
+                "$receiver",
+                "~public_key"
+              ],
+              "persistent": true
+            }
+          ],
+          "actions": [
+            {
+              "name": "Sent",
+              "arguments": [
+                "$sender",
+                "$receiver",
+                "~plaintext"
+              ]
+            }
+          ],
+          "conclusions": [
+            {
+              "name": "Out",
+              "arguments": [
+                "aenc(~plaintext, ~public_key)"
+              ],
+              "persistent": false
+            }
+          ]
+        },
+        {
+          "kind": "rule",
+          "name": "Step_2_Received",
+          "let_bindings": [],
+          "premises": [
+            {
+              "name": "Ltk",
+              "arguments": [
+                "$receiver",
+                "~private_key"
+              ],
+              "persistent": true
+            },
+            {
+              "name": "In",
+              "arguments": [
+                "~plaintext"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [
+            {
+              "name": "Received",
+              "arguments": [
+                "$sender",
+                "$receiver",
+                "~plaintext"
+              ]
+            }
+          ],
+          "conclusions": [
+            {
+              "name": "Out",
+              "arguments": [
+                "~plaintext"
+              ],
+              "persistent": false
+            }
+          ]
+        },
+        {
+          "kind": "lemma",
+          "name": "executable",
+          "trace_quantifier": "exists-trace",
+          "attributes": [],
+          "formula": {
+            "kind": "quantifier",
+            "quantifier": "exists",
+            "variables": [
+              {
+                "name": "sender",
+                "sort": "message"
+              },
+              {
+                "name": "receiver",
+                "sort": "message"
+              },
+              {
+                "name": "plaintext",
+                "sort": "message"
+              },
+              {
+                "name": "i1",
+                "sort": "time"
+              },
+              {
+                "name": "i2",
+                "sort": "time"
+              }
+            ],
+            "body": {
+              "kind": "and",
+              "operands": [
+                {
+                  "kind": "action",
+                  "fact": {
+                    "name": "Sent",
+                    "arguments": [
+                      "sender",
+                      "receiver",
+                      "plaintext"
+                    ]
+                  },
+                  "timepoint": "#i1"
+                },
+                {
+                  "kind": "action",
+                  "fact": {
+                    "name": "Received",
+                    "arguments": [
+                      "sender",
+                      "receiver",
+                      "plaintext"
+                    ]
+                  },
+                  "timepoint": "#i2"
+                },
+                {
+                  "kind": "order",
+                  "left": "#i1",
+                  "right": "#i2",
+                  "operator": "<"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "lemma",
+          "name": "message_secret",
+          "trace_quantifier": "all-traces",
+          "attributes": [],
+          "formula": {
+            "kind": "quantifier",
+            "quantifier": "all",
+            "variables": [
+              {
+                "name": "plaintext",
+                "sort": "message"
+              },
+              {
+                "name": "i",
+                "sort": "time"
+              }
+            ],
+            "body": {
+              "kind": "implies",
+              "left": {
+                "kind": "action",
+                "fact": {
+                  "name": "MessageSecret",
+                  "arguments": [
+                    "plaintext"
+                  ]
+                },
+                "timepoint": "#i"
+              },
+              "right": {
+                "kind": "not",
+                "operand": {
+                  "kind": "quantifier",
+                  "quantifier": "exists",
+                  "variables": [
+                    {
+                      "name": "k",
+                      "sort": "time"
+                    }
+                  ],
+                  "body": {
+                    "kind": "action",
+                    "fact": {
+                      "name": "K",
+                      "arguments": [
+                        "plaintext"
+                      ]
+                    },
+                    "timepoint": "#k"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "kind": "lemma",
+          "name": "no_sender_auth",
+          "trace_quantifier": "all-traces",
+          "attributes": [],
+          "formula": {
+            "kind": "quantifier",
+            "quantifier": "all",
+            "variables": [
+              {
+                "name": "sender",
+                "sort": "message"
+              },
+              {
+                "name": "receiver",
+                "sort": "message"
+              },
+              {
+                "name": "plaintext",
+                "sort": "message"
+              },
+              {
+                "name": "i",
+                "sort": "time"
+              }
+            ],
+            "body": {
+              "kind": "implies",
+              "left": {
+                "kind": "action",
+                "fact": {
+                  "name": "Sent",
+                  "arguments": [
+                    "sender",
+                    "receiver",
+                    "plaintext"
+                  ]
+                },
+                "timepoint": "#i"
+              },
+              "right": {
+                "kind": "quantifier",
+                "quantifier": "exists",
+                "variables": [
+                  {
+                    "name": "j",
+                    "sort": "time"
+                  }
+                ],
+                "body": {
+                  "kind": "action",
+                  "fact": {
+                    "name": "Sent",
+                    "arguments": [
+                      "sender",
+                      "receiver",
+                      "plaintext"
+                    ]
+                  },
+                  "timepoint": "#j"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "codegen_validation": {
+        "schema_version": "1.0",
+        "passed": true,
+        "violations": [],
+        "codegen_units": [
+          {
+            "kind": "rule",
+            "name": "Setup_Pk",
+            "let_bindings": [],
+            "premises": [
+              {
+                "name": "Fr",
+                "arguments": [
+                  "~receiver"
+                ],
+                "persistent": false
+              },
+              {
+                "name": "Fr",
+                "arguments": [
+                  "~public_key"
+                ],
+                "persistent": false
+              }
+            ],
+            "actions": [],
+            "conclusions": [
+              {
+                "name": "Pk",
+                "arguments": [
+                  "~receiver",
+                  "~public_key"
+                ],
+                "persistent": true
+              }
+            ]
+          },
+          {
+            "kind": "rule",
+            "name": "Setup_Ltk",
+            "let_bindings": [],
+            "premises": [
+              {
+                "name": "Fr",
+                "arguments": [
+                  "~receiver"
+                ],
+                "persistent": false
+              },
+              {
+                "name": "Fr",
+                "arguments": [
+                  "~private_key"
+                ],
+                "persistent": false
+              }
+            ],
+            "actions": [],
+            "conclusions": [
+              {
+                "name": "Ltk",
+                "arguments": [
+                  "~receiver",
+                  "~private_key"
+                ],
+                "persistent": true
+              }
+            ]
+          },
+          {
+            "kind": "rule",
+            "name": "Step_1_Sent",
+            "let_bindings": [],
+            "premises": [
+              {
+                "name": "Fr",
+                "arguments": [
+                  "~plaintext"
+                ],
+                "persistent": false
+              },
+              {
+                "name": "Pk",
+                "arguments": [
+                  "$receiver",
+                  "~public_key"
+                ],
+                "persistent": true
+              }
+            ],
+            "actions": [
+              {
+                "name": "Sent",
+                "arguments": [
+                  "$sender",
+                  "$receiver",
+                  "~plaintext"
+                ]
+              }
+            ],
+            "conclusions": [
+              {
+                "name": "Out",
+                "arguments": [
+                  "aenc(~plaintext, ~public_key)"
+                ],
+                "persistent": false
+              }
+            ]
+          },
+          {
+            "kind": "rule",
+            "name": "Step_2_Received",
+            "let_bindings": [],
+            "premises": [
+              {
+                "name": "Ltk",
+                "arguments": [
+                  "$receiver",
+                  "~private_key"
+                ],
+                "persistent": true
+              },
+              {
+                "name": "In",
+                "arguments": [
+                  "~plaintext"
+                ],
+                "persistent": false
+              }
+            ],
+            "actions": [
+              {
+                "name": "Received",
+                "arguments": [
+                  "$sender",
+                  "$receiver",
+                  "~plaintext"
+                ]
+              }
+            ],
+            "conclusions": [
+              {
+                "name": "Out",
+                "arguments": [
+                  "~plaintext"
+                ],
+                "persistent": false
+              }
+            ]
+          },
+          {
+            "kind": "lemma",
+            "name": "executable",
+            "trace_quantifier": "exists-trace",
+            "attributes": [],
+            "formula": {
+              "kind": "quantifier",
+              "quantifier": "exists",
+              "variables": [
+                {
+                  "name": "sender",
+                  "sort": "message"
+                },
+                {
+                  "name": "receiver",
+                  "sort": "message"
+                },
+                {
+                  "name": "plaintext",
+                  "sort": "message"
+                },
+                {
+                  "name": "i1",
+                  "sort": "time"
+                },
+                {
+                  "name": "i2",
+                  "sort": "time"
+                }
+              ],
+              "body": {
+                "kind": "and",
+                "operands": [
+                  {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Sent",
+                      "arguments": [
+                        "sender",
+                        "receiver",
+                        "plaintext"
+                      ]
+                    },
+                    "timepoint": "#i1"
+                  },
+                  {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Received",
+                      "arguments": [
+                        "sender",
+                        "receiver",
+                        "plaintext"
+                      ]
+                    },
+                    "timepoint": "#i2"
+                  },
+                  {
+                    "kind": "order",
+                    "left": "#i1",
+                    "right": "#i2",
+                    "operator": "<"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "kind": "lemma",
+            "name": "message_secret",
+            "trace_quantifier": "all-traces",
+            "attributes": [],
+            "formula": {
+              "kind": "quantifier",
+              "quantifier": "all",
+              "variables": [
+                {
+                  "name": "plaintext",
+                  "sort": "message"
+                },
+                {
+                  "name": "i",
+                  "sort": "time"
+                }
+              ],
+              "body": {
+                "kind": "implies",
+                "left": {
+                  "kind": "action",
+                  "fact": {
+                    "name": "MessageSecret",
+                    "arguments": [
+                      "plaintext"
+                    ]
+                  },
+                  "timepoint": "#i"
+                },
+                "right": {
+                  "kind": "not",
+                  "operand": {
+                    "kind": "quantifier",
+                    "quantifier": "exists",
+                    "variables": [
+                      {
+                        "name": "k",
+                        "sort": "time"
+                      }
+                    ],
+                    "body": {
+                      "kind": "action",
+                      "fact": {
+                        "name": "K",
+                        "arguments": [
+                          "plaintext"
+                        ]
+                      },
+                      "timepoint": "#k"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "kind": "lemma",
+            "name": "no_sender_auth",
+            "trace_quantifier": "all-traces",
+            "attributes": [],
+            "formula": {
+              "kind": "quantifier",
+              "quantifier": "all",
+              "variables": [
+                {
+                  "name": "sender",
+                  "sort": "message"
+                },
+                {
+                  "name": "receiver",
+                  "sort": "message"
+                },
+                {
+                  "name": "plaintext",
+                  "sort": "message"
+                },
+                {
+                  "name": "i",
+                  "sort": "time"
+                }
+              ],
+              "body": {
+                "kind": "implies",
+                "left": {
+                  "kind": "action",
+                  "fact": {
+                    "name": "Sent",
+                    "arguments": [
+                      "sender",
+                      "receiver",
+                      "plaintext"
+                    ]
+                  },
+                  "timepoint": "#i"
+                },
+                "right": {
+                  "kind": "quantifier",
+                  "quantifier": "exists",
+                  "variables": [
+                    {
+                      "name": "j",
+                      "sort": "time"
+                    }
+                  ],
+                  "body": {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Sent",
+                      "arguments": [
+                        "sender",
+                        "receiver",
+                        "plaintext"
+                      ]
+                    },
+                    "timepoint": "#j"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "codegen_units_sha256": "8fe957185926376fd67b48fcbd1963cfab2a129d30c69c1e81a5e8c282c908bc",
+        "protocol_ir_sha256": "969c47ed75e2d2d76e11ab34720832da901656a8b020fcbc495207b6609cd83a",
+        "tamarin_plan_sha256": "caef967c1b29e8f87b1cdfd841b22bae2abffc983af941f3cb7debecbe15ec47",
+        "property_ast": {
+          "schema_version": "1.0",
+          "properties": [
+            {
+              "kind": "reachability",
+              "lemma_name": "executable",
+              "goal": "honest send and receive traces must be executable",
+              "events": [
+                {
+                  "action": "Sent",
+                  "arguments": [
+                    "sender",
+                    "receiver",
+                    "plaintext"
+                  ]
+                },
+                {
+                  "action": "Received",
+                  "arguments": [
+                    "sender",
+                    "receiver",
+                    "plaintext"
+                  ]
+                }
+              ],
+              "ordered": true
+            },
+            {
+              "kind": "secrecy",
+              "lemma_name": "message_secret",
+              "goal": "the fresh application message remains secret",
+              "secret_event": {
+                "action": "MessageSecret",
+                "arguments": [
+                  "plaintext"
+                ]
+              },
+              "secret_variable": "plaintext",
+              "compromise_exceptions": []
+            },
+            {
+              "kind": "correspondence",
+              "lemma_name": "no_sender_auth",
+              "goal": "do not add a sender-authentication claim",
+              "trigger": {
+                "action": "Sent",
+                "arguments": [
+                  "sender",
+                  "receiver",
+                  "plaintext"
+                ]
+              },
+              "witness": {
+                "action": "Sent",
+                "arguments": [
+                  "sender",
+                  "receiver",
+                  "plaintext"
+                ]
+              },
+              "strictly_before": false
+            }
+          ]
+        },
+        "property_ast_validation": {
+          "schema_version": "1.0",
+          "passed": true,
+          "violations": [],
+          "property_ast": {
+            "schema_version": "1.0",
+            "properties": [
+              {
+                "kind": "reachability",
+                "lemma_name": "executable",
+                "goal": "honest send and receive traces must be executable",
+                "events": [
+                  {
+                    "action": "Sent",
+                    "arguments": [
+                      "sender",
+                      "receiver",
+                      "plaintext"
+                    ]
+                  },
+                  {
+                    "action": "Received",
+                    "arguments": [
+                      "sender",
+                      "receiver",
+                      "plaintext"
+                    ]
+                  }
+                ],
+                "ordered": true
+              },
+              {
+                "kind": "secrecy",
+                "lemma_name": "message_secret",
+                "goal": "the fresh application message remains secret",
+                "secret_event": {
+                  "action": "MessageSecret",
+                  "arguments": [
+                    "plaintext"
+                  ]
+                },
+                "secret_variable": "plaintext",
+                "compromise_exceptions": []
+              },
+              {
+                "kind": "correspondence",
+                "lemma_name": "no_sender_auth",
+                "goal": "do not add a sender-authentication claim",
+                "trigger": {
+                  "action": "Sent",
+                  "arguments": [
+                    "sender",
+                    "receiver",
+                    "plaintext"
+                  ]
+                },
+                "witness": {
+                  "action": "Sent",
+                  "arguments": [
+                    "sender",
+                    "receiver",
+                    "plaintext"
+                  ]
+                },
+                "strictly_before": false
+              }
+            ]
+          },
+          "property_ast_sha256": "71f67b9d9d44d3aed2c4afe1586ddb766babf1431e73c06bb3f612a8b08774ce",
+          "protocol_ir_sha256": "969c47ed75e2d2d76e11ab34720832da901656a8b020fcbc495207b6609cd83a",
+          "normalizations": []
+        }
+      },
+      "source_sha256": "df3bbcf5f7fd0ca0be0bf629dd825b296125718fa567fd3496003427e6f5bfa8",
+      "ir_sha256": "969c47ed75e2d2d76e11ab34720832da901656a8b020fcbc495207b6609cd83a",
+      "model_sha256": "bd27eddd816bc77a1a365fa775ffce92963fb4ac233c3fd54c3c4a5611cb7f2e"
+    },
+    "error": null
+  },
+  "benchmark_job": {
+    "schema_version": "1.0",
+    "job_id": "828f56af3d184965",
+    "state": "failed",
+    "created_at": "2026-08-13T09:55:34.434327+00:00",
+    "updated_at": "2026-08-13T09:55:36.236605+00:00",
+    "mode": "candidate",
+    "case_id": "public_key_encryption",
+    "candidate_filename": "public_key_encryption.spthy",
+    "options": {
+      "include_variants": false,
+      "timeout_seconds": 180,
+      "jobs": 1
+    },
+    "return_code": 1,
+    "error": "Tamarin: tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023\n案例数: 1\n[FAILED ] public_key_encryption: syntax_wellformed=passed, executability=interface_error, property_verification=not_run, semantic_fidelity=not_run\n\n端到端汇总\n  通过案例:               0/1\n  参考模型通过:           0/1\n  语法通过率 PR:          100.00%\n  良构通过率 WFR:         100.00%\n  可执行率 ER:            0.00%\n  可达性 obligations:     0/2\n  性质结果准确率 VRA:     0.00%\n  正向证明成功率 PSR:     0.00%\n  攻击发现率 ADR:         N/A\n  语义契约得分 SC:        0.00%\n  性质 oracle 匹配:       0/1\n  语义约束匹配:           0/4\n  全链通过率:             0.00%\n  第二层跳过:             0\n  未知案例:               0\n报告目录: /home/leezx/sylph-tr-runner/artifacts/benchmark-api/828f56af3d184965/report",
+    "summary": {
+      "metadata": {
+        "schema_version": "2.0",
+        "sylph_tr_version": "0.3.0.dev0",
+        "generated_at": "2026-08-13T09:55:36.051044+00:00",
+        "toolchain": {
+          "tamarin_binary": "/home/leezx/.local/opt/tamarin-1.12.0/tamarin-prover",
+          "tamarin_binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+          "tamarin_version_full": "tamarin-prover 1.12.0, (C) David Basin, Cas Cremers, Jannik Dreier, Simon Meier, Ralf Sasse, Benedikt Schmidt, 2010-2023\n\nThis program comes with ABSOLUTELY NO WARRANTY. It is free software, and you\nare welcome to redistribute it according to its LICENSE, see\n'https://github.com/tamarin-prover/tamarin-prover/blob/master/LICENSE'.\n\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.5.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\nmaude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.",
+          "maude_binary": "/usr/bin/maude",
+          "maude_version": "3.5.1",
+          "graphviz_dot_binary": "/usr/bin/dot",
+          "graphviz_version": "dot - graphviz version 14.1.2 (0)"
+        },
+        "timeout_seconds": 180.0,
+        "extra_args": [
+          "--derivcheck-timeout=30"
+        ],
+        "candidates_dir": "/home/leezx/sylph-tr-runner/artifacts/benchmark-api/828f56af3d184965/candidates",
+        "pipeline_stages": [
+          "syntax_wellformed",
+          "executability",
+          "property_verification",
+          "semantic_fidelity"
+        ],
+        "python_version": "3.14.4",
+        "platform": "Linux-7.0.0-28-generic-x86_64-with-glibc2.43"
+      },
+      "summary": {
+        "total_cases": 1,
+        "passed_cases": 0,
+        "failed_cases": 1,
+        "unknown_cases": 0,
+        "reference_cases": 1,
+        "reference_passed": 0,
+        "variant_cases": 0,
+        "variant_passed": 0,
+        "syntax_passed": 1,
+        "wellformed_passed": 1,
+        "reachability_total": 2,
+        "reachability_verified": 0,
+        "executable_cases": 0,
+        "executability_skipped": 0,
+        "property_total": 1,
+        "property_evaluated": 0,
+        "property_correct": 0,
+        "verified_expected": 1,
+        "verified_correct": 0,
+        "falsified_expected": 0,
+        "falsified_correct": 0,
+        "semantic_total": 4,
+        "semantic_correct": 0,
+        "pr": 1.0,
+        "wfr": 1.0,
+        "er": 0.0,
+        "vra": 0.0,
+        "psr": 0.0,
+        "adr": null,
+        "sc": 0.0,
+        "pipeline_pass_rate": 0.0
+      }
+    },
+    "results": [
+      {
+        "case_id": "public_key_encryption",
+        "variant_id": null,
+        "case_root": "/home/leezx/sylph-tr-runner/benchmarks/sylph_tr_legacy/cases/public_key_encryption",
+        "model_path": "/home/leezx/sylph-tr-runner/artifacts/benchmark-api/828f56af3d184965/candidates/public_key_encryption.spthy",
+        "source_sha256": "bd27eddd816bc77a1a365fa775ffce92963fb4ac233c3fd54c3c4a5611cb7f2e",
+        "project_sha256": "1cf5dcba4b41fffad559ba607585f20e52fd7e09b3fffdae1c2a0bf2d16eab38",
+        "oracle_sha256": "d6c9e28d6852bca99e75fbe677324b13da7d5905b6a67b4f78c0155dff257a6e",
+        "overall_outcome": "failed",
+        "stages": [
+          {
+            "name": "syntax_wellformed",
+            "outcome": "passed",
+            "observed_status": "passed",
+            "expected_status": "passed",
+            "duration_seconds": 0.70272,
+            "diagnostic": "Tamarin 解析和良构检查均通过。",
+            "command": [
+              "/home/leezx/.local/opt/tamarin-1.12.0/tamarin-prover",
+              "public_key_encryption.spthy",
+              "--quit-on-warning",
+              "--derivcheck-timeout=30"
+            ],
+            "return_code": 0,
+            "stdout": "theory PublicKeyEncryptedMessage\n\nbegin\n\n// Function signature and definition of the equational theory E\n\nfunctions: adec/2, aenc/2, fst/1, pair/2, pk/1, snd/1\nequations:\n    adec(aenc(x.1, pk(x.2)), x.2) = x.1,\n    fst(<x.1, x.2>) = x.1,\n    snd(<x.1, x.2>) = x.2\n\nrule (modulo E) Setup_Pk:\n   [ Fr( ~receiver ), Fr( ~public_key ) ]\n  -->\n   [ !Pk( ~receiver, ~public_key ) ]\n\n  /* has exactly the trivial AC variant */\n\nrule (modulo E) Setup_Ltk:\n   [ Fr( ~receiver ), Fr( ~private_key ) ]\n  -->\n   [ !Ltk( ~receiver, ~private_key ) ]\n\n  /* has exactly the trivial AC variant */\n\nrule (modulo E) Step_1_Sent:\n   [ Fr( ~plaintext ), !Pk( $receiver, ~public_key ) ]\n  --[ Sent( $sender, $receiver, ~plaintext ) ]->\n   [ Out( aenc(~plaintext, ~public_key) ) ]\n\n  /* has exactly the trivial AC variant */\n\nrule (modulo E) Step_2_Received:\n   [ !Ltk( $receiver, ~private_key ), In( ~plaintext ) ]\n  --[ Received( $sender, $receiver, ~plaintext ) ]->\n   [ Out( ~plaintext ) ]\n\n  /* has exactly the trivial AC variant */\n\nlemma executable:\n  exists-trace\n  \"∃ sender receiver plaintext #i1 #i2.\n    ((Sent( sender, receiver, plaintext ) @ #i1) ∧\n     (Received( sender, receiver, plaintext ) @ #i2)) ∧\n    (#i1 < #i2)\"\n/*\nguarded formula characterizing all satisfying traces:\n\"∃ sender receiver plaintext #i1 #i2.\n  (Sent( sender, receiver, plaintext ) @ #i1) ∧\n  (Received( sender, receiver, plaintext ) @ #i2)\n ∧\n  #i1 < #i2\"\n*/\nby sorry\n\nlemma message_secret:\n  all-traces\n  \"∀ plaintext #i.\n    (MessageSecret( plaintext ) @ #i) ⇒ (¬(∃ #k. K( plaintext ) @ #k))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ plaintext #i.\n  (MessageSecret( plaintext ) @ #i) ∧ ∃ #k. (K( plaintext ) @ #k)\"\n*/\nby sorry\n\nlemma no_sender_auth:\n  all-traces\n  \"∀ sender receiver plaintext #i.\n    (Sent( sender, receiver, plaintext ) @ #i) ⇒\n    (∃ #j. Sent( sender, receiver, plaintext ) @ #j)\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ sender receiver plaintext #i.\n  (Sent( sender, receiver, plaintext ) @ #i)\n ∧\n  ∀ #j. (Sent( sender, receiver, plaintext ) @ #j) ⇒ ⊥\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.5.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: public_key_encryption.spthy\n\n  processing time: 0.54s\n  \n  executable (exists-trace): analysis incomplete (1 steps)\n  message_secret (all-traces): analysis incomplete (1 steps)\n  no_sender_auth (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n",
+            "stderr": "maude tool: 'maude'\n checking version: 3.5.1. OK.\n checking installation: OK.\n[Theory PublicKeyEncryptedMessage] Theory loaded\n[Theory PublicKeyEncryptedMessage] Theory translated\n[Theory PublicKeyEncryptedMessage] Derivation checks started\n[Theory PublicKeyEncryptedMessage] Derivation checks ended\n[Theory PublicKeyEncryptedMessage] Theory closed\n",
+            "details": {
+              "source_sha256": "bd27eddd816bc77a1a365fa775ffce92963fb4ac233c3fd54c3c4a5611cb7f2e",
+              "project_sha256": "1cf5dcba4b41fffad559ba607585f20e52fd7e09b3fffdae1c2a0bf2d16eab38",
+              "prepared_sha256": "bd27eddd816bc77a1a365fa775ffce92963fb4ac233c3fd54c3c4a5611cb7f2e",
+              "included_files": [],
+              "hidden_fragment_sha256": {},
+              "action_arities": {
+                "Received": [
+                  3
+                ],
+                "Sent": [
+                  3
+                ]
+              },
+              "syntax_ok": true,
+              "wellformed_ok": true,
+              "output_truncated": false,
+              "output_path": "/tmp/sylph-tr-case-me48oy8r/public_key_encryption.spthy"
+            }
+          },
+          {
+            "name": "executability",
+            "outcome": "failed",
+            "observed_status": "interface_error",
+            "expected_status": "all_mandatory_match",
+            "duration_seconds": 0.0,
+            "diagnostic": "MessageSecret/1 未满足，候选观察到的元数为 missing",
+            "command": [],
+            "return_code": null,
+            "stdout": "",
+            "stderr": "",
+            "details": {
+              "source_sha256": "bd27eddd816bc77a1a365fa775ffce92963fb4ac233c3fd54c3c4a5611cb7f2e",
+              "project_sha256": "1cf5dcba4b41fffad559ba607585f20e52fd7e09b3fffdae1c2a0bf2d16eab38",
+              "prepared_sha256": "6108bab9864bb95a3e4578b8114f3c1da1a8cd304ae40335a9c376860f0b5d88",
+              "included_files": [],
+              "hidden_fragment_sha256": {
+                "hidden_reachability.spthy.inc": "e0284ace8cc1af41e8cad879646f375548a63d7212c1d4e0e0cc56d280201c6c"
+              },
+              "action_arities": {
+                "Received": [
+                  3
+                ],
+                "Sent": [
+                  3
+                ]
+              },
+              "interface_errors": [
+                "MessageSecret/1 未满足，候选观察到的元数为 missing"
+              ],
+              "obligations": [
+                {
+                  "id": "sent_reachable",
+                  "lemma": "SylphTR_Reach_Sent",
+                  "category": "executability",
+                  "mandatory": true,
+                  "expected": "verified",
+                  "observed": "not_run",
+                  "matched": false
+                },
+                {
+                  "id": "received_reachable",
+                  "lemma": "SylphTR_Reach_Received",
+                  "category": "executability",
+                  "mandatory": true,
+                  "expected": "verified",
+                  "observed": "not_run",
+                  "matched": false
+                }
+              ]
+            }
+          },
+          {
+            "name": "property_verification",
+            "outcome": "skipped",
+            "observed_status": "not_run",
+            "expected_status": "passed",
+            "duration_seconds": 0.0,
+            "diagnostic": "上游阶段 executability 的结果为 failed，本阶段未运行。",
+            "command": [],
+            "return_code": null,
+            "stdout": "",
+            "stderr": "",
+            "details": {
+              "blocked_by": "executability",
+              "obligations": [
+                {
+                  "id": "message_secrecy",
+                  "lemma": "SylphTR_MessageSecrecy",
+                  "category": "secrecy",
+                  "mandatory": true,
+                  "expected": "verified",
+                  "observed": "not_run",
+                  "matched": false
+                }
+              ]
+            }
+          },
+          {
+            "name": "semantic_fidelity",
+            "outcome": "skipped",
+            "observed_status": "not_run",
+            "expected_status": "passed",
+            "duration_seconds": 0.0,
+            "diagnostic": "上游阶段 property_verification 的结果为 skipped，本阶段未运行。",
+            "command": [],
+            "return_code": null,
+            "stdout": "",
+            "stderr": "",
+            "details": {
+              "blocked_by": "property_verification",
+              "obligations": [
+                {
+                  "id": "asymmetric_encryption_declared",
+                  "type": "required_builtin",
+                  "category": "semantic_contract",
+                  "mandatory": true,
+                  "expected": true,
+                  "observed": "not_run",
+                  "matched": false
+                },
+                {
+                  "id": "message_is_fresh",
+                  "type": "action_arg_fresh",
+                  "category": "semantic_contract",
+                  "mandatory": true,
+                  "expected": true,
+                  "observed": "not_run",
+                  "matched": false
+                },
+                {
+                  "id": "message_not_public",
+                  "type": "action_arg_not_directly_output",
+                  "category": "semantic_contract",
+                  "mandatory": true,
+                  "expected": true,
+                  "observed": "not_run",
+                  "matched": false
+                },
+                {
+                  "id": "private_key_not_public",
+                  "type": "fact_arg_not_directly_output",
+                  "category": "semantic_contract",
+                  "mandatory": true,
+                  "expected": true,
+                  "observed": "not_run",
+                  "matched": false
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

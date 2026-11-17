@@ -8,16 +8,14 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from sylph_tr.evaluation.pipeline import BenchmarkPipeline
-from sylph_tr.evaluation.pipeline import summarize_run
-from sylph_tr.evaluation.pipeline import write_run_reports
-from sylph_tr.evaluation.schema import CaseValidationError
-from sylph_tr.evaluation.schema import expand_case_variants
-from sylph_tr.evaluation.schema import load_cases
-from sylph_tr.evaluation.stages import ExecutabilityStage
-from sylph_tr.evaluation.stages import PropertyVerificationStage
-from sylph_tr.evaluation.stages import SyntaxWellformedStage
-from sylph_tr.evaluation.semantic import SemanticFidelityStage
+from .benchmark.pipeline import BenchmarkPipeline, summarize_run, write_run_reports
+from .benchmark.schema import CaseValidationError, expand_case_variants, load_cases
+from .benchmark.stages import (
+    ExecutabilityStage,
+    PropertyVerificationStage,
+    SyntaxWellformedStage,
+)
+from .benchmark.semantic import SemanticFidelityStage
 from .verification.checker import (
     CheckConfig,
     CheckStatus,
@@ -461,8 +459,10 @@ def _run_benchmark_serve(args: argparse.Namespace) -> int:
     if not artifacts_dir.is_absolute():
         artifacts_dir = repository_root / artifacts_dir
 
-    from sylph_tr.runtime.api.server import allowed_origins_from_environment
-    from sylph_tr.runtime.api.server import serve_benchmark_api
+    from .benchmark.server import (
+        allowed_origins_from_environment,
+        serve_benchmark_api,
+    )
 
     try:
         serve_benchmark_api(
@@ -481,9 +481,8 @@ def _run_benchmark_serve(args: argparse.Namespace) -> int:
 
 
 def _run_benchmark_doctor(args: argparse.Namespace) -> int:
-    from sylph_tr.evaluation.doctor import deployment_doctor
-    from sylph_tr.evaluation.doctor import render_doctor
-    from sylph_tr.runtime.api.server import allowed_origins_from_environment
+    from .benchmark.doctor import deployment_doctor, render_doctor
+    from .benchmark.server import allowed_origins_from_environment
 
     root = Path(args.repository_root).resolve()
     cases = Path(args.cases); cases = cases if cases.is_absolute() else root / cases

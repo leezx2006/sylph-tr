@@ -1,0 +1,117 @@
+theory protocol_secure_comm
+begin
+
+builtins: hashing, symmetric-encryption, asymmetric-encryption
+
+// Action facts for security goals
+// Authentication: Alice authenticates Bob's response
+// Confidentiality: Nonce N and message M are secret
+
+rule Register_pk:
+    [ Fr(~ltk) ]
+    -->
+    [ !Pk($A, pk(~ltk)), !Sk($A, ~ltk) ]
+
+rule Setup_shared_key:
+    [ Fr(~k) ]
+    -->
+    [ !SharedKey($A, $B, ~k) ]
+
+rule Alice_1:
+    let
+        N = ~N
+        hN = h(N)
+        msg = senc(<A, B, N, hN>, k)
+    in
+    [ !Sk(A, skA), !Pk(A, pkA), !Pk(B, pkB), !SharedKey(A, B, k) ]
+    -->
+    [ State_Alice_1(A, B, k, N), Out(msg) ]
+    [ AliceSentNonce(A, B, N) ]
+
+rule Bob_1:
+    let
+        msg = senc(<A, B, N, hN>, k)
+    in
+    [ !Sk(B, skB), !Pk(A, pkA), !Pk(B, pkB), !SharedKey(A, B, k), In(msg) ]
+    -->
+    [ State_Bob_1(A, B, k, N) ]
+    [ BobReceivedNonce(A, B, N) ]
+
+rule Bob_2:
+    let
+        M = ~M
+        msg = senc(M, k)
+    in
+    [ State_Bob_1(A, B, k, N), Fr(~M) ]
+    -->
+    [ State_Bob_2(A, B, k, N, M), Out(msg) ]
+    [ BobSentMessage(A, B, M) ]
+
+rule Alice_2:
+    let
+        msg = senc(M, k)
+    in
+    [ State_Alice_1(A, B, k, N), In(msg) ]
+    -->
+    [ State_Alice_2(A, B, k, N, M) ]
+    [ AliceReceivedMessage(A, B, M) ]
+
+rule Alice_3:
+    let
+        hM = h(M)
+        msg = senc(hM, k)
+    in
+    [ State_Alice_2(A, B, k, N, M) ]
+    -->
+    [ State_Alice_3(A, B, k, N, M), Out(msg) ]
+    [ AliceSentHash(A, B, M) ]
+
+rule Bob_3:
+    let
+        hM = h(M)
+        msg = senc(hM, k)
+    in
+    [ State_Bob_2(A, B, k, N, M), In(msg) ]
+    -->
+    [ State_Bob_3(A, B, k, N, M) ]
+    [ BobReceivedHash(A, B, M) ]
+
+// Executability lemma
+lemma executable:
+    exists-trace
+    "Ex A B N M #i #j #k #l #m #n.
+        AliceSentNonce(A, B, N) @ #i &
+        BobReceivedNonce(A, B, N) @ #j &
+        BobSentMessage(A, B, M) @ #k &
+        AliceReceivedMessage(A, B, M) @ #l &
+        AliceSentHash(A, B, M) @ #m &
+        BobReceivedHash(A, B, M) @ #n &
+        #i < #j & #j < #k & #k < #l & #l < #m & #m < #n"
+
+// Authentication: If Alice receives a message M from Bob and sends a hash of it,
+// then Bob must have sent that message
+lemma alice_authenticates_bob:
+    all-traces
+    "All A B M #i #j.
+        AliceReceivedMessage(A, B, M) @ #i &
+        AliceSentHash(A, B, M) @ #j &
+        #i < #j
+    ==> (Ex #k. BobSentMessage(A, B, M) @ #k & #k < #i)"
+
+// Confidentiality of nonce N: The nonce N sent by Alice is only known to Alice and Bob
+lemma nonce_secrecy:
+    all-traces
+    "All A B N #i #j.
+        AliceSentNonce(A, B, N) @ #i &
+        K(N) @ #j
+    ==> (Ex #k. BobReceivedNonce(A, B, N) @ #k)"
+
+// Confidentiality of message M: The message M sent by Bob is only known to Alice and Bob
+lemma message_secrecy:
+    all-traces
+    "All A B M #i #j.
+        BobSentMessage(A, B, M) @ #i &
+        K(M) @ #j
+    ==> (Ex #k. AliceReceivedMessage(A, B, M) @ #k)"
+
+end

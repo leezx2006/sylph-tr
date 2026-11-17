@@ -1,7 +1,6 @@
 import type {
   BackendHealth,
   CapabilitySmoke,
-  DirectGenerationWorkflow,
   GenerationAgentContract,
   GenerationRequest,
   GenerationWorkflow,
@@ -9,15 +8,9 @@ import type {
   Job,
   ObligationAttempt,
   ObligationGraph,
-  ProtocolSketchRegistry,
   RagRetrieval,
   RagStats,
-  SemanticActionWorkflow,
-  SemanticV3Registry,
-  SemanticV3Workflow,
-  SketchWorkflow,
 } from "../types";
-import type { ClarificationRecord } from "./requirementClarification";
 
 export class ApiError extends Error {
   status: number;
@@ -109,32 +102,6 @@ export class SylphApi {
   getJob(id: string) { return this.request<Job>(`/api/runs/${id}`); }
   getGenerationRequest(id: string) { return this.request<GenerationRequest>(`/api/generation-requests/${id}`); }
   getWorkflow(id: string) { return this.request<GenerationWorkflow>(`/api/generation-workflows/${id}`); }
-  getCanonicalWorkflow(id: string) { return this.request<GenerationWorkflow | DirectGenerationWorkflow | SketchWorkflow | SemanticActionWorkflow | SemanticV3Workflow>(`/api/generation-workflows/${id}`); }
-  getProtocolSketches() { return this.request<ProtocolSketchRegistry>("/api/protocol-sketches"); }
-  getSemanticV3Sketches() { return this.request<SemanticV3Registry>("/api/semantic-sketches-v3"); }
-  startSemanticActionWorkflow(body: Record<string, unknown>) { return this.post<SemanticActionWorkflow>("/api/generation-workflows", { workflow_kind: "semantic_action", ...body }); }
-  getSemanticActionWorkflow(id: string) { return this.request<SemanticActionWorkflow>(`/api/generation-workflows/${id}`); }
-  prepareRequirementClarification(body: Record<string, unknown>) { return this.post<ClarificationRecord>("/api/requirement-clarifications", body); }
-  getRequirementClarification(id: string) { return this.request<ClarificationRecord>(`/api/requirement-clarifications/${id}`); }
-  resolveRequirementClarification(id: string, body: Record<string, unknown>) { return this.post<ClarificationRecord>(`/api/requirement-clarifications/${id}/resolve`, body); }
-  cancelSemanticActionWorkflow(id: string) { return this.post<SemanticActionWorkflow>(`/api/generation-workflows/${id}/cancel`, {}); }
-  submitSemanticActionFidelity(id: string, evidence: Record<string, unknown>) { return this.post<SemanticActionWorkflow>(`/api/generation-workflows/${id}/semantic-fidelity`, evidence); }
-  startSemanticV3Workflow(_body: Record<string, unknown>): Promise<SemanticV3Workflow> {
-    return Promise.reject(new ApiError("旧 v3 执行模式已退役；请显式创建新的 semantic_action 任务。历史证据不会自动继承。", 410, "legacy_v3_retired"));
-  }
-  getSemanticV3Workflow(id: string) { return this.request<SemanticV3Workflow>(`/api/generation-workflows/${id}`); }
-  resumeSemanticV3Workflow(_id: string, _proofTimeoutSeconds: number): Promise<SemanticV3Workflow> {
-    return Promise.reject(new ApiError("旧 v3 任务仅供读取与审计，不能恢复或提高证明预算。", 410, "legacy_v3_retired"));
-  }
-  cancelSemanticV3Workflow(id: string) { return this.post<SemanticV3Workflow>(`/api/generation-workflows/${id}/cancel`, {}); }
-  startSketchWorkflow(body: Record<string, unknown>) { return this.post<SketchWorkflow>("/api/generation-workflows", { workflow_kind: "sketch", ...body }); }
-  getSketchWorkflow(id: string) { return this.request<SketchWorkflow>(`/api/generation-workflows/${id}`); }
-  retrySketchWorkflow(id: string) { return this.post<SketchWorkflow>(`/api/generation-workflows/${id}/retry`, {}); }
-  cancelSketchWorkflow(id: string) { return this.post<SketchWorkflow>(`/api/generation-workflows/${id}/cancel`, {}); }
-  getDirectWorkflow(id: string) { return this.request<DirectGenerationWorkflow>(`/api/generation-workflows/${id}`); }
-  startDirectWorkflow(body: Record<string, unknown>) { return this.post<DirectGenerationWorkflow>("/api/generation-workflows", { workflow_kind: "online", ...body }); }
-  cancelDirectWorkflow(id: string) { return this.post<DirectGenerationWorkflow>(`/api/generation-workflows/${id}/cancel`, {}); }
-  submitDirectSemanticFidelity(id: string, evidence: Record<string, unknown>) { return this.post<DirectGenerationWorkflow>(`/api/generation-workflows/${id}/semantic-fidelity`, evidence); }
   cancelWorkflow(id: string) { return this.post<GenerationWorkflow>(`/api/generation-workflows/${id}/cancel`, {}); }
   retryWorkflow(id: string) { return this.post<GenerationWorkflow>(`/api/generation-workflows/${id}/retry`, {}); }
   cancelJob(id: string) { return this.post<Job>(`/api/runs/${id}/cancel`, {}); }

@@ -1,0 +1,91 @@
+theory CrypFormBench_protocol
+begin
+
+builtins: symmetric-encryption, asymmetric-encryption
+
+functions: h/1
+
+// Server key initialization
+rule Server_Key_Init:
+  [ Fr(~skS) ]
+  -->
+  [ !ServerKey(~skS), !PublicKey(pk(~skS)) ]
+
+// Client key initialization
+rule Client_Key_Init:
+  [ Fr(~skA) ]
+  -->
+  [ !ClientKey(~skA), !PublicKey(pk(~skA)) ]
+
+// Client sends initialization message
+rule Client_Init:
+  [ Fr(~nonce1), Fr(~cid), !PublicKey(pkS) ]
+  -->
+  [ Client_Init_Sent(~cid, ~nonce1, pkS),
+    Out(aenc(~nonce1, pkS)) ]
+
+// Server receives initialization and responds
+rule Server_Respond:
+  [ In(aenc(n1, pk(~skS))), !ServerKey(~skS), Fr(~nonce2) ]
+  -->
+  [ Server_Received_Init(n1, ~nonce2),
+    Out(aenc(<n1, ~nonce2>, pk(~skS))) ]
+
+// Client receives nonce and starts session
+rule Client_Start_Session:
+  [ In(aenc(<n1, n2>, pk(~skA))), !ClientKey(~skA),
+    Client_Init_Sent(~cid, n1, pkS) ]
+  -->
+  [ Session_Key(~cid, h(<n1, n2>)),
+    Session_Started(~cid, h(<n1, n2>)) ]
+
+// Client sends payload
+rule Client_Send_Payload:
+  [ Session_Key(~cid, k), Fr(~payload) ]
+  -->
+  [ Client_Send(~cid, ~payload, k),
+    Out(senc(~payload, k)) ]
+
+// Server receives payload
+rule Server_Receive_Payload:
+  [ In(senc(payload, k)), Server_Received_Init(n1, n2),
+    k = h(<n1, n2>) ]
+  -->
+  [ Server_Received_Payload(payload, k) ]
+
+// Client ends session
+rule Client_End_Session:
+  [ Session_Key(~cid, k) ]
+  -->
+  [ Client_End(~cid, k),
+    Out(senc(end, k)) ]
+
+// Server receives end message
+rule Server_Receive_End:
+  [ In(senc(end, k)), Server_Received_Init(n1, n2),
+    k = h(<n1, n2>) ]
+  -->
+  [ Server_End(k) ]
+
+// Restriction: One server key
+restriction One_Server_Key:
+  "∀ sk1 sk2. Server_Key_Init(sk1) ∧ Server_Key_Init(sk2) ⇒ sk1 = sk2"
+
+// Restriction: One client key
+restriction One_Client_Key:
+  "∀ sk1 sk2. Client_Key_Init(sk1) ∧ Client_Key_Init(sk2) ⇒ sk1 = sk2"
+
+// Lemma: Client well-foundedness
+lemma Client_Well_foundedness:
+  exists-trace
+  "∃ cid payload k.
+    Client_Send(cid, payload, k) ⇒
+    (∃ cid2 k2. Session_Started(cid2, k2) ∧ k = k2)"
+
+// Lemma: Secrecy of session key
+lemma Secrecy:
+  "∀ cid k.
+    Client_End(cid, k) ⇒
+    ¬(∃ m. K(k))"
+
+end

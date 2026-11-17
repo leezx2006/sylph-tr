@@ -1,0 +1,82 @@
+theory SecureCommunicationProtocol
+begin
+
+builtins: hashing, symmetric-encryption, asymmetric-encryption
+
+// Public key infrastructure
+rule Register_pk:
+  [ Fr(~sk) ]
+  -->
+  [ !Pk($A, pk(~sk)), !LtkA($A, ~sk), Out(pk(~sk)) ]
+
+// Symmetric key setup
+rule Generate_Symmetric_Key:
+  [ Fr(~k) ]
+  -->
+  [ !SharedKey($A, $B, ~k), !SharedKey($B, $A, ~k) ]
+
+// Protocol rules for Alice (A)
+rule A_1_Send:
+  [ Fr(~n),
+    !SharedKey($A, $B, k) ]
+  --[ A_Sends($A, $B, ~n), Role_A($A) ]->
+  [ St_A_1($A, $B, ~n, k), 
+    Out(senc(<$A, $B, ~n, h(~n)>, k)) ]
+
+rule A_2_Receive:
+  [ St_A_1($A, $B, n, k),
+    In(senc(m, k)) ]
+  --[ A_Receives($A, $B, m) ]->
+  [ St_A_2($A, $B, n, m, k) ]
+
+rule A_3_Commit:
+  [ St_A_2($A, $B, n, m, k) ]
+  --[ A_Commits($A, $B, n, m), Commit($A, $B, <n, m>) ]->
+  [ Out(senc(h(m), k)) ]
+
+// Protocol rules for Bob (B)
+rule B_1_Receive:
+  [ In(senc(<$A, $B, n, hn>, k)),
+    !SharedKey($A, $B, k) ]
+  --[ B_Receives($A, $B, n), Role_B($B), Eq(hn, h(n)) ]->
+  [ St_B_1($B, $A, n, k) ]
+
+rule B_2_Send:
+  [ St_B_1($B, $A, n, k),
+    Fr(~m) ]
+  --[ B_Sends($B, $A, ~m), Create($B, $A, <n, ~m>) ]->
+  [ St_B_2($B, $A, n, ~m, k),
+    Out(senc(~m, k)) ]
+
+rule B_3_Receive_Commit:
+  [ St_B_2($B, $A, n, m, k),
+    In(senc(hm, k)) ]
+  --[ B_Commit_Received($B, $A, m), Eq(hm, h(m)) ]->
+  [ St_B_3($B, $A, n, m, k) ]
+
+// Restrictions
+restriction Equality:
+  "All x y #i. Eq(x,y) @i ==> x = y"
+
+// Security properties
+lemma aliveness:
+  "All A B params #i.
+    Commit(A, B, params) @i ==>
+    (Ex #j. Create(B, A, params) @j & j < i)
+    | (Ex X #r. Role_A(X) @r)
+    | (Ex Y #s. Role_B(Y) @s)"
+
+// Authentication lemma: If A commits to a session with B, then B must have 
+// participated in this session with A
+lemma agreement:
+  "All A B params #i.
+    Commit(A, B, params) @i ==>
+    Ex #j. Create(B, A, params) @j & j < i"
+
+// Session key secrecy
+lemma session_key_secrecy:
+  "All A B n m #i.
+    Commit(A, B, <n, m>) @i ==>
+    not(Ex #j. K(n) @j) & not(Ex #k. K(m) @k)"
+
+end
