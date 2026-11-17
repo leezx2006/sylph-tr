@@ -1,119 +1,574 @@
-# sylphtr
+# CrypFormBench (C.F.B) · Benchmarking LLMs for Formal Analysis of Cryptographic Schemes
 
-## 本地工作目录
+<p align="center">
+  <img src="overview.png" alt="Overview of CrypFormBench" width="78%">
+</p>
 
-当前工作副本位于 **`D:\sylphtr`**，从原仓库的实际工作区选择性复制，包含未提交的代码修改，不是旧 Git HEAD 的完整检出。
+<p align="center">
+  <a href="#-quick-links"><img src="https://img.shields.io/badge/Docs-Quick%20Start-blue"></a>
+  <a href="#-results--figures"><img src="https://img.shields.io/badge/Figures-Auto--Generated-success"></a>
+  <a href="#-license"><img src="https://img.shields.io/badge/License-Open%20Source-lightgrey"></a>
+  <a href="#-citing"><img src="https://img.shields.io/badge/Cite-This%20Work-important"></a>
+</p>
 
-- 日常开发看 `src/`，前端看 `apps/benchmark-web/`，测试看 `tests/`，知识数据看 `knowledge_base/`。
-- 保留现有目录相对关系、兼容导入、知识来源和库内证据；没有重新签发证书或继承旧任务验收资格。
-- 历史实验、论文、下载副本、隐藏答案和旧任务存储仍在 `C:\Users\Leezx\Documents\ChatGPT\论文B\sylph-tr-paper-b`，原仓库未删除。依赖这些材料的历史复现实验应在原仓库进行。
-- DeepSeek 配置已存入被 Git 忽略、限当前用户访问的 `.local/console-auth/provider.env`，不进入前端。SSH 私钥、旧任务注册和审核信任配置没有复制，新工作区不继承旧任务的验收资格。
-- 当前 3000/8788 服务已切换至 D 盘。启动入口为 `tools/environment/start_local_console.ps1`，它不会抢占已有端口；重启复用本工作区口令，进程与日志位置记录在 `.local/console-state.json`。
-- 前端访问 `http://127.0.0.1:3000/`，后端只监听本机 `8788`。本地启动器启用自动会话，无需手动登录；后端 Bearer 鉴权仍启用。自动会话仅限本机同源页面，不适用于共享或远程部署，也不防御同一电脑上的恶意程序。手动口令保留在 `.local/console-auth/browser-session-token.txt`，不要放入 URL 或提交 Git。远程部署须关闭 `SYLPH_TR_LOCAL_AUTO_LOGIN` 并使用独立认证。
-- 本目录不是可直接整包上传的公开发布物。复制清单与校验记录放在 `.local/migration-20260912/`，不纳入 Git。
+> **Goal:** A reproducible benchmark + toolkit to evaluate LLMs on **interpreting, generating, completing, converting, and fixing** formal specifications of cryptographic schemes and protocols across multiple verification frameworks.
 
-**以 LLM 语义解译为起点，面向 Tamarin 的密码协议建模、形式验证与反馈修复研究原型。**
+---
 
-sylphtr is a research prototype for LLM-assisted security protocol modeling in Tamarin, combining semantic interpretation, structured action planning, deterministic compilation, and verifier-guided repair.
+## View web page on https://Secbrain.github.io/CrypFormBench
 
-sylphtr 将自然语言协议描述逐步转换为可分析的 Tamarin 模型。系统不是让大模型一次性输出整份代码，而是分离“理解协议”“规划操作”“编译检查”和“验证修复”，让不同阶段的错误能够被定位和审查。
+## 🔗 Quick Links
 
-## 核心流程
+- **[Leaderboard Snapshot]()** · **[Datasets]()** · **[Quick Start]()** · **[Reproduce the Benchmark]()** · **[Evaluate a New Model]()**
+- **[Repository Layout]()** · **[Data Formats]()** · **[Results & Figures]()**
+- **[References]()** · **[FAQ]()**
 
-1. **LLM 语义解译**
+---
 
-   从原文提取参与方、密码原语、消息内容、交互顺序、状态、安全目标和妥协条件。未说明或存在歧义的内容应保留为不确定项，不能擅自补成协议假设。
+## 🏆 Overall Leaderboard (recomputed by §4.5)
 
-2. **需求检查与澄清确认**
+> **S_overall (recalc)** uses §4.5: executable tasks use \(S_\text{task}=\mathrm{HM}(a,\mathrm{HM}(\mathrm{ACC}_A,\mathrm{F1}_A))\);  
+> interpretation uses \(\alpha s_\text{logic}+\beta s_\text{anno}+(1-\alpha-\beta)\mathrm{HM}(a,\mathrm{HM}(\mathrm{ACC}_A,\mathrm{F1}_A))\) with \(\alpha=\beta=0.3\).  
+> Overall weights: gen 0.25, comp 0.20, trans 0.25, corr 0.15, interp 0.15.
 
-   主机检查结构和约束，用户澄清关键问题，形成后续建模需要遵守的需求。需求确认本身不等于安全证明或保真认证。
+<!-- LEADERBOARD_OVERALL:BEGIN -->
 
-3. **知识检索与 LLM 动作规划**
+<table>
+  <thead>
+    <tr>
+      <th align="right">Rank</th>
+      <th align="left">Model</th>
+      <th align="center">S_overall (recalc)</th>
+      <th align="left">Progress</th>
+      <th align="left">Badge</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="right">🥇 1</td>
+      <td><b>Claude-3.5-Sonnet-Coder</b></td>
+      <td align="center"><b>48.7</b></td>
+      <td>██████████░░░░░░░░░ (49%)</td>
+      <td><img src="https://img.shields.io/badge/Overall-51.0-2ea44f?labelColor=111" alt="51.0"></td>
+    </tr>
+    <tr>
+      <td align="right">🥈 2</td>
+      <td><b>DeepSeek-Coder</b></td>
+      <td align="center"><b>38.6</b></td>
+      <td>████████░░░░░░░░░░░ (39%)</td>
+      <td><img src="https://img.shields.io/badge/Overall-38.6-3fb950?labelColor=111" alt="38.6"></td>
+    </tr>
+    <tr>
+      <td align="right">🥉 3</td>
+      <td><b>GPT-4o</b></td>
+      <td align="center"><b>35.0</b></td>
+      <td>███████░░░░░░░░░░░░ (35%)</td>
+      <td><img src="https://img.shields.io/badge/Overall-35.0-4caf50?labelColor=111" alt="35.0"></td>
+    </tr>
+    <tr>
+      <td align="right">4</td>
+      <td>DeepSeek-R1</td>
+      <td align="center">34.6</td>
+      <td>███████░░░░░░░░░░░░ (35%)</td>
+      <td><img src="https://img.shields.io/badge/Overall-34.6-74c69d?labelColor=111" alt="34.6"></td>
+    </tr>
+    <tr>
+      <td align="right">5</td>
+      <td>LLaMA4-Instruct</td>
+      <td align="center">27.8</td>
+      <td>█████░░░░░░░░░░░░░ (28%)</td>
+      <td><img src="https://img.shields.io/badge/Overall-27.8-a3b1c2?labelColor=111" alt="27.8"></td>
+    </tr>
+    <tr>
+      <td align="right">6</td>
+      <td>GPT-4o-mini</td>
+      <td align="center">23.0</td>
+      <td>█████░░░░░░░░░░░░░ (23%)</td>
+      <td><img src="https://img.shields.io/badge/Overall-23.0-8b949e?labelColor=111" alt="23.0"></td>
+    </tr>
+    <tr>
+      <td align="right">7</td>
+      <td>Gemini-2.5-Pro</td>
+      <td align="center">22.8</td>
+      <td>█████░░░░░░░░░░░░░ (23%)</td>
+      <td><img src="https://img.shields.io/badge/Overall-22.8-8b949e?labelColor=111" alt="22.8"></td>
+    </tr>
+    <tr>
+      <td align="right">8</td>
+      <td>Grok-3</td>
+      <td align="center">18.0</td>
+      <td>███░░░░░░░░░░░░░░░ (18%)</td>
+      <td><img src="https://img.shields.io/badge/Overall-18.0-8b949e?labelColor=111" alt="18.0"></td>
+    </tr>
+    <tr>
+      <td align="right">9</td>
+      <td>GLM-4</td>
+      <td align="center">16.1</td>
+      <td>███░░░░░░░░░░░░░░░ (16%)</td>
+      <td><img src="https://img.shields.io/badge/Overall-16.1-8b949e?labelColor=111" alt="16.1"></td>
+    </tr>
+  </tbody>
+</table>
+<!-- LEADERBOARD_OVERALL:END -->
 
-   系统提供经过公开字段过滤的协议知识、算子契约和依赖上下文。LLM 据此生成 Semantic Action Plan，明确接收、构造消息、签名、验签、状态操作及事件发射等行为。
+---
 
-4. **确定性编译与语义检查**
+## 🧭 Capability Leaderboards (recomputed)
 
-   主机将动作计划转换为带类型、作用域和来源信息的 IR，再生成 Tamarin 代码。非法密钥使用、不可推导的值、状态生命周期错误等不能绕过检查。
+> Executable tasks: \(S_\text{task}=\mathrm{HM}(a,\mathrm{HM}(\mathrm{ACC}_A,\mathrm{F1}_A))\).  
+> Interpretation uses similarity-weighted formula (\(\alpha=\beta=0.3\)). Scores in [0,100].
 
-5. **Tamarin 分析与反馈修复**
+### 📝 Interpret
+<!-- LEADERBOARD_INTERPRET:BEGIN -->
 
-   执行逐规则检查、完整良构检查及目标性质分析。失败后，根据诊断和保守相关范围提出受限修复，并重新进入检查与证明链；超时和工具错误不算成功。
+| Rank | Model                     | S_interpret (recalc) |
+|:-----:|---------------------------|:--------------------:|
+| 🥇 1 | GPT-4o                    | **94.1**             |
+| 🥈 2 | GPT-4o-mini               | 93.8                 |
+| 🥉 3 | DeepSeek-Coder            | 93.2                 |
+| 4    | Claude-3.5-Sonnet-Coder   | 91.7                 |
+| 5    | DeepSeek-R1               | 77.4                 |
+| 6    | Gemini-2.5-Pro            | 69.1                 |
+| 7    | GLM-4                     | 62.3                 |
+| 8    | Grok-3                    | 49.6                 |
+| 9    | LLaMA4-Instruct           | 44.4                 |
 
-6. **独立保真审核与严格验收**
+<!-- LEADERBOARD_INTERPRET:END -->
 
-   分别核验可执行性、安全性质、需求保真，以及模型和证据是否绑定到同一候选。机器证明通过不能替代自然语言保真审核。
+### 🧱 Generation
+<!-- LEADERBOARD_GENERATE:BEGIN -->
+| Rank | Model                     | S_generate (recalc) |
+|:----:|---------------------------|:-------------------:|
+| 🥇 1 | Claude-3.5-Sonnet-Coder   | **24.2**            |
+| 🥈 2 | Grok-3                    | 12.8                |
+| 🥉 3 | GPT-4o                    | 9.5                 |
+| 4    | Gemini-2.5-Pro            | 7.7                 |
+| 5    | DeepSeek-Coder            | 5.8                 |
+| 6    | DeepSeek-R1               | 5.8                 |
+| 7    | LLaMA4-Instruct           | 5.8                 |
+| 8    | GLM-4                     | 0.0                 |
+| 9    | GPT-4o-mini               | 0.0                 |
 
-## 两层 LLM 的分工
+<!-- LEADERBOARD_GENERATE:END -->
 
-**语义解译回答“原文要求的协议是什么”；动作规划回答“怎样用系统支持的操作准确表达这个协议”。**
+### 🧩 Completion
+<!-- LEADERBOARD_COMPLETE:BEGIN -->
+| Rank | Model                     | S_complete (recalc) |
+|:----:|---------------------------|:-------------------:|
+| 🥇 1 | Claude-3.5-Sonnet-Coder   | **74.4**            |
+| 🥈 2 | DeepSeek-Coder            | 68.0                |
+| 🥉 3 | DeepSeek-R1               | 65.2                |
+| 4    | LLaMA4-Instruct           | 55.6                |
+| 5    | GPT-4o                    | 51.5                |
+| 6    | Grok-3                    | 36.7                |
+| 7    | Gemini-2.5-Pro            | 25.9                |
+| 8    | GLM-4                     | 22.8                |
+| 9    | GPT-4o-mini               | 10.9                |
 
-后者不能重新解释或弱化前者已经确认的需求。对于已经提供合格结构化需求的输入，可以跳过重复解译。
+<!-- LEADERBOARD_COMPLETE:END -->
 
-已经给定的固定模型使用独立的输入模式，不应被当成 LLM 自主生成结果。未注册、未审核或证据不完整的任务，不会因为工具返回 `verified` 就自动获得严格接受资格。
+### 🛠 Correction
+<!-- LEADERBOARD_FIX:BEGIN -->
+| Rank | Model                     | S_fix (recalc) |
+|:----:|---------------------------|:--------------:|
+| 🥇 1 | Claude-3.5-Sonnet-Coder   | **71.2**       |
+| 🥈 2 | DeepSeek-Coder            | 63.9           |
+| 🥉 3 | LLaMA4-Instruct           | 57.2           |
+| 4    | DeepSeek-R1               | 56.9           |
+| 5    | GPT-4o                    | 54.7           |
+| 6    | GPT-4o-mini               | 44.8           |
+| 7    | Gemini-2.5-Pro            | 35.6           |
+| 8    | GLM-4                     | 14.5           |
+| 9    | Grok-3                    | 0.0            |
 
-## 当前边界
+<!-- LEADERBOARD_FIX:END -->
 
-sylphtr 仍处于研究原型阶段，自动合成与搜索主要覆盖受支持的有限协议结构，尚不具备任意密码协议的通用建模保证。当前可执行合成与搜索主要集中于受支持的签名认证及相关有限组合；草图库中的条目数量不等于已支持的端到端协议族数量。
+### 🔁 Transformation
+<!-- LEADERBOARD_CONVERT:BEGIN -->
+| Rank | Model                     | S_convert (recalc) |
+|:----:|---------------------------|:------------------:|
+| 🥇 1 | Claude-3.5-Sonnet-Coder   | **13.3**           |
+| 2–9  | Others                    | 0.0                |
 
-项目没有发布专用训练权重，也不将主机合成、单元测试或固定响应测试称为 LLM 能力提升。Tamarin 证明仅针对给定模型和威胁假设，不自动意味着标准合规、计算安全或实现安全。
+<!-- LEADERBOARD_CONVERT:END -->
 
-`timeout`、`unknown`、`tool_error`、缺失结果和缺失目标不能算作安全证明成功。对于原本不安全的协议，忠实建模并找到攻击可以是分析任务的正确结果，但不能算作“安全协议生成成功”。
+---
 
-本仓库中的 Lean 探索和局部编译检查，也不代表已经完成整个自然语言 → Python → Tamarin 链路的通用 refinement 证明。
+## 🗂️ Datasets
 
-## 工程结构
+Our dataset is curated to reflect the **full lifecycle of cryptographic protocols/schemes**—from *design-time intent* to *implementation-level artifacts*—and to exercise models across **multiple formal languages**, **attacker models**, and **security properties**.
 
-- `src/sylph_tr/runtime/`：HTTP 入口、任务编排、模型提供器和持久化；
-- `src/sylph_tr/requirements/`：语义解译、标准需求、澄清和需求环境；
-- `src/sylph_tr/generation/`：动作规划、受限搜索和修复决策；
-- `src/sylph_tr/compiler/`：类型、作用域、调度、IR、性质公式与 Tamarin 编译；
-- `src/sylph_tr/rag/`：知识治理、分词与检索；
-- `src/sylph_tr/verification/`：Tamarin 适配、结果解析、证明队列与编译检查；
-- `src/sylph_tr/acceptance/`：受信合同、保真审核、证据绑定与严格验收；
-- `src/sylph_tr/evaluation/`：评测任务、阶段评分、指标和实验入口；
-- `src/sylph_tr/compat/`：仍须兼容的旧模式；是否可执行仍由原有准入政策决定；
-- `src/sylph_tr/benchmark/`：旧 Python 导入路径兼容层，不再承载生产实现；
-- `apps/benchmark-web/`：Web 控制台、前端状态展示与本地鉴权代理；
-- `tests/unit/`、`tests/integration/`、`tests/regression/`：单元、跨组件和历史回归测试；
-- `examples/`：公开开发示例及负例；
-- `formal/`：范围明确的形式化定义与证明探索。
+<div align="center">
+  <img src="datasets/protocols.png" alt="Word cloud of schemes/protocols" width="48%">
+  <img src="datasets/propeties.png" alt="Word cloud of verified propeties" width="48%">
+  <br>
+  <sub><b>Left:</b> Word cloud of schemes/protocols. · <b>Right:</b> Word cloud of verified properties.</sub>
+</div>
 
-语义动作执行主链已按需求、动作、验证、确定性修复、跨层修复、局部修复和收尾拆分。原有任务存储、锁、证明队列和信任资源仍由既有服务管理，不为新模块重复创建另一套运行时。
 
-目录职责与兼容规则见 [仓库布局](docs/architecture/repository-layout-zh.md)，使用入口见 [文档导航](docs/README.md)。目录迁移不代表完成全系统依赖解耦；历史数据、冻结源码、证书和 Lean 材料继续保留原址。
+> In short: **design** covers what the scheme is intended to guarantee (symbolic & computational properties), while **implementation** highlights what the low-level crypto code is checked for with <i>Jasmin</i>, aligning the model’s reasoning from specs to realizations.
 
-## 开始使用
+### What it covers
 
-从仓库根目录安装 Python 包：
+- **Stages (design → implementation)**
+  - **Design security (scheme-level)**: natural-language specs, goal statements, role/I/O and trust assumptions (e.g., secrecy, authentication, integrity, freshness, forward secrecy, equivalence, IND-)
+  - **Structured designs**: message-sequence charts, role tables, state machines
+  - **Implementation security (Jasmin-level)**: artifacts and checks around low-level crypto code in **Jasmin**, focusing on side-channel discipline (e.g., constant-time style) and verifier-guided sanity checks that complement the formal specs.
+- **Tasks & capabilities**
+  - **Interpret** (explain/annotate formal code)
+  - **Generation** (from scratch, guided by goals/assumptions)
+  - **Completion** (fill missing blocks in valid specs)
+  - **Transformation** (cross-language translation with semantics preserved)
+  - **Correction** (syntax- and semantics-guided repair using verifier feedback)
+- **Security properties (symbolic & computational)**
+  - **Secrecy/confidentiality**, **authentication** (entity, mutual, injective/non-injective), **integrity**
+  - **Freshness**, **replay resistance**, **session binding**, **channel binding**
+  - **Forward secrecy / PFS**, **KCI/AKC resistance**, **key compromise resilience**
+  - **Unlinkability/anon/pseudonymity**, **agreement** (aliveness/weak/strong), **resistance to MitM**
+  - **IND-CPA/IND-CCA families** (in computational settings), **equivalence** properties (trace/bihyper)
+- **Attacker models**
+  - **Dolev–Yao** network adversary, **state reveal/ephemeral key leak**, **CK/eCK**-style models
+  - Tool-specific backends and semantics (e.g., ProVerif queries, Tamarin lemmas, AVISPA backends, Maude-NPA equational theories, CryptoVerif/EasyCrypt reductions)
+- **Languages & tools**
+  - **ProVerif**, **Tamarin**, **Scyther**, **Maude-NPA**, **AVISPA**, **CryptoVerif**, **EasyCrypt**
+  - Each instance includes *tool config, timeouts, flags*, and expected verdict normalization
 
-项目展示名称统一为 `sylphtr`。现有安装包和命令 `sylph-tr`、Python 包 `sylph_tr` 保持兼容，不改动已绑定的协议标识和历史证据路径。
+---
 
-```bash
-python -m pip install -c constraints/core.txt -e .
+## 📋 Prompt & Example Evaluation Trace
+
+This benchmark ships examples of *evaluation traces* for each task under `html/*.json`.
+**Important:** the structure of the JSON is discovered dynamically by unwrapping to the “language → model → record” layer.
+
+### JSON Structure (schema, root-agnostic)
+
+```json
+{
+  "<any-root-key>": {
+    "<language>": {
+      "<model>": {
+        "filename": "string",
+        "inputdata": { /* dataset content object or string */ },
+        "prompt": [ /* chat-style messages OR a string */ ],
+        "modelinput": [ /* the exact model input after templating */ ],
+        "model": "string",             /* (optional) model name */
+        "modeloutput": "string|object",
+        "evalresult": { /* metrics / bookkeeping */ }
+      }
+    }
+  }
+}
+````
+
+
+### 🔁 Five-stage pipeline
+
+1. **Dataset content (`inputdata`)**
+2. **Prompt (`prompt`)**
+3. **Model input (`modelinput`)** – after templating/assembly
+4. **Model output (`modeloutput`)**
+5. **Eval result (`evalresult`)**
+
+Each stage is logged per *(task, language, model)*.
+
+
+### 💡 Example (from `html/generation.json`)
+
+**Task**: `generation`
+**Language**: `ec`
+**Model**: `llama4-maverick-instruct-basic`
+**Filename**: `EC-1/KEMDEM.ec`
+
+<b>① Dataset Content (inputdata)</b> — expand to view</summary>
+
+```json
+{
+  "file": "EC-1/KEMDEM.ec",
+  "logic": "… full logic/program text …",
+  "results": { "…": "…" }
+}
 ```
 
-使用已有 Tamarin 检查模型：
+<b>② Prompt (prompt)</b> — chat-style template
 
-```bash
-sylph-tr check path/to/model.spthy
+```json
+[
+  {
+    "role": "system",
+    "content": "You are an expert on formal verification for cryptographic schemes, specialized in the <tool_name> tool. I will give you a logic description file ..."
+  },
+  {
+    "role": "user",
+    "content": "… instruction + dataset excerpt …"
+  }
+]
 ```
 
-实际证明还需要配置受支持的 Tamarin / Maude 环境。当前项目使用 Tamarin Prover 1.12.0 与 Maude 3.2.1；安装 Python 包本身不会安装证明工具或配置模型提供器。
+<b>③ Model Input (modelinput)</b> — the exact payload sent to the model
 
-- [安装、依赖与测试分组](docs/engineering-baseline.md)
-- [公开签名认证正例与攻击负例](examples/bounded-signature-v1/README.md)
-- [当前入口与历史功能边界](docs/runtime-entrypoints-and-history-zh.md)
-- [Web 控制台说明](docs/benchmark-web-manual.md)
-- [VM 验证后端说明](docs/vm-backend-deployment.md)
+```json
+[
+  { "role": "system", "content": "You are an expert … EasyCrypt tool. I will give you a logic description file …" },
+  { "role": "user", "content": "… fully constructed user message with embedded logic …" }
+]
+```
 
-当前新生成任务使用 `semantic_action` canonical workflow。`semantic_v3` 已退役，只保留历史读取与审计，不允许新建、重试或恢复，也不会自动继承旧证据资格。
+<b>④ Model Output (modeloutput)</b> — model’s response
 
-## 研究与发布边界
+```text
+Based on the given description of the KEM-DEM construction …
+… (full generated code / explanation here) …
+```
 
-- 本项目没有发布已训练的 sylphtr 模型权重；主机合成能力与 LLM 自主生成能力必须分开评价。
-- 代码重构、单元测试通过和固定响应接口测试，不构成 LLM 生成成功率提升的证据。
-- 工程原型仍有历史测试失败与未完成的集成边界，不宣称全库测试全绿。
-- 此次发布以代码与公开说明为范围，不新增上传隐藏评测答案、私有审核材料、运行缓存、模型权重或本地密钥；并非完整实验 artifact 发布。
-- 文档中的历史实验和路线记录仅代表对应版本，不能直接作为当前版本的能力承诺。
-- 第三方知识与模型的使用仍需核对来源、许可证和数据切分；公开检索材料不能自动成为可信审核证据。
+<b>⑤ Eval Result (evalresult)</b> — scoring & bookkeeping
+
+```json
+{
+  "num_generates": 1,
+  "num_analysis": 0,
+  "num_timeout": 0,
+  "tp": 0, "tn": 0, "fp": 0, "fn": 0,
+  "timeuse": null,
+  "filesize": 0,
+  "score": "… task-specific metric …"
+}
+```
+
+> Tip: On the website https://Secbrain.github.io/CrypFormBench, the "Evaluation Process" panel defaults to
+> `generation / <available-language> / llama4-maverick-instruct-basic`.
+> You can switch task/language/model from the dropdowns; the five blocks above are populated from the
+> corresponding JSON entry.
+
+
+### 🔗 Where the cases lives
+
+* Web UI loads from: `html/generation.json`, `html/completion.json`, `html/translation.json`,
+  `html/interpretation_logic.json`, `html/interpretation_notation.json`,
+  `html/correction_false.json`, `html/correction_error.json`.
+* Each file follows the schema above (root key can vary). The site auto-detects the language layer.
+
+---
+
+## 🚀 Quick Start
+
+> **Requirements:** Python 3.10+ and `pip`. External verifiers are optional if you only run aggregation/plotting on provided logs.
+
+```bash
+# 1) Clone
+git clone https://github.com/Secbrain/CrypFormBench.git
+cd CrypFormBench
+
+# 2) (Optional) Virtual env
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+
+# 3) Install
+pip install -r code/requirements.txt
+
+# 4) Sanity checks
+python -m code.tools.check_repo
+
+# 5) Rebuild metrics from existing outputs + logs
+python -m code.metrics.aggregate \
+  --model-outputs model_outputs \
+  --original-results original_results \
+  --out calculated_results
+
+# 6) Generate all figures
+python -m code.viz.plot_all \
+  --in calculated_results \
+  --out result_figures
+```
+
+> 💡 No verifier installed? You can still reproduce tables/plots from `original_results/`.
+
+---
+
+## 🧪 Reproducing the Benchmark
+
+**Pipeline:** *generate → verify → score → visualize*
+
+1. **Generate model outputs**
+
+```bash
+python -m code.run.generate \
+  --model gpt-4o \
+  --tasks datasets/tasks.yaml \
+  --prompts datasets/prompts \
+  --out model_outputs/gpt-4o
+```
+
+2. **Verify with external tools** (ProVerif, Tamarin, Scyther, Maude-NPA, AVISPA, CryptoVerif, EasyCrypt…)
+
+```bash
+python -m code.run.verify \
+  --inputs model_outputs/gpt-4o \
+  --tool-config code/tools/tools.yaml \
+  --out original_results/gpt-4o
+```
+
+3. **Score & aggregate**
+
+```bash
+python -m code.metrics.aggregate \
+  --model-outputs model_outputs/gpt-4o \
+  --original-results original_results/gpt-4o \
+  --out calculated_results/gpt-4o
+```
+
+4. **Visualize**
+
+```bash
+python -m code.viz.plot_all \
+  --in calculated_results \
+  --out result_figures
+```
+
+---
+
+## 📦 Repository Layout
+
+```
+├─ calculated_results/   # Derived metrics & summary tables (per model / per task)
+├─ code/                 # Runners, scorers, plotting, tool adapters, sanity checks
+│  ├─ run/               # generate.py, verify.py
+│  ├─ metrics/           # aggregate.py, scoring utilities
+│  ├─ viz/               # plot_all.py, figure helpers
+│  └─ tools/             # external tool wrappers, configs, schema checks
+├─ datasets/             # Capability descriptions, tasks, prompts, schemas
+│  ├─ prompts/           # Prompt templates per task/language
+│  └─ README.md          # Dataset documentation & taxonomy
+├─ model_outputs/        # Raw generations (model × task)
+├─ original_results/     # Verifier logs / normalized verdicts
+├─ result_figures/       # Publication-ready plots (PNG/SVG/PDF)
+└─ overview.png          # High-level pipeline diagram
+└─ index.html            # View of HTML File
+└─ html                  # Process of evaluation cases and vedios
+```
+
+---
+
+## 🧰 Data Formats & Conventions
+
+**Task spec (`datasets/`)**
+
+* `id`, `language` (proverif, tamarin, scyther, avv, maude-npa, cryptoverif, easycrypt)
+* `capability` (interpret | generate | complete | convert | fix)
+* `properties` (goals, attacker model, equivalence/reachability, etc.)
+* `inputs` (prompts, partial specs, seeds)
+* `evaluation` (tool, flags, timeouts)
+
+**Model outputs (`model_outputs/<model>/<task_id>.*`)**
+
+* The exact artifact for the tool (e.g., `.pv`, `.spthy`, `.if`, `.maude`, `.ocv`, `.ec`)
+* Sidecar JSON: generation params, prompt hash, timestamp
+
+**Verification logs (`original_results/<model>/<task_id>.log` + `…verdict.json`)**
+
+* Raw stdout/stderr
+* Normalized verdict:
+
+```json
+  {"analyzable": true, "status": "safe|attack|unknown|error",
+   "time_sec": 3.21, "tool_version": "x.y.z"}
+```
+
+**Calculated results (`calculated_results/`)**
+
+* Per-task: analyzability `a`, accuracy on analyzable set `ACC_A`, `F1_A`, runtime stats
+* Aggregates: by capability, by language, and overall scores
+
+---
+
+## 📊 Results & Figures
+
+All figures in **`result_figures/`** are generated from **`calculated_results/`**.
+
+Common plots:
+
+* Capability comparison (interpret/generate/complete/convert/fix)
+* Per-language breakdown
+* Analyzability vs. correctness scatter
+* Runtime distributions & failure taxonomy (if available)
+
+Rebuild:
+
+```bash
+python -m code.viz.plot_all --in calculated_results --out result_figures
+```
+
+---
+
+## ➕ Evaluate a New Model
+
+```bash
+# 1) Add your model (API or local) in your config
+# 2) Generate
+python -m code.run.generate \
+  --model <your-model> \
+  --tasks datasets/tasks.yaml \
+  --prompts datasets/prompts \
+  --out model_outputs/<your-model>
+
+# 3) (Optional) Verify to produce original_results/<your-model>/
+python -m code.run.verify \
+  --inputs model_outputs/<your-model> \
+  --tool-config code/tools/tools.yaml \
+  --out original_results/<your-model>
+
+# 4) Aggregate & plot
+python -m code.metrics.aggregate \
+  --model-outputs model_outputs/<your-model> \
+  --original-results original_results/<your-model> \
+  --out calculated_results/<your-model>
+python -m code.viz.plot_all \
+  --in calculated_results/<your-model> \
+  --out result_figures
+```
+
+---
+
+## 🧩 Extend with a New Task / Language
+
+* Add a task spec under `datasets/` and its prompt(s) under `datasets/prompts/`.
+* New backend? Implement a wrapper in `code/tools/` exposing:
+
+  * `prepare(inputs) -> artifact_path`
+  * `run(artifact_path, timeout, flags) -> (raw_log, normalized_verdict_json)`
+* Register the task in `datasets/tasks.yaml`.
+* (Optional) Update plotting to include the new language/capability.
+
+---
+
+## ❓ FAQ
+
+**Do I need every verifier installed?**
+No. Use `original_results/` to run scoring/plotting without local tools.
+
+**What metrics do you report?**
+Analyzability `a`, `ACC_A`, `F1_A` on the analyzable subset, plus capability-, language-, and overall aggregates. Runtime/error breakdowns when available.
+
+**Are prompts fixed?**
+Yes—prompt templates and inputs in `datasets/` ensure exact replication. Add a new prompt set with a new ID if you want variants.
+
+---
+
+## 📜 License
+
+Add your license here (e.g., MIT). If any dataset includes third-party material, ensure redistribution is permitted and credit original sources.
+
+---
+
+> **Reproducibility first.** From raw model outputs to final plots, everything is scripted and deterministic—so others can re-run your exact pipeline with a few commands.
+
+## 📚 References
+
+- **ProVerif** — Bruno Blanchet. *Automatic Verification of Security Protocols with Secrecy and Authentication.* (Foundational docs and subsequent manuals).
+- **Tamarin Prover** — Benedikt Schmidt, Santiago G. Álvarez, David Basin et al. *Automated Verification of Security Protocols with Tamarin.*
+- **Scyther** — Cas Cremers. *Scyther: Semantics and Verification of Security Protocols.*
+- **AVISPA** — Alessandro Armando et al. *The AVISPA Tool for the Automated Validation of Internet Security Protocols and Applications.*
+- **Maude-NPA** — Santiago Escobar, Catherine Meadows, José Meseguer et al. *Maude-NPA: Cryptographic Protocol Analysis Modulo Equational Properties.*
+- **CryptoVerif** — Bruno Blanchet. *A Computationally Sound Mechanized Prover for Security Protocols.*
+- **EasyCrypt** — Gilles Barthe, Benjamin Grégoire, Sylvain Heraud, Santiago Zanella-Béguelin et al. *Computer-Aided Security Proofs for Cryptographic Programs.*
+- **Symbolic vs. Computational** — Ran Canetti; Shoup; Bellare & Rogaway. Canonical works on UC, IND-CPA/CCA, and reductionist proofs.
+- **Program Repair/Tool-in-the-Loop** — Works on syntax- and feedback-guided repair that inspire our “fix” tasks and verifier-feedback loops.

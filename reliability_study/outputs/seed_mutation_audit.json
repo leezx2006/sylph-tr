@@ -1,0 +1,90 @@
+{
+  "schema_version": "0.1.0",
+  "method": "static-preverifier-triage",
+  "limitations": "Heuristic signals only; run Tamarin and expert semantic review before drawing security conclusions.",
+  "summary": {
+    "artifacts": 6,
+    "artifacts_with_findings": 3,
+    "total_risk_score": 37,
+    "severity_counts": {
+      "critical": 3,
+      "low": 1
+    },
+    "finding_counts": {
+      "unreachable_lemma_event": 2,
+      "fresh_without_source": 1,
+      "linear_state_reproduced": 1
+    }
+  },
+  "artifacts": [
+    {
+      "artifact_id": "reference.spthy",
+      "source": "reliability_study\\seeds\\minimal_secrecy\\reference.spthy",
+      "chars": 440,
+      "risk_score": 0,
+      "findings": []
+    },
+    {
+      "artifact_id": "long_term_key_leak.spthy",
+      "source": "reliability_study\\seeds\\minimal_secrecy\\mutants\\long_term_key_leak.spthy",
+      "chars": 448,
+      "risk_score": 0,
+      "findings": []
+    },
+    {
+      "artifact_id": "missing_fresh_source.spthy",
+      "source": "reliability_study\\seeds\\minimal_secrecy\\mutants\\missing_fresh_source.spthy",
+      "chars": 432,
+      "risk_score": 12,
+      "findings": [
+        {
+          "code": "fresh_without_source",
+          "severity": "critical",
+          "message": "Fresh variable '~m' is used but never sourced by Fr(~m).",
+          "evidence": "~m"
+        }
+      ]
+    },
+    {
+      "artifact_id": "plaintext_leak.spthy",
+      "source": "reliability_study\\seeds\\minimal_secrecy\\mutants\\plaintext_leak.spthy",
+      "chars": 432,
+      "risk_score": 0,
+      "findings": []
+    },
+    {
+      "artifact_id": "replay_state.spthy",
+      "source": "reliability_study\\seeds\\minimal_secrecy\\mutants\\replay_state.spthy",
+      "chars": 454,
+      "risk_score": 1,
+      "findings": [
+        {
+          "code": "linear_state_reproduced",
+          "severity": "low",
+          "message": "Rule 'Send' reproduces a consumed fact; check replay/state-loop intent.",
+          "evidence": "StI(I,R,k,m)"
+        }
+      ]
+    },
+    {
+      "artifact_id": "vacuous_secret_event.spthy",
+      "source": "reliability_study\\seeds\\minimal_secrecy\\mutants\\vacuous_secret_event.spthy",
+      "chars": 449,
+      "risk_score": 24,
+      "findings": [
+        {
+          "code": "unreachable_lemma_event",
+          "severity": "critical",
+          "message": "Lemma 'executable' references event 'Secret', but no rule action produces it; proof may be vacuous.",
+          "evidence": "Secret"
+        },
+        {
+          "code": "unreachable_lemma_event",
+          "severity": "critical",
+          "message": "Lemma 'nonce_secrecy' references event 'Secret', but no rule action produces it; proof may be vacuous.",
+          "evidence": "Secret"
+        }
+      ]
+    }
+  ]
+}

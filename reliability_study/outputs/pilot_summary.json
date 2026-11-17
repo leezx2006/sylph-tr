@@ -1,0 +1,320 @@
+{
+  "schema_version": "0.1.0",
+  "source_report": "reliability_study\\outputs\\crypformbench_tamarin_generation_static_audit.json",
+  "interpretation": "Heuristic triage prevalence, not verifier-confirmed error rates.",
+  "models": [
+    {
+      "model": "claude-3-5-sonnet-coder",
+      "artifacts": 100,
+      "flagged_artifacts": 79,
+      "critical_artifacts": 58,
+      "mean_risk_score": 35.2,
+      "severity_counts": {
+        "medium": 45,
+        "critical": 273,
+        "low": 4,
+        "high": 15
+      },
+      "top_findings": [
+        [
+          "unreachable_lemma_event",
+          200
+        ],
+        [
+          "fresh_without_source",
+          73
+        ],
+        [
+          "missing_reachability_lemma",
+          38
+        ],
+        [
+          "no_network_input",
+          7
+        ],
+        [
+          "pseudo_channels",
+          5
+        ]
+      ]
+    },
+    {
+      "model": "deepseek-coder",
+      "artifacts": 100,
+      "flagged_artifacts": 97,
+      "critical_artifacts": 72,
+      "mean_risk_score": 39.86,
+      "severity_counts": {
+        "medium": 73,
+        "critical": 280,
+        "high": 58,
+        "low": 1
+      },
+      "top_findings": [
+        [
+          "unreachable_lemma_event",
+          226
+        ],
+        [
+          "missing_reachability_lemma",
+          56
+        ],
+        [
+          "fresh_without_source",
+          54
+        ],
+        [
+          "no_network_input",
+          17
+        ],
+        [
+          "pseudo_types",
+          11
+        ]
+      ]
+    },
+    {
+      "model": "deepseek-r1-250528",
+      "artifacts": 100,
+      "flagged_artifacts": 90,
+      "critical_artifacts": 64,
+      "mean_risk_score": 34.58,
+      "severity_counts": {
+        "medium": 73,
+        "critical": 257,
+        "high": 22,
+        "low": 1
+      },
+      "top_findings": [
+        [
+          "unreachable_lemma_event",
+          205
+        ],
+        [
+          "missing_reachability_lemma",
+          67
+        ],
+        [
+          "fresh_without_source",
+          52
+        ],
+        [
+          "imperative_control_flow",
+          8
+        ],
+        [
+          "lemma_without_trace_event",
+          6
+        ]
+      ]
+    },
+    {
+      "model": "gemini-2.5-pro-exp-03-25",
+      "artifacts": 100,
+      "flagged_artifacts": 100,
+      "critical_artifacts": 18,
+      "mean_risk_score": 44.15,
+      "severity_counts": {
+        "high": 464,
+        "medium": 100,
+        "critical": 72,
+        "low": 3
+      },
+      "top_findings": [
+        [
+          "missing_begin",
+          91
+        ],
+        [
+          "missing_theory",
+          87
+        ],
+        [
+          "no_network_input",
+          83
+        ],
+        [
+          "no_network_output",
+          82
+        ],
+        [
+          "missing_end",
+          79
+        ]
+      ]
+    },
+    {
+      "model": "glm-4-airx",
+      "artifacts": 100,
+      "flagged_artifacts": 100,
+      "critical_artifacts": 4,
+      "mean_risk_score": 40.98,
+      "severity_counts": {
+        "high": 516,
+        "medium": 114,
+        "critical": 12
+      },
+      "top_findings": [
+        [
+          "no_network_output",
+          98
+        ],
+        [
+          "no_network_input",
+          98
+        ],
+        [
+          "missing_begin",
+          91
+        ],
+        [
+          "no_lemma",
+          83
+        ],
+        [
+          "missing_theory",
+          82
+        ]
+      ]
+    },
+    {
+      "model": "gpt-4o",
+      "artifacts": 100,
+      "flagged_artifacts": 99,
+      "critical_artifacts": 38,
+      "mean_risk_score": 40.81,
+      "severity_counts": {
+        "high": 353,
+        "medium": 102,
+        "critical": 108,
+        "low": 8
+      },
+      "top_findings": [
+        [
+          "lemma_without_trace_event",
+          115
+        ],
+        [
+          "unreachable_lemma_event",
+          80
+        ],
+        [
+          "missing_reachability_lemma",
+          71
+        ],
+        [
+          "missing_begin",
+          65
+        ],
+        [
+          "missing_theory",
+          45
+        ]
+      ]
+    },
+    {
+      "model": "gpt-4o-mini",
+      "artifacts": 100,
+      "flagged_artifacts": 100,
+      "critical_artifacts": 1,
+      "mean_risk_score": 38.69,
+      "severity_counts": {
+        "high": 506,
+        "medium": 101,
+        "critical": 2
+      },
+      "top_findings": [
+        [
+          "no_network_output",
+          100
+        ],
+        [
+          "no_network_input",
+          100
+        ],
+        [
+          "missing_theory",
+          99
+        ],
+        [
+          "missing_begin",
+          99
+        ],
+        [
+          "no_lemma",
+          99
+        ]
+      ]
+    },
+    {
+      "model": "grok-3-re",
+      "artifacts": 100,
+      "flagged_artifacts": 86,
+      "critical_artifacts": 63,
+      "mean_risk_score": 28.4,
+      "severity_counts": {
+        "critical": 199,
+        "medium": 38,
+        "high": 47,
+        "low": 9
+      },
+      "top_findings": [
+        [
+          "fresh_without_source",
+          100
+        ],
+        [
+          "unreachable_lemma_event",
+          99
+        ],
+        [
+          "imperative_control_flow",
+          34
+        ],
+        [
+          "missing_reachability_lemma",
+          31
+        ],
+        [
+          "linear_state_reproduced",
+          9
+        ]
+      ]
+    },
+    {
+      "model": "llama4-maverick-instruct-basic",
+      "artifacts": 100,
+      "flagged_artifacts": 95,
+      "critical_artifacts": 50,
+      "mean_risk_score": 34.91,
+      "severity_counts": {
+        "high": 175,
+        "medium": 83,
+        "critical": 168,
+        "low": 1
+      },
+      "top_findings": [
+        [
+          "unreachable_lemma_event",
+          84
+        ],
+        [
+          "fresh_without_source",
+          84
+        ],
+        [
+          "no_lemma",
+          49
+        ],
+        [
+          "missing_reachability_lemma",
+          43
+        ],
+        [
+          "no_network_input",
+          40
+        ]
+      ]
+    }
+  ]
+}

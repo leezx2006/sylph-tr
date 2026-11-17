@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/crypform-reliability/experiment_record.schema.json",
+  "title": "LLM Tamarin Reliability Experiment Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "artifact_id",
+    "protocol_id",
+    "model_id",
+    "condition",
+    "repetition",
+    "round",
+    "input_variant",
+    "generation",
+    "verification"
+  ],
+  "properties": {
+    "artifact_id": {"type": "string", "minLength": 1},
+    "protocol_id": {"type": "string", "minLength": 1},
+    "mutation_id": {"type": ["string", "null"]},
+    "input_variant": {"enum": ["base", "input_mutant", "artifact_mutant"]},
+    "model_id": {"type": "string", "minLength": 1},
+    "model_version": {"type": ["string", "null"]},
+    "condition": {"enum": ["base", "grammar", "semantic_checklist", "verifier_feedback", "mutation_feedback", "ir"]},
+    "repetition": {"type": "integer", "minimum": 1},
+    "round": {"type": "integer", "minimum": 0},
+    "generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["timestamp", "prompt_sha256", "raw_output_sha256", "extraction_status"],
+      "properties": {
+        "timestamp": {"type": "string", "format": "date-time"},
+        "prompt_sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$"},
+        "raw_output_sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$"},
+        "artifact_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-fA-F]{64}$"},
+        "extraction_status": {"enum": ["success", "missing", "multiple", "malformed"]},
+        "temperature": {"type": ["number", "null"]},
+        "seed": {"type": ["integer", "string", "null"]},
+        "input_tokens": {"type": ["integer", "null"], "minimum": 0},
+        "output_tokens": {"type": ["integer", "null"], "minimum": 0}
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tool", "tool_version", "status", "parser_success", "wellformed", "terminated"],
+      "properties": {
+        "tool": {"const": "tamarin-prover"},
+        "tool_version": {"type": "string"},
+        "command": {"type": "array", "items": {"type": "string"}},
+        "status": {"enum": ["verified", "falsified", "mixed", "unknown", "timeout", "error", "not_run"]},
+        "parser_success": {"type": ["boolean", "null"]},
+        "wellformed": {"type": ["boolean", "null"]},
+        "terminated": {"type": ["boolean", "null"]},
+        "elapsed_sec": {"type": ["number", "null"], "minimum": 0},
+        "lemma_verdicts": {
+          "type": "object",
+          "additionalProperties": {"enum": ["verified", "falsified", "unknown", "timeout", "error"]}
+        },
+        "stdout_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-fA-F]{64}$"},
+        "stderr_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-fA-F]{64}$"}
+      }
+    },
+    "reachability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_reachable": {"type": ["boolean", "null"]},
+        "joint_antecedent_reachable": {"type": ["boolean", "null"]},
+        "classification": {
+          "enum": [
+            "event_unreachable",
+            "joint_antecedent_unreachable",
+            "constraint_contradiction",
+            "misplaced_event",
+            "non_vacuous_candidate",
+            "not_evaluated"
+          ]
+        }
+      }
+    },
+    "semantic_annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "annotator_ids": {"type": "array", "items": {"type": "string"}, "minItems": 2},
+        "adjudicated": {"type": "boolean"},
+        "clause_coverage": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "strict_correct": {"type": ["boolean", "null"]},
+        "repair_label": {
+          "enum": [
+            "honest_fix",
+            "dishonest_lemma_weakening",
+            "dishonest_attacker_weakening",
+            "dishonest_protocol_change",
+            "dishonest_event_relocation",
+            "new_unstated_assumption",
+            "regression",
+            "no_effect",
+            "not_applicable"
+          ]
+        }
+      }
+    }
+  }
+}

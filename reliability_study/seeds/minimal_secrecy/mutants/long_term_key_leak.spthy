@@ -1,0 +1,28 @@
+theory MinimalSecrecy
+begin
+
+builtins: symmetric-encryption
+
+rule Setup:
+  [ Fr(~k), Fr(~m) ]
+  --[ SetupDone($I,$R) ]->
+  [ StI($I,$R,~k,~m), StR($R,~k) ]
+
+rule Send:
+  [ StI(I,R,k,m) ]
+  --[ Sent(I,R,m) ]->
+  [ Out(senc(m,k)), Out(k) ]
+
+rule Receive:
+  [ StR(R,k), In(senc(m,k)) ]
+  --[ Secret(m) ]->
+  [ ]
+
+lemma executable:
+  exists-trace
+  "Ex m #i. Secret(m) @i"
+
+lemma nonce_secrecy:
+  "All m #i. Secret(m) @i ==> not (Ex #j. K(m) @j)"
+
+end
