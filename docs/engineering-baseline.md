@@ -90,24 +90,15 @@ an explicitly authorized model account:
 
 ```bash
 python tools/generation/evaluate_current_small.py \
-  --reasoning-mode two_stage \
   --retrieval-mode hybrid \
-  --output artifacts/effectiveness/two-stage
-python tools/generation/evaluate_current_small.py \
-  --reasoning-mode verifier_guided_search \
-  --retrieval-mode hybrid \
-  --beam-width 4 --candidates-per-node 4 --max-depth 6 \
-  --max-model-calls 40 --max-tamarin-calls 30 \
-  --max-wall-seconds 600 --per-tamarin-timeout 60 \
+  --max-depth 5 --max-model-calls 24 --max-tamarin-calls 24 \
+  --max-wall-seconds 600 \
   --output artifacts/effectiveness/verifier-guided
 ```
 
-The conservative ceiling is 230 DeepSeek requests (up to 30 for five
-two-stage roots and 200 inside five searches), 1.84 million output tokens,
-160 Tamarin calls, and roughly 50--100 wall-clock minutes before parallelism
-or early stopping. For a true RAG control, repeat the two-stage command with
-`--retrieval-mode closed_book`. These ceilings are not authorization to run a
-new experiment.
+For a true RAG control, repeat the same canonical workflow command with
+`--retrieval-mode closed_book`. Budget flags are bounded again by the backend;
+they are not authorization to run a new paid experiment.
 
 ## API and workflow integration
 

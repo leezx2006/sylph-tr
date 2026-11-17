@@ -1,13 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ensureLocalSession } from "./lib/local-session";
-import { workflowResultDisplay, executionResultDisplay, invalidateCachedVerdict, type StrictVerdictCarrier } from "./lib/strictVerdict";
 import { fileToBase64, SylphApi, textToBase64 } from "./lib/api";
-import { frozenDocumentModelRequest, parseFrozenDocumentModel, type FrozenDocumentModel } from "./lib/frozenDocumentModel";
-import { clarifiedWorkflowInput, reviewedNaturalLanguageInput, type ClarificationRecord } from "./lib/requirementClarification";
-import { RequirementClarification } from "./components/RequirementClarification";
-import { ProtocolRequirementReview } from "./components/ProtocolRequirementReview";
 import {
   EmptyState,
   ErrorNotice,
@@ -18,33 +12,24 @@ import {
   StatusPill,
 } from "./components/Primitives";
 import { GraphPathList, WorkflowPipelineView } from "./components/WorkflowPipeline";
-import { LegacyV3History } from "./components/LegacyV3History";
-import { TaskStudio } from "./components/TaskStudio";
-import { NavigationIcon } from "./components/NavigationIcon";
 import type {
   BackendHealth,
   CapabilitySmoke,
-  DirectGenerationWorkflow,
-  GenerationAgentContract,
-  GenerationRequest,
+  GenerationContract,
   GenerationWorkflow,
   Job,
   ObligationAttempt,
   ObligationGraph,
-  ProtocolSketch,
   RagRetrieval,
   RagStats,
   RecentTask,
+  SemanticAdequacyMode,
   TaskState,
-  SketchWorkflow,
-  SemanticActionWorkflow,
-  SemanticV3Workflow,
 } from "./types";
 
 type ViewId =
   | "overview"
   | "generate"
-  | "direct"
   | "search"
   | "rag"
   | "verify"
@@ -53,21 +38,20 @@ type ViewId =
   | "history"
   | "diagnostics";
 
-type GenerationLane = "semantic_action" | "semantic_v3" | "sketch" | "protocol" | "canonical";
-
 const API_DEFAULT = process.env.NEXT_PUBLIC_BENCHMARK_API_URL ?? "/api/sylph";
 const HISTORY_KEY = "sylph-tr:recent-tasks:v2";
 const API_KEY = "sylph-tr:api-url:v2";
 
 const navigation: Array<{ id: ViewId; index: string; label: string; detail: string }> = [
   { id: "overview", index: "01", label: "总览", detail: "环境与入口" },
-  { id: "generate", index: "02", label: "协议任务", detail: "需求、运行与产物" },
-  { id: "rag", index: "03", label: "RAG 证据库", detail: "模板、来源与隔离" },
-  { id: "verify", index: "04", label: "Tamarin 验证", detail: "模型与基准" },
-  { id: "obligations", index: "05", label: "义务图", detail: "闭包与证据" },
-  { id: "repair", index: "06", label: "修复审计", detail: "因果切片与重验" },
-  { id: "history", index: "07", label: "运行历史", detail: "全部真实任务" },
-  { id: "diagnostics", index: "08", label: "连接设置", detail: "连接与原始响应" },
+  { id: "generate", index: "02", label: "协议生成", detail: "需求到模型" },
+  { id: "search", index: "03", label: "Test-time Search", detail: "验证器引导搜索" },
+  { id: "rag", index: "04", label: "RAG 检索", detail: "证据与模板" },
+  { id: "verify", index: "05", label: "Tamarin 验证", detail: "模型与基准" },
+  { id: "obligations", index: "06", label: "义务图", detail: "闭包与证据" },
+  { id: "repair", index: "07", label: "修复审计", detail: "有限模板与重验" },
+  { id: "history", index: "08", label: "运行历史", detail: "真实会话任务" },
+  { id: "diagnostics", index: "09", label: "设置与诊断", detail: "连接与原始响应" },
 ];
 
 const obligationOptions = ["O_sim", "O_live_theta", "O_pres_snd", "O_proof"];
@@ -78,6 +62,39 @@ const categoryOptions = [
   "trace_witness_templates",
   "protocol_case_studies",
 ];
+
+const retrievalOptions = [
+  { value: "hybrid", label: "Hybrid + GraphRAG" },
+  { value: "hybrid_no_graph", label: "Hybrid（无图）" },
+  { value: "vector_only", label: "仅向量" },
+  { value: "bm25_only", label: "仅 BM25" },
+  { value: "chunk_only", label: "仅 chunk" },
+  { value: "closed_book", label: "闭卷 / 不检索" },
+];
+
+const fallbackSearchAblations = [
+  "full_verifier_guided_search",
+  "single_generation",
+  "naive_retry",
+  "rag_retry",
+  "no_candidate_dedup",
+  "no_transposition_table",
+  "no_verification_cache",
+  "no_trajectory_retrieval",
+  "full_search_no_graphrag",
+];
+
+const searchAblationLabels: Record<string, string> = {
+  full_verifier_guided_search: "完整验证器引导搜索",
+  single_generation: "单次生成（无搜索）",
+  naive_retry: "朴素重试",
+  rag_retry: "RAG 重试",
+  no_candidate_dedup: "关闭候选去重",
+  no_transposition_table: "关闭转置表",
+  no_verification_cache: "关闭验证缓存",
+  no_trajectory_retrieval: "关闭轨迹检索",
+  full_search_no_graphrag: "完整搜索（无 GraphRAG）",
+};
 
 const smokeTheory = `theory SylphTR_Smoke
 begin
@@ -97,20 +114,24 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "发生未知错误。";
 }
 
+function parseOptionalJsonObject(value: string, label: string) {
+  if (!value.trim()) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    throw new Error(`${label}不是有效 JSON。`);
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error(`${label}必须是 JSON 对象。`);
+  }
+  return parsed as Record<string, unknown>;
+}
+
 function formatDate(value?: string) {
   if (!value) return "—";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString("zh-CN", { hour12: false });
-}
-
-function StrictResultPill({ value }: { value: unknown }) {
-  const display = workflowResultDisplay(value);
-  return <StatusPill state={display.status}>{display.label}</StatusPill>;
-}
-
-function ExecutionPill({ state }: { state: string }) {
-  const display = executionResultDisplay(state);
-  return <StatusPill state={display.state}>{display.label ?? stateLabel(display.state)}</StatusPill>;
 }
 
 function stateLabel(state: string) {
@@ -124,19 +145,13 @@ function stateLabel(state: string) {
     cancelling: "取消中",
     cancelled: "已取消",
     succeeded: "已通过",
-    awaiting_fidelity: "等待语义保真证据",
     rejected: "已拒绝",
     failed: "失败",
     timeout: "超时",
-    budget_exhausted: "搜索预算已用尽（未得出结论）",
     unknown: "未知",
     interrupted: "已中断",
     active: "执行中",
     completed: "已产出",
-    accept: "已接受",
-    proposal_rejected: "候选拒绝",
-    branch_rejected: "分支剪枝",
-    finish_ready: "证明完成",
     blocked: "已阻断",
     skipped: "已跳过",
     disabled: "未启用",
@@ -159,12 +174,6 @@ function shortHash(value?: string) {
   return `${value.slice(0, 10)}…${value.slice(-6)}`;
 }
 
-function directActionKind(value: unknown) {
-  if (!value || typeof value !== "object") return "Invalid proposal";
-  const kind = (value as { kind?: unknown }).kind;
-  return typeof kind === "string" ? kind : "Invalid proposal";
-}
-
 function downloadText(filename: string, text: string, type = "text/plain") {
   const href = URL.createObjectURL(new Blob([text], { type }));
   const link = document.createElement("a");
@@ -184,13 +193,13 @@ function LoadingBar({ active }: { active: boolean }) {
 }
 
 export function BenchmarkConsole() {
-  const [view, setView] = useState<ViewId>("generate");
+  const [view, setView] = useState<ViewId>("overview");
   const [apiUrl, setApiUrl] = useState(API_DEFAULT);
   const api = useMemo(() => new SylphApi(apiUrl), [apiUrl]);
   const [connection, setConnection] = useState<TaskState | "checking">("idle");
   const [connectionMessage, setConnectionMessage] = useState("等待环境检测");
   const [health, setHealth] = useState<BackendHealth | null>(null);
-  const [agent, setAgent] = useState<GenerationAgentContract | null>(null);
+  const [generationContract, setGenerationContract] = useState<GenerationContract | null>(null);
   const [ragStats, setRagStats] = useState<RagStats | null>(null);
   const [graph, setGraph] = useState<ObligationGraph | null>(null);
   const [recentTasks, setRecentTasks] = useState<RecentTask[]>([]);
@@ -217,8 +226,6 @@ export function BenchmarkConsole() {
     "存在一条完整诚实执行轨迹\nAlice 的接受对应 Bob 对相同身份与 nonce 的签名\n旧响应不能在新会话中重放成功",
   );
   const [modelingNotes, setModelingNotes] = useState("使用显式 Running/Commit action，并为安全性质加入独立可达性引理。");
-  const [generationMode, setGenerationMode] = useState("vost_cot");
-  const [generationRequest, setGenerationRequest] = useState<GenerationRequest | null>(null);
   const [workflow, setWorkflow] = useState<GenerationWorkflow | null>(null);
   const [generationState, setGenerationState] = useState<TaskState>("idle");
   const [generationError, setGenerationError] = useState("");
@@ -226,66 +233,15 @@ export function BenchmarkConsole() {
   const [maxRounds, setMaxRounds] = useState(3);
   const [generationTimeout, setGenerationTimeout] = useState(180);
   const [extraInstruction, setExtraInstruction] = useState("");
+  const [retrievalMode, setRetrievalMode] = useState("hybrid");
+  const [searchAblation, setSearchAblation] = useState("full_verifier_guided_search");
+  const [obligationGuidance, setObligationGuidance] = useState(true);
+  const [experimentSeed, setExperimentSeed] = useState(0);
+  const [semanticAdequacyMode, setSemanticAdequacyMode] = useState<Exclude<SemanticAdequacyMode, "disabled">>("detect_only");
+  const [semanticContractText, setSemanticContractText] = useState("");
+  const [semanticOracleEvidenceText, setSemanticOracleEvidenceText] = useState("");
   const [generationElapsed, setGenerationElapsed] = useState(0);
   const workflowPollController = useRef<AbortController | null>(null);
-  const [generationLane, setGenerationLane] = useState<GenerationLane>("semantic_action");
-
-  const [semanticActionEnvironment, setSemanticActionEnvironment] = useState<Record<string, unknown> | null>(null);
-  const [semanticActionEnvironmentName, setSemanticActionEnvironmentName] = useState("");
-  const [semanticActionRequirementMode, setSemanticActionRequirementMode] = useState<"signature_goal" | "derive" | "import" | "frozen">("signature_goal");
-  const [frozenDocumentModel, setFrozenDocumentModel] = useState<FrozenDocumentModel | null>(null);
-  const [clarifiedRequirements, setClarifiedRequirements] = useState<ClarificationRecord | null>(null);
-  const [hostTaskId, setHostTaskId] = useState("");
-  const [semanticActionProtocolId, setSemanticActionProtocolId] = useState("OpenProtocol");
-  const [semanticActionProofTimeout, setSemanticActionProofTimeout] = useState(180);
-  const [semanticActionWorkflow, setSemanticActionWorkflow] = useState<SemanticActionWorkflow | null>(null);
-  const [semanticActionState, setSemanticActionState] = useState<TaskState>("idle");
-  const [semanticActionError, setSemanticActionError] = useState("");
-  const [semanticActionFidelityEvidence, setSemanticActionFidelityEvidence] = useState("");
-  const semanticActionPollController = useRef<AbortController | null>(null);
-
-  const [semanticWorkflow, setSemanticWorkflow] = useState<SemanticV3Workflow | null>(null);
-  const [semanticState, setSemanticState] = useState<TaskState>("idle");
-
-  const [protocolSketches, setProtocolSketches] = useState<ProtocolSketch[]>([]);
-  const [selectedSketchId, setSelectedSketchId] = useState("signed_delivery/v1");
-  const [sketchCompletion, setSketchCompletion] = useState<Record<string, string>>({});
-  const [sketchTimeout, setSketchTimeout] = useState(180);
-  const [sketchWorkflow, setSketchWorkflow] = useState<SketchWorkflow | null>(null);
-  const [sketchState, setSketchState] = useState<TaskState>("idle");
-  const [sketchError, setSketchError] = useState("");
-  const sketchPollController = useRef<AbortController | null>(null);
-
-  const [directTheoryName, setDirectTheoryName] = useState("OnlineProtocol");
-  const [directRequirement, setDirectRequirement] = useState(
-    "Alice 生成新鲜 nonce 发送给 Bob。Bob 使用长期签名密钥签名 nonce、双方身份与会话上下文并返回。Alice 验证签名后接受。",
-  );
-  const [directSecurityProperties, setDirectSecurityProperties] = useState("authentication");
-  const directRequiredActions = useMemo(() => {
-    const properties = new Set(
-      directSecurityProperties.split("\n").map((item) => item.trim()).filter(Boolean),
-    );
-    const actions = ["ProtocolStart/3", "MessageSent/4", "ProtocolComplete/5"];
-    if (properties.has("authentication")) actions.push("Running/5", "Commit/5");
-    if (properties.has("secrecy") || properties.has("forward_secrecy")) actions.push("Secret/5");
-    if (properties.has("forward_secrecy")) actions.push("RevealLTK/1");
-    return actions.join("\n");
-  }, [directSecurityProperties]);
-  const [directMaxCalls, setDirectMaxCalls] = useState(24);
-  const [directMaxRejected, setDirectMaxRejected] = useState(6);
-  const [directTimeout, setDirectTimeout] = useState(180);
-  const [directProvider, setDirectProvider] = useState<"codex_app_cli" | "deepseek">("codex_app_cli");
-  const [directReasoningEffort, setDirectReasoningEffort] = useState<"low" | "medium" | "high" | "xhigh">("low");
-  const directRagEnabled = true;
-  const [directBenchmarkMode, setDirectBenchmarkMode] = useState(false);
-  const [directEvaluationCaseId, setDirectEvaluationCaseId] = useState("");
-  const [directExcludedSourceHashes, setDirectExcludedSourceHashes] = useState("");
-  const [directPaidConfirmed, setDirectPaidConfirmed] = useState(false);
-  const [directWorkflow, setDirectWorkflow] = useState<DirectGenerationWorkflow | null>(null);
-  const [directState, setDirectState] = useState<TaskState>("idle");
-  const [directError, setDirectError] = useState("");
-  const [directFidelityEvidence, setDirectFidelityEvidence] = useState("");
-  const directPollController = useRef<AbortController | null>(null);
 
   const [maxModelCalls, setMaxModelCalls] = useState(24);
   const [maxTamarinCalls, setMaxTamarinCalls] = useState(24);
@@ -314,14 +270,13 @@ export function BenchmarkConsole() {
   const [attemptError, setAttemptError] = useState("");
 
   const active = ["checking", "submitting", "queued", "running", "cancelling", "validating"].includes(connection)
-    || [ragState, semanticActionState, sketchState, generationState, directState, searchState, verifyState, attemptState, capabilitySmokeState].some((state) =>
+    || [ragState, generationState, searchState, verifyState, attemptState, capabilitySmokeState].some((state) =>
       ["submitting", "queued", "running", "cancelling", "validating"].includes(state),
     );
 
-  const addTask = useCallback((task: RecentTask, result?: StrictVerdictCarrier) => {
-    const entry = result ? { ...task, unified_verdict: result.unified_verdict, execution_state: result.execution_state } : task;
+  const addTask = useCallback((task: RecentTask) => {
     setRecentTasks((current) => {
-      const next = [entry, ...current.filter((item) => item.id !== task.id)].slice(0, 30);
+      const next = [task, ...current.filter((item) => item.id !== task.id)].slice(0, 30);
       localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
       return next;
     });
@@ -333,9 +288,9 @@ export function BenchmarkConsole() {
       if (savedUrl) setApiUrl(savedUrl);
       try {
         const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]") as RecentTask[];
-        if (Array.isArray(parsed)) setRecentTasks(parsed.slice(0, 30).map(invalidateCachedVerdict));
+        if (Array.isArray(parsed)) setRecentTasks(parsed.slice(0, 30));
       } catch {
-        // Preserve invalid historical storage for the user; it carries no current verdict.
+        localStorage.removeItem(HISTORY_KEY);
       }
     });
   }, []);
@@ -345,17 +300,15 @@ export function BenchmarkConsole() {
     setConnectionMessage("正在检查 API、Tamarin、RAG 与生成合约...");
     setDiagnosticError("");
     try {
-      await ensureLocalSession();
       const currentHealth = await api.getHealth();
       setHealth(currentHealth);
       const results = await Promise.allSettled([
-        api.getGenerationAgent(),
+        api.getGenerationContract(),
         api.getRagStats(),
         api.getObligationGraph(),
         api.getHistory({ limit: 50 }),
-        api.getProtocolSketches(),
       ]);
-      if (results[0].status === "fulfilled") setAgent(results[0].value);
+      if (results[0].status === "fulfilled") setGenerationContract(results[0].value);
       if (results[1].status === "fulfilled") setRagStats(results[1].value);
       if (results[2].status === "fulfilled") {
         const obligationGraph = results[2].value;
@@ -364,36 +317,18 @@ export function BenchmarkConsole() {
       }
       if (results[3].status === "fulfilled") {
         const kindMap: Record<string, RecentTask["kind"]> = {
-          protocol_sketch_workflow: "sketch",
-          semantic_action_workflow: "semantic_action",
-          semantic_v3_workflow: "semantic_v3",
-          generation_workflow: "workflow", generation_request: "generation",
-          direct_generation_workflow: "direct",
+          generation_workflow: "workflow",
           benchmark_job: "benchmark", obligation_attempt: "attempt", verifier_search: "search",
           capability_smoke: "capability",
         };
-        const labelMap: Record<string, string> = {
-          protocol_sketch_workflow: "协议草图证明",
-          semantic_action_workflow: "语义动作规范主链",
-          semantic_v3_workflow: "v3 历史记录（只读）",
-          generation_workflow: "完整协议工作流",
-          direct_generation_workflow: "严格在线工作流",
-          generation_request: "生成请求",
-          benchmark_job: "基准验证",
-          obligation_attempt: "义务认证",
-          verifier_search: "验证器引导搜索",
-          capability_smoke: "能力验收",
-        };
         const restored = results[3].value.items.map((item) => ({
           id: item.type === "verifier_search" ? item.id.replace(/:search$/, "") : item.id,
-          kind: kindMap[item.type], label: labelMap[item.type] ?? item.type.replaceAll("_", " "),
+          kind: kindMap[item.type], label: item.type.replaceAll("_", " "),
           state: item.state, createdAt: item.created_at,
-          unified_verdict: item.unified_verdict, execution_state: item.execution_state,
         })).filter((item) => Boolean(item.kind));
         setRecentTasks(restored);
         localStorage.setItem(HISTORY_KEY, JSON.stringify(restored.slice(0, 30)));
       }
-      if (results[4].status === "fulfilled") setProtocolSketches(results[4].value.items);
       const partialFailures = results.filter((result) => result.status === "rejected");
       setConnection(currentHealth.status === "ok" && !partialFailures.length ? "succeeded" : "degraded");
       setConnectionMessage(
@@ -413,42 +348,8 @@ export function BenchmarkConsole() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => void connect(), 0);
-    const onSessionReady = () => void connect();
-    window.addEventListener("sylph-local-session-ready", onSessionReady);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("sylph-local-session-ready", onSessionReady);
-    };
-  }, [connect]);
-
-  useEffect(() => {
-    const providers = health?.capabilities.direct_generation_providers ?? [];
-    const timer = window.setTimeout(() => {
-      setDirectProvider((current) => {
-        if (providers.includes(current)) return current;
-        if (providers.includes("codex_app_cli")) return "codex_app_cli";
-        return "deepseek";
-      });
-    }, 0);
     return () => window.clearTimeout(timer);
-  }, [health]);
-
-  const selectedSketch = useMemo(
-    () => protocolSketches.find((item) => item.sketch_id === selectedSketchId)
-      ?? (sketchWorkflow?.sketch?.sketch_id === selectedSketchId ? sketchWorkflow.sketch : null)
-      ?? protocolSketches[0]
-      ?? null,
-    [protocolSketches, selectedSketchId, sketchWorkflow],
-  );
-
-  const effectiveSketchCompletion = useMemo(() => Object.fromEntries(
-    (selectedSketch?.holes ?? []).map((hole) => [
-      hole.id,
-      sketchCompletion[hole.id] && (
-        hole.kind !== "enum" || hole.allowed_values?.includes(sketchCompletion[hole.id])
-      ) ? sketchCompletion[hole.id] : hole.default,
-    ]),
-  ), [selectedSketch, sketchCompletion]);
+  }, [connect]);
 
   useEffect(() => {
     if (!["running", "queued", "submitting", "cancelling"].includes(generationState)) return;
@@ -464,6 +365,28 @@ export function BenchmarkConsole() {
       security_goals: securityGoals.split("\n").map((item) => item.trim()).filter(Boolean),
       modeling_notes: modelingNotes,
     };
+  }
+
+  function applyWorkflowOptions(value: GenerationWorkflow) {
+    if (!value.options) return;
+    setMaxRounds(value.options.max_rounds);
+    setGenerationTimeout(value.options.timeout_seconds);
+    setExtraInstruction(value.options.extra_instruction);
+    setRetrievalMode(value.options.retrieval_mode);
+    setMaxModelCalls(value.options.model_call_budget);
+    setMaxTamarinCalls(value.options.tamarin_call_budget);
+    setSearchAblation(value.options.search_ablation);
+    setObligationGuidance(value.options.obligation_guidance_enabled);
+    setExperimentSeed(value.options.experiment_seed);
+    if (value.options.semantic_adequacy_mode && value.options.semantic_adequacy_mode !== "disabled") {
+      setSemanticAdequacyMode(value.options.semantic_adequacy_mode);
+    }
+    if (value.input?.semantic_adequacy_contract) {
+      setSemanticContractText(JSON.stringify(value.input.semantic_adequacy_contract, null, 2));
+    }
+    if (value.input?.semantic_oracle_evidence) {
+      setSemanticOracleEvidenceText(JSON.stringify(value.input.semantic_oracle_evidence, null, 2));
+    }
   }
 
   async function runRag() {
@@ -488,228 +411,6 @@ export function BenchmarkConsole() {
     }
   }
 
-  async function runSketchWorkflow() {
-    if (!selectedSketch) {
-      setSketchError("后端没有返回可用的协议草图。");
-      return;
-    }
-    setSketchState("submitting");
-    setSketchError("");
-    setSketchWorkflow(null);
-    sketchPollController.current?.abort();
-    sketchPollController.current = new AbortController();
-    try {
-      const started = await api.startSketchWorkflow({
-        sketch_id: selectedSketch.sketch_id,
-        completion: effectiveSketchCompletion,
-        timeout_seconds: sketchTimeout,
-      });
-      setSketchWorkflow(started);
-      setSketchState(started.state);
-      addTask({ id: started.workflow_id, kind: "sketch", label: "协议草图证明", state: started.state, createdAt: started.created_at }, started);
-      const finished = await api.poll(() => api.getSketchWorkflow(started.workflow_id), {
-        signal: sketchPollController.current.signal,
-        intervalMs: 500,
-        timeoutMs: 900_000,
-        onUpdate: (current) => { setSketchWorkflow(current); setSketchState(current.state); },
-      });
-      setSketchWorkflow(finished);
-      setSketchState(finished.state);
-      addTask({ id: finished.workflow_id, kind: "sketch", label: "协议草图证明", state: finished.state, createdAt: finished.created_at }, finished);
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      setSketchState("failed");
-      setSketchError(errorMessage(error));
-    }
-  }
-
-  async function loadSemanticActionEnvironment(file?: File) {
-    if (!file) return;
-    setSemanticActionError("");
-    try {
-      const parsed = JSON.parse(await file.text()) as unknown;
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error("Requirement Environment 必须是 JSON object。");
-      }
-      const value = parsed as Record<string, unknown>;
-      if (value.schema_version !== "sylph-tr.requirement-environment/1.0" || typeof value.protocol_id !== "string") {
-        throw new Error("文件不是受支持的 Requirement Environment v1。");
-      }
-      setSemanticActionEnvironment(value);
-      setSemanticActionEnvironmentName(file.name);
-    } catch (error) {
-      setSemanticActionEnvironment(null);
-      setSemanticActionEnvironmentName("");
-      setSemanticActionError(errorMessage(error));
-    }
-  }
-
-  async function loadFrozenDocumentModel(file?: File) {
-    if (!file) return;
-    setSemanticActionError("");
-    try {
-      const value = parseFrozenDocumentModel(JSON.parse(await file.text()));
-      setFrozenDocumentModel(value);
-      setSemanticActionEnvironment(value.requirement_environment);
-      setNaturalLanguage(value.natural_language);
-    } catch (error) {
-      setFrozenDocumentModel(null);
-      setSemanticActionError(errorMessage(error));
-    }
-  }
-
-  function restoreSemanticActionInput(value: SemanticActionWorkflow) {
-    setSemanticActionEnvironment(value.input.requirement_environment);
-    setNaturalLanguage(value.input.natural_language);
-    if (value.input.fixed_semantic_action_plan) {
-      setSemanticActionRequirementMode("frozen");
-      setFrozenDocumentModel(parseFrozenDocumentModel({
-        task_mode: value.options.task_mode, natural_language: value.input.natural_language,
-        requirement_environment: value.input.requirement_environment,
-        fixed_semantic_action_plan: value.input.fixed_semantic_action_plan,
-        document_contract: value.input.document_contract,
-      }));
-    } else {
-      setFrozenDocumentModel(null);
-      setSemanticActionRequirementMode(value.options.signature_goal_mode || value.input.signature_goal ? "signature_goal" : "import");
-    }
-  }
-
-  const requiresRequirementReview = !hostTaskId.trim() && ["signature_goal", "derive"].includes(semanticActionRequirementMode);
-  let requirementReviewReady = !requiresRequirementReview;
-  if (requiresRequirementReview) {
-    try {
-      reviewedNaturalLanguageInput(clarifiedRequirements, naturalLanguage, hostTaskId, semanticActionRequirementMode, semanticActionProtocolId);
-      requirementReviewReady = true;
-    } catch { requirementReviewReady = false; }
-  }
-
-  async function runSemanticActionWorkflow() {
-    let clarifiedInput: Record<string, unknown> = {};
-    try {
-      clarifiedInput = reviewedNaturalLanguageInput(clarifiedRequirements, naturalLanguage, hostTaskId, semanticActionRequirementMode, semanticActionProtocolId);
-      if (clarifiedRequirements) {
-        if (semanticActionRequirementMode !== "derive" && !(clarifiedRequirements.review_kind === "protocol_requirement_outline" && semanticActionRequirementMode === "signature_goal")) throw new Error("已应用澄清的需求须使用完整需求语义入口，或显式取消应用后开始其他任务。");
-        clarifiedInput = clarifiedWorkflowInput(clarifiedRequirements, naturalLanguage, hostTaskId);
-      }
-    } catch (error) { setSemanticActionError(errorMessage(error)); return; }
-    if (semanticActionRequirementMode === "frozen" && !frozenDocumentModel) {
-      setSemanticActionError("请先导入包含完整来源合同的固定模型文件。");
-      return;
-    }
-    if (semanticActionRequirementMode === "import" && !semanticActionEnvironment) {
-      setSemanticActionError("请先导入由需求阶段输出的 Requirement Environment JSON。");
-      return;
-    }
-    if (semanticActionRequirementMode !== "import" && semanticActionRequirementMode !== "frozen" && !/^[A-Za-z][A-Za-z0-9_]*$/.test(semanticActionProtocolId)) {
-      setSemanticActionError("协议 ID 必须是以英文字母开头的 ASCII 标识符。");
-      return;
-    }
-    setSemanticActionState("submitting");
-    setSemanticActionError("");
-    setSemanticActionWorkflow(null);
-    semanticActionPollController.current?.abort();
-    semanticActionPollController.current = new AbortController();
-    try {
-      const started = await api.startSemanticActionWorkflow({ ...(semanticActionRequirementMode === "frozen" && frozenDocumentModel
-        ? frozenDocumentModelRequest(frozenDocumentModel, semanticActionProofTimeout) : {
-        natural_language: naturalLanguage,
-        ...(semanticActionRequirementMode === "import"
-          ? { requirement_environment: semanticActionEnvironment }
-          : { protocol_id: semanticActionProtocolId,
-              ...(semanticActionRequirementMode === "signature_goal" ? { signature_goal_mode: true } : {}) }),
-        provider: directProvider,
-        model: directProvider === "codex_app_cli" ? health?.capabilities.codex_app_model ?? "gpt-5.6-sol" : health?.capabilities.deepseek_model ?? "deepseek-chat",
-        reasoning_effort: directReasoningEffort,
-        proof_timeout_seconds: semanticActionProofTimeout,
-        rule_seal_timeout_seconds: Math.min(semanticActionProofTimeout, 600),
-        static_timeout_seconds: Math.min(semanticActionProofTimeout, 600),
-        benchmark_mode: false,
-        excluded_family_ids: [],
-        executable_operator_mode: true,
-      }), ...clarifiedInput, ...(hostTaskId.trim() ? { host_task_id: hostTaskId.trim() } : {}) });
-      setSemanticActionWorkflow(started);
-      setSemanticActionState(started.state);
-      addTask({ id: started.workflow_id, kind: "semantic_action", label: "语义动作规范主链", state: started.state, createdAt: started.created_at }, started);
-      const finished = await api.poll(() => api.getSemanticActionWorkflow(started.workflow_id), {
-        signal: semanticActionPollController.current.signal,
-        intervalMs: 1_000,
-        timeoutMs: 86_400_000,
-        onUpdate: (current) => { setSemanticActionWorkflow(current); setSemanticActionState(current.state); },
-      });
-      setSemanticActionWorkflow(finished);
-      setSemanticActionState(finished.state);
-      addTask({ id: finished.workflow_id, kind: "semantic_action", label: "语义动作规范主链", state: finished.state, createdAt: finished.created_at }, finished);
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      setSemanticActionState("failed");
-      setSemanticActionError(errorMessage(error));
-    }
-  }
-
-  async function cancelSemanticActionWorkflow() {
-    if (!semanticActionWorkflow) return;
-    try {
-      const value = await api.cancelSemanticActionWorkflow(semanticActionWorkflow.workflow_id);
-      semanticActionPollController.current?.abort();
-      setSemanticActionWorkflow(value);
-      setSemanticActionState(value.state);
-    } catch (error) {
-      setSemanticActionError(errorMessage(error));
-    }
-  }
-
-  async function submitSemanticActionFidelityEvidence() {
-    if (!semanticActionWorkflow) return;
-    try {
-      const parsed = JSON.parse(semanticActionFidelityEvidence) as Record<string, unknown>;
-      setSemanticActionState("validating");
-      const value = await api.submitSemanticActionFidelity(semanticActionWorkflow.workflow_id, parsed);
-      setSemanticActionWorkflow(value);
-      setSemanticActionState(value.state);
-    } catch (error) {
-      setSemanticActionState("awaiting_fidelity");
-      setSemanticActionError(errorMessage(error));
-    }
-  }
-
-
-  async function cancelSketchWorkflow() {
-    if (!sketchWorkflow) return;
-    try {
-      const value = await api.cancelSketchWorkflow(sketchWorkflow.workflow_id);
-      sketchPollController.current?.abort();
-      setSketchWorkflow(value);
-      setSketchState(value.state);
-    } catch (error) {
-      setSketchError(errorMessage(error));
-    }
-  }
-
-  async function retrySketchWorkflow() {
-    if (!sketchWorkflow) return;
-    sketchPollController.current?.abort();
-    sketchPollController.current = new AbortController();
-    setSketchError("");
-    try {
-      const started = await api.retrySketchWorkflow(sketchWorkflow.workflow_id);
-      setSketchWorkflow(started);
-      setSketchState(started.state);
-      const finished = await api.poll(() => api.getSketchWorkflow(started.workflow_id), {
-        signal: sketchPollController.current.signal,
-        intervalMs: 500,
-        timeoutMs: 900_000,
-        onUpdate: (current) => { setSketchWorkflow(current); setSketchState(current.state); },
-      });
-      setSketchWorkflow(finished);
-      setSketchState(finished.state);
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      setSketchState("failed");
-      setSketchError(errorMessage(error));
-    }
-  }
-
   async function runWorkflow() {
     if (!paidConfirmed) {
       setGenerationError("请先确认工作流会调用后端配置的付费模型。");
@@ -717,30 +418,42 @@ export function BenchmarkConsole() {
     }
     setGenerationState("submitting");
     setGenerationError("");
-    setGenerationRequest(null);
     setWorkflow(null);
     setGenerationElapsed(0);
     workflowPollController.current?.abort();
     workflowPollController.current = new AbortController();
     try {
+      const semanticContract = parseOptionalJsonObject(semanticContractText, "Paper A 独立语义合约");
+      const semanticOracleEvidence = parseOptionalJsonObject(semanticOracleEvidenceText, "Paper A 盲注证据");
+      if (semanticOracleEvidence && !semanticContract) {
+        throw new Error("Paper A 盲注证据必须与独立语义合约一起提交。");
+      }
       const started = await api.post<GenerationWorkflow>("/api/generation-workflows", {
         ...generationInput(),
-        workflow_kind: "typed_dsl",
         max_rounds: maxRounds,
         timeout_seconds: generationTimeout,
-        provider: directProvider,
-        model: directProvider === "codex_app_cli"
-          ? health?.capabilities.codex_app_model ?? "gpt-5.6-sol"
-          : health?.capabilities.deepseek_model ?? agent?.deepseek_run?.model ?? "deepseek-chat",
-        reasoning_effort: directReasoningEffort,
-        reasoning_mode: generationMode,
+        model: health?.generation_contract?.model ?? generationContract?.generation_workflow?.model ?? "deepseek-chat",
         extra_instruction: extraInstruction,
+        retrieval_mode: retrievalMode,
         model_call_budget: maxModelCalls,
         tamarin_call_budget: maxTamarinCalls,
+        search_ablation: searchAblation,
+        obligation_guidance_enabled: obligationGuidance,
+        experiment_seed: experimentSeed,
+        ...(semanticContract
+          ? {
+              semantic_adequacy_contract: semanticContract,
+              semantic_adequacy_mode: semanticAdequacyMode,
+              ...(semanticOracleEvidence ? { semantic_oracle_evidence: semanticOracleEvidence } : {}),
+            }
+          : {}),
+        ...(health?.generation_contract?.prompt_version
+          ? { prompt_version: health.generation_contract.prompt_version }
+          : {}),
       });
       setWorkflow(started);
       setGenerationState(started.state);
-      addTask({ id: started.workflow_id, kind: "workflow", label: "义务引导工作流", state: started.state, createdAt: started.created_at }, started);
+      addTask({ id: started.workflow_id, kind: "workflow", label: "义务引导工作流", state: started.state, createdAt: started.created_at });
       const finished = await api.poll(() => api.getWorkflow(started.workflow_id), {
         signal: workflowPollController.current.signal,
         timeoutMs: 900_000,
@@ -751,7 +464,7 @@ export function BenchmarkConsole() {
       });
       setWorkflow(finished);
       setGenerationState(finished.state);
-      addTask({ id: finished.workflow_id, kind: "workflow", label: "义务引导工作流", state: finished.state, createdAt: finished.created_at }, finished);
+      addTask({ id: finished.workflow_id, kind: "workflow", label: "义务引导工作流", state: finished.state, createdAt: finished.created_at });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setGenerationState("failed");
@@ -767,7 +480,7 @@ export function BenchmarkConsole() {
       workflowPollController.current?.abort();
       setWorkflow(value);
       setGenerationState(value.state);
-      addTask({ id: value.workflow_id, kind: "workflow", label: "义务引导工作流", state: value.state, createdAt: value.created_at }, value);
+      addTask({ id: value.workflow_id, kind: "workflow", label: "义务引导工作流", state: value.state, createdAt: value.created_at });
     } catch (error) {
       setGenerationError(errorMessage(error));
     }
@@ -785,7 +498,7 @@ export function BenchmarkConsole() {
       const started = await api.retryWorkflow(workflow.workflow_id);
       setWorkflow(started);
       setGenerationState(started.state);
-      addTask({ id: started.workflow_id, kind: "workflow", label: `重试 ${started.retry_of?.slice(0, 8) ?? "workflow"}`, state: started.state, createdAt: started.created_at }, started);
+      addTask({ id: started.workflow_id, kind: "workflow", label: `重试 ${started.retry_of?.slice(0, 8) ?? "workflow"}`, state: started.state, createdAt: started.created_at });
       const finished = await api.poll(() => api.getWorkflow(started.workflow_id), {
         signal: workflowPollController.current.signal,
         timeoutMs: 900_000,
@@ -796,131 +509,6 @@ export function BenchmarkConsole() {
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setGenerationError(errorMessage(error));
-    }
-  }
-
-  function parseDirectSecurityProperties() {
-    const allowed = new Set(["authentication", "secrecy", "forward_secrecy"]);
-    const rows = directSecurityProperties.split("\n").map((item) => item.trim()).filter(Boolean);
-    if (!rows.length || rows.some((row) => !allowed.has(row))) {
-      throw new Error("安全性质必须逐行填写 authentication、secrecy 或 forward_secrecy。");
-    }
-    return [...new Set(rows)];
-  }
-
-  function parseExcludedSourceHashes() {
-    const rows = directExcludedSourceHashes.split("\n").map((item) => item.trim().toLowerCase()).filter(Boolean);
-    if (rows.some((row) => !/^[0-9a-f]{64}$/.test(row))) {
-      throw new Error("排除源哈希必须是每行一个 64 位 SHA-256。");
-    }
-    if (directBenchmarkMode && !rows.length) {
-      throw new Error("正式 benchmark 必须提供同任务参考资料的精确源哈希。");
-    }
-    return [...new Set(rows)];
-  }
-
-  function openGenerationLane(lane: GenerationLane, copyRequirement = false) {
-    if (copyRequirement && lane === "canonical") {
-      const inferred: string[] = [];
-      const goalText = securityGoals.toLowerCase();
-      if (/认证|一致|agreement|auth/.test(goalText)) inferred.push("authentication");
-      if (/保密|秘密|secrecy|secret/.test(goalText)) inferred.push("secrecy");
-      if (/前向|forward|pfs/.test(goalText)) inferred.push("forward_secrecy");
-      if (!inferred.length) inferred.push("authentication");
-      const selected = [...new Set(inferred)];
-      setDirectRequirement([
-        naturalLanguage.trim(),
-        `威胁模型：${threatModel.trim()}`,
-        `安全目标：${securityGoals.trim()}`,
-        modelingNotes.trim() ? `建模约束：${modelingNotes.trim()}` : "",
-      ].filter(Boolean).join("\n\n"));
-      setDirectSecurityProperties(selected.join("\n"));
-    } else if (copyRequirement && lane === "protocol") {
-      setNaturalLanguage(directRequirement.trim());
-    }
-    setGenerationLane(lane);
-    setView("generate");
-  }
-
-  async function runDirectWorkflow() {
-    if (!directPaidConfirmed) {
-      setDirectError("请先确认循环会多次调用所选模型。");
-      return;
-    }
-    setDirectState("submitting");
-    setDirectError("");
-    setDirectWorkflow(null);
-    directPollController.current?.abort();
-    directPollController.current = new AbortController();
-    try {
-      const started = await api.startDirectWorkflow({
-        theory_name: directTheoryName.trim(),
-        natural_language: directRequirement.trim(),
-        security_properties: parseDirectSecurityProperties(),
-        max_model_calls: directMaxCalls,
-        max_rejected_proposals: directMaxRejected,
-        timeout_seconds: directTimeout,
-        provider: directProvider,
-        model: directProvider === "codex_app_cli"
-          ? health?.capabilities.codex_app_model ?? "gpt-5.6-sol"
-          : health?.capabilities.deepseek_model ?? "deepseek-chat",
-        reasoning_effort: directReasoningEffort,
-        rag_enabled: directRagEnabled,
-        benchmark_mode: directBenchmarkMode,
-        evaluation_case_id: directEvaluationCaseId.trim(),
-        retrieval_excluded_source_sha256: parseExcludedSourceHashes(),
-        paid_provider_confirmed: true,
-      });
-      setDirectWorkflow(started);
-      setDirectState(started.state);
-      addTask({ id: started.workflow_id, kind: "direct", label: "在线语义生成", state: started.state, createdAt: started.created_at }, started);
-      const finished = await api.poll(() => api.getDirectWorkflow(started.workflow_id), {
-        signal: directPollController.current.signal,
-        intervalMs: 500,
-        timeoutMs: 900_000,
-        onUpdate: (current) => { setDirectWorkflow(current); setDirectState(current.state); },
-      });
-      setDirectWorkflow(finished);
-      setDirectState(finished.state);
-      addTask({ id: finished.workflow_id, kind: "direct", label: "在线语义生成", state: finished.state, createdAt: finished.created_at }, finished);
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      setDirectState("failed");
-      setDirectError(errorMessage(error));
-    }
-  }
-
-  async function cancelDirectWorkflow() {
-    if (!directWorkflow) return;
-    setDirectError("");
-    try {
-      const value = await api.cancelDirectWorkflow(directWorkflow.workflow_id);
-      directPollController.current?.abort();
-      setDirectWorkflow(value);
-      setDirectState(value.state);
-      addTask({ id: value.workflow_id, kind: "direct", label: "在线语义生成", state: value.state, createdAt: value.created_at }, value);
-    } catch (error) {
-      setDirectError(errorMessage(error));
-    }
-  }
-
-  async function submitDirectFidelityEvidence() {
-    if (!directWorkflow) return;
-    setDirectError("");
-    try {
-      const parsed: unknown = JSON.parse(directFidelityEvidence);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error("语义保真证据必须是一个 JSON 对象。");
-      }
-      const value = await api.submitDirectSemanticFidelity(
-        directWorkflow.workflow_id,
-        parsed as Record<string, unknown>,
-      );
-      setDirectWorkflow(value);
-      setDirectState(value.state);
-      addTask({ id: value.workflow_id, kind: "direct", label: "在线语义生成", state: value.state, createdAt: value.created_at }, value);
-    } catch (error) {
-      setDirectError(errorMessage(error));
     }
   }
 
@@ -1003,7 +591,7 @@ export function BenchmarkConsole() {
   }
 
   async function fillHashes() {
-    const model = candidateText.trim() || generationRequest?.agent_result?.model_spthy || workflow?.model_spthy || "";
+    const model = candidateText.trim() || workflow?.model_spthy || "";
     if (!model) {
       setAttemptError("请先提供候选模型。");
       return;
@@ -1011,7 +599,7 @@ export function BenchmarkConsole() {
     const modelDigest = await sha256(model);
     setModelHash(modelDigest);
     setSourceHash(await sha256(naturalLanguage));
-    setIrHash(generationRequest?.agent_result?.ir_sha256 || await sha256(JSON.stringify(generationInput())));
+    setIrHash(workflow?.artifact_bindings?.ir_sha256 || await sha256(JSON.stringify(generationInput())));
   }
 
   async function createAttempt() {
@@ -1041,7 +629,7 @@ export function BenchmarkConsole() {
       const value = await api.post<ObligationAttempt>(`/api/obligation-attempts/${attempt.attempt_id}/candidates`, {
         obligation_id: selectedObligation,
         summary: candidateSummary,
-        content: candidateText || generationRequest?.agent_result?.model_spthy || workflow?.model_spthy || candidateSummary,
+        content: candidateText || workflow?.model_spthy || candidateSummary,
       });
       setAttempt(value);
       setAttemptState("succeeded");
@@ -1059,50 +647,13 @@ export function BenchmarkConsole() {
         setJob(value);
         setVerifyState(value.state);
         setView("verify");
-      } else if (task.kind === "workflow" || task.kind === "sketch" || task.kind === "semantic_action" || task.kind === "semantic_v3") {
-        const value = await api.getCanonicalWorkflow(task.id);
-        setGenerationRequest(null);
-        if (value.workflow_kind === "semantic_v3") {
-          setSemanticWorkflow(value);
-          setSemanticState(value.state);
-          setGenerationLane("semantic_v3");
-        } else if (value.workflow_kind === "sketch") {
-          setSketchWorkflow(value);
-          setSketchState(value.state);
-          setSelectedSketchId(value.input.sketch_id);
-          setSketchCompletion(value.input.completion);
-          setGenerationLane("sketch");
-        } else if (value.workflow_kind === "online") {
-          setDirectWorkflow(value);
-          setDirectState(value.state);
-          setGenerationLane("canonical");
-        } else if (value.workflow_kind === "semantic_action") {
-          setSemanticActionWorkflow(value);
-          setSemanticActionState(value.state);
-          restoreSemanticActionInput(value);
-          setGenerationLane("semantic_action");
-        } else {
-          setWorkflow(value as GenerationWorkflow);
-          setGenerationState(value.state);
-          setGenerationLane("protocol");
-        }
-        setView("generate");
-      } else if (task.kind === "direct") {
-        const value = await api.getDirectWorkflow(task.id);
-        setDirectWorkflow(value);
-        setDirectState(value.state);
-        setGenerationLane("canonical");
-        setView("generate");
-      } else if (task.kind === "generation" || task.kind === "search") {
-        const value = await api.getGenerationRequest(task.id);
-        setWorkflow(null);
-        setGenerationRequest(value);
-        if (task.kind === "search") {
-          setSearchState(value.agent_result ? "succeeded" : "unknown");
-          setGenerationMode("verifier_guided_search");
-        } else setGenerationState(value.agent_result ? "succeeded" : "idle");
-        setGenerationLane("protocol");
-        setView("generate");
+      } else if (task.kind === "workflow" || task.kind === "search") {
+        const value = await api.getWorkflow(task.id);
+        setWorkflow(value);
+        applyWorkflowOptions(value);
+        setGenerationState(value.state);
+        if (task.kind === "search") setSearchState(value.state);
+        setView(task.kind === "search" ? "search" : "generate");
       } else if (task.kind === "capability") {
         const value = await api.getCapabilitySmoke(task.id);
         setCapabilitySmoke(value);
@@ -1129,26 +680,11 @@ export function BenchmarkConsole() {
       await restoreTask({ id, kind: "benchmark", label: "外部验证任务", state: "unknown", createdAt: "" });
       return;
     }
-    for (const kind of ["workflow", "generation", "attempt"] as const) {
+    for (const kind of ["workflow", "attempt"] as const) {
       try {
         if (kind === "workflow") {
-          const value = await api.getCanonicalWorkflow(id);
-          setGenerationRequest(null);
-          if (value.workflow_kind === "semantic_v3") {
-            setSemanticWorkflow(value); setSemanticState(value.state); setGenerationLane("semantic_v3");
-          } else if (value.workflow_kind === "sketch") {
-            setSketchWorkflow(value); setSketchState(value.state); setSelectedSketchId(value.input.sketch_id); setSketchCompletion(value.input.completion); setGenerationLane("sketch");
-          } else if (value.workflow_kind === "online") {
-            setDirectWorkflow(value); setDirectState(value.state); setGenerationLane("canonical");
-          } else if (value.workflow_kind === "semantic_action") {
-            setSemanticActionWorkflow(value); setSemanticActionState(value.state); restoreSemanticActionInput(value); setGenerationLane("semantic_action");
-          } else {
-            setWorkflow(value as GenerationWorkflow); setGenerationState(value.state); setGenerationLane("protocol");
-          }
-          setView("generate");
-        } else if (kind === "generation") {
-          const value = await api.getGenerationRequest(id);
-          setGenerationRequest(value); setWorkflow(null); setGenerationLane("protocol"); setView("generate");
+          const value = await api.getWorkflow(id);
+          setWorkflow(value); applyWorkflowOptions(value); setGenerationState(value.state); setView("generate");
         } else {
           const value = await api.getAttempt(id);
           setAttempt(value); setView("obligations");
@@ -1164,71 +700,40 @@ export function BenchmarkConsole() {
   const ragCheck = health?.checks.rag;
   const ttsReadiness = health?.capabilities.status_matrix?.verifier_guided_test_time_search;
   const canonicalReadiness = health?.capabilities.status_matrix?.canonical_typed_dsl_workflow;
-  const directReadiness = health?.capabilities.readiness?.direct_tamarin_generation;
-  const generatedModel = workflow?.model_spthy || generationRequest?.agent_result?.model_spthy || "";
-  const directModel = directWorkflow?.rendered?.source ?? "";
+  const generatedModel = workflow?.model_spthy || "";
   const pipeline = workflow?.pipeline ?? null;
-  const semanticActionVerdict = workflowResultDisplay(semanticActionWorkflow);
-  const sketchVerdict = workflowResultDisplay(sketchWorkflow);
-  const directVerdict = workflowResultDisplay(directWorkflow);
   const selectedRagHit = ragResult?.hits[selectedHit];
-  const searchData = generationRequest?.agent_result?.test_time_search ?? workflow?.search_dag ?? null;
-  const repairData = workflow?.cegis ?? workflow?.repair_diagnosis ?? generationRequest?.agent_result?.repair_diagnosis ?? null;
-  const generationLaneState = generationLane === "semantic_action"
-    ? semanticActionState
-    : generationLane === "semantic_v3"
-      ? semanticState
-      : generationLane === "sketch"
-        ? sketchState
-        : generationLane === "canonical"
-          ? directState
-    : generationState;
-  const semanticActionDisplayEnvironment = (
-    semanticActionEnvironment ?? semanticActionWorkflow?.input.requirement_environment ?? {}
-  ) as Record<string, unknown>;
-  const activeStrictWorkflow = generationLane === "semantic_action" ? semanticActionWorkflow
-    : generationLane === "semantic_v3" ? null : generationLane === "sketch" ? sketchWorkflow
-    : generationLane === "canonical" ? directWorkflow : workflow;
-  async function downloadStrictModel(workflowId: string) {
-    try {
-      const response = await fetch(`${api.baseUrl}/api/generation-workflows/${encodeURIComponent(workflowId)}/model`, { cache: "no-store" });
-      if (!response.ok) throw new Error(`严格模型下载被拒绝（HTTP ${response.status}），请重新查询任务。`);
-      const href = URL.createObjectURL(await response.blob());
-      const link = document.createElement("a");
-      link.href = href; link.download = `${workflowId}-strict-model.spthy`;
-      link.click(); URL.revokeObjectURL(href);
-    } catch (error) { setSemanticActionError(errorMessage(error)); setDiagnosticError(errorMessage(error)); }
-  }
-  const generationStudioHeader = <>
-    <SectionTitle eyebrow="PROTOCOL WORKSPACE" title="协议工作台"
-      description="写下协议需求，系统会生成方案并验证。你可以随时查看进度和依据。"
-      actions={generationLane === "semantic_v3" ? <StatusPill state="needs_revalidation">历史记录 · 只读</StatusPill> : activeStrictWorkflow ? <><ExecutionPill state={activeStrictWorkflow.execution_state ?? generationLaneState} /><StrictResultPill value={activeStrictWorkflow} /></> : <span className="studio-draft-label">新任务 · 尚未运行</span>}
-    />
-    <div className="studio-lane-bar">
-      <div className="studio-primary-lanes" role="group" aria-label="任务方式">
-        <button type="button" aria-pressed={generationLane === "semantic_action"} onClick={() => openGenerationLane("semantic_action")}><NavigationIcon name="generate" /><span>描述需求</span></button>
-        <button type="button" aria-pressed={generationLane === "sketch"} onClick={() => openGenerationLane("sketch")}><NavigationIcon name="obligations" /><span>使用协议草图</span></button>
-      </div>
-      <button type="button" className="studio-existing-model" onClick={() => setView("verify")}>验证已有模型 ↗</button>
-      <details className="studio-other-lanes" open={["protocol", "canonical", "semantic_v3"].includes(generationLane)}>
-        <summary>{generationLane === "protocol" ? "旧完整协议链" : generationLane === "canonical" ? "旧动作级链" : generationLane === "semantic_v3" ? "v3 历史记录" : "实验与历史路径"}</summary>
-        <div><button type="button" onClick={() => openGenerationLane("protocol")}>旧完整协议链</button><button type="button" onClick={() => openGenerationLane("canonical", generationLane === "protocol")}>旧动作级链</button><button type="button" onClick={() => openGenerationLane("semantic_v3")}>v3 历史记录 · 只读</button></div>
-      </details>
-    </div>
-  </>;
+  const searchData = workflow?.search_dag ?? null;
+  const repairData = workflow?.cegis ?? workflow?.repair_diagnosis ?? null;
+  const searchAblationOptions = health?.generation_contract?.search_ablations?.length
+    ? health.generation_contract.search_ablations
+    : fallbackSearchAblations;
+  const patchClassification = workflow?.patch_response_classification;
+  const tamarinAttestation = workflow?.verification?.tamarin_frontend_attestation ?? null;
 
   return (
     <div className="app-shell">
       <LoadingBar active={active} />
       <aside className="sidebar">
-        <button className="brand" type="button" onClick={() => setView("generate")}>
+        <button className="brand" type="button" onClick={() => setView("overview")}>
           <span className="brand-mark">S/TR</span>
-          <span><strong>sylphtr</strong><small>协议研究工作台</small></span>
+          <span><strong>Sylph-TR</strong><small>Formal Protocol Workbench</small></span>
         </button>
         <nav aria-label="工作区导航">
-          {navigation.filter(item => ["generate", "history", "diagnostics"].includes(item.id)).map(item => <button type="button" key={item.id} title={item.detail} aria-current={view === item.id ? "page" : undefined} className={view === item.id || item.id === "generate" && ["verify", "rag", "obligations", "repair"].includes(view) ? "active" : ""} onClick={() => setView(item.id)}><span><NavigationIcon name={item.id} /></span><strong>{item.label}</strong></button>)}
+          {navigation.map((item) => (
+            <button
+              type="button"
+              key={item.id}
+              className={view === item.id ? "active" : ""}
+              onClick={() => setView(item.id)}
+            >
+              <span>{item.index}</span>
+              <strong>{item.label}</strong>
+              <small>{item.detail}</small>
+            </button>
+          ))}
         </nav>
-        <div className="sidebar-runtime">
+        <div className="sidebar-runtime" role="status" aria-live="polite">
           <div><span className={`runtime-dot state-${connection}`} /><strong>{connection === "succeeded" ? "环境在线" : stateLabel(connection)}</strong></div>
           <p>{connectionMessage}</p>
           <button type="button" onClick={() => void connect()} disabled={connection === "checking"}>重新检测</button>
@@ -1237,11 +742,13 @@ export function BenchmarkConsole() {
 
       <main className="workspace">
         <div className="topbar">
-          <div className="breadcrumb"><span>sylphtr</span><b>/</b><strong>{navigation.find((item) => item.id === view)?.label ?? "统一生成"}</strong></div>
-          <div className="topbar-status"><span><i className={"state-" + connection} />{connection === "succeeded" ? "后端已连接" : stateLabel(connection)}</span><button type="button" onClick={() => setView("diagnostics")}>连接设置</button></div>
+          <div className="breadcrumb"><span>SYLPH-TR</span><b>/</b><strong>{navigation.find((item) => item.id === view)?.label}</strong></div>
+          <div className="topbar-status">
+            <span><i className={`state-${checkState(health?.checks.tamarin)}`} />Tamarin {health?.checks.tamarin?.ready ? "ready" : "unknown"}</span>
+            <span><i className={`state-${checkState(ragCheck)}`} />RAG {ragCheck?.ready ? "ready" : "unknown"}</span>
+            <span><i className={`state-${checkState(health?.checks.deepseek)}`} />DeepSeek {health?.checks.deepseek?.ready ? "ready" : "unknown"}</span>
+          </div>
         </div>
-
-        {["verify", "rag", "obligations", "repair", "overview", "search"].includes(view) ? <div className="studio-return"><button type="button" onClick={() => setView("generate")}>← 返回协议任务</button><span>{["rag", "obligations"].includes(view) ? "独立研究工具 · 此处结果不自动绑定当前任务" : ""}</span></div> : null}
 
         {view === "overview" && (
           <section className="view">
@@ -1249,7 +756,7 @@ export function BenchmarkConsole() {
               eyebrow="SYSTEM OVERVIEW"
               title="从协议需求到可信验证"
               description="一个工作台串联需求分析、混合检索、模型生成、Tamarin 验证和受约束修复。所有状态直接来自当前 VM 后端。"
-              actions={<><button className="primary" type="button" onClick={() => openGenerationLane("semantic_action")}>语义动作规范主链</button><button type="button" onClick={() => setView("verify")}>验证已有模型</button></>}
+              actions={<><button className="primary" type="button" onClick={() => setView("generate")}>开始生成协议</button><button type="button" onClick={() => setView("verify")}>验证已有模型</button></>}
             />
             <div className="system-banner">
               <div>
@@ -1258,7 +765,7 @@ export function BenchmarkConsole() {
               </div>
               <dl>
                 <div><dt>API CONTRACT</dt><dd>{health?.schema_version ?? "—"}</dd></div>
-                <div><dt>sylphtr</dt><dd>{health?.checks.sylph_tr?.version ?? "—"}</dd></div>
+                <div><dt>SYLPH-TR</dt><dd>{health?.checks.sylph_tr?.version ?? "—"}</dd></div>
                 <div><dt>TAMARIN</dt><dd>{health?.checks.tamarin?.version?.match(/\d+\.\d+\.\d+/)?.[0] ?? "—"}</dd></div>
                 <div><dt>RECOVERY</dt><dd>{health?.recovery?.diagnostic_count ?? 0} diagnostics</dd></div>
               </dl>
@@ -1290,249 +797,24 @@ export function BenchmarkConsole() {
                 <ol className="flow-list">
                   <li className="done"><span>01</span><div><strong>运行环境</strong><p>{connection === "succeeded" ? "后端与验证器已连接" : "先完成环境检测"}</p></div></li>
                   <li className={ragCheck?.ready ? "done" : ""}><span>02</span><div><strong>检索证据</strong><p>为安全义务选择模板与参考模型</p></div></li>
-                  <li><span>03</span><div><strong>选择生成路径</strong><p>优先使用有限洞协议草图；复杂任务再进入完整 DSL</p></div></li>
-                  <li><span>04</span><div><strong>闭合安全端点</strong><p>可执行性、安全目标与独立语义保真缺一不可</p></div></li>
+                  <li><span>03</span><div><strong>生成候选</strong><p>创建免费请求，确认后再执行付费生成</p></div></li>
+                  <li><span>04</span><div><strong>真实验证</strong><p>Tamarin 区分 proof、timeout 与 unknown</p></div></li>
                 </ol>
               </article>
             </div>
             <article className="panel recent-panel">
               <div className="panel-heading"><div><span>RECENT ACTIVITY</span><h2>最近真实任务</h2></div><button type="button" onClick={() => setView("history")}>查看全部</button></div>
               {recentTasks.length ? <div className="task-table compact">
-                {recentTasks.slice(0, 5).map((task) => <button type="button" key={`${task.kind}-${task.id}`} onClick={() => void restoreTask(task)}><code>{task.id.slice(0, 10)}</code><span>{task.label}</span><small>{formatDate(task.createdAt)}</small><span><ExecutionPill state={task.execution_state ?? task.state} /><StrictResultPill value={task} /></span></button>)}
+                {recentTasks.slice(0, 5).map((task) => <button type="button" key={`${task.kind}-${task.id}`} onClick={() => void restoreTask(task)}><code>{task.id.slice(0, 10)}</code><span>{task.label}</span><small>{formatDate(task.createdAt)}</small><StatusPill state={task.state}>{stateLabel(task.state)}</StatusPill></button>)}
               </div> : <EmptyState title="还没有任务" detail="RAG 查询不会写入历史；生成、验证和义务任务会出现在这里。" />}
             </article>
           </section>
         )}
 
-        {view === "generate" && generationLane === "semantic_action" && (
-          <section className="view task-view">
-            {generationStudioHeader}
-            <TaskStudio workflow={semanticActionWorkflow} lane="semantic_action" state={semanticActionState} error={semanticActionError}
-              onCancel={() => void cancelSemanticActionWorkflow()} onDownload={() => semanticActionWorkflow && void downloadStrictModel(semanticActionWorkflow.workflow_id)}
-              setup={<><div className="two-column wide-left">
-              <article className="panel form-panel">
-                <div className="panel-heading"><div><span>01 · REQUIREMENT INPUT</span><h2>你希望协议完成什么？</h2></div></div>
-                <p className="studio-input-hint">说明有哪些参与方、需要交换什么信息，以及希望保护的安全目标。默认适用于签名认证协议。</p>
-                <label>自然语言需求<textarea rows={8} value={semanticActionRequirementMode === "frozen" ? frozenDocumentModel?.natural_language ?? "" : naturalLanguage} readOnly={semanticActionRequirementMode === "frozen"} onChange={(event) => setNaturalLanguage(event.target.value)} maxLength={40000} /><small>例如：设备向服务器发送签名请求，服务器核验身份；请求被篡改或重复发送时应拒绝。请将示例改成你的实际需求。</small></label>
-                <ProtocolRequirementReview key={JSON.stringify([naturalLanguage, semanticActionProtocolId, directProvider, semanticActionRequirementMode, hostTaskId])}
-                  api={api} source={naturalLanguage} protocolId={semanticActionProtocolId} provider={directProvider}
-                  model={directProvider === "codex_app_cli" ? health?.capabilities.codex_app_model ?? "gpt-5.6-sol" : health?.capabilities.deepseek_model ?? "deepseek-chat"}
-                  reasoning={directReasoningEffort}
-                  disabled={Boolean(hostTaskId.trim()) || ["import", "frozen"].includes(semanticActionRequirementMode) || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}
-                  onApply={record => { setClarifiedRequirements(record); }} onInvalidate={() => setClarifiedRequirements(null)} />
-                <RequirementClarification api={api} source={naturalLanguage}
-                  disabled={Boolean(hostTaskId.trim()) || semanticActionRequirementMode === "frozen" || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}
-                  onApply={record => {
-                    if (!record.generation_input || hostTaskId.trim()) return;
-                    setClarifiedRequirements(record);
-                    setNaturalLanguage(record.generation_input.natural_language);
-                    setSemanticActionProtocolId(record.generation_input.protocol_id);
-                    setSemanticActionRequirementMode("derive");
-                    setSemanticActionEnvironment(null);
-                  }} />
-                {clarifiedRequirements && <div><p>当前请求绑定需求记录 {clarifiedRequirements.clarification_id}。{requirementReviewReady ? "需求版本已固定。" : "原文、协议 ID 或入口已改变，请重新确认。"}确认不授予严格成功资格。</p>
-                  <button type="button" onClick={() => setClarifiedRequirements(null)}>取消应用澄清，返回独立草稿</button></div>}
-                <details className="studio-settings" open={["import", "frozen"].includes(semanticActionRequirementMode)}><summary>高级输入 · 导入已有协议或切换建模方式</summary><div className="studio-advanced-fields">
-                <label>需求入口<select value={semanticActionRequirementMode} onChange={(event) => setSemanticActionRequirementMode(event.target.value as "signature_goal" | "derive" | "import" | "frozen")}><option value="signature_goal">签名认证协议（默认）</option><option value="derive">其他协议需求（兼容模式）</option><option value="import">导入论文 A / 专家 Requirement Environment</option><option value="frozen">已有协议：验证固定模型，不自动改写</option></select></label>
-                {semanticActionRequirementMode === "frozen" ? <label key="frozen-model-file">固定模型与来源合同 JSON<input type="file" accept="application/json,.json" onChange={(event) => void loadFrozenDocumentModel(event.target.files?.[0])} /><small>文件包含原文、完整环境、固定动作计划和绑定两者的来源合同；不调用 LLM，不使用 RAG，也不自动修复。{frozenDocumentModel ? " 已加载。" : " 尚未加载。"}</small></label> : semanticActionRequirementMode !== "import" ? <label key="protocol-id">协议 ID<input value={semanticActionProtocolId} onChange={(event) => setSemanticActionProtocolId(event.target.value)} pattern="[A-Za-z][A-Za-z0-9_]*" /><small>{semanticActionRequirementMode === "signature_goal" ? "模型只能选择角色、业务值、安全目标和预算；消息、transcript、状态与事件由宿主搜索和验证。" : "仅用于稳定绑定产物；模型不能借此选择专用代码路径。"}</small></label> : <label key="environment-file">Requirement Environment JSON<input type="file" accept="application/json,.json" onChange={(event) => void loadSemanticActionEnvironment(event.target.files?.[0])} /><small>{semanticActionEnvironmentName || "由论文 A / 受控需求阶段导出；浏览器不自行猜测隐藏 Property AST。"}</small></label>}
-                </div></details>
-                <details className="studio-settings"><summary>模型与验证设置 · {semanticActionRequirementMode === "frozen" ? "固定模型" : directProvider === "codex_app_cli" ? "App 内模型" : "DeepSeek"}</summary>
-                <div className="field-grid">
-                  <label>生成提供方<select disabled={semanticActionRequirementMode === "frozen"} value={directProvider} onChange={(event) => setDirectProvider(event.target.value as "codex_app_cli" | "deepseek")}><option value="codex_app_cli">App 内 5.6-sol</option><option value="deepseek">DeepSeek API</option></select>{semanticActionRequirementMode === "frozen" ? <small>本模式不调用生成提供方。</small> : null}</label>
-                  <label>单引理时限（秒）<input type="number" min={10} max={86400} value={semanticActionProofTimeout} onChange={(event) => setSemanticActionProofTimeout(Number(event.target.value))} /></label>
-                </div>
-                <Notice>算子接线先做确定性修复；若端口仍不闭合则回滚到算子选择层，不再让模型猜低层动作。Rule Seal、Tamarin 异常、timeout 和缺失语义保真签名都不会计为成功。</Notice>
-                </details>
-                <ErrorNotice message={semanticActionError || semanticActionWorkflow?.error || ""} />
-                <div className="button-row">
-                  <button className="primary" type="button" onClick={() => void runSemanticActionWorkflow()} disabled={!requirementReviewReady || (semanticActionRequirementMode === "import" && !semanticActionEnvironment) || (semanticActionRequirementMode === "frozen" && !frozenDocumentModel) || !naturalLanguage.trim() || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}>{semanticActionRequirementMode === "frozen" ? "验证固定模型" : "3. 使用已固定需求生成并验证"}</button>
-                  {!requirementReviewReady && <p role="status">请先完成上方六类需求确认；更改原文或协议 ID 后需要重新确认。</p>}
-                  <button type="button" onClick={() => void cancelSemanticActionWorkflow()} disabled={!semanticActionWorkflow || !["running", "queued", "cancelling"].includes(semanticActionState)}>取消</button>
-                </div>
-              </article>
-              <aside className="stack">
-                <article className="panel status-card">
-                  <div className="panel-heading"><div><h2>接下来会发生什么</h2></div></div>
-                  <ol className="studio-guide"><li><strong>提取并确认需求</strong><p>检查六类草案、补充歧义或明确保留未知，固定本次需求版本。</p></li><li><strong>生成协议</strong><p>使用已确认需求检索相关知识，组织消息与动作草图。</p></li><li><strong>验证并解释结果</strong><p>检查协议，展示机器证明与待保真审核状态。</p></li></ol>
-                  <p className="studio-scope-note">{hostTaskId.trim() ? "已填写任务绑定，最终验收以后台审核结果为准。" : "当前为探索分析。正式验收需要在下方绑定已登记任务，并完成独立审核。"}</p>
-                  <details className="studio-settings"><summary>正式验收 · 绑定已登记任务</summary><div className="studio-advanced-fields">
-                  <div className="panel-heading"><div><span>02 · REQUIREMENT SUMMARY</span><h2>任务绑定与输入详情</h2></div></div>
-                  <label>主机任务 ID（严格验收必需）<input value={hostTaskId} onChange={(event) => setHostTaskId(event.target.value)} placeholder="由主机预登记；空值仅分析，不能严格认证" /></label>
-                  <dl className="definition-list">
-                    <div><dt>协议</dt><dd>{String(semanticActionDisplayEnvironment.protocol_id ?? semanticActionProtocolId ?? "—")}</dd></div>
-                    <div><dt>角色</dt><dd>{Array.isArray(semanticActionDisplayEnvironment.roles) ? semanticActionDisplayEnvironment.roles.length : 0}</dd></div>
-                    <div><dt>消息</dt><dd>{Array.isArray(semanticActionDisplayEnvironment.messages) ? semanticActionDisplayEnvironment.messages.length : 0}</dd></div>
-                    <div><dt>状态</dt><dd>{Array.isArray(semanticActionDisplayEnvironment.states) ? semanticActionDisplayEnvironment.states.length : 0}</dd></div>
-                    <div><dt>安全目标</dt><dd>{Array.isArray(semanticActionDisplayEnvironment.security_goals) ? semanticActionDisplayEnvironment.security_goals.length : 0}</dd></div>
-                  </dl>
-                  </div></details>
-                </article>
-                </aside>
-            </div><details className="studio-method"><summary>查看本路径的适用范围与约束</summary>
-            <div className="lane-context">
-              <div><span>唯一论文主链</span><strong>模型只提取需求并选择有限语义</strong><p>RAG 只推荐版本化算子；消息、状态、transcript 别名、事件顺序与 Action IR 由主机确定性组合。模型不能提交任意变量、Tamarin 规则或证明结论。</p></div>
-              <button type="button" onClick={() => setView("history")}>查看长时任务</button>
-            </div>
-            <div className="guardrail-strip four">
-              <div><span>INPUT</span><strong>受控 Requirement Environment</strong></div>
-              <div><span>OPERATORS</span><strong>类型端口闭合组合</strong></div>
-              <div><span>ELABORATOR</span><strong>主机生成 Message/State/IR</strong></div>
-              <div><span>STRICT ENDPOINT</span><strong>保真、可执行、安全全通过</strong></div>
-            </div>
-            </details></>}
-              audit={<><article className="panel status-card">
-                  <div className="panel-heading"><div><span>03 · MODELING / SECURITY</span><h2>建模验收与安全认证</h2></div><StrictResultPill value={semanticActionWorkflow} /></div>
-                  <Notice>{semanticActionVerdict.modeling_label}。安全认证仍单独要求以下三项全部通过。</Notice>
-                  <div className="endpoint-gates" aria-label="Semantic Action 三项安全端点">
-                    {([
-                      ["语义保真", semanticActionVerdict.semantic_fidelity_passed, "Ed25519 候选绑定证据"],
-                      ["可执行性", semanticActionVerdict.executability_proved, "Tamarin exists-trace"],
-                      ["安全目标", semanticActionVerdict.security_goal_proved, "全部安全引理"],
-                    ] as Array<[string, boolean | undefined, string]>).map(([label, passed, detail]) => <div key={label} className={passed === true ? "passed" : passed === false ? "failed" : "pending"}>
-                      <i /><span><strong>{label}</strong><small>{passed === true ? "已通过" : passed === false ? "未通过" : "等待运行"} · {detail}</small></span>
-                    </div>)}
-                  </div>
-                  <dl className="definition-list">
-                    <div><dt>任务</dt><dd><code>{semanticActionWorkflow?.workflow_id ?? "尚未创建"}</code></dd></div>
-                    <div><dt>当前阶段</dt><dd>{semanticActionWorkflow?.current_node ?? "—"}</dd></div>
-                    <div><dt>局部修复</dt><dd>{semanticActionWorkflow?.semantic_action_repairs?.length ?? 0} 次</dd></div>
-                    <div><dt>算子搜索轮次</dt><dd>{semanticActionWorkflow?.operator_cegis?.length ?? 0} 轮</dd></div>
-                    <div><dt>原子算子</dt><dd>{Array.isArray(semanticActionWorkflow?.rag_isolation?.retrieved_atomic_operator_ids) ? semanticActionWorkflow.rag_isolation.retrieved_atomic_operator_ids.length : 0} 项</dd></div>
-                    <div><dt>算子模式</dt><dd>{semanticActionWorkflow?.options.executable_operator_mode ? "已启用" : "兼容/消融"}</dd></div>
-                    <div><dt>模型哈希</dt><dd><code>{shortHash(semanticActionWorkflow?.model_sha256 ?? undefined)}</code></dd></div>
-                  </dl>
-                  {semanticActionWorkflow?.attack_found ? <Notice>发现安全反例。原模型和性质已保留；这不是安全成功，也不会自动改写已有协议。</Notice> : null}
-                  {semanticActionWorkflow?.certification_blockers?.length ? <Notice>认证仍被阻断：{semanticActionWorkflow.certification_blockers.join("；")}。性质证明通过不能代替编译器语义证明。</Notice> : null}
-                  {semanticActionWorkflow?.analysis_complete ? <Notice>声明的全部引理已得到证明或反例结论；这不代表原文保真或认证通过。</Notice> : null}
-                  {semanticActionWorkflow?.terminal_reason ? <Notice>{semanticActionWorkflow.terminal_reason}</Notice> : null}
-                </article>
-
-            {semanticActionWorkflow?.fidelity_review_available || semanticActionWorkflow?.state === "awaiting_fidelity" ? <article className="panel">
-              <div className="panel-heading"><div><span>INDEPENDENT FIDELITY EVIDENCE</span><h2>提交独立评估者签名</h2></div></div>
-              <Notice>签名必须绑定受信任务、需求、Action Plan、Typed IR、最终模型与本次证明报告。后端核验签名并重新核对已保存证据；审核通过不意味着协议安全。</Notice>
-              <label>Ed25519 证据 JSON<textarea className="code-input" rows={10} value={semanticActionFidelityEvidence} onChange={(event) => setSemanticActionFidelityEvidence(event.target.value)} placeholder='{"schema_version":"sylph-tr.semantic-action-fidelity-evidence/1.0", ...}' /></label>
-              <button className="primary" type="button" onClick={() => void submitSemanticActionFidelityEvidence()} disabled={!semanticActionFidelityEvidence.trim()}>验证独立审核与绑定证据</button>
-            </article> : null}
-            {semanticActionWorkflow ? <div className="raw-grid generation-artifacts">
-              <JsonViewer value={semanticActionWorkflow.requirement_semantic_plan ?? null} label="LLM Requirement Semantic Plan" />
-              <JsonViewer value={semanticActionWorkflow.requirement_elaboration ?? null} label="Host Requirement Elaboration" />
-              <JsonViewer value={semanticActionWorkflow.retrieval ?? null} label="RAG Operator Recommendations" />
-              <JsonViewer value={semanticActionWorkflow.operator_composition ?? null} label="Host Executable Operator Composition" />
-              <JsonViewer value={semanticActionWorkflow.operator_cegis ?? []} label="Tamarin-Conditioned Operator CEGIS" />
-              <JsonViewer value={semanticActionWorkflow.operator_repair_decision ?? null} label="Operator Repair / Sketch Rollback" />
-              <JsonViewer value={semanticActionWorkflow.input.document_contract ?? null} label="Source-Bound Document Contract" />
-              <JsonViewer value={semanticActionWorkflow.semantic_action_plan ?? null} label={semanticActionWorkflow.input.fixed_semantic_action_plan ? "Frozen Existing Protocol — No LLM Rewrite" : semanticActionWorkflow.options.executable_operator_mode ? "Host-Generated Semantic Action Plan" : "Compatibility LLM Semantic Action Plan"} />
-              <JsonViewer value={semanticActionWorkflow.semantic_action_repairs ?? []} label="Auditable Local Step Repairs" />
-              <JsonViewer value={semanticActionWorkflow.typed_action_ir ?? null} label="Host-Elaborated Typed Action IR" />
-              <JsonViewer value={{ seals: semanticActionWorkflow.rule_seal_report, static: semanticActionWorkflow.static_check, proofs: semanticActionWorkflow.proofs }} label="Rule Seal + Tamarin Evidence" />
-            </div> : null}
-</>}
-            />
-          </section>
-        )}
-
-        {view === "generate" && generationLane === "semantic_v3" && (
+        {view === "generate" && (
           <section className="view">
-            {generationStudioHeader}
-            <LegacyV3History workflow={semanticWorkflow} onDownload={downloadText} />
-          </section>
-        )}
-
-        {view === "generate" && generationLane === "sketch" && (
-          <section className="view task-view">
-            {generationStudioHeader}
-            <TaskStudio workflow={sketchWorkflow} lane="sketch" state={sketchState} error={sketchError}
-              onCancel={() => void cancelSketchWorkflow()} onDownload={() => sketchWorkflow && void downloadStrictModel(sketchWorkflow.workflow_id)}
-              setup={<><div className="two-column wide-left">
-              <article className="panel form-panel">
-                <div className="panel-heading"><div><span>01 · SKETCH CONTRACT</span><h2>选择骨架并填写有限洞</h2></div><StatusPill state={selectedSketch ? "succeeded" : "unknown"}>{selectedSketch ? "已加载" : "等待草图库"}</StatusPill></div>
-                <label>协议草图<select value={selectedSketch?.sketch_id ?? selectedSketchId} onChange={(event) => setSelectedSketchId(event.target.value)}>
-                  {protocolSketches.map((item) => <option value={item.sketch_id} key={item.sketch_id}>{item.title}</option>)}
-                </select><small>{selectedSketch?.summary ?? "正在从后端加载草图库。"}</small></label>
-                {selectedSketch?.holes.map((hole) => hole.kind === "enum" ? (
-                  <label key={hole.id}>{hole.label}<select value={effectiveSketchCompletion[hole.id] ?? hole.default} onChange={(event) => setSketchCompletion((current) => ({ ...current, [hole.id]: event.target.value }))}>
-                    {hole.allowed_values?.map((value) => <option value={value} key={value}>{value}</option>)}
-                  </select><small>{hole.description}</small></label>
-                ) : (
-                  <label key={hole.id}>{hole.label}<input value={effectiveSketchCompletion[hole.id] ?? hole.default} pattern={hole.pattern} onChange={(event) => setSketchCompletion((current) => ({ ...current, [hole.id]: event.target.value }))} /><small>{hole.description}</small></label>
-                ))}
-                <label>单次 Tamarin 超时（秒）<input type="number" min={10} max={600} value={sketchTimeout} onChange={(event) => setSketchTimeout(Number(event.target.value))} /></label>
-                <Notice>该路径不调用 LLM，因此无需付费确认。草图选择和洞值就是显式结构化需求；它不声称理解任意自然语言。</Notice>
-                <ErrorNotice message={sketchError || sketchWorkflow?.error || ""} />
-                <div className="button-row">
-                  <button className="primary" type="button" onClick={() => void runSketchWorkflow()} disabled={!selectedSketch || ["running", "queued", "cancelling", "submitting"].includes(sketchState)}>生成并运行 Tamarin</button>
-                  <button type="button" onClick={() => void cancelSketchWorkflow()} disabled={!sketchWorkflow || !["running", "queued", "cancelling"].includes(sketchState)}>取消任务</button>
-                  <button type="button" onClick={() => void retrySketchWorkflow()} disabled={!sketchWorkflow || !["failed", "rejected", "cancelled", "interrupted"].includes(sketchState)}>原实例重试</button>
-                </div>
-              </article>
-              <aside className="stack">
-                <article className="panel status-card">
-                  <div className="panel-heading"><div><span>02 · FROZEN SKELETON</span><h2>不可由调用方改写</h2></div></div>
-                  <dl className="definition-list">
-                    <div><dt>角色</dt><dd>{selectedSketch?.frozen_skeleton.roles.join(" · ") ?? "—"}</dd></div>
-                    <div><dt>消息流</dt><dd>{selectedSketch?.frozen_skeleton.message_flow.join("；") ?? "—"}</dd></div>
-                    <div><dt>密码原语</dt><dd>{selectedSketch?.frozen_skeleton.cryptography.join("；") ?? "—"}</dd></div>
-                    <div><dt>绑定字段</dt><dd>{selectedSketch?.frozen_skeleton.bindings.join(" · ") ?? "—"}</dd></div>
-                    <div><dt>安全契约</dt><dd>{selectedSketch?.frozen_skeleton.security_contract.join(" · ") ?? "—"}</dd></div>
-                    <div><dt>草图哈希</dt><dd><code>{shortHash(selectedSketch?.sketch_sha256)}</code></dd></div>
-                    <div><dt>实例哈希</dt><dd><code>{shortHash(sketchWorkflow?.instance_sha256 ?? undefined)}</code></dd></div>
-                  </dl>
-                </article>
-                </aside>
-            </div><details className="studio-method"><summary>查看本路径的适用范围与约束</summary>
-            <div className="lane-context">
-              <div><span>推荐主链</span><strong>先冻结协议骨架，再填写有限类型洞</strong><p>浏览器只能提交草图 ID 和已声明洞值；后端独占 DSL/Tamarin 生成权，并对每个实例重新运行 Tamarin。</p></div>
-              <button type="button" onClick={() => openGenerationLane("protocol")}>需要自由拓扑？转入完整建模</button>
-            </div>
-            <div className="guardrail-strip four">
-              <div><span>SKETCH</span><strong>角色、拓扑与密码骨架冻结</strong></div>
-              <div><span>HOLES</span><strong>仅接受有限、带类型的参数</strong></div>
-              <div><span>ELABORATOR</span><strong>生成带作用域与来源的类型化 IR</strong></div>
-              <div><span>TAMARIN</span><strong>逐规则 Seal，再运行完整性质证明</strong></div>
-            </div>
-            </details></>}
-              audit={<><article className="panel status-card">
-                  <div className="panel-heading"><div><span>03 · ACCEPTANCE VECTOR</span><h2>真实证明端点</h2></div><StrictResultPill value={sketchWorkflow} /></div>
-                  <div className="endpoint-gates" aria-label="Sketch 三项安全端点">
-                    {([
-                      ["可执行性", sketchVerdict.executability_proved, "Tamarin exists-trace"],
-                      ["安全目标", sketchVerdict.security_goal_proved, "全部草图安全引理"],
-                      ["结构化保真", sketchVerdict.semantic_fidelity_passed, "显式草图契约与实例哈希"],
-                    ] as Array<[string, boolean | undefined, string]>).map(([label, passed, detail]) => <div key={label} className={passed === true ? "passed" : passed === false ? "failed" : "pending"}>
-                      <i /><span><strong>{label}</strong><small>{passed === true ? "已通过" : passed === false ? "未通过" : "等待运行"} · {detail}</small></span>
-                    </div>)}
-                  </div>
-                  <dl className="definition-list">
-                    <div><dt>任务</dt><dd><code>{sketchWorkflow?.workflow_id ?? "尚未创建"}</code></dd></div>
-                    <div><dt>当前节点</dt><dd>{sketchWorkflow?.current_node ?? "—"}</dd></div>
-                    <div><dt>模型哈希</dt><dd><code>{shortHash(sketchWorkflow?.model_sha256 ?? undefined)}</code></dd></div>
-                    <div><dt>规则 Seal</dt><dd>{sketchWorkflow?.rule_seal_report?.passed === true ? "全部通过" : sketchWorkflow?.rule_seal_report?.passed === false ? "存在拒绝" : "等待运行"}</dd></div>
-                    <div><dt>边界</dt><dd>{sketchWorkflow?.acceptance_scope ?? "explicit_structured_sketch_contract"}</dd></div>
-                  </dl>
-                  {sketchWorkflow?.terminal_reason ? <Notice>{sketchWorkflow.terminal_reason}</Notice> : null}
-                </article>
-
-            {sketchWorkflow ? <div className="raw-grid generation-artifacts">
-              <JsonViewer value={{ sketch: sketchWorkflow.sketch, completion: sketchWorkflow.completion_validation }} label="Sketch + Typed Holes" />
-              <JsonViewer value={{ dsl: sketchWorkflow.protocol_dsl, validation: sketchWorkflow.dsl_validation }} label="Deterministic Typed DSL" />
-              <JsonViewer value={{ scoped_ir: sketchWorkflow.scoped_ir, derivability: sketchWorkflow.local_derivability }} label="Scoped IR + Provenance" />
-              <JsonViewer value={sketchWorkflow.rule_seal_report ?? null} label="Per-Rule Tamarin Seals" />
-              <JsonViewer value={{ property_ast: sketchWorkflow.property_ast, compiler: sketchWorkflow.compiler_report }} label="Security Contract + Compiler" />
-              <JsonViewer value={sketchWorkflow.verification ?? null} label="Real Tamarin Evidence" />
-              <JsonViewer value={sketchWorkflow.certificate_semantics ?? null} label="Certificate Boundary" />
-            </div> : null}
-            {sketchWorkflow?.model_spthy ? <article className="panel code-panel"><div className="panel-heading"><div><span>DETERMINISTIC ARTIFACT</span><h2>当前候选 Tamarin 模型</h2></div><div className="button-row"><button type="button" onClick={() => navigator.clipboard.writeText(sketchWorkflow.model_spthy ?? "")}>复制</button><button type="button" onClick={() => downloadText(`${effectiveSketchCompletion.protocol_id || "protocol-sketch"}.spthy`, sketchWorkflow.model_spthy ?? "")}>下载当前候选（非证书）</button><button className="primary" type="button" onClick={() => { setCandidateText(sketchWorkflow.model_spthy ?? ""); setView("verify"); }}>独立重验</button></div></div><pre className="code-output">{sketchWorkflow.model_spthy}</pre></article> : null}
-</>}
-            />
-          </section>
-        )}
-
-        {view === "generate" && generationLane === "protocol" && (
-          <section className="view task-view">
-            {generationStudioHeader}
-            <TaskStudio workflow={workflow} lane="protocol" state={generationState} error={generationError}
-              onCancel={() => void cancelWorkflow()} onDownload={() => workflow && void downloadStrictModel(workflow.workflow_id)}
-              setup={<><div className="two-column wide-left">
+            <SectionTitle eyebrow="GENERATION STUDIO" title="协议生成工作台" description="唯一生产链：ProtocolIntent → Typed DSL → 编译 → verifier-guided search → Tamarin → Paper A → 义务闭包。" actions={<StatusPill state={generationState}>{stateLabel(generationState)}</StatusPill>} />
+            <div className="two-column wide-left">
               <article className="panel form-panel">
                 <div className="panel-heading"><div><span>01 · REQUIREMENTS</span><h2>协议与威胁模型</h2></div></div>
                 <label>自然语言协议描述<textarea rows={7} value={naturalLanguage} onChange={(event) => setNaturalLanguage(event.target.value)} maxLength={40000} /><small>{naturalLanguage.length.toLocaleString()} / 40,000</small></label>
@@ -1542,15 +824,33 @@ export function BenchmarkConsole() {
                 </div>
                 <label>安全目标（每行一项）<textarea rows={5} value={securityGoals} onChange={(event) => setSecurityGoals(event.target.value)} /></label>
                 <div className="field-grid">
-                  <label>生成提供方<select value={directProvider} onChange={(event) => setDirectProvider(event.target.value as "codex_app_cli" | "deepseek")}><option value="codex_app_cli" disabled={!health?.capabilities.direct_generation_providers?.includes("codex_app_cli")}>App 内 5.6-sol</option><option value="deepseek" disabled={!health?.capabilities.direct_generation_providers?.includes("deepseek")}>DeepSeek API</option></select></label>
-                  <label>模型<input value={String(directProvider === "codex_app_cli" ? health?.capabilities.codex_app_model ?? "gpt-5.6-sol" : health?.capabilities.deepseek_model ?? "deepseek-chat")} disabled /></label>
-                </div>
-                {directProvider === "codex_app_cli" ? <label>推理强度<select value={directReasoningEffort} onChange={(event) => setDirectReasoningEffort(event.target.value as "low" | "medium" | "high" | "xhigh")}><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="xhigh">xhigh</option></select></label> : null}
-                <div className="field-grid thirds">
-                  <label>主链策略<select value={generationMode} onChange={(event) => setGenerationMode(event.target.value)}>{(agent?.deepseek_run?.supported_modes ?? ["vost_cot", "structured_cot", "two_stage", "verifier_guided_search"]).map((mode) => <option value={mode} key={mode}>{mode}</option>)}</select><small>只改变调度策略，不切换生成体系。</small></label>
                   <label>最大轮次<input type="number" min={1} max={5} value={maxRounds} onChange={(event) => setMaxRounds(Number(event.target.value))} /></label>
                   <label>验证超时（秒）<input type="number" min={10} max={600} value={generationTimeout} onChange={(event) => setGenerationTimeout(Number(event.target.value))} /></label>
                 </div>
+                <details className="strategy-panel" open>
+                  <summary><span>Verifier-guided search</span><small>唯一生产策略；参数由后端校验并回显</small></summary>
+                  <div className="field-grid thirds">
+                    <label>检索模式<select value={retrievalMode} onChange={(event) => setRetrievalMode(event.target.value)}>{retrievalOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
+                    <label>搜索策略<select value={searchAblation} onChange={(event) => setSearchAblation(event.target.value)}>{searchAblationOptions.map((option) => <option value={option} key={option}>{searchAblationLabels[option] ?? option}</option>)}</select></label>
+                    <label>实验种子<input type="number" min={0} max={2147483647} value={experimentSeed} onChange={(event) => setExperimentSeed(Number(event.target.value))} /><small>用于成对实验与证据复现。</small></label>
+                  </div>
+                  <div className="field-grid thirds">
+                    <label>模型调用上限<input type="number" min={1} max={health?.security?.max_model_calls_per_workflow ?? 24} value={maxModelCalls} onChange={(event) => setMaxModelCalls(Number(event.target.value))} /></label>
+                    <label>Tamarin 调用上限<input type="number" min={1} max={24} value={maxTamarinCalls} onChange={(event) => setMaxTamarinCalls(Number(event.target.value))} /></label>
+                    <label className="checkbox-field"><input type="checkbox" checked={obligationGuidance} onChange={(event) => setObligationGuidance(event.target.checked)} />启用义务引导</label>
+                  </div>
+                  <p className="helper">Prompt {health?.generation_contract?.prompt_version ?? "由后端选择"} · Ablation schema {health?.generation_contract?.search_ablation_schema_version ?? "—"}</p>
+                </details>
+                <details className="strategy-panel">
+                  <summary><span>Paper A · 独立语义充分性</span><small>{semanticContractText.trim() ? "提交到候选盲认证门" : "未启用"}</small></summary>
+                  <div className="field-grid">
+                    <label>运行模式<select value={semanticAdequacyMode} disabled={!semanticContractText.trim()} onChange={(event) => setSemanticAdequacyMode(event.target.value as Exclude<SemanticAdequacyMode, "disabled">)}>
+                      {(health?.generation_contract?.semantic_adequacy_modes ?? ["detect_only", "feedback"]).filter((mode) => mode !== "disabled").map((mode) => <option value={mode} key={mode}>{mode}</option>)}
+                    </select><small>detect_only 只验收；feedback 可把不透明失败码交给 Paper B 修复。</small></label>
+                    <label>独立语义合约 JSON<textarea rows={7} value={semanticContractText} onChange={(event) => setSemanticContractText(event.target.value)} placeholder='候选生成前完成的 requirement contract；requirement_text 必须与上方描述逐字一致。' /><small>合约不会进入模型提示词，后端会校验 requirement SHA-256 与候选盲 provenance。</small></label>
+                  </div>
+                  <label>双盲标注/裁决证据 JSON（可选）<textarea rows={5} value={semanticOracleEvidenceText} onChange={(event) => setSemanticOracleEvidenceText(event.target.value)} placeholder="publication-grade oracle evidence" /><small>若填写，后端会验证 packet、两份独立标注和裁决的哈希绑定。</small></label>
+                </details>
                 <label>额外约束<textarea rows={3} value={extraInstruction} onChange={(event) => setExtraInstruction(event.target.value)} placeholder="可选：只添加会改变生成行为的约束。" /></label>
                 <label className="confirm-row"><input type="checkbox" checked={paidConfirmed} onChange={(event) => setPaidConfirmed(event.target.checked)} /><span><strong>我确认生成操作会调用后端配置的付费模型</strong><small>密钥始终留在 VM；前端不会读取或保存密钥。</small></span></label>
                 {!canonicalReadiness?.dependency_ready ? <Notice>规范工作流依赖尚未就绪：{canonicalReadiness?.blockers.join("；") || "等待后端能力检测"}</Notice> : null}
@@ -1560,28 +860,25 @@ export function BenchmarkConsole() {
                   <button type="button" onClick={() => void cancelWorkflow()} disabled={!workflow || !["running", "queued", "cancelling"].includes(generationState)}>取消后端任务</button>
                   <button type="button" onClick={() => void retryWorkflow()} disabled={!workflow || !["failed", "rejected", "cancelled", "interrupted"].includes(generationState)}>从原输入重试</button>
                 </div>
-                <p className="helper">旧兼容生成接口已废弃并只会转发到同一 workflow；本页不会调用该接口。</p>
+                <p className="helper">生产生成只使用该 workflow；旧兼容生成接口已删除。</p>
               </article>
-
-            </div><details className="studio-method"><summary>查看本路径的适用范围与约束</summary>
-            <div className="lane-context">
-              <div><span>完整语义层</span><strong>保留旧系统的复杂协议表达力</strong><p>适合多角色、状态生命周期、密码项、Property AST、测试时搜索与攻击修复。</p></div>
-              <button type="button" onClick={() => openGenerationLane("canonical", true)}>沿用当前需求，转入严格在线链</button>
-            </div>
-            </details></>}
-              audit={<>
+              <aside className="stack">
                 <article className="panel status-card">
                   <div className="panel-heading"><div><span>02 · EXECUTION</span><h2>当前生成</h2></div></div>
                   <dl className="definition-list">
-                    <div><dt>请求</dt><dd><code>{generationRequest?.request_id ?? "尚未创建"}</code></dd></div>
                     <div><dt>工作流</dt><dd><code>{workflow?.workflow_id ?? "尚未创建"}</code></dd></div>
                     <div><dt>节点</dt><dd>{workflow?.current_node ?? "—"}</dd></div>
                     <div><dt>路由</dt><dd>{workflow?.route ?? "—"}</dd></div>
                     <div><dt>轮次</dt><dd>{workflow?.round_index ?? 0} / {maxRounds}</dd></div>
                     <div><dt>已接收预算</dt><dd>{workflow?.options ? `模型 ${workflow.options.model_call_budget} / Tamarin ${workflow.options.tamarin_call_budget}` : "—"}</dd></div>
+                    <div><dt>检索 / 搜索</dt><dd>{workflow?.options ? `${workflow.options.retrieval_mode} · ${searchAblationLabels[workflow.options.search_ablation] ?? workflow.options.search_ablation}` : "—"}</dd></div>
+                    <div><dt>Beam / Seed</dt><dd>{workflow?.options ? `${workflow.options.beam_width} / ${workflow.options.experiment_seed}` : "—"}</dd></div>
                     <div><dt>耗时</dt><dd>{generationElapsed ? `${generationElapsed}s` : "—"}</dd></div>
                     <div><dt>验证结果</dt><dd>{pipeline?.verification_outcome ?? "—"}</dd></div>
-                    <div><dt>C_sys</dt><dd><StrictResultPill value={workflow} /></dd></div>
+                    <div><dt>Paper B</dt><dd><StatusPill state={pipeline?.state ?? generationState}>{pipeline?.accepted ? "生成、搜索与义务闭包通过" : stateLabel(pipeline?.state ?? generationState)}</StatusPill></dd></div>
+                    <div><dt>Paper A</dt><dd><StatusPill state={workflow?.paper_a_certification?.accepted ? "accepted" : "open"}>{workflow?.paper_a_certification?.decision ?? "未运行"}</StatusPill></dd></div>
+                    <div><dt>Tamarin 前端</dt><dd>{tamarinAttestation ? `${tamarinAttestation.parse_stage.outcome} / ${tamarinAttestation.wellformed_stage.outcome}` : "—"}</dd></div>
+                    <div><dt>C_sys</dt><dd><StatusPill state={pipeline?.accepted ? "accepted" : "open"}>{pipeline?.accepted ? "已认证" : "未认证"}</StatusPill></dd></div>
                   </dl>
                   {workflow?.model_usage_summary ? <div className="metric-grid small">
                     <Metric label="模型调用" value={workflow.model_usage_summary.call_count} />
@@ -1592,137 +889,28 @@ export function BenchmarkConsole() {
                   {workflow?.terminal_reason ? <Notice>{workflow.terminal_reason}</Notice> : null}
                 </article>
                 <article className="panel stage-card">
-                  <div className="panel-heading"><div><span>CANONICAL PIPELINE</span><h2>后端实时阶段</h2></div>{pipeline ? <ExecutionPill state={pipeline.execution_state ?? pipeline.state} /> : null}</div>
-                  <WorkflowPipelineView pipeline={pipeline} result={workflow} />
+                  <div className="panel-heading"><div><span>CANONICAL PIPELINE</span><h2>后端实时阶段</h2></div>{pipeline ? <StatusPill state={pipeline.state}>{stateLabel(pipeline.state)}</StatusPill> : null}</div>
+                  <WorkflowPipelineView pipeline={pipeline} />
                 </article>
-
+              </aside>
+            </div>
             {workflow ? <div className="raw-grid generation-artifacts">
               <JsonViewer value={{ intent: workflow.protocol_intent ?? null, validation: workflow.protocol_intent_validation ?? null }} label="ProtocolIntent · 意图与歧义" />
               <JsonViewer value={{ schema_version: workflow.dsl_schema_version ?? null, dsl: workflow.protocol_dsl ?? null, validation: workflow.dsl_validation ?? null }} label="Typed DSL · 协议状态机" />
               <JsonViewer value={workflow.knowledge_flow ?? null} label="Knowledge Flow · 精确 def-use" />
               <JsonViewer value={workflow.state_lifecycle ?? null} label="State Lifecycle · producer-consumer" />
-              <JsonViewer value={{ scoped_ir: workflow.scoped_ir ?? null, derivability: workflow.local_derivability ?? null }} label="Scoped IR · 类型 / 作用域 / 来源" />
-              <JsonViewer value={workflow.rule_seal_report ?? null} label="Rule Seal · 逐规则 Tamarin 良构证据" />
               <JsonViewer value={{ plan: workflow.tamarin_plan ?? null, compiler: workflow.compiler_report ?? null, rule_ast: workflow.rule_ast ?? null, property_ast: workflow.property_ast ?? null }} label="Deterministic Compiler" />
               <JsonViewer value={{ retrieval: workflow.retrieval ?? null, evidence: workflow.rag_evidence ?? null }} label="RAG / GraphRAG · 注入证据" />
               <JsonViewer value={{ verification: workflow.verification ?? null, targeted: workflow.targeted_verification ?? null }} label="Real Tamarin" />
+              <JsonViewer value={tamarinAttestation} label="Tamarin front-end · parse / wellformed / transcript hashes" />
+              <JsonViewer value={workflow.paper_a_certification ?? null} label="Paper A · Candidate-independent certification" />
               <JsonViewer value={{ cegis: workflow.cegis ?? null, history: workflow.repair_history ?? [] }} label="CEGIS Repair" />
               <JsonViewer value={{ certificate: workflow.attempt ?? null, semantics: workflow.certificate_semantics ?? null, bindings: workflow.artifact_bindings ?? null }} label="Certificate · proved / checked / assumed / not established" />
               <JsonViewer value={{ summary: workflow.model_usage_summary ?? null, calls: workflow.model_call_records ?? [] }} label="DeepSeek 调用与服务端 usage" />
+              <JsonViewer value={{ generation_attempts: workflow.generation_attempt_events ?? [], candidate_verification: workflow.candidate_verification_events ?? [], patch_attempts: workflow.patch_attempt_events ?? [], patch_classification: workflow.patch_response_classification ?? null, patch_prompt_usage: workflow.patch_prompt_usage ?? null }} label="搜索与补丁遥测" />
             </div> : null}
-            {generatedModel ? <article className="panel code-panel"><div className="panel-heading"><div><span>GENERATED ARTIFACT</span><h2>候选 Tamarin 模型</h2></div><div className="button-row"><button type="button" onClick={() => navigator.clipboard.writeText(generatedModel)}>复制</button><button type="button" onClick={() => downloadText("generated-model.spthy", generatedModel)}>下载当前候选（非证书）</button><button type="button" onClick={() => openGenerationLane("canonical", true)}>按严格在线链重建</button><button className="primary" type="button" onClick={() => { setCandidateText(generatedModel); setView("verify"); }}>送入验证</button></div></div><pre className="code-output">{generatedModel}</pre></article> : null}
-            <JsonViewer value={workflow ?? generationRequest} label="审计原始响应（不是证书）" />
-</>}
-            />
-          </section>
-        )}
-
-        {(view === "direct" || (view === "generate" && generationLane === "canonical")) && (
-          <section className="view task-view">
-            {generationStudioHeader}
-            <TaskStudio workflow={directWorkflow} lane="canonical" state={directState} error={directError}
-              onCancel={() => void cancelDirectWorkflow()} onDownload={() => directWorkflow && void downloadStrictModel(directWorkflow.workflow_id)}
-              setup={<><div className="two-column wide-left direct-workbench">
-              <article className="panel form-panel">
-                <div className="panel-heading"><div><span>01 · GENERATION CONTRACT</span><h2>需求与不可变边界</h2></div></div>
-                <div className="field-grid">
-                  <label>理论名称<input value={directTheoryName} onChange={(event) => setDirectTheoryName(event.target.value)} placeholder="OnlineProtocol" /></label>
-                  <label>生成提供方<select value={directProvider} onChange={(event) => setDirectProvider(event.target.value as "codex_app_cli" | "deepseek")}><option value="codex_app_cli" disabled={!health?.capabilities.direct_generation_providers?.includes("codex_app_cli")}>App 内 5.6-sol</option><option value="deepseek" disabled={!health?.capabilities.direct_generation_providers?.includes("deepseek")}>DeepSeek API</option></select></label>
-                  <label>模型<input value={String(directProvider === "codex_app_cli" ? health?.capabilities.codex_app_model ?? "gpt-5.6-sol" : health?.capabilities.deepseek_model ?? "deepseek-chat")} disabled /></label>
-                </div>
-                <label>自然语言需求<textarea rows={8} value={directRequirement} onChange={(event) => setDirectRequirement(event.target.value)} maxLength={32000} /><small>{directRequirement.length.toLocaleString()} / 32,000</small></label>
-                <label>安全性质（每行一个）<textarea className="code-input" rows={3} value={directSecurityProperties} onChange={(event) => setDirectSecurityProperties(event.target.value)} placeholder={"authentication\nsecrecy"} /><small>后端据此冻结 Property AST；不能由模型修改。</small></label>
-                <label>后端推导的动作事实（每行 Name/arity）<textarea className="code-input" rows={6} value={directRequiredActions} disabled /><small>由冻结的安全性质自动推导；浏览器和模型都不能修改 RequireAction。</small></label>
-                <div className="field-grid thirds">
-                  <label>模型调用上限<input type="number" min={1} max={64} value={directMaxCalls} onChange={(event) => setDirectMaxCalls(Number(event.target.value))} /></label>
-                  <label>拒绝预算<input type="number" min={0} max={32} value={directMaxRejected} onChange={(event) => setDirectMaxRejected(Number(event.target.value))} /></label>
-                  <label>单次调用超时<input type="number" min={10} max={600} value={directTimeout} onChange={(event) => setDirectTimeout(Number(event.target.value))} /></label>
-                </div>
-                {directProvider === "codex_app_cli" ? <label>推理强度<select value={directReasoningEffort} onChange={(event) => setDirectReasoningEffort(event.target.value as "low" | "medium" | "high" | "xhigh")}><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="xhigh">xhigh</option></select></label> : null}
-                <label className="confirm-row"><input type="checkbox" checked={directRagEnabled} disabled /><span><strong>验证器条件化在线 RAG（canonical pipeline 强制启用）</strong><small>每轮按状态、约束编号和拒绝反馈重新检索；结果不能绕过检查器。</small></span></label>
-                {directRagEnabled ? <>
-                  <label className="confirm-row"><input type="checkbox" checked={directBenchmarkMode} onChange={(event) => setDirectBenchmarkMode(event.target.checked)} /><span><strong>正式 benchmark 模式</strong><small>启用后，任务 ID 和精确排除哈希都成为后端失败关闭条件。</small></span></label>
-                  <label>评测任务 ID{directBenchmarkMode ? "（必填）" : "（可选）"}<input value={directEvaluationCaseId} onChange={(event) => setDirectEvaluationCaseId(event.target.value)} maxLength={240} placeholder="例如 autosm18-nsl-01；用于排除同任务资料" /></label>
-                  {directBenchmarkMode ? <label>同任务资料 SHA-256（每行一个）<textarea className="code-input" rows={4} value={directExcludedSourceHashes} onChange={(event) => setDirectExcludedSourceHashes(event.target.value)} placeholder="64 位 source_sha256" /><small>缺失、格式错误或为空时，后端拒绝创建任务。</small></label> : null}
-                  {directBenchmarkMode && !health?.capabilities.semantic_fidelity_trust_configured ? <Notice>后端尚未配置独立语义保真信任库；正式 benchmark 将失败关闭。</Notice> : null}
-                </> : null}
-                <label className="confirm-row"><input type="checkbox" checked={directPaidConfirmed} onChange={(event) => setDirectPaidConfirmed(event.target.checked)} /><span><strong>我确认此循环会多次调用所选模型</strong><small>App 内调用不读取 API 密钥；每次调用均记录证据与 usage。</small></span></label>
-                {!directReadiness?.ready ? <Notice>当前依赖未就绪：{directReadiness?.blockers.map((item) => typeof item === "string" ? item : item.code).filter(Boolean).join("；") || "等待 Lean 4 与生成提供方检测"}</Notice> : null}
-                <ErrorNotice message={directError || directWorkflow?.error || ""} />
-                <div className="button-row">
-                  <button className="primary" type="button" onClick={() => void runDirectWorkflow()} disabled={!directPaidConfirmed || !directReadiness?.ready || !health?.capabilities.direct_generation_providers?.includes(directProvider) || !directRequirement.trim() || (directBenchmarkMode && (!directEvaluationCaseId.trim() || !directExcludedSourceHashes.trim() || !health?.capabilities.semantic_fidelity_trust_configured)) || ["running", "queued", "cancelling", "submitting"].includes(directState)}>启动自动生成循环</button>
-                  <button type="button" onClick={() => void cancelDirectWorkflow()} disabled={!directWorkflow || !["running", "queued", "cancelling"].includes(directState)}>取消任务</button>
-                </div>
-              </article>
-
-            </div><details className="studio-method"><summary>查看本路径的适用范围与约束</summary>
-            <div className="lane-context strict">
-              <div><span>严格保证层</span><strong>sylphtr 在线检查与验证链路</strong><p>RAG 只建议动作；Online 检查器、Lean 和 Tamarin 拥有最终裁决权，三项端点全部通过才显示成功。</p></div>
-              <button type="button" onClick={() => openGenerationLane("protocol", true)}>带回完整协议建模</button>
-            </div>
-            <div className="guardrail-strip four">
-              <div><span>MODEL</span><strong>只提交单个 AST 动作</strong></div>
-              <div><span>CAUSAL RAG</span><strong>约束/反例驱动，仅提供建议</strong></div>
-              <div><span>HOST</span><strong>锁定动作事实契约</strong></div>
-              <div><span>LEAN 4</span><strong>Seal / Finish 失败关闭</strong></div>
-            </div>
-            </details></>}
-              audit={<>
-                <article className="panel status-card">
-                  <div className="panel-heading"><div><span>02 · LIVE BOUNDARY</span><h2>当前状态</h2></div><ExecutionPill state={directWorkflow?.execution_state ?? directState} /></div>
-                  <div className="metric-grid small">
-                    <Metric label="模型调用" value={directWorkflow?.metrics.model_calls ?? 0} note={`上限 ${directWorkflow?.options.max_model_calls ?? directMaxCalls}`} />
-                    <Metric label="约束接受动作" value={directWorkflow?.metrics.accepted_proposals ?? 0} />
-                    <Metric label="约束拒绝动作" value={directWorkflow?.metrics.rejected_proposals ?? 0} note={`预算 ${directWorkflow?.options.max_rejected_proposals ?? directMaxRejected}`} />
-                    <Metric label="Lean 检查" value={directWorkflow?.metrics.lean_checks ?? 0} />
-                    <Metric label="RAG 调用" value={directWorkflow?.metrics.retrieval_calls ?? 0} note={`${directWorkflow?.metrics.retrieval_units ?? 0} units`} />
-                  </div>
-                  <div className="endpoint-gates" aria-label="Direct 三项安全端点">
-                    {([
-                      ["可执行性", directVerdict.executability_proved, "Tamarin honest trace"],
-                      ["安全目标", directVerdict.security_goal_proved, "全部冻结引理"],
-                      ["语义保真", directVerdict.semantic_fidelity_passed, "受信独立签名"],
-                    ] as Array<[string, boolean | undefined, string]>).map(([label, passed, detail]) => <div key={label} className={passed === true ? "passed" : passed === false ? "failed" : "pending"}>
-                      <i />
-                      <span><strong>{label}</strong><small>{passed === true ? "已通过" : passed === false ? "未通过" : "等待证据"} · {detail}</small></span>
-                    </div>)}
-                  </div>
-                  <dl className="definition-list">
-                    <div><dt>任务</dt><dd><code>{directWorkflow?.workflow_id ?? "尚未创建"}</code></dd></div>
-                    <div><dt>状态版本</dt><dd>{String(directWorkflow?.current_state?.revision ?? 0)}</dd></div>
-                    <div><dt>状态哈希</dt><dd><code>{shortHash(typeof directWorkflow?.current_state?.state_sha256 === "string" ? directWorkflow.current_state.state_sha256 : undefined)}</code></dd></div>
-                    <div><dt>结果哈希</dt><dd><code>{shortHash(directWorkflow?.result_sha256 ?? undefined)}</code></dd></div>
-                    <div><dt>最终接收</dt><dd><StrictResultPill value={directWorkflow} /></dd></div>
-                    <div><dt>证明策略</dt><dd>{directWorkflow?.proof_policy.kernel ?? "Lean 4"}</dd></div>
-                  </dl>
-                </article>
-                {directWorkflow?.status === "semantic_fidelity_required" || directWorkflow?.state === "awaiting_fidelity" ? <article className="panel">
-                  <div className="panel-heading"><div><span>TRUSTED FIDELITY EVIDENCE</span><h2>提交独立语义保真签名</h2></div></div>
-                  <Notice>只有信任库中的独立评估者密钥才能使第三项端点通过；候选生成器自签、篡改报告或复用其他候选证据都会被拒绝。</Notice>
-                  <label>签名证据 JSON<textarea className="code-input" rows={10} value={directFidelityEvidence} onChange={(event) => setDirectFidelityEvidence(event.target.value)} placeholder='{"schema_version":"sylph-tr.semantic-fidelity-evidence/3.0", ...}' /></label>
-                  <button className="primary full" type="button" onClick={() => void submitDirectFidelityEvidence()} disabled={!directFidelityEvidence.trim()}>验证签名并完成三项端点</button>
-                </article> : null}
-                <article className="panel">
-                  <div className="panel-heading"><div><span>DYNAMIC CONSTRAINTS</span><h2>下一步允许范围</h2></div></div>
-                  {directWorkflow?.trace.length ? <JsonViewer value={directWorkflow.trace.at(-1)?.constraints ?? null} label="当前动态约束" /> : <EmptyState title="等待第一步" detail="开始后显示当前可用操作、绑定变量、阻断义务和状态哈希。" />}
-                  {directWorkflow?.trace.at(-1)?.retrieval ? <JsonViewer value={directWorkflow.trace.at(-1)?.retrieval ?? null} label="验证器条件化检索证据" /> : null}
-                </article>
-
-            <article className="panel direct-trace-panel">
-              <div className="panel-heading"><div><span>03 · CHECKED TRACE</span><h2>生成与裁决轨迹</h2></div><small>{directWorkflow?.trace.length ?? 0} events</small></div>
-              {directWorkflow?.trace.length ? <ol className="direct-trace">
-                {directWorkflow.trace.map((event, index) => (
-                  <li key={`${event.event}-${event.model_call}-${index}`} className={`trace-${event.status}`}>
-                    <span className="trace-index">{String(index + 1).padStart(2, "0")}</span>
-                    <div><div className="trace-head"><strong>{event.event === "host_contract_registration" ? "HOST · RequireAction" : directActionKind(event.action)}</strong><StatusPill state={event.status}>{stateLabel(event.status)}</StatusPill>{event.proof_boundary?.lean_checked ? <span className="lean-badge">LEAN CHECKED</span> : null}</div><p>{event.reason || "动作已满足当前动态约束"}</p><code>{shortHash(event.state_before_sha256)} → {shortHash(event.state_after_sha256)}</code></div>
-                  </li>
-                ))}
-              </ol> : <EmptyState title="尚无动作" detail="模型提议、系统契约注册、拒绝反馈和证明边界都会按顺序出现。" />}
-            </article>
-            {directModel ? <article className="panel code-panel"><div className="panel-heading"><div><span>04 · CANONICAL OUTPUT</span><h2>后端规范渲染的 Tamarin 模型</h2></div><div className="button-row"><button type="button" onClick={() => navigator.clipboard.writeText(directModel)}>复制</button><button type="button" onClick={() => downloadText(`${directWorkflow?.input.theory_name ?? "generated"}.spthy`, directModel)}>下载当前候选（非证书）</button><button className="primary" type="button" onClick={() => { setCandidateText(directModel); setView("verify"); }}>送入 Tamarin 验证</button></div></div><pre className="code-output">{directModel}</pre></article> : null}
-            {directWorkflow ? <div className="raw-grid"><JsonViewer value={directWorkflow.current_state} label="结构化状态" /><JsonViewer value={{ summary: directWorkflow.model_usage_summary, calls: directWorkflow.model_call_records, evidence_root: directWorkflow.model_call_evidence_root_sha256 }} label="模型调用证据" /></div> : null}
-</>}
-            />
+            {generatedModel ? <article className="panel code-panel"><div className="panel-heading"><div><span>GENERATED ARTIFACT</span><h2>候选 Tamarin 模型</h2></div><div className="button-row"><button type="button" onClick={() => navigator.clipboard.writeText(generatedModel)}>复制</button><button type="button" onClick={() => downloadText("generated-model.spthy", generatedModel)}>下载 .spthy</button><button className="primary" type="button" onClick={() => { setCandidateText(generatedModel); setView("verify"); }}>送入验证</button></div></div><pre className="code-output">{generatedModel}</pre></article> : null}
+            <JsonViewer value={workflow} label="生成完整响应" />
           </section>
         )}
 
@@ -1737,11 +925,16 @@ export function BenchmarkConsole() {
                   <label>模型调用上限<input type="number" min={1} max={24} value={maxModelCalls} onChange={(event) => setMaxModelCalls(Number(event.target.value))} /></label>
                   <label>Tamarin 调用上限<input type="number" min={1} max={24} value={maxTamarinCalls} onChange={(event) => setMaxTamarinCalls(Number(event.target.value))} /></label>
                 </div>
+                <div className="field-grid thirds">
+                  <label>检索模式<select value={retrievalMode} onChange={(event) => setRetrievalMode(event.target.value)}>{retrievalOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
+                  <label>搜索策略<select value={searchAblation} onChange={(event) => setSearchAblation(event.target.value)}>{searchAblationOptions.map((option) => <option value={option} key={option}>{searchAblationLabels[option] ?? option}</option>)}</select></label>
+                  <label>实验种子<input type="number" min={0} max={2147483647} value={experimentSeed} onChange={(event) => setExperimentSeed(Number(event.target.value))} /></label>
+                </div>
                 <label>工作流超时（秒）<input type="number" min={30} max={900} value={generationTimeout} onChange={(event) => setGenerationTimeout(Number(event.target.value))} /></label>
                 <label className="confirm-row"><input type="checkbox" checked={paidConfirmed} onChange={(event) => setPaidConfirmed(event.target.checked)} /><span><strong>我确认执行付费生成与真实 Tamarin 搜索</strong><small>搜索可能产生多次模型与验证器调用。</small></span></label>
                 <ErrorNotice message={searchError} />
-                <Notice>这些预算会随生产请求提交，并由后端回显和强制执行；候选宽度等内部搜索策略由后端在预算内确定。</Notice>
-                <button className="primary full" type="button" onClick={() => { setGenerationMode("verifier_guided_search"); setView("generate"); }}>前往唯一生产入口</button>
+                <Notice>这些参数会随生产请求提交，并由后端校验、回显和强制执行；候选宽度仍由后端在预算内确定。</Notice>
+                <button className="primary full" type="button" onClick={() => setView("generate")}>前往唯一生产入口</button>
               </article>
               <article className="panel search-monitor">
                 <div className="panel-heading"><div><span>LIVE SEARCH</span><h2>搜索监视器</h2></div><StatusPill state={searchState}>{stateLabel(searchState)}</StatusPill></div>
@@ -1750,6 +943,9 @@ export function BenchmarkConsole() {
                   <Metric label="边" value={workflow?.search_dag?.edges?.length ?? 0} />
                   <Metric label="合并" value={workflow?.search_dag?.transposition_merges ?? 0} />
                   <Metric label="失败补丁" value={workflow?.failed_patch_signatures?.length ?? 0} />
+                  <Metric label="补丁请求" value={workflow?.patch_request_count ?? 0} />
+                  <Metric label="预验证拒绝" value={patchClassification?.pre_tamarin_rejection_count ?? 0} />
+                  <Metric label="未分类" value={patchClassification?.unclassified_count ?? 0} />
                 </div>
                 {searchData ? <JsonViewer value={searchData} label="搜索轨迹" /> : <EmptyState title="等待搜索" detail="执行后显示候选、验证结果、缓存命中与最终选择。" />}
               </article>
@@ -1801,7 +997,7 @@ export function BenchmarkConsole() {
 
         {view === "verify" && (
           <section className="view">
-            <SectionTitle eyebrow="TAMARIN VERIFICATION" title="验证模型与基准语料" description="支持任意模型检查、指定案例评测和完整语料自检；所有结果由 VM 内 Tamarin 产生。" actions={<ExecutionPill state={verifyState} />} />
+            <SectionTitle eyebrow="TAMARIN VERIFICATION" title="验证模型与基准语料" description="支持任意模型检查、指定案例评测和完整语料自检；所有结果由 VM 内 Tamarin 产生。" actions={<StatusPill state={verifyState}>{stateLabel(verifyState)}</StatusPill>} />
             <div className="verify-grid">
               <article className="panel verify-input">
                 <div className="segmented" role="group" aria-label="验证模式"><button type="button" className={verifyMode === "generic" ? "active" : ""} onClick={() => setVerifyMode("generic")}>任意模型</button><button type="button" className={verifyMode === "candidate" ? "active" : ""} onClick={() => setVerifyMode("candidate")}>Benchmark 案例</button><button type="button" className={verifyMode === "self_test" ? "active" : ""} onClick={() => setVerifyMode("self_test")}>完整语料自检</button></div>
@@ -1811,7 +1007,7 @@ export function BenchmarkConsole() {
                 <div className="button-row"><button type="button" onClick={() => setCandidateText(smokeTheory)}>载入 smoke 示例</button><button className="primary" type="button" onClick={() => void runVerification()} disabled={["running", "queued", "submitting", "cancelling"].includes(verifyState)}>提交真实验证</button><button type="button" onClick={() => void cancelVerification()} disabled={!job || !["running", "queued", "cancelling"].includes(verifyState)}>取消后端任务</button></div>
               </article>
               <article className="panel verify-output">
-                <div className="panel-heading"><div><span>VERIFICATION EVIDENCE</span><h2>任务结果</h2></div>{job ? <ExecutionPill state={job.execution_state ?? job.state} /> : null}</div>
+                <div className="panel-heading"><div><span>VERIFICATION EVIDENCE</span><h2>任务结果</h2></div>{job ? <StatusPill state={job.state}>{stateLabel(job.state)}</StatusPill> : null}</div>
                 {job ? <><dl className="definition-list"><div><dt>任务 ID</dt><dd><code>{job.job_id}</code></dd></div><div><dt>模式</dt><dd>{job.mode ?? verifyMode}</dd></div><div><dt>候选</dt><dd>{job.candidate_filename ?? "服务端语料"}</dd></div><div><dt>更新时间</dt><dd>{formatDate(job.updated_at)}</dd></div></dl>{job.error ? <ErrorNotice message={job.error} /> : null}<JsonViewer value={job.summary} label="验证摘要" /><JsonViewer value={job.results} label="逐案例证据" /></> : <EmptyState title="等待验证任务" detail="提交后显示 queued、running 和最终验证证据。" />}
               </article>
             </div>
@@ -1852,35 +1048,34 @@ export function BenchmarkConsole() {
         {view === "repair" && (
           <section className="view">
             <SectionTitle eyebrow="CONSTRAINED REPAIR AUDIT" title="有限 CEGIS 修复审计" description="本页只读：修复只能来自后端注册的有限模板，并必须经过完整重验；前端不会自由改写模型。" />
-            {repairData ? <div className="repair-grid"><article className="panel"><div className="panel-heading"><div><span>DIAGNOSIS</span><h2>失败归一化</h2></div></div><JsonViewer value={repairData} label="修复诊断" /></article><article className="panel"><div className="panel-heading"><div><span>PROOF STATE</span><h2>证明状态</h2></div></div><JsonViewer value={workflow?.proof_state ?? generationRequest?.agent_result?.proof_state} label="证明状态" /></article><article className="panel full-span"><div className="panel-heading"><div><span>REPAIR HISTORY</span><h2>补丁与重新验证</h2></div></div><JsonViewer value={workflow?.repair_history ?? []} label="修复轨迹" /></article></div> : <div className="repair-empty"><div><span>FAIL CLOSED</span><h2>没有可审计的修复诊断</h2><p>先运行义务引导工作流或 verifier-guided search。只有后端返回安全模板和动态槽位约束时，修复才会进入轨迹。</p><button className="primary" type="button" onClick={() => setView("generate")}>前往协议生成</button></div><ul><li><strong>no_safe_template</strong><span>不提供应用按钮</span></li><li><strong>upstream_regeneration_required</strong><span>返回上游阶段</span></li><li><strong>hash mismatch</strong><span>拒绝补丁</span></li><li><strong>lifecycle conflict</strong><span>阻断修复</span></li></ul></div>}
+            {repairData ? <div className="repair-grid"><article className="panel"><div className="panel-heading"><div><span>DIAGNOSIS</span><h2>失败归一化</h2></div></div><JsonViewer value={repairData} label="修复诊断" /></article><article className="panel"><div className="panel-heading"><div><span>PROOF STATE</span><h2>证明状态</h2></div></div><JsonViewer value={workflow?.proof_state} label="证明状态" /></article><article className="panel full-span"><div className="panel-heading"><div><span>REPAIR HISTORY</span><h2>补丁与重新验证</h2></div></div><JsonViewer value={workflow?.repair_history ?? []} label="修复轨迹" /></article></div> : <div className="repair-empty"><div><span>FAIL CLOSED</span><h2>没有可审计的修复诊断</h2><p>先运行义务引导工作流。只有后端返回安全模板和动态槽位约束时，修复才会进入轨迹。</p><button className="primary" type="button" onClick={() => setView("generate")}>前往协议生成</button></div><ul><li><strong>no_safe_template</strong><span>不提供应用按钮</span></li><li><strong>upstream_regeneration_required</strong><span>返回上游阶段</span></li><li><strong>hash mismatch</strong><span>拒绝补丁</span></li><li><strong>lifecycle conflict</strong><span>阻断修复</span></li></ul></div>}
           </section>
         )}
 
         {view === "history" && (
           <section className="view">
-            <SectionTitle eyebrow="PERSISTED BACKEND HISTORY" title="运行历史" description="打开以前的任务，继续查看进度、结果和生成内容。" actions={<button type="button" onClick={() => void connect()}>刷新后端历史</button>} />
+            <SectionTitle eyebrow="PERSISTED BACKEND HISTORY" title="运行历史" description="历史来自后端持久化接口；localStorage 只缓存最近一次视图，不是事实来源。" actions={<button type="button" onClick={() => void connect()}>刷新后端历史</button>} />
             <article className="panel inline-controls">
-              <label>导入外部任务 ID<input value={importTaskId} onChange={(event) => setImportTaskId(event.target.value)} placeholder="workflow / request / job / attempt id" /></label>
+              <label>导入外部任务 ID<input value={importTaskId} onChange={(event) => setImportTaskId(event.target.value)} placeholder="workflow / job / attempt id" /></label>
               <button className="primary" type="button" onClick={() => void importExternalTask()} disabled={!importTaskId.trim()}>从后端导入</button>
             </article>
-            {recentTasks.length ? <div className="task-table"><div className="task-table-head"><span>ID</span><span>类型</span><span>创建时间</span><span>状态</span><span /></div>{recentTasks.map((task) => <div key={`${task.kind}-${task.id}`}><code>{task.id}</code><span>{task.label}</span><small>{formatDate(task.createdAt)}</small><span><ExecutionPill state={task.execution_state ?? task.state} /><StrictResultPill value={task} /></span><button type="button" onClick={() => void restoreTask(task)}>打开任务</button></div>)}</div> : <EmptyState title="没有会话任务" detail="创建生成请求、验证任务或义务 attempt 后会自动记录真实 ID。" />}
+            {recentTasks.length ? <div className="task-table"><div className="task-table-head"><span>ID</span><span>类型</span><span>创建时间</span><span>状态</span><span /></div>{recentTasks.map((task) => <div key={`${task.kind}-${task.id}`}><code>{task.id}</code><span>{task.label}</span><small>{formatDate(task.createdAt)}</small><StatusPill state={task.state}>{stateLabel(task.state)}</StatusPill><button type="button" onClick={() => void restoreTask(task)}>重新查询</button></div>)}</div> : <EmptyState title="没有会话任务" detail="创建工作流、验证任务或义务 attempt 后会自动记录真实 ID。" />}
             <ErrorNotice message={diagnosticError} />
           </section>
         )}
 
         {view === "diagnostics" && (
           <section className="view">
-            <SectionTitle eyebrow="SETTINGS & DIAGNOSTICS" title="连接设置与能力诊断" description="密钥仅显示配置状态；前端永远不会读取 DeepSeek、checker 或 agent token。" actions={<div className="button-row"><button type="button" onClick={() => void connect()}>刷新就绪状态</button><button className="primary" type="button" onClick={() => void runCapabilitySmoke()} disabled={capabilitySmokeState === "running"}>运行免费真实能力验收</button></div>} />
-            <details className="studio-review-details"><summary>高级研究工具</summary><p>用于独立查询和调试；本次任务实际使用的知识与修复过程请在任务结果中查看。</p><div className="button-row"><button type="button" onClick={() => setView("rag")}>独立知识检索</button><button type="button" onClick={() => setView("obligations")}>义务图与证书工具</button><button type="button" onClick={() => setView("repair")}>旧协议链修复审计</button><button type="button" onClick={() => setView("overview")}>环境总览</button></div></details>
+            <SectionTitle eyebrow="SETTINGS & DIAGNOSTICS" title="连接设置与能力诊断" description="密钥仅显示配置状态；前端永远不会读取 DeepSeek 或 checker token。" actions={<div className="button-row"><button type="button" onClick={() => void connect()}>刷新就绪状态</button><button className="primary" type="button" onClick={() => void runCapabilitySmoke()} disabled={capabilitySmokeState === "running"}>运行免费真实能力验收</button></div>} />
             <div className="diagnostic-grid">
               <article className="panel settings-card"><div className="panel-heading"><div><span>CONNECTION</span><h2>后端 API</h2></div><StatusPill state={connection}>{stateLabel(connection)}</StatusPill></div><label>API 地址<input value={apiUrl} onChange={(event) => setApiUrl(event.target.value)} placeholder="/api/sylph" /></label><p className="helper">默认通过同源服务端代理访问；Console token 不会进入浏览器。当前页面 Origin：{typeof window === "undefined" ? "—" : window.location.origin}</p><Notice>{connectionMessage}</Notice><ErrorNotice message={diagnosticError} /></article>
-              <article className="panel secrets-card"><div className="panel-heading"><div><span>SECRET BOUNDARY</span><h2>后端密钥状态</h2></div></div><div className="secret-list"><div><span>Console API auth</span><StatusPill state={health?.security?.authentication_required ? "succeeded" : "degraded"}>{health?.security?.authentication_required ? "Bearer 已启用" : "仅本机开发模式"}</StatusPill></div><div><span>DeepSeek API Key</span><StatusPill state={health?.checks.deepseek?.configured ? "succeeded" : "disabled"}>{health?.checks.deepseek?.configured ? "已在后端配置" : "未配置"}</StatusPill></div><div><span>Agent callback token</span><StatusPill state={agent?.agent_result_callback.enabled ? "succeeded" : "disabled"}>{agent?.agent_result_callback.enabled ? "已配置" : "未配置"}</StatusPill></div><div><span>Checker token</span><StatusPill state={health?.capabilities.trusted_evidence_endpoint ? "succeeded" : "disabled"}>{health?.capabilities.trusted_evidence_endpoint ? "已配置" : "未配置"}</StatusPill></div></div></article>
+              <article className="panel secrets-card"><div className="panel-heading"><div><span>SECRET BOUNDARY</span><h2>后端密钥状态</h2></div></div><div className="secret-list"><div><span>Console API auth</span><StatusPill state={health?.security?.authentication_required ? "succeeded" : "degraded"}>{health?.security?.authentication_required ? "Bearer 已启用" : "仅本机开发模式"}</StatusPill></div><div><span>DeepSeek API Key</span><StatusPill state={health?.checks.deepseek?.configured ? "succeeded" : "disabled"}>{health?.checks.deepseek?.configured ? "已在后端配置" : "未配置"}</StatusPill></div><div><span>Checker token</span><StatusPill state={health?.capabilities.trusted_evidence_endpoint ? "succeeded" : "disabled"}>{health?.capabilities.trusted_evidence_endpoint ? "已配置" : "未配置"}</StatusPill></div></div></article>
               <article className="panel settings-card"><div className="panel-heading"><div><span>RELEASE & QUEUE</span><h2>发布身份与任务容量</h2></div><StatusPill state={health?.release?.verified ? "succeeded" : "degraded"}>{health?.release?.verified ? "哈希已核验" : "未绑定发布包"}</StatusPill></div><dl className="definition-list"><div><dt>Build ID</dt><dd><code>{health?.release?.build_id ?? "unbound"}</code></dd></div><div><dt>源码树</dt><dd><code>{shortHash(health?.release?.source_tree_sha256 ?? undefined)}</code></dd></div><div><dt>执行策略</dt><dd>{health?.task_runtime?.execution_policy ?? "—"}</dd></div><div><dt>运行 / 排队</dt><dd>{health?.task_runtime ? `${health.task_runtime.running} / ${health.task_runtime.queued}（上限 ${health.task_runtime.queue_capacity}）` : "—"}</dd></div><div><dt>重启策略</dt><dd>{health?.task_runtime?.restart_policy ?? "—"}</dd></div></dl>{health?.release?.blockers.length ? <Notice>{health.release.blockers.join("；")}</Notice> : null}</article>
             </div>
             <Notice>“免费真实能力验收”固定使用两个反事实 Typed DSL 候选，调用真实 RAG、LangGraph、闭包证书与 Tamarin；不会调用 DeepSeek，也不是模型准确率实验。</Notice>
             <article className="panel readiness-table"><div className="panel-heading"><div><span>CAPABILITY EVIDENCE MATRIX</span><h2>支持、依赖与真实验收</h2></div><StatusPill state={capabilitySmokeState}>{stateLabel(capabilitySmokeState)}</StatusPill></div><div>{Object.entries(health?.capabilities.status_matrix ?? {}).map(([name, capability]) => <div key={name}><code>{name}</code><span>{capability.supported ? "supported" : "unsupported"} · {capability.configured ? "configured" : "not configured"}</span><StatusPill state={!capability.supported ? "disabled" : capability.functionally_verified ? "succeeded" : capability.dependency_ready ? "degraded" : "disabled"}>{!capability.supported ? "不属于生产能力" : capability.functionally_verified ? (name === "deepseek_provider" ? "已真实调用（不代表端到端通过）" : "真实验收通过") : capability.dependency_ready ? "依赖就绪，尚未验收" : "依赖阻断"}</StatusPill><p>{capability.last_evidence_id ? `evidence ${capability.last_evidence_id} · ${formatDate(capability.last_verified_at ?? undefined)} · ${capability.evidence_scope ?? "scope unknown"}` : capability.reason || capability.blockers.join("；") || "尚无真实运行证据"}</p></div>)}</div></article>
-            <Notice>当前生产 provider：{health?.generation_provider?.active ?? "unknown"}；adapter_loaded={String(health?.generation_provider?.adapter_loaded ?? false)}。未验证 checkpoint、base revision、tokenizer 与推理 runtime 时，本系统不会宣称本地 adapter 生效。</Notice>
-            <div className="raw-grid"><JsonViewer value={capabilitySmoke} label="Capability acceptance evidence" /><JsonViewer value={health} label="Health capability matrix" /><JsonViewer value={agent} label="Generation agent contract" /><JsonViewer value={ragStats} label="RAG stats" /><JsonViewer value={graph} label="Obligation graph" /></div>
+            <Notice>当前生产 provider：{health?.generation_provider?.active ?? "unknown"}。生成页面只调用后端公布的规范 workflow。</Notice>
+            <div className="raw-grid"><JsonViewer value={capabilitySmoke} label="Capability acceptance evidence" /><JsonViewer value={health} label="Health capability matrix" /><JsonViewer value={generationContract} label="Generation contract" /><JsonViewer value={ragStats} label="RAG stats" /><JsonViewer value={graph} label="Obligation graph" /></div>
           </section>
         )}
       </main>

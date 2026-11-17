@@ -1,0 +1,70 @@
+theory KCL07
+begin
+
+builtins: xor, hashing
+
+/* Setup: Initialize Reader and Tag with shared key k and ID */
+rule Setup_Reader:
+    [ Fr(~k), Fr(~id) ]
+  --[ ReaderSetup(~k, ~id) ]->
+    [ !ReaderKey(~k, ~id) ]
+
+rule Setup_Tag:
+    [ Fr(~k), Fr(~id) ]
+  --[ TagSetup(~k, ~id) ]->
+    [ !TagKey(~k, ~id) ]
+
+/* Reader initiates challenge with fresh nonce r1 */
+rule Reader_Challenge:
+    [ !ReaderKey(k, id)
+    , Fr(~r1)
+    ]
+  --[ ReaderChallenge(k, id, ~r1) ]->
+    [ Out(~r1)
+    , ReaderWaiting(k, id, ~r1)
+    ]
+
+/* Tag receives challenge, generates fresh nonce r2, responds */
+rule Tag_Response:
+    [ In(r1)
+    , !TagKey(k, id)
+    , Fr(~r2)
+    ]
+  --[ TagResponds(k, id, r1, ~r2) ]->
+    [ Out(xor(id, ~r2))
+    , Out(xor(h(r1, k), ~r2))
+    ]
+
+/* Reader verifies response and confirms recent aliveness */
+rule Reader_Verify:
+    [ ReaderWaiting(k, id, r1)
+    , In(x1)
+    , In(x2)
+    ]
+  --[ Eq(xor(xor(id, x1), x2), xor(id, h(r1, k)))
+    , RecentAliveness(k, id, r1)
+    ]->
+    [ ]
+
+/* --- Restrictions --- */
+
+restriction Equality:
+    "All x y #i. Eq(x, y) @ i ==> x = y"
+
+restriction OnlyOnce:
+    "All #i #j. OnlyOnce() @ i & OnlyOnce() @ j ==> #i = #j"
+
+/* --- Lemmas --- */
+
+/* Recent Aliveness: If Reader confirms aliveness, Tag must have responded */
+lemma Recent_Aliveness:
+    all-traces
+    "All k id r1 #i. RecentAliveness(k, id, r1) @ i
+     ==> (Ex r2 #j. TagResponds(k, id, r1, r2) @ j & #j < #i)"
+
+/* Executability: There exists a trace where Reader confirms Tag aliveness */
+lemma Executability:
+    exists-trace
+    "Ex k id r1 #i. RecentAliveness(k, id, r1) @ i"
+
+end

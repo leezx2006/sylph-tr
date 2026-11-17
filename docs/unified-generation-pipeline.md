@@ -53,10 +53,11 @@ RequirementAnalysis 是 LangGraph 的首个显式处理节点；它先通过确�
 | 规范主链 | `POST /api/generation-workflows`、`GET /api/generation-workflows/{id}` | 唯一自然语言生成、验证、修复、闭包入口 |
 | 已有模型验证工具 | `POST /api/checks`、`GET /api/runs/{id}` | 对已有 `.spthy` 运行共用 Tamarin 检查器 |
 | 评测入口 | `POST /api/runs`、`POST /api/candidate-runs` | benchmark/oracle 评测；holdout 与普通生成检索隔离 |
-| 专家/兼容/可信边界 | `/api/rag/retrieve`、`/api/generation-requests`、`/api/obligation-attempts` | 单模块调试、外部 agent 回调或可信证据提交 |
+| 专家/可信边界 | `/api/rag/retrieve`、`/api/obligation-attempts` | 单模块检索调试或可信证据提交 |
 | 持久历史 | `GET /api/history?limit=&cursor=&type=&state=` | 后端快照的安全分页索引；浏览器存储仅为缓存 |
 
-`/api/generation-requests/{id}/deepseek-run` 仅作兼容转发：返回 `deprecated=true`、`forwarded=true` 和规范 workflow ID。它没有生成器、源码修复器或 accepted 真值；旧 RuleAST/直接源码字段不会进入生产主链。
+旧 generation-request、Agent 回调和 DeepSeek 转发接口已经删除；生产生成只接受
+`POST /api/generation-workflows`。旧 RuleAST/直接源码字段不会进入生产主链。
 
 ## 工件哈希链
 
@@ -68,7 +69,7 @@ RequirementAnalysis 是 LangGraph 的首个显式处理节点；它先通过确�
 6. typed patch 绑定父源码哈希；修复后重新执行静态门、目标验证和完整回归。
 7. 重启恢复 accepted 工作流时再次核对证书与工件；漂移一律恢复为 rejected。
 
-工作流快照使用同目录临时文件、`fsync` 和原子替换，且不保存 API key、agent token 或 checker token。
+工作流快照使用同目录临时文件、`fsync` 和原子替换，且不保存 API key 或 checker token。
 
 ## GraphRAG 与义务超图边界
 
@@ -82,7 +83,7 @@ GraphRAG 使用 `knowledge_graph` 命名空间，只从模型目录的确定性�
 
 `pipeline.stages[*].status` 只投影 `execution_events`（节点、起止时间、输入/输出 hash、状态和路由原因），不再根据字段存在猜测。Tamarin 结果保持为 `accepted / verified / falsified / parse_error / wellformedness_error / timeout / unknown / tool_error / dependency_unavailable / constraint_rejected`。
 
-`/api/health` 的 `capabilities.status_matrix` 分开显示 `supported`、`configured`、`dependency_ready` 与 `functionally_verified`。后者必须来自持久化真实运行 evidence；健康检查本身不会调用付费模型。未加载本地 adapter 时固定公开 `adapter_loaded=false`。
+`/api/health` 的 `capabilities.status_matrix` 分开显示 `supported`、`configured`、`dependency_ready` 与 `functionally_verified`。后者必须来自持久化真实运行 evidence；健康检查本身不会调用付费模型，也不再声明本地模型 adapter 能力。
 
 ## 验证命令
 

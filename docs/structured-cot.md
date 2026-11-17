@@ -1,7 +1,7 @@
 # 结构化全流程 CoT 设计与小规模实验
 
-> 历史方案：该线性流程仍保留为 `structured_cot` 实验基线，但不再是默认工作流。
-> 当前默认实现见 [VOST-CoT：验证器引导的义务搜索树](vost-cot.md)。
+> 历史方案：本页只解释归档实验及其证据。对应在线模式和调用脚本已经删除，
+> 不能作为当前 API 使用说明。当前实现见 [统一生成主链](unified-generation-pipeline.md)。
 
 ## 1. 设计目标
 
@@ -24,7 +24,7 @@ flowchart LR
     I -- 成功 --> K[证书与可追溯证据]
 ```
 
-该历史实验使用 `structured_cot`；当前默认工作流已改为 `vost_cot`。`structured_cot` 与 `two_stage` 均保留为配对实验基线。
+该历史实验比较过线性结构化流程与更早的两阶段流程。它们只作为归档实验条件保留，不是当前运行时代码或请求选项。
 
 ## 2. 结构化工件
 
@@ -47,19 +47,10 @@ flowchart LR
 
 真实 Tamarin 仍是权威检查器。静态门的作用是尽早淘汰明显坏候选，不替代语法、良构、可执行性与性质证明。
 
-## 4. 接口和页面
+## 4. 与当前实现的关系
 
-生成工作流请求使用：
-
-```json
-{
-  "reasoning_mode": "structured_cot"
-}
-```
-
-结果会携带 `requirement_analysis`、`retrieval_plan`、`confirmed_ir`、`tamarin_plan`、各自 validation、`repair_diagnosis`、`repair_history` 和 `generation_pipeline`。页面会按需求分析、计划检索、IR、TamarinPlan、代码生成展示阶段状态。
-
-直接 `/deepseek-run` 为兼容旧客户端仍默认 `two_stage`；Web 工作流默认使用 `vost_cot`。显式传入 `structured_cot` 只用于复现本页历史线性方案。
+当前规范工作流仍输出可审计的需求、检索、Typed DSL、编译、修复和验证工件，
+但不接受历史模式名。历史实验结果不能用于声明当前在线能力。
 
 ## 5. 五题探索性配对实验
 
@@ -82,15 +73,12 @@ tamarin-prover candidate.spthy --quit-on-warning --prove
 
 因此，这个小样本不能证明 CoT 提高了最终正确率。它显示出的工程收益是错误定位和失败关闭更清晰，但生成质量收益当前为负信号。样本量只有五题，McNemar 检验也没有统计功效；不能把 0/5 与 1/5 外推成总体正确率。
 
-## 6. 复现实验
+## 6. 归档证据
 
-```powershell
-.\.venv-vector\Scripts\python.exe tools\generation\evaluate_structured_cot.py generate --condition all --overwrite
-python tools\generation\evaluate_structured_cot.py reassess
-python tools\generation\evaluate_structured_cot.py summarize
-```
-
-真实 Tamarin 回放使用 `tools/crypformbench/run_tamarin_replay.py`。汇总同时区分：解析/良构状态、是否完成分析、是否存在 falsified lemma、是否全部 lemma 通过。不能再把“命令返回 0”或“analyzed”直接当作性质全通过。
+冻结结果位于 `benchmark/reproduction/evaluation/structured_cot_pilot/`。旧在线生成
+脚本因依赖已删除的私有生成器而移除；原始候选仍可使用
+`tools/crypformbench/run_tamarin_replay.py` 回放。回放必须区分解析/良构状态、是否
+完成分析、是否存在 falsified lemma 和是否全部 lemma 通过。
 
 ## 7. 下一轮有效性门槛
 

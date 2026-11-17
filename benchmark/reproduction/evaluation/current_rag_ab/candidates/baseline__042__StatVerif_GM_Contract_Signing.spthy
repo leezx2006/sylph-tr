@@ -1,0 +1,120 @@
+theory contract_signing_protocol
+begin
+
+builtins: hashing, asymmetric-encryption, signing
+
+// Function declarations
+functions: pcs/3, check_getmsg/2, checkpcs/5, convertpcs/2
+
+// Rules
+
+// TTP setup: generates signing key and publishes public key
+rule TTP_Setup:
+    [ Fr(~ttpSk) ]
+    -->
+    [ !TTPKey(~ttpSk), !PublicKey(pk(~ttpSk)) ]
+
+// Party x initiates contract: sends contract to TTP
+rule Initiate_Contract:
+    [ Fr(~xSk), Fr(~ct), !TTPKey(~ttpSk) ]
+    -->
+    [ !PartyX(~xSk, ~ct), 
+      Out( <pk(~xSk), ~ct, pk(~ttpSk)> ) ]
+
+// Party y receives contract and signs it
+rule PartyY_Sign:
+    [ Fr(~ySk), !TTPKey(~ttpSk), In( <pkX, ct, ttpPk> ) ]
+    -->
+    [ !PartyY(~ySk, ct, pkX), 
+      Out( <pkX, ct, sign(ct, ~ySk), pk(~ySk)> ) ]
+
+// Party x receives y's signature and creates private contract signature
+rule PartyX_CreatePCS:
+    [ !PartyX(~xSk, ~ct), In( <pkX, ct, ySig, pkY> ) ]
+    --
+    [ CreatePCS(~ct, pk(~xSk), pkY) ]-->
+    [ Out( <pk(~xSk), pkY, ~ct, pcs(~ct, ~xSk, ySig)> ) ]
+
+// Abort request from party x
+rule Abort_Request_X:
+    [ !PartyX(~xSk, ~ct), !TTPKey(~ttpSk) ]
+    -->
+    [ Out( <abort, pk(~xSk), ~ct, sign(~ct, ~xSk)> ) ]
+
+// Abort request from party y
+rule Abort_Request_Y:
+    [ !PartyY(~ySk, ~ct, pkX), !TTPKey(~ttpSk) ]
+    -->
+    [ Out( <abort, pkX, ~ct, sign(~ct, ~ySk)> ) ]
+
+// TTP processes abort request
+rule TTP_Abort:
+    [ !TTPKey(~ttpSk), In( <abort, pkX, ct, sig> ) ]
+    --
+    [ AbortRequest(ct, pkX) ]-->
+    [ Out( <abortCert, ct, sign(<abort, ct>, ~ttpSk)> ) ]
+
+// Resolve request from party x (with PCS)
+rule Resolve_Request_X:
+    [ !PartyX(~xSk, ~ct), !TTPKey(~ttpSk) ]
+    -->
+    [ Out( <resolve, pk(~xSk), ~ct, pcs(~ct, ~xSk, sign(~ct, ~xSk))> ) ]
+
+// Resolve request from party y (with signature)
+rule Resolve_Request_Y:
+    [ !PartyY(~ySk, ~ct, pkX), !TTPKey(~ttpSk) ]
+    -->
+    [ Out( <resolve, pkX, ~ct, sign(~ct, ~ySk)> ) ]
+
+// TTP processes resolve request
+rule TTP_Resolve:
+    [ !TTPKey(~ttpSk), In( <resolve, pkX, ct, sigOrPcs> ) ]
+    --
+    [ ResolveRequest(ct, pkX) ]-->
+    [ Out( <resolveCert, ct, sign(<resolve, ct>, ~ttpSk)> ) ]
+
+// TTP issues abort certificate
+rule TTP_Issue_Abort_Cert:
+    [ !TTPKey(~ttpSk), In( <abortCert, ct, ttpSig> ) ]
+    -->
+    [ !AbortCert(ct), Out( <abortCert, ct, ttpSig> ) ]
+
+// TTP issues resolve certificate
+rule TTP_Issue_Resolve_Cert:
+    [ !TTPKey(~ttpSk), In( <resolveCert, ct, ttpSig> ) ]
+    -->
+    [ !ResolveCert(ct), Out( <resolveCert, ct, ttpSig> ) ]
+
+// Lemma: Executability - protocol can run to completion
+lemma executable:
+    exists-trace
+    "Ex ct #i #j.
+        CreatePCS(ct, pk(~xSk), pk(~ySk)) @ #i &
+        ResolveRequest(ct, pk(~xSk)) @ #j &
+        #i < #j"
+
+// Lemma: No both abort and resolve certificates for same contract
+lemma no_abort_and_resolve:
+    all-traces
+    "All ct #i #j.
+        AbortCert(ct) @ #i &
+        ResolveCert(ct) @ #j
+        ==> F"
+
+// Lemma: Non-repudiation - if resolve certificate issued, both parties signed
+lemma non_repudiation:
+    all-traces
+    "All ct pkX #i.
+        ResolveRequest(ct, pkX) @ #i
+        ==> (Ex #j. AbortRequest(ct, pkX) @ #j) |
+            (Ex #j. ResolveRequest(ct, pkX) @ #j)"
+
+// Lemma: TTP responds uniquely to each request
+lemma ttp_unique_response:
+    all-traces
+    "All ct pkX #i #j.
+        AbortRequest(ct, pkX) @ #i &
+        AbortRequest(ct, pkX) @ #j
+        ==> #i = #j"
+
+end

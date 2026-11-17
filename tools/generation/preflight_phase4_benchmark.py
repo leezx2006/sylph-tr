@@ -90,9 +90,13 @@ def _classify(
         codes.add("parse_error")
     if "unsupported_equational_theory" in task["expected_failure_codes"] and return_code != 0:
         codes.add("unsupported_equational_theory")
-    if "unbound" in lower or "free variables" in lower:
+    # Tamarin prints the analyzed file path even for successful proofs.  Task
+    # ids such as ``shared_key_unbound`` must not be mistaken for diagnostics.
+    if return_code != 0 and ("unbound" in lower or "free variables" in lower):
         codes.update({"missing_source", "well_formedness_error"})
-    if "wellformedness errors" in lower or "well-formedness errors" in lower:
+    if return_code != 0 and (
+        "wellformedness errors" in lower or "well-formedness errors" in lower
+    ):
         codes.add("well_formedness_error")
     if task["repair_mutation"] == "remove_first_rule" and "well_formedness_error" in codes:
         codes.add("missing_message_rule")

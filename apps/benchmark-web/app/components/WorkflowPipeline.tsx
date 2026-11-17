@@ -1,6 +1,5 @@
 "use client";
 
-import { workflowResultDisplay, type StrictVerdictCarrier } from "../lib/strictVerdict";
 import type { RagGraphPath, WorkflowPipeline } from "../types";
 import { EmptyState, StatusPill } from "./Primitives";
 
@@ -41,17 +40,16 @@ function compact(value: string | null | undefined) {
   return value.length > 22 ? `${value.slice(0, 10)}…${value.slice(-6)}` : value;
 }
 
-export function WorkflowPipelineView({ pipeline, result }: { pipeline?: WorkflowPipeline | null; result?: StrictVerdictCarrier | null }) {
+export function WorkflowPipelineView({ pipeline }: { pipeline?: WorkflowPipeline | null }) {
   if (!pipeline) {
     return <EmptyState title="等待规范工作流" detail="运行义务闭环后显示后端实时推导的十三阶段流水线。" />;
   }
-  const verdict = workflowResultDisplay(result);
   return (
     <div className="workflow-pipeline" data-pipeline-id={pipeline.pipeline_id}>
       <div className="pipeline-summary">
         <div><span>当前阶段</span><strong>{stageLabels[pipeline.current_stage] ?? pipeline.current_stage}</strong></div>
         <div><span>验证结果</span><strong>{pipeline.verification_outcome ?? "—"}</strong></div>
-        <div><span>接受真值</span><strong>{verdict.accepted ? "C_sys certified" : verdict.label}</strong></div>
+        <div><span>接受真值</span><strong>{pipeline.accepted ? "C_sys certified" : "not certified"}</strong></div>
       </div>
       <ol className="pipeline-stages">
         {pipeline.stages.map((stage, index) => (

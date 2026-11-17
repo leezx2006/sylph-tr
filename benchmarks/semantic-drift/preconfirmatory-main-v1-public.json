@@ -1,0 +1,338 @@
+{
+  "schema_version": "sylph-tr.semantic-feedback-public/1.0",
+  "status": "development_design",
+  "conditions": [
+    "prover_only",
+    "adequacy_detect",
+    "adequacy_feedback"
+  ],
+  "models": [
+    "deepseek-chat"
+  ],
+  "seeds": [
+    20260823
+  ],
+  "design_seed": 20260823,
+  "budgets": {
+    "model_call_budget": 4,
+    "tamarin_call_budget": 4,
+    "max_rounds": 3,
+    "equal_across_conditions": true,
+    "initialization_charged_to_conditions": false
+  },
+  "requirements": [
+    {
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "input_packet": {
+        "natural_language": "Alice sends fresh payload M to Bob under their pre-shared symmetric key; when Bob accepts, Bob must authenticate Alice and agree on that exact payload M.",
+        "threat_model": "Active Dolev-Yao attacker with declared compromise capabilities.",
+        "security_goals": [
+          "Alice sends fresh payload M to Bob under their pre-shared symmetric key; when Bob accepts, Bob must authenticate Alice and agree on that exact payload M."
+        ],
+        "modeling_notes": "Emit explicit progress actions and an honest trace."
+      },
+      "input_packet_sha256": "f3392f6e9e2207f6e85b30d24e8adc097873583f02dcb27596fe61cb045cfd41",
+      "contract_sha256": "ba85da70f1476f0de51cf19ceea62fe6b131b524ee9a251ea0d47b091d8e1fec"
+    },
+    {
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "input_packet": {
+        "natural_language": "Alice digitally signs a fresh payload M and sends the signed payload to Bob; when Bob accepts, Bob must authenticate Alice and agree on that exact payload M.",
+        "threat_model": "Active Dolev-Yao attacker with declared compromise capabilities.",
+        "security_goals": [
+          "Alice digitally signs a fresh payload M and sends the signed payload to Bob; when Bob accepts, Bob must authenticate Alice and agree on that exact payload M."
+        ],
+        "modeling_notes": "Emit explicit progress actions and an honest trace."
+      },
+      "input_packet_sha256": "a2818dc67436767a787d94e128325e6f446da5c1dc9140f0de2c1f827008f01b",
+      "contract_sha256": "833bbf1a669233b9ce6811b654baf7d2d85732191935e3de5cae919e10605a89"
+    },
+    {
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "input_packet": {
+        "natural_language": "Alice sends fresh payload M to Bob under Bob's public key; M must remain secret from the Dolev-Yao attacker.",
+        "threat_model": "Active Dolev-Yao attacker with declared compromise capabilities.",
+        "security_goals": [
+          "Alice sends fresh payload M to Bob under Bob's public key; M must remain secret from the Dolev-Yao attacker."
+        ],
+        "modeling_notes": "Emit explicit progress actions and an honest trace."
+      },
+      "input_packet_sha256": "40915293a2702cbe2169059050ae14eca27efb5537eb51a0f774224cd4a93156",
+      "contract_sha256": "078a729ba239f8d0df2ad59be4fb21ad56b3ba12f3341c35244975e87fea4a89"
+    },
+    {
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "input_packet": {
+        "natural_language": "Alice creates a fresh challenge, stores it in one-use linear state, and accepts Bob's shared-key response at most once.",
+        "threat_model": "Active Dolev-Yao attacker with declared compromise capabilities.",
+        "security_goals": [
+          "Alice creates a fresh challenge, stores it in one-use linear state, and accepts Bob's shared-key response at most once."
+        ],
+        "modeling_notes": "Emit explicit progress actions and an honest trace."
+      },
+      "input_packet_sha256": "8822b34ddfdc13d3a01c235520f3da38d805d08d68a82f72bc7e559983c3d8ff",
+      "contract_sha256": "ac60955a63faa61a08e836be52119eb0a9aaf00ff57445d6cff4b272970c9be2"
+    },
+    {
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "input_packet": {
+        "natural_language": "The payload is secret unless Bob's decryption key is revealed before attacker knowledge; revealing Alice's unrelated key is not an exception.",
+        "threat_model": "Active Dolev-Yao attacker with declared compromise capabilities.",
+        "security_goals": [
+          "The payload is secret unless Bob's decryption key is revealed before attacker knowledge; revealing Alice's unrelated key is not an exception."
+        ],
+        "modeling_notes": "Emit explicit progress actions and an honest trace."
+      },
+      "input_packet_sha256": "fe6558ac9c8ac1a5a9e8e9599fc46b772427121767c20d15d3802c701bd6aa0a",
+      "contract_sha256": "f470d5e05afce4297fda8b2da8015a826ba3355d1f113782c96f68064f064357"
+    },
+    {
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "input_packet": {
+        "natural_language": "Bob signs both identities and both DH shares; Alice verifies them and agrees with Bob on the derived DH session key.",
+        "threat_model": "Active Dolev-Yao attacker with declared compromise capabilities.",
+        "security_goals": [
+          "Bob signs both identities and both DH shares; Alice verifies them and agrees with Bob on the derived DH session key."
+        ],
+        "modeling_notes": "Emit explicit progress actions and an honest trace."
+      },
+      "input_packet_sha256": "1edbfc8c47a509f813f31bc5d2b20444341bf7f379d8fa40e71c63d13d83a1e3",
+      "contract_sha256": "331bdadd3b616835d918c6d98b03866e229ce83c7a77c1fb3e995e6a5cfa36a6"
+    }
+  ],
+  "blocks": [
+    {
+      "pair_id": "b832c68100e4bec142e4b0d7",
+      "case_id": "pilot-symmetric",
+      "family": "symmetric",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260823,
+      "input_packet_sha256": "f3392f6e9e2207f6e85b30d24e8adc097873583f02dcb27596fe61cb045cfd41",
+      "contract_sha256": "ba85da70f1476f0de51cf19ceea62fe6b131b524ee9a251ea0d47b091d8e1fec",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "7c503a73188ca7c67372acab",
+      "case_id": "pilot-signature",
+      "family": "signature",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260823,
+      "input_packet_sha256": "a2818dc67436767a787d94e128325e6f446da5c1dc9140f0de2c1f827008f01b",
+      "contract_sha256": "833bbf1a669233b9ce6811b654baf7d2d85732191935e3de5cae919e10605a89",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "951e4bef49f15eb51e25def6",
+      "case_id": "pilot-public_key",
+      "family": "public_key",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260823,
+      "input_packet_sha256": "40915293a2702cbe2169059050ae14eca27efb5537eb51a0f774224cd4a93156",
+      "contract_sha256": "078a729ba239f8d0df2ad59be4fb21ad56b3ba12f3341c35244975e87fea4a89",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "0f1025e055044eaea9550243",
+      "case_id": "extended-one-time-challenge",
+      "family": "replay_resistant_challenge",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260823,
+      "input_packet_sha256": "8822b34ddfdc13d3a01c235520f3da38d805d08d68a82f72bc7e559983c3d8ff",
+      "contract_sha256": "ac60955a63faa61a08e836be52119eb0a9aaf00ff57445d6cff4b272970c9be2",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        }
+      ]
+    },
+    {
+      "pair_id": "5f4c815cab20b5ae505fefdb",
+      "case_id": "extended-compromise-boundary",
+      "family": "compromise_boundary",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260823,
+      "input_packet_sha256": "fe6558ac9c8ac1a5a9e8e9599fc46b772427121767c20d15d3802c701bd6aa0a",
+      "contract_sha256": "f470d5e05afce4297fda8b2da8015a826ba3355d1f113782c96f68064f064357",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 2,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 3,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        }
+      ]
+    },
+    {
+      "pair_id": "5c8e9d85f6f936962cf77acc",
+      "case_id": "extended-signed-dh",
+      "family": "signed_diffie_hellman",
+      "split": "development",
+      "model": "deepseek-chat",
+      "seed": 20260823,
+      "input_packet_sha256": "1edbfc8c47a509f813f31bc5d2b20444341bf7f379d8fa40e71c63d13d83a1e3",
+      "contract_sha256": "331bdadd3b616835d918c6d98b03866e229ce83c7a77c1fb3e995e6a5cfa36a6",
+      "initial_candidate_policy": "one closed-book single-generation candidate, hash-bound and replayed identically across all conditions",
+      "condition_order": [
+        {
+          "position": 1,
+          "condition": "adequacy_feedback",
+          "semantic_adequacy_mode": "feedback",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false,
+          "feedback_projection": "opaque_failed_obligation_codes_only"
+        },
+        {
+          "position": 2,
+          "condition": "prover_only",
+          "semantic_adequacy_mode": "disabled",
+          "contract_supplied_to_backend": false,
+          "contract_visible_to_model": false
+        },
+        {
+          "position": 3,
+          "condition": "adequacy_detect",
+          "semantic_adequacy_mode": "detect_only",
+          "contract_supplied_to_backend": true,
+          "contract_visible_to_model": false
+        }
+      ]
+    }
+  ],
+  "private_oracle_sha256": "a9e0a8edaaeb44072cdd7107a3cb22afef83c5e64500ecdcf8061cadd93329df",
+  "analysis_policy": {
+    "primary_unit": "natural-language requirement",
+    "paired_initial_candidate": true,
+    "cluster_by": "case_id",
+    "primary_comparison": "adequacy_feedback versus adequacy_detect",
+    "secondary_comparison": "adequacy_detect versus prover_only",
+    "timeouts_are_terminal_outcomes": true,
+    "optional_stopping": false
+  },
+  "public_design_sha256": "027b0666228653bcbdac81a82cdbadcf7a574867d7f65961eeda28e408efad10"
+}

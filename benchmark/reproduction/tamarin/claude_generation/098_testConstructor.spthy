@@ -1,0 +1,54 @@
+theory XORProtocol
+begin
+
+builtins: xor
+
+// Define the rules for the XOR challenges
+rule Test1:
+    [ Fr(~k1)
+    , Fr(~k2)
+    , Fr(~k3)
+    , Fr(~k4)
+    ]
+  --[ Challenge1(~k1 XOR ~k2 XOR ~k3 XOR ~k4) ]->
+    [ Out(~k1 XOR ~k2)
+    , Out(~k3)
+    , Out(~k4)
+    ]
+
+rule Test2:
+    [ Fr(~k1)
+    , Fr(~k2)
+    , Fr(~k3)
+    , Fr(~k4)
+    ]
+  --[ Challenge2(~k1 XOR ~k2 XOR ~k3 XOR ~k4) ]->
+    [ Out(~k1)
+    , Out(~k2)
+    , Out(~k3)
+    , Out(~k4)
+    ]
+
+rule Test3:
+    [ Fr(~k1)
+    , Fr(~k2)
+    , Fr(~k3)
+    , Fr(~k4)
+    ]
+  --[ Challenge3(~k1 XOR ~k2 XOR ~k4) ]->
+    [ Out(~k1)
+    , Out(~k3)
+    , Out(~k2 XOR ~k4)
+    ]
+
+// Security lemmas checking if any key can be derived by an attacker
+lemma secret1:
+    "All x #i. Challenge1(x) @ i ==> not (Ex #j. K(x) @ j)"
+
+lemma secret2:
+    "All x #i. Challenge2(x) @ i ==> not (Ex #j. K(x) @ j)"
+
+lemma secret3:
+    "All x #i. Challenge3(x) @ i ==> not (Ex #j. K(x) @ j)"
+
+end

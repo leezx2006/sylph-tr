@@ -137,13 +137,7 @@ def sha256_bytes(value: bytes) -> str:
 
 
 def upstream_paths() -> list[str]:
-    paths = [
-        "README.md",
-        "LICENSE",
-        "src/gpt/prompt.py",
-        "src/gpt/prompt_all.py",
-        "benchmark/summarized_results.txt",
-    ]
+    paths = ["README.md", "LICENSE", "src/gpt/prompt.py", "src/gpt/prompt_all.py"]
     for description, reference in UPSTREAM_CASES.values():
         paths.extend((f"benchmark/{description}", f"benchmark/{reference}"))
     return list(dict.fromkeys(paths))
@@ -501,7 +495,7 @@ def generation(args: argparse.Namespace) -> int:
             usage = response.get("usage", {}) if isinstance(response, Mapping) else {}
             calls.append(
                 {
-                    "stage": "sylph_vost",
+                    "stage": "sylph_canonical_workflow_generator",
                     "duration_seconds": round(time.perf_counter() - started, 3),
                     "usage": dict(usage) if isinstance(usage, Mapping) else {},
                 }
@@ -521,16 +515,15 @@ def generation(args: argparse.Namespace) -> int:
                 top_k_per_obligation=2,
                 max_total_hits=8,
             )
-            result = runtime._vost_cot_deepseek_result(
-                input_packet=packet,
-                retrieval_context=retrieval,
+            result = runtime._workflow_generator(
+                {
+                    "input_packet": packet,
+                    "requirement_analysis": {},
+                    "retrieval_context": retrieval,
+                    "feedback": [],
+                },
                 model=model,
-                temperature=0.0,
-                max_tokens=12_000,
-                timeout_seconds=args.timeout,
                 extra_instruction=extra_instruction,
-                candidate_count=1,
-                enforce_source_gate=True,
             )
             candidate_name = f"{condition}__{case_id}.spthy"
             (candidates / candidate_name).write_text(
@@ -582,7 +575,7 @@ def generation(args: argparse.Namespace) -> int:
                 "completion_tokens": token_total(parser_calls + calls, "completion_tokens"),
                 "total_tokens": token_total(parser_calls + calls, "total_tokens"),
                 "source_gate_passed": False,
-                "pipeline_mode": "vost_cot",
+                "pipeline_mode": "canonical_typed_dsl_verifier_search",
                 "leakage_audit": leak_audit,
                 "error": f"{type(exc).__name__}: {exc}",
             }

@@ -1,0 +1,89 @@
+theory DiffieHellman
+begin
+
+builtins: diffie-hellman, symmetric-encryption
+
+// Function declarations
+functions: pk/1, sk/1, aenc/2, adec/2
+
+// Equations for asymmetric encryption/decryption
+equations: adec(aenc(x.1, sk(x.2)), pk(x.2)) = x.1,
+          adec(aenc(x.1, pk(x.2)), sk(x.2)) = x.1
+
+// Rules for the protocol
+
+// Asymmetric Key Setup
+rule KeyGen:
+  [ Fr(~ltk) ]
+  -->
+  [ !LtK($A, ~ltk), !PubK($A, pk(~ltk)) ]
+
+// Publish Public Keys
+rule PubKeyReveal:
+  [ !PubK(A, pubk) ]
+  -->
+  [ Out(pubk) ]
+
+// Role A: Step 1 - Generate and send g^x
+rule DH_1_A:
+  [ Fr(~x) ]
+  -->
+  [ Out(<$A, 'g'^~x>), St_A_1($A, ~x) ]
+
+// Role B: Step 1 - Receive g^x from A
+rule DH_1_B:
+  [ In(<A, alpha>) ]
+  -->
+  [ St_B_1($B, A, alpha) ]
+
+// Role B: Step 2 - Generate and send g^y
+rule DH_2_B:
+  [ St_B_1(B, A, alpha), Fr(~y) ]
+  -->
+  [ Out(<B, 'g'^~y>), St_B_2(B, A, alpha, ~y) ]
+
+// Role A: Step 2 - Receive g^y from B
+rule DH_2_A:
+  [ St_A_1(A, x), In(<B, beta>) ]
+  -->
+  [ St_A_2(A, B, x, beta) ]
+
+// Role A: Step 3 - Generate fresh n and send encrypted message
+rule DH_3_A:
+  [ St_A_2(A, B, x, beta), Fr(~n) ]
+  let 
+    sharedKey = beta^x
+    message = senc(~n, sharedKey)
+  in
+  -->
+  [ Out(message), !SharedSecret(A, B, sharedKey), !SecretA(A, ~n) ]
+
+// Role B: Step 3 - Decrypt message and establish shared key
+rule DH_3_B:
+  [ St_B_2(B, A, alpha, y), In(message) ]
+  let
+    sharedKey = alpha^y
+    n = sdec(message, sharedKey)
+  in
+  -->
+  [ !SharedSecret(B, A, sharedKey), !SecretB(B, n) ]
+
+// Security lemmas
+
+// The shared secret should remain confidential
+lemma key_secret:
+  "All A B key #i #j. 
+    !SharedSecret(A, B, key) @ i & !SharedSecret(B, A, key) @ j
+    ==> not(Ex #k. K(key) @ k)"
+
+// A's secret should remain confidential
+lemma key_secretA:
+  "All A n #i.
+    !SecretA(A, n) @ i ==> not(Ex #k. K(n) @ k)"
+
+// B's secret should remain confidential
+lemma key_secretB:
+  "All B n #i.
+    !SecretB(B, n) @ i ==> not(Ex #k. K(n) @ k)"
+
+end

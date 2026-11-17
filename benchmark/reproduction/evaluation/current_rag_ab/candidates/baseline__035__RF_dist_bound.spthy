@@ -1,0 +1,81 @@
+theory distance_bounding_protocol
+begin
+
+builtins: hashing, asymmetric-encryption, signing
+
+// Protocol rules
+
+rule Prov1:
+    [ Fr(~np)
+    , !Pk($V, ~vk)
+    , !Pk($P, ~pk)
+    ]
+    -->
+    [ Out( aenc(sign(h(~np), ~sk), ~vk) )
+    , St_Prov1($P, $V, ~np, ~pk, ~vk)
+    , !Pk($P, ~pk)
+    , !Pk($V, ~vk)
+    ]
+
+rule Verif1:
+    [ In( aenc(sign(h(np), sk), vk) )
+    , !Pk($V, vk)
+    , Fr(~nv)
+    ]
+    -->
+    [ Out( ~nv )
+    , St_Verif1($V, $P, np, ~nv, vk)
+    , !Pk($V, vk)
+    ]
+
+rule Prov2:
+    [ In( nv )
+    , St_Prov1($P, $V, np, pk, vk)
+    ]
+    -->
+    [ Out( np )
+    , St_Prov2($P, $V, np, nv, pk, vk)
+    ]
+
+rule Prov3:
+    [ St_Prov2($P, $V, np, nv, pk, vk)
+    , !Pk($P, pk)
+    ]
+    -->
+    [ Out( sign(<nv, np>, sk) )
+    , St_Prov3($P, $V, np, nv, pk, vk)
+    , !Pk($P, pk)
+    ]
+
+rule Verif3:
+    [ In( sign(<nv, np>, sk) )
+    , St_Verif1($V, $P, np, nv, vk)
+    , !Pk($P, pk)
+    ]
+    -->
+    [ St_Verif3($V, $P, np, nv, vk, pk)
+    , !Pk($P, pk)
+    ]
+
+// Secrecy lemma
+lemma C_k_secrecy:
+    exists-trace
+    "All V P np nv pk vk #i #j.
+        St_Verif3(V, P, np, nv, vk, pk) @ #i
+        & St_Prov3(P, V, np, nv, pk, vk) @ #j
+        ==> not (Ex #k. K(np) @ #k & #k < #i)"
+
+// Authentication lemma
+lemma C_niagree:
+    all-traces
+    "All V P np nv pk vk #i.
+        St_Verif3(V, P, np, nv, vk, pk) @ #i
+        ==> (Ex #j. St_Prov3(P, V, np, nv, pk, vk) @ #j & #j < #i)"
+
+// Executability lemma
+lemma executable:
+    exists-trace
+    "Ex V P np nv pk vk #i.
+        St_Verif3(V, P, np, nv, vk, pk) @ #i"
+
+end

@@ -221,7 +221,6 @@ $Body = @{
   security_goals = @('An honest execution reaches Alice acceptance.')
   modeling_notes = 'Use explicit Send, Return, and Accept action facts.'
   model = 'deepseek-chat'
-  reasoning_mode = 'vost_cot'
   extra_instruction = 'Generate the smallest faithful model.'
   max_rounds = 3
   timeout_seconds = 120
@@ -239,33 +238,9 @@ do {
 $Run | ConvertTo-Json -Depth 20
 ```
 
-HTTP `202` 表示工作流已受理，不表示代码已正确。必须继续轮询到终态，并检查 `accepted`、`verification`、`ir_validation`、`proof_state`、`search_tree`、`generation_pipeline` 和 `terminal_reason`。默认 `vost_cot` 会对静态门幸存分支逐个调用 Tamarin；完整设计见 [VOST-CoT](vost-cot.md)。
+HTTP `202` 表示工作流已受理，不表示代码已正确。必须继续轮询到终态，并检查 `accepted`、`verification`、`ir_validation`、`proof_state`、`search_dag`、`generation_pipeline` 和 `terminal_reason`。后端固定执行 Typed DSL、确定性编译、verifier-guided search 与义务闭包，不再接受生成模式参数。
 
 从 VOST V2–V4 开始，还应检查 `search_dag` 和 `verification_cache`。DAG 与修复轨迹持久化在后端 artifacts 目录的 `vost/vost_search.sqlite3`；修复轮只接受 schema 2.0 typed AST。轨迹检索结果会以 `context_type=repair_trajectory` 出现在 `retrieval.hits` 中。详细字段、缓存策略和验证边界见 [VOST V2–V4](vost-cot.md)。
-
-### 5.4 兼容入口（已废弃）
-
-旧 generation request 可以请求兼容转发，但不会同步返回生成代码：
-
-```powershell
-$Body = @{
-  reasoning_mode = 'vost_cot'
-  candidate_count = 3
-  repair_rounds = 1
-  verification_timeout_seconds = 60
-  timeout_seconds = 120
-  max_tokens = 12000
-} | ConvertTo-Json
-
-$Forward = Invoke-RestMethod `
-  "$Api/api/generation-requests/$RequestId/deepseek-run" `
-  -Method Post -Headers $Headers -ContentType 'application/json' -Body $Body
-```
-
-响应为 HTTP 202，并包含 `deprecated=true`、`forwarded=true` 和
-`workflow_id`。继续查询 `/api/generation-workflows/{workflow_id}`；所有策略都会经过
-ProtocolIntent、Typed DSL、确定性编译、真实 Tamarin 和同一个证书 acceptance。
-前端只使用规范 workflow，不调用此兼容接口。
 
 ## 6. 检查已有 Tamarin 代码
 
@@ -430,7 +405,7 @@ python3 tools/crypformbench/run_tamarin_replay.py \
 | 内容 | 路径 |
 |---|---|
 | 当前 RAG A/B 报告 | `benchmark/reproduction/evaluation/current_rag_ab/REPORT.md` |
-| 两阶段生成真实 smoke | `benchmark/reproduction/evaluation/two_stage_smoke/` |
+| 历史生成实验归档 | `benchmark/reproduction/evaluation/` |
 | API 运行产物 | VM 的 `artifacts/benchmark-api/` |
 | CLI 通用检查 | 命令指定的 `--output-dir` |
 | CrypFormBench 复现报告 | `benchmark/reproduction/reports/` |
@@ -451,7 +426,7 @@ python3 tools/crypformbench/run_tamarin_replay.py \
 
 ### 11.3 DeepSeek 生成为禁用或返回空内容
 
-确认 `.env` 位于后端实际使用的仓库根目录，VM 服务已重启，`DEEPSEEK_API_KEY` 没有多余引号或空格。通过 `/api/generation-agent` 查看 `deepseek_run.enabled`，不要在浏览器控制台粘贴 key。
+确认 `.env` 位于后端实际使用的仓库根目录，VM 服务已重启，`DEEPSEEK_API_KEY` 没有多余引号或空格。通过 `/api/generation-contract` 查看 `generation_workflow.enabled`，不要在浏览器控制台粘贴 key。
 
 ### 11.4 IR 校验失败
 
@@ -486,7 +461,7 @@ python3 tools/crypformbench/run_tamarin_replay.py \
 
 一次完整的现阶段验收应满足：
 
-- `/api/health` 返回健康，且报告真实 Tamarin、RAG 与两阶段能力；
+- `/api/health` 返回健康，且报告真实 Tamarin、RAG 与规范生成工作流能力；
 - 混合检索能返回非 benchmark 泄漏的可信来源；
 - Protocol IR 校验通过并生成稳定 IR hash；
 - 源码约束门通过；
@@ -504,4 +479,3 @@ python3 tools/crypformbench/run_tamarin_replay.py \
 - [义务闭包超图](obligation-hypergraph.md)
 - [CrypFormBench 复现入口](../benchmark/README.md)
 - [当前 RAG A/B 报告](../benchmark/reproduction/evaluation/current_rag_ab/REPORT.md)
-- [两阶段生成真实验证证据](../benchmark/reproduction/evaluation/two_stage_smoke/README.md)

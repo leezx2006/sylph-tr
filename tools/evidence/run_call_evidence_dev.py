@@ -130,7 +130,6 @@ def main() -> int:
         payload = {
             **case["input"],
             "model": "deepseek-chat",
-            "reasoning_mode": "structured_cot",
             "retrieval_mode": contract["retrieval_mode"],
             "max_rounds": contract["max_rounds"],
             "model_call_budget": contract["model_call_budget"],

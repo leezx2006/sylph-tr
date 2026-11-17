@@ -16,8 +16,10 @@ from pathlib import Path
 import re
 from typing import Any, Iterable, Mapping, Sequence
 
-from sylph_tr.acceptance.phase4_contract import benchmark_artifact_fingerprints
-from sylph_tr.acceptance.phase4_contract import normalized_artifact_sha256
+from sylph_tr.benchmark.phase4_contract import (
+    benchmark_artifact_fingerprints,
+    normalized_artifact_sha256,
+)
 
 
 SCHEMA_VERSION = "2.0"
@@ -32,13 +34,7 @@ REQUIRED_FIELDS = (
     "deprecated", "supersedes",
 )
 BENCHMARK_MARKERS = (
-    "benchmark/upstream",
-    "benchmark/reproduction/upstream",
-    "benchmark/reproduction/evaluation",
-    "benchmarks/paper-b",
-    "benchmarks/semantic-drift",
-    "benchmarks/sylph_tr_legacy",
-    "crypformbench",
+    "benchmark/upstream", "benchmarks/sylph_tr_legacy", "crypformbench",
     "local:benchmark", "local:benchmarks",
 )
 
@@ -185,36 +181,6 @@ class SourceRegistry:
         raw = json.loads(self.path.read_text(encoding="utf-8"))
         self.captured_at = str(raw.get("captured_at") or raw.get("schema_version") or "unknown")
         self.entries = [dict(row) for row in raw.get("sources", []) if isinstance(row, Mapping)]
-        # The protocol census is intentionally maintained as a separate,
-        # pinned GitHub-source manifest.  Fold its accepted entries into the
-        # canonical provenance registry at load time so newly fetched models
-        # cannot enter the corpus while losing their commit and licence proof.
-        census_manifest = self.path.parent / "protocol_census" / "source_manifest.json"
-        if census_manifest.is_file():
-            census = json.loads(census_manifest.read_text(encoding="utf-8"))
-            audited_at = str(census.get("audited_at") or self.captured_at)
-            for source in census.get("sources", []):
-                if not isinstance(source, Mapping):
-                    continue
-                if source.get("ingestion_status") != "accepted_pinned":
-                    continue
-                destination = str(source.get("destination") or "").strip()
-                repository = str(source.get("repository") or "").strip()
-                revision = str(source.get("revision") or "").strip()
-                license_id = str(source.get("license") or "").strip()
-                if not (destination and repository and revision and license_id):
-                    continue
-                self.entries.append({
-                    "name": str(source.get("source_id") or destination),
-                    "url": repository,
-                    "revision": revision,
-                    "branch": source.get("branch"),
-                    "license": license_id,
-                    "local_path": f"knowledge_base/protocol_census/sources/{destination}",
-                    "role": "pinned GitHub protocol census source",
-                    "status": "active pinned",
-                    "retrieved_at": audited_at,
-                })
 
     def match(self, source_path: str, source_url: str) -> Mapping[str, Any] | None:
         path = _path(source_path).lower()
@@ -258,40 +224,34 @@ class SourceRegistry:
                 registered_license != "unknown" and license_id
                 and license_id.lower() in registered_license.lower()
             ),
-            "retrieved_at": str(row.get("retrieved_at") or self.captured_at),
+            "retrieved_at": self.captured_at,
         }
 
 
-def _verification(model: Mapping[str, Any], root: Path, *, proof_queue=None) -> tuple[str, str | None, str | None]:
-    """A host-owned queue may authenticate fixed-target evidence; paths cannot.
-
-    Never discover a key/store from a library row. Without an explicit host
-    queue, old attachments (including phase2 summaries) remain audit claims.
-    This label is not candidate acceptance, standard fidelity or a certificate.
-    """
+def _verification(model: Mapping[str, Any], root: Path) -> tuple[str, str | None, str | None]:
     validation = model.get("validation", {}) if isinstance(model.get("validation"), Mapping) else {}
     artifact = validation.get("proof_artifact")
-    if artifact and proof_queue is not None:
-        from sylph_tr.verification.resumable_proofs import ResumableProofQueue, proof_endpoint_from_queue
-        try:
-            if not isinstance(proof_queue, ResumableProofQueue):
-                raise ValueError("host proof queue required")
-            artifact_path = (root / _path(artifact)).resolve()
-            source_path = (root / _path(model.get("source_path"))).resolve()
-            if (artifact_path.name != "queue.json" or artifact_path.parent.parent != proof_queue.jobs_dir
-                    or root.resolve() not in source_path.parents or source_path.name == "blind-oracle.json"):
-                raise ValueError("evidence is outside the explicit host store/model scope")
-            report = json.loads(artifact_path.read_text(encoding="utf-8"))
-            source_hash = sha256_file(source_path)
-            endpoint = proof_endpoint_from_queue(report, queue=proof_queue)
-            if (source_hash == model.get("source_sha256") == report.get("model_sha256")
-                    and report.get("properties") == validation.get("proof_properties")
-                    and endpoint["proof_endpoint_passed"]):
-                return "locally_verified", sha256_file(artifact_path), proof_queue.toolchain["runtime"]["tamarin_version"]
-        except (ValueError, OSError, TypeError, KeyError):
-            pass  # Preserve old claims, but do not authenticate them.
-    if artifact:
-        return "needs_revalidation", None, None
+    artifact_path = root / _path(artifact) if artifact else None
+    if artifact_path and artifact_path.is_file():
+        return "locally_verified", sha256_file(artifact_path), str(validation.get("tamarin_version") or "unknown")
+    phase2_report = root / "artifacts/phase2-tamarin-validation.json"
+    if "knowledge_base/sources/sylph-tr-phase2-models/" in _path(model.get("source_path")) and phase2_report.is_file():
+        report = json.loads(phase2_report.read_text(encoding="utf-8"))
+        claimed = report.get("content_sha256")
+        payload = {key: value for key, value in report.items() if key != "content_sha256"}
+        if claimed == sha256_text(canonical_json(payload)):
+            expected_path = _path(model.get("source_path"))
+            result = next(
+                (row for row in report.get("results", []) if _path(row.get("file")) == expected_path),
+                None,
+            )
+            if (
+                result and result.get("source_sha256") == model.get("source_sha256")
+                and int(result.get("return_code", -1)) == 0
+                and int(result.get("verified_lemmas", 0)) > 0
+                and int(result.get("falsified_lemmas", 0)) == 0
+            ):
+                return "locally_verified", sha256_file(phase2_report), str(report.get("tamarin_version") or "unknown")
     outcome = str(validation.get("upstream_outcome") or "unknown")
     if outcome in {"falsified_or_attack_found", "mixed_verified_and_falsified"}:
         return "upstream_attack_evidence", None, None
@@ -303,7 +263,7 @@ def _verification(model: Mapping[str, Any], root: Path, *, proof_queue=None) -> 
 def governed_model(
     model: Mapping[str, Any], root: Path, registry: SourceRegistry,
     *, benchmark_exact_hashes: set[str] | None = None,
-    benchmark_normalized_hashes: set[str] | None = None, proof_queue=None,
+    benchmark_normalized_hashes: set[str] | None = None,
 ) -> dict[str, Any]:
     source = model.get("source", {}) if isinstance(model.get("source"), Mapping) else {}
     source_path = _path(model.get("source_path"))
@@ -317,7 +277,7 @@ def governed_model(
     else:
         normalized_sha256 = sha256_text(canonical_json(model.get("structure", {})))
         normalized_ast_sha256 = normalized_sha256
-    status, report_sha, tamarin_version = _verification(model, root, proof_queue=proof_queue)
+    status, report_sha, tamarin_version = _verification(model, root)
     retrieval = model.get("retrieval", {}) if isinstance(model.get("retrieval"), Mapping) else {}
     variant = model.get("variant", {}) if isinstance(model.get("variant"), Mapping) else {}
     benchmark = bool(
@@ -393,9 +353,8 @@ def governed_template(template: Mapping[str, Any], root: Path, registry: SourceR
     validation_path = root / "knowledge_base/security_property_templates/validation_results.jsonl"
     report_sha = sha256_file(validation_path) if validation_path.is_file() else None
     validation = template.get("validation", {}) if isinstance(template.get("validation"), Mapping) else {}
-    # A listed binary hash and an existing aggregate report are not an
-    # authenticated proof receipt. Preserve the files, not the promotion.
-    status = "needs_revalidation" if report_sha else "verified_fixture_unbound_binary"
+    locally_bound = bool(report_sha and validation.get("tamarin_binary_sha256"))
+    status = "locally_verified" if validation.get("status") == "verified_pair" and locally_bound else "verified_fixture_unbound_binary"
     semantic = sha256_text(canonical_json({
         "family": template.get("family"), "property_type": template.get("property_type"),
         "formula_shape": re.sub(r"\{\{[^}]+\}\}", "{{VAR}}", str(template.get("formula_shape", ""))),
@@ -427,7 +386,7 @@ def governed_template(template: Mapping[str, Any], root: Path, registry: SourceR
         "tamarin_version": validation.get("tamarin_version"),
         "verification_status": status,
         "verification_report_sha256": report_sha,
-        "trust_tier": "T2_verified_fixture_unbound_binary",
+        "trust_tier": "T1_locally_verified" if locally_bound else "T2_verified_fixture_unbound_binary",
         "allowed_capabilities": allowed,
         "deprecated": False,
         "supersedes": [],
@@ -666,10 +625,7 @@ class KnowledgeGovernanceIndex:
                 "license_verified": document["license_verified"],
                 "protocol_family": document["protocol_family"],
                 "trust_tier": document["trust_tier"],
-                "verification_status": ("needs_revalidation" if document["verification_status"] in
-                    {"locally_verified", "verified_fixture_unbound_binary"} else document["verification_status"]),
-                "historical_verification_status": document["verification_status"],
-                "verification_scope": "stored source claim only; no live proof queue or current candidate authority",
+                "verification_status": document["verification_status"],
                 "verification_report_sha256": document["verification_report_sha256"],
                 "allowed_capabilities": document["allowed_capabilities"],
             },

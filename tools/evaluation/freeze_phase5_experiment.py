@@ -68,7 +68,7 @@ def main() -> int:
     status = git("status", "--porcelain=v1", "--untracked-files=all")
     prompt_files = [
         ROOT / "src" / "sylph_tr" / "benchmark" / "server.py",
-        ROOT / "src" / "sylph_tr" / "generation" / "structured_cot.py",
+        ROOT / "src" / "sylph_tr" / "generation" / "workflow_contracts.py",
         ROOT / "src" / "sylph_tr" / "generation" / "repair_decision.py",
         ROOT / "src" / "sylph_tr" / "generation" / "test_time_search.py",
     ]

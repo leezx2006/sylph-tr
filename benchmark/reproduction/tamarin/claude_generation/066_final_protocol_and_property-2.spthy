@@ -1,0 +1,65 @@
+theory Protocol5
+begin
+
+builtins: symmetric-encryption, hashing
+
+// Define the public channel
+channel: c
+
+// Function symbols and equations
+functions: senc/2, sdec/2, h/1
+equations: sdec(senc(m, k), k) = m
+
+// Rules for protocol steps
+
+// Generate a shared key between Alice and Bob
+rule SharedKey_Generation:
+  [ Fr(~kab) ]
+  -->
+  [ !SharedKey(~kab), Out(~kab) ]
+
+// Step 1: Alice initiates the protocol
+rule A_1_Send:
+  let 
+    msg = senc(<'A', 'B', ~n, h(~n)>, kab)
+  in
+  [ Fr(~n), !SharedKey(kab) ]
+  -->
+  [ A_1_Sent('A', 'B', ~n, kab), Out(msg) ]
+
+// Step 2: Bob receives Alice's message and responds
+rule B_1_Receive:
+  let 
+    msg1 = senc(<'A', 'B', n, hn>, kab)
+    msg2 = senc(<'B', ~m, hn>, kab)
+  in
+  [ In(msg1), !SharedKey(kab), Fr(~m) ]
+  --[ B_Alive() ]->
+  [ B_1_Received('B', 'A', n, ~m, kab), Out(msg2) ]
+
+// Step 3: Alice receives Bob's response and sends final message
+rule A_2_Receive:
+  let 
+    msg2 = senc(<'B', m, h(n)>, kab)
+    msg3 = senc(<h(m), h(n)>, kab)
+  in
+  [ A_1_Sent('A', 'B', n, kab), In(msg2) ]
+  -->
+  [ A_2_Received('A', 'B', n, m, kab), Out(msg3) ]
+
+// Step 4: Bob receives final message and completes protocol
+rule B_2_Receive:
+  let 
+    msg3 = senc(<h(m), h(n)>, kab)
+  in
+  [ B_1_Received('B', 'A', n, m, kab), In(msg3) ]
+  --[ Protocol_Completed() ]->
+  [ B_2_Completed('B', 'A', n, m, kab) ]
+
+// Security properties
+
+// Aliveness property: If Bob completes the protocol, then Alice was alive during the protocol run
+lemma aliveness:
+  "All #i. Protocol_Completed() @ i ==> (Ex #j. B_Alive() @ j & j < i)"
+
+end

@@ -116,6 +116,26 @@ def wait_for_job(base_url: str, job: dict[str, Any], timeout_seconds: int) -> di
     return job
 
 
+def wait_for_workflow(
+    base_url: str, workflow: dict[str, Any], timeout_seconds: int
+) -> dict[str, Any]:
+    deadline = time.monotonic() + timeout_seconds + 120
+    while workflow.get("state") not in {
+        "succeeded", "rejected", "failed", "cancelled", "interrupted"
+    }:
+        if time.monotonic() > deadline:
+            raise TimeoutError(
+                f"generation workflow {workflow.get('workflow_id')} timed out"
+            )
+        time.sleep(0.75)
+        workflow = http_json(
+            base_url,
+            f"/api/generation-workflows/{workflow['workflow_id']}",
+            timeout=30,
+        )
+    return workflow
+
+
 def wilson_interval(successes: int, total: int, z: float = 1.959963984540054) -> list[float]:
     if total <= 0:
         return [0.0, 0.0]
@@ -137,7 +157,6 @@ def evaluate_case(
     case_id: str,
     *,
     model: str,
-    reasoning_mode: str,
     timeout_seconds: int,
     output: Path,
     search_budget: dict[str, int] | None = None,
@@ -145,18 +164,18 @@ def evaluate_case(
 ) -> dict[str, Any]:
     started = time.monotonic()
     packet = case_packet(case_id)
-    packet["retrieval_mode"] = retrieval_mode
-    created = http_json(base_url, "/api/generation-requests", payload=packet, timeout=60)
-    retrieval_context = created.get("prompt_bundle", {}).get("retrieval_context", {})
-    generated = http_json(
+    budget = dict(search_budget or {})
+    created = http_json(
         base_url,
-        f"/api/generation-requests/{created['request_id']}/deepseek-run",
+        "/api/generation-workflows",
         payload={
-            "reasoning_mode": reasoning_mode,
+            **packet,
             "model": model,
-            "temperature": 0.0,
-            "max_tokens": 8_000,
-            "timeout_seconds": 240,
+            "retrieval_mode": retrieval_mode,
+            "max_rounds": min(5, int(budget.get("max_depth", 3))),
+            "model_call_budget": min(24, int(budget.get("max_model_calls", 12))),
+            "tamarin_call_budget": min(24, int(budget.get("max_tamarin_calls", 12))),
+            "timeout_seconds": min(600, int(budget.get("max_wall_seconds", timeout_seconds))),
             "extra_instruction": (
                 (
                     "Use only retrieved trusted non-benchmark evidence. "
@@ -166,12 +185,20 @@ def evaluate_case(
                 + "Return the smallest faithful typed AST satisfying the exact public action "
                 "interface and every security goal."
             ),
-            **(search_budget or {}),
         },
-        timeout=max(270, int((search_budget or {}).get("max_wall_seconds", 0)) + 120),
+        timeout=60,
     )
-    agent = generated["agent_result"]
-    source = agent["model_spthy"]
+    workflow = wait_for_workflow(
+        base_url,
+        created,
+        max(timeout_seconds, int(budget.get("max_wall_seconds", 0))),
+    )
+    source = workflow.get("model_spthy")
+    if not isinstance(source, str) or not source:
+        raise RuntimeError(
+            f"generation workflow ended as {workflow.get('state')} without model_spthy"
+        )
+    retrieval_context = workflow.get("retrieval", {})
     candidate_path = output / "candidates" / f"{case_id}.spthy"
     candidate_path.write_text(source, encoding="utf-8", newline="\n")
     encoded = base64.b64encode(source.encode("utf-8")).decode("ascii")
@@ -192,14 +219,13 @@ def evaluate_case(
     job = wait_for_job(base_url, job, timeout_seconds)
     summary = job.get("summary", {}).get("summary", {})
     metrics = {name: float(summary.get(name, 0.0)) for name in METRICS}
-    pipeline = agent.get("generation_pipeline", {})
+    pipeline = workflow.get("generation_pipeline", {})
     record = {
         "case_id": case_id,
-        "request_id": created["request_id"],
+        "workflow_id": created["workflow_id"],
         "job_id": job.get("job_id"),
-        "model_sha256": agent.get("model_sha256"),
-        "received_via": agent.get("received_via"),
-        "reasoning_mode": reasoning_mode,
+        "model_sha256": workflow.get("artifact_hashes", {}).get("model_sha256"),
+        "generation_strategy": "canonical_typed_dsl_verifier_search",
         "retrieval_mode": retrieval_mode,
         "retrieval_binding": {
             "retriever": retrieval_context.get("retriever"),
@@ -215,9 +241,9 @@ def evaluate_case(
             ),
             None,
         ),
-        "ir_validation_passed": bool(agent.get("ir_validation", {}).get("passed")),
+        "ir_validation_passed": bool(workflow.get("ir_validation", {}).get("passed")),
         "codegen_validation_passed": bool(
-            agent.get("codegen_validation", {}).get("passed")
+            workflow.get("codegen_validation", {}).get("passed")
         ),
         "source_gate_passed": bool(
             pipeline.get("source_constraint_report", {}).get("passed")
@@ -237,7 +263,7 @@ def evaluate_case(
     }
     (output / "raw" / f"{case_id}.json").write_text(
         json.dumps(
-            {"created": created, "generated": generated, "benchmark_job": job},
+            {"created": created, "workflow": workflow, "benchmark_job": job},
             ensure_ascii=False,
             indent=2,
         ),
@@ -317,18 +343,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8788")
     parser.add_argument("--model", default="deepseek-chat")
-    parser.add_argument(
-        "--reasoning-mode",
-        choices=("two_stage", "structured_cot", "vost_cot", "verifier_guided_search"),
-        default="two_stage",
-    )
-    parser.add_argument("--beam-width", type=int, default=4)
-    parser.add_argument("--candidates-per-node", type=int, default=4)
-    parser.add_argument("--max-depth", type=int, default=6)
-    parser.add_argument("--max-model-calls", type=int, default=40)
-    parser.add_argument("--max-tamarin-calls", type=int, default=30)
+    parser.add_argument("--max-depth", type=int, default=3)
+    parser.add_argument("--max-model-calls", type=int, default=12)
+    parser.add_argument("--max-tamarin-calls", type=int, default=12)
     parser.add_argument("--max-wall-seconds", type=int, default=600)
-    parser.add_argument("--per-tamarin-timeout", type=int, default=60)
     parser.add_argument(
         "--retrieval-mode",
         choices=("hybrid", "closed_book"),
@@ -339,13 +357,10 @@ def main() -> int:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     budget = {
-        "beam_width": args.beam_width,
-        "candidates_per_node": args.candidates_per_node,
         "max_depth": args.max_depth,
         "max_model_calls": args.max_model_calls,
         "max_tamarin_calls": args.max_tamarin_calls,
         "max_wall_seconds": args.max_wall_seconds,
-        "per_tamarin_timeout": args.per_tamarin_timeout,
     }
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output = (args.output or ROOT / "artifacts" / f"current-small-eval-{timestamp}").resolve()
@@ -353,11 +368,11 @@ def main() -> int:
     (output / "raw").mkdir(parents=True, exist_ok=True)
 
     health = http_json(args.base_url, "/api/health", timeout=60)
-    contract = http_json(args.base_url, "/api/generation-agent", timeout=60)
+    contract = http_json(args.base_url, "/api/generation-contract", timeout=60)
     if health.get("status") != "ok":
         raise RuntimeError("backend health is not ok")
-    renderer = contract.get("deepseek_run", {}).get("codegen_contract", {}).get("renderer")
-    if renderer not in {"typed-ast-deterministic-v1", "typed-protocol-dsl-v1"}:
+    renderer = contract.get("generation_workflow", {}).get("codegen_contract", {}).get("renderer")
+    if renderer != "typed-protocol-dsl-v1":
         raise RuntimeError(f"unexpected deployed renderer: {renderer!r}")
 
     records: list[dict[str, Any]] = []
@@ -369,10 +384,9 @@ def main() -> int:
                 args.base_url,
                 case_id,
                 model=args.model,
-                reasoning_mode=args.reasoning_mode,
                 timeout_seconds=args.timeout_seconds,
                 output=output,
-                search_budget=budget if args.reasoning_mode == "verifier_guided_search" else None,
+                search_budget=budget,
                 retrieval_mode=args.retrieval_mode,
             )
             metrics = record["metrics"]
@@ -403,9 +417,9 @@ def main() -> int:
             "cases": list(args.cases),
             "model": args.model,
             "temperature": 0.0,
-            "reasoning_mode": args.reasoning_mode,
+            "generation_strategy": "canonical_typed_dsl_verifier_search",
             "retrieval_mode": args.retrieval_mode,
-            "search_budget": budget if args.reasoning_mode == "verifier_guided_search" else None,
+            "search_budget": budget,
             "renderer": renderer,
             "backend": args.base_url,
             "accuracy_definition": (

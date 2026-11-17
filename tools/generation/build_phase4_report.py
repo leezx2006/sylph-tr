@@ -40,6 +40,31 @@ def effect_matrix_complete(
     ablation: dict[str, Any],
     records: list[dict[str, Any]],
 ) -> bool:
+    if ablation.get("schema_version") != "sylph-tr.verifier-search-ablation/3.0":
+        return False
+    design = ablation.get("experimental_design")
+    paired_analysis = ablation.get("paired_analysis")
+    seeds = ablation.get("replicate_seeds")
+    initial_candidates = ablation.get("paired_initial_candidates")
+    if (
+        not isinstance(design, dict)
+        or design.get("schema_version")
+        != "phase4-paired-cross-balanced/1.0"
+        or design.get("paired") is not True
+        or design.get("condition_order_policy")
+        != "randomized_cyclic_latin_square"
+        or design.get("shared_global_budget") is not False
+        or not isinstance(seeds, list)
+        or len(seeds) < 3
+        or not all(isinstance(seed, int) and not isinstance(seed, bool) for seed in seeds)
+        or len(set(seeds)) != len(seeds)
+        or not isinstance(paired_analysis, dict)
+        or paired_analysis.get("schema_version")
+        != "phase4-paired-statistics/1.0"
+        or ablation.get("capability_conclusion_eligible") is not True
+        or not isinstance(initial_candidates, dict)
+    ):
+        return False
     task_ids = {
         str(row["task_id"])
         for row in benchmark.get("tasks", [])
@@ -50,10 +75,86 @@ def effect_matrix_complete(
         for condition in benchmark.get("conditions", [])
         if isinstance(condition, str)
     }
-    expected = {(task_id, condition) for task_id in task_ids for condition in conditions}
-    observed = [
-        (str(row.get("task_id")), str(row.get("condition"))) for row in records
-    ]
+    expected = {
+        (task_id, int(seed), condition)
+        for task_id in task_ids
+        for seed in seeds
+        for condition in conditions
+    }
+    try:
+        observed = [
+            (
+                str(row.get("task_id")),
+                int(row.get("replicate_seed", -1)),
+                str(row.get("condition")),
+            )
+            for row in records
+        ]
+    except (TypeError, ValueError):
+        return False
+    pairs: dict[tuple[str, int], list[dict[str, Any]]] = {}
+    for row in records:
+        pairs.setdefault(
+            (str(row.get("task_id")), int(row.get("replicate_seed", -1))),
+            [],
+        ).append(row)
+    pair_bindings_valid = all(
+        len(rows) == len(conditions)
+        and {str(row.get("condition")) for row in rows} == conditions
+        and len({str(row.get("pair_id")) for row in rows}) == 1
+        and len({str(row.get("initial_source_sha256")) for row in rows}) == 1
+        and len(
+            {
+                str(row.get("paired_initial_candidate_sha256"))
+                for row in rows
+            }
+        ) == 1
+        and all(
+            isinstance(row.get("paired_initial_candidate_sha256"), str)
+            for row in rows
+        )
+        and len(
+            {
+                str(row.get("paired_initial_candidate_source_sha256"))
+                for row in rows
+            }
+        ) == 1
+        and all(
+            isinstance(
+                row.get("paired_initial_candidate_source_sha256"), str
+            )
+            for row in rows
+        )
+        and all(isinstance(row.get("pair_id"), str) for row in rows)
+        and all(
+            row.get("paired_initial_candidate_replayed") is True
+            for row in rows
+        )
+        for rows in pairs.values()
+    )
+    baseline = paired_analysis.get("baseline_condition")
+    comparisons = paired_analysis.get("comparisons")
+    statistical_evidence_complete = bool(
+        baseline in conditions
+        and isinstance(comparisons, dict)
+        and set(comparisons) == conditions.difference({baseline})
+        and all(
+            isinstance(comparisons[condition], dict)
+            and isinstance(
+                comparisons[condition].get("final_property_pass_rate"), dict
+            )
+            and comparisons[condition]["final_property_pass_rate"].get(
+                "n_pairs"
+            ) == len(task_ids) * len(seeds)
+            and isinstance(
+                comparisons[condition]["final_property_pass_rate"].get(
+                    "paired_bootstrap_confidence_interval_95"
+                ),
+                list,
+            )
+            for condition in conditions.difference({baseline})
+        )
+    )
     return bool(expected) and all(
         (
             benchmark.get("dataset_sha256") == ablation.get("dataset_sha256"),
@@ -61,6 +162,13 @@ def effect_matrix_complete(
             len(records) == len(expected),
             len(set(observed)) == len(observed),
             set(observed) == expected,
+            len(pairs) == len(task_ids) * len(seeds),
+            pair_bindings_valid,
+            int(paired_analysis.get("complete_pair_count", -1)) == len(pairs),
+            int(initial_candidates.get("expected_pair_count", -1)) == len(pairs),
+            int(initial_candidates.get("candidate_ready_count", -1)) == len(pairs),
+            int(initial_candidates.get("failed_count", -1)) == 0,
+            statistical_evidence_complete,
             all(row.get("effect_eligible") is True for row in records),
         )
     )
@@ -148,18 +256,55 @@ def main() -> int:
     eligible_total = sum(int(row.get("effect_eligible", 0) or 0) for row in summaries.values())
     full = summaries.get("full_verifier_guided_search", {})
     naive = summaries.get("naive_retry", {})
-    full_rate = full.get("accepted_rate")
-    naive_rate = naive.get("accepted_rate")
-    full_better = (
-        isinstance(full_rate, (int, float)) and isinstance(naive_rate, (int, float))
-        and full_rate > naive_rate
+    full_metric = full.get("primary_metrics", {}).get(
+        "final_property_pass_rate", {}
     )
+    naive_metric = naive.get("primary_metrics", {}).get(
+        "final_property_pass_rate", {}
+    )
+    full_rate = full_metric.get("estimate")
+    naive_rate = naive_metric.get("estimate")
+    full_ci = full_metric.get("confidence_interval_95")
+    naive_ci = naive_metric.get("confidence_interval_95")
     successful_chain = any(
         row.get("accepted") is True and row.get("repair_success") is True
         and int(row.get("tamarin_calls", 0) or 0) > 0 and row.get("effect_eligible")
         for row in records
     )
     complete_effect_matrix = effect_matrix_complete(benchmark, ablation, records)
+    paired_analysis = ablation.get("paired_analysis", {})
+    baseline_condition = paired_analysis.get("baseline_condition")
+    naive_vs_full = (
+        paired_analysis.get("comparisons", {})
+        .get("naive_retry", {})
+        .get("final_property_pass_rate", {})
+        if baseline_condition == "full_verifier_guided_search"
+        else {}
+    )
+    paired_delta = naive_vs_full.get("condition_minus_baseline")
+    paired_ci = naive_vs_full.get("paired_bootstrap_confidence_interval_95")
+    full_better = bool(
+        complete_effect_matrix
+        and isinstance(paired_delta, (int, float))
+        and paired_delta < 0
+        and isinstance(paired_ci, list)
+        and len(paired_ci) == 2
+        and isinstance(paired_ci[1], (int, float))
+        and paired_ci[1] < 0
+    )
+    historical_policy = ablation.get("historical_v1_results")
+    if not isinstance(historical_policy, dict):
+        historical_policy = {
+            "schema_version": "phase4-historical-results-policy/1.0",
+            "status": "retained_historical_only",
+            "capability_conclusion_eligible": False,
+            "label_zh": "不可用于能力结论",
+            "reason": (
+                "v1 results are historical-only and cannot support capability "
+                "conclusions because they were not paired across three seeds."
+            ),
+            "artifacts": [],
+        }
 
     schema = {
         "schema_version": "sylph-tr.verifier-search-state/2.0",
@@ -193,6 +338,101 @@ def main() -> int:
     })
     shutil.copyfile(benchmark_path, output / "SEARCH-BENCHMARK.json")
     shutil.copyfile(args.ablation.resolve(), output / "ABLATION-RESULTS.json")
+    _write(output / "HISTORICAL-RESULTS-POLICY.json", historical_policy)
+
+    patch_response_count = sum(
+        int(row.get("patch_response_count", 0) or 0) for row in records
+    )
+    patch_classified_count = sum(
+        int(row.get("patch_response_classified_count", 0) or 0)
+        for row in records
+    )
+    patch_failure_count = sum(
+        int(row.get("patch_failure_count", 0) or 0) for row in records
+    )
+    patch_failure_terminal_count = sum(
+        int(row.get("patch_failure_terminal_reason_count", 0) or 0)
+        for row in records
+    )
+    patch_duplicate_or_no_op_count = sum(
+        int(row.get("patch_no_op_count", 0) or 0)
+        + int(row.get("patch_duplicate_insertion_count", 0) or 0)
+        + int(row.get("patch_operation_duplicate_count", 0) or 0)
+        + int(row.get("patch_ast_diff_duplicate_count", 0) or 0)
+        for row in records
+    )
+    patch_pre_tamarin_rejections = sum(
+        int(row.get("patch_pre_tamarin_rejection_count", 0) or 0)
+        for row in records
+    )
+    patch_baseline_chars = sum(
+        int(row.get("patch_baseline_prompt_chars", 0) or 0)
+        for row in records
+    )
+    patch_compact_chars = sum(
+        int(row.get("patch_compact_prompt_chars", 0) or 0)
+        for row in records
+    )
+    patch_char_reduction_ratio = (
+        1.0 - (patch_compact_chars / patch_baseline_chars)
+        if patch_baseline_chars
+        else None
+    )
+    patch_quality = {
+        "schema_version": "phase4-structured-patch-quality/1.0",
+        "observation_status": (
+            "observed" if patch_response_count else "no_patch_observations"
+        ),
+        "response_count": patch_response_count,
+        "classified_count": patch_classified_count,
+        "unclassified_count": patch_response_count - patch_classified_count,
+        "failure_count": patch_failure_count,
+        "failure_with_terminal_reason_count": patch_failure_terminal_count,
+        "duplicate_or_no_op_count": patch_duplicate_or_no_op_count,
+        "pre_tamarin_rejection_count": patch_pre_tamarin_rejections,
+        "strategy_switch_count": sum(
+            int(row.get("patch_strategy_switch_count", 0) or 0)
+            for row in records
+        ),
+        "duplicate_exception_abort_count": sum(
+            int(row.get("patch_duplicate_exception_abort_count", 0) or 0)
+            for row in records
+        ),
+        "prompt_tokens": sum(
+            int(row.get("patch_prompt_tokens", 0) or 0) for row in records
+        ),
+        "baseline_prompt_chars": patch_baseline_chars,
+        "compact_prompt_chars": patch_compact_chars,
+        "prompt_char_reduction_ratio": patch_char_reduction_ratio,
+        "acceptance_gates": {
+            "all_patch_responses_classified": bool(
+                patch_response_count
+                and patch_classified_count == patch_response_count
+            ),
+            "all_failures_have_terminal_reason": bool(
+                patch_failure_count
+                and patch_failure_terminal_count == patch_failure_count
+            ),
+            "duplicate_and_no_op_blocked_before_tamarin": bool(
+                patch_duplicate_or_no_op_count
+                and patch_pre_tamarin_rejections >= patch_duplicate_or_no_op_count
+            ),
+            "prompt_context_materially_reduced": bool(
+                isinstance(patch_char_reduction_ratio, float)
+                and patch_char_reduction_ratio >= 0.30
+            ),
+            "no_duplicate_exception_abort": not any(
+                int(row.get("patch_duplicate_exception_abort_count", 0) or 0)
+                for row in records
+            ),
+        },
+        "measurement_note": (
+            "Provider prompt_tokens are exact when reported. The reduction comparison "
+            "uses serialized prompt characters because the previous full-context prompt "
+            "was not sent after this change."
+        ),
+    }
+    _write(output / "PATCH-QUALITY.json", patch_quality)
 
     calls = paid_workflow.get("model_call_records", [])
     real_workflow = {
@@ -224,9 +464,14 @@ def main() -> int:
             "deepseek_effect_observations": eligible_total,
             "complete_effect_matrix": complete_effect_matrix,
             "full_search_better_than_naive_retry": full_better,
+            "capability_conclusion_eligible": complete_effect_matrix,
+            "paired_final_property_pass_difference": paired_delta,
+            "paired_final_property_pass_difference_ci_95": paired_ci,
             "successful_deepseek_plus_tamarin_repair_chain": successful_chain,
             "reason": (
-                "Effect claims use only effect-eligible paid model responses; zero-model smoke remains capability evidence only."
+                "Capability claims require a complete three-or-more-seed paired matrix, "
+                "cross-balanced order, independent condition budgets, confidence intervals, "
+                "and effect-eligible paid model responses. v1 is historical-only."
             ),
         },
     }
@@ -256,7 +501,7 @@ def main() -> int:
             "66": {
                 "status": "complete" if complete_effect_matrix else "partial",
                 "closed": complete_effect_matrix,
-                "evidence": f"{benchmark_task_count}-task/{benchmark_condition_count}-condition experiment has {eligible_total}/{len(records)} effect-eligible observations; success, rounds and token-cost metrics are recorded.",
+                "evidence": f"{benchmark_task_count}-task/{len(ablation.get('replicate_seeds', []))}-seed/{benchmark_condition_count}-condition paired experiment has {eligible_total}/{len(records)} effect-eligible observations; primary metrics, confidence intervals, and paired differences are recorded.",
             },
             "100": {
                 "status": "partial",
@@ -290,7 +535,7 @@ def main() -> int:
 
 本阶段完成了生产实现和真实验证器闭环，阶段状态为 **{issue_status['phase_status']}**。系统现在执行的是持久化候选图搜索，而不是把普通重试改名：失败会被结构化分类，驱动下一轮 RAG/GraphRAG，模型只能提出受类型和哈希约束的补丁；补丁经编译、确定性约束、义务闭包与真实 Tamarin 后才能接受。
 
-真实 DeepSeek 效果实验获得 {eligible_total}/{len(records)} 个有效观测；完整搜索 accepted rate = `{full_rate}`，naive retry accepted rate = `{naive_rate}`，完整搜索严格更优 = `{full_better}`。是否存在真实 DeepSeek + Tamarin accepted repair chain = `{successful_chain}`。没有满足比较前提时，报告不会声称提升。
+真实 DeepSeek 效果实验获得 {eligible_total}/{len(records)} 个有效观测；完整搜索最终性质通过率 = `{full_rate}`（95% CI `{full_ci}`），naive retry = `{naive_rate}`（95% CI `{naive_ci}`）。配对差异按 `naive - full` 计算，为 `{paired_delta}`（配对 bootstrap 95% CI `{paired_ci}`）；据此完整搜索显著更优 = `{full_better}`。能力结论资格 = `{complete_effect_matrix}`。v1 历史结果保留，但明确标记为“不可用于能力结论”。
 
 ## 修改文件与数据结构
 
@@ -299,7 +544,7 @@ def main() -> int:
 - `src/sylph_tr/generation/test_time_search.py`：失败驱动检索、受约束补丁 prompt、候选 DAG 与去重。
 - `src/sylph_tr/obligations/workflow.py`：LangGraph 节点 checkpoint、{benchmark_condition_count} 种实验模式、强闭包接受。
 - `src/sylph_tr/benchmark/server.py` 与 `workflow_projection.py`：生产 API 接入、模型调用证据刷新、严格投影；并修复跨协议图升级后的单候选语义图兼容回归。
-- `tests/regression/test_phase4_verifier_search.py`：分类、检索到 prompt、恢复、重复补丁和篡改负向测试。
+- `tests/test_phase4_verifier_search.py`：分类、检索到 prompt、恢复、重复补丁和篡改负向测试。
 - `benchmarks/effectiveness/verifier-search-repair-v1.json`：冻结的 {benchmark_task_count} 任务/{benchmark_condition_count} 条件开发集，oracle 禁止进入生成检索。
 - `tools/generation/build_phase4_search_benchmark.py`、`run_phase4_ablation.py`、`build_phase4_report.py`：可重复数据集、有限预算实验和证据包生成。
 
@@ -326,7 +571,7 @@ Tamarin 反馈进入下一轮检索请求和补丁 prompt 的字段包括 failur
 
 ## 消融实验
 
-冻结 benchmark hash：`{ablation.get('dataset_sha256')}`；{benchmark_task_count} 任务 × {benchmark_condition_count} 条件 = {ablation.get('schedule_size')} 个计划单元。provider attempts = {ablation.get('provider_attempts')}，effect-eligible = {eligible_total}/{len(records)}。完整条件指标见 `ABLATION-RESULTS.json`；只有 provider 返回 usage 的行进入效果分母。
+冻结 benchmark hash：`{ablation.get('dataset_sha256')}`；{benchmark_task_count} 任务 × {len(ablation.get('replicate_seeds', []))} seeds × {benchmark_condition_count} 条件 = {ablation.get('schedule_size')} 个计划单元。相同 task/seed 配对块共享冻结 mutant 输入，条件顺序采用随机循环拉丁方，每个条件预算独立。provider attempts = {ablation.get('provider_attempts')}，effect-eligible = {eligible_total}/{len(records)}。完整条件指标、95% 置信区间和配对差异见 `ABLATION-RESULTS.json`。
 
 ## 测试
 
@@ -344,7 +589,7 @@ Tamarin 反馈进入下一轮检索请求和补丁 prompt 的字段包括 failur
 
 ## 准确的下一阶段输入条件
 
-若实验中断，保持 benchmark hash 和现有分母不变，对同一目录使用 `--resume`。只有全部 {benchmark_condition_count} 组均出现 effect-eligible 样本，且完整搜索在相同任务分母上优于 naive retry，才报告效果提升。
+若实验中断，保持实验 contract、benchmark hash、seed、顺序和预算不变，对同一目录使用 `--resume`。只有完整的三 seed 以上配对矩阵全部 effect-eligible，且配对差异的 95% CI 支持完整搜索优于 naive retry，才报告能力提升。
 """
     (output / "FINAL-REPORT.md").write_text(report, encoding="utf-8", newline="\n")
 

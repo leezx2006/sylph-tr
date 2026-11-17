@@ -1,0 +1,127 @@
+theory RYY
+begin
+
+builtins: diffie-hellman, hashing
+
+/************************
+ * Function definitions *
+ ************************/
+
+functions: kdf/3, h/1
+
+/********************
+ * Rule definitions *
+ *******************/
+
+/* KGC Setup */
+rule KGC_Setup:
+  [ Fr(~msk) ]
+  -->
+  [ !MasterKey(~msk) ]
+
+/* KGC issues long-term keys */
+rule KGC_Request:
+  [ !MasterKey(~msk), Fr(~ltk) ]
+  --[ IsLtk($ID, ~ltk) ]->
+  [ !Ltk($ID, ~ltk), Out(<$ID, h(~ltk)>) ]
+
+/* Initialization */
+rule Init:
+  let
+    X = 'g'^~x
+    sk = kdf(~x, ~ltkA, $B)
+  in
+  [ Fr(~x), !Ltk($A, ~ltkA) ]
+  --[ Init_1($A, $B, ~x), SessKey($A, $B, sk) ]->
+  [ Init_1_State($A, $B, ~x, ~ltkA), Out(<$A, X>) ]
+
+/* Response */
+rule Resp:
+  let
+    Y = 'g'^~y
+    sk = kdf(~y, ~ltkB, $A)
+  in
+  [ Fr(~y), !Ltk($B, ~ltkB), In(<$A, X>) ]
+  --[ Resp_1($B, $A, ~y), SessKey($B, $A, sk) ]->
+  [ Resp_1_State($B, $A, ~y, ~ltkB), Out(<$B, Y>) ]
+
+/* Init Completion */
+rule Init_Completion:
+  let
+    Y = 'g'^y
+    sk = kdf(~x, ~ltkA, $B)
+  in
+  [ Init_1_State($A, $B, ~x, ~ltkA), In(<$B, Y>) ]
+  --[ Init_2($A, $B, ~x), Honest($A), Honest($B), Secret(sk) ]->
+  [ !SessionKey($A, $B, sk) ]
+
+/* Resp Completion */
+rule Resp_Completion:
+  let
+    X = 'g'^x
+    sk = kdf(~y, ~ltkB, $A)
+  in
+  [ Resp_1_State($B, $A, ~y, ~ltkB), In(<$A, X>) ]
+  --[ Resp_2($B, $A, ~y), Honest($A), Honest($B), Secret(sk) ]->
+  [ !SessionKey($B, $A, sk) ]
+
+/**************
+ * Key Reveal *
+ **************/
+
+/* Reveal long-term key */
+rule Reveal_ltk:
+  [ !Ltk($A, ~ltk) ]
+  --[ RevealLtk($A) ]->
+  [ Out(~ltk) ]
+
+/* Reveal master key */
+rule Reveal_master_key:
+  [ !MasterKey(~msk) ]
+  --[ RevealMasterKey() ]->
+  [ Out(~msk) ]
+
+/* Reveal session key */
+rule Reveal_session_key:
+  [ !SessionKey($A, $B, sk) ]
+  --[ RevealSessKey($A, $B) ]->
+  [ Out(sk) ]
+
+/*************
+ * Lemmas    *
+ *************/
+
+/* Key agreement reachability */
+lemma key_agreement_reachable:
+  exists-trace
+  "Ex A B sk #i #j.
+    SessKey(A, B, sk) @ #i &
+    SessKey(B, A, sk) @ #j &
+    not (A = B) &
+    not (Ex #r. RevealLtk(A) @ #r) &
+    not (Ex #r. RevealLtk(B) @ #r) &
+    not (Ex #r. RevealMasterKey() @ #r)"
+
+/* Key secrecy with weak perfect forward secrecy */
+lemma key_secrecy_WPFS:
+  "All A B sk #i.
+    Secret(sk) @ #i &
+    Honest(A) @ #i &
+    Honest(B) @ #i
+    ==>
+    not (Ex #j. K(sk) @ #j) |
+    (Ex #r. RevealSessKey(A, B) @ #r) |
+    (Ex #r. RevealSessKey(B, A) @ #r) |
+    (Ex #r C. RevealLtk(C) @ #r & (C = A | C = B) & #r < #i) |
+    (Ex #r. RevealMasterKey() @ #r)"
+
+/* Optional: Authentication lemma */
+lemma authentication:
+  "All A B x #i.
+    Init_2(A, B, x) @ #i
+    ==>
+    (Ex #j y. Resp_1(B, A, y) @ #j) |
+    (Ex #r. RevealLtk(B) @ #r & #r < #i) |
+    (Ex #r. RevealMasterKey() @ #r & #r < #i)"
+
+end

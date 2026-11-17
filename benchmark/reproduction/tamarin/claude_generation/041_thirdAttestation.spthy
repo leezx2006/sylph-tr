@@ -1,0 +1,114 @@
+theory ThirdEATImplementation
+begin
+
+builtins: signing, hashing
+
+// Types
+types:
+  State = 'good' | 'bad' | 'partially_compromised',
+  Identity = pub,
+  Nonce = fresh
+
+// Rules for entity key generation
+rule Generate_Attester_Identity:
+  [ Fr(~ltk) ]
+  --[ AttesterIdentity($A, pk(~ltk)), OnlyOnce('attester_identity', $A) ]->
+  [ !AttesterKey($A, ~ltk), !Pk($A, pk(~ltk)), Out(pk(~ltk)) ]
+
+rule Generate_Verifier_Identity:
+  [ Fr(~ltk) ]
+  --[ VerifierIdentity($V, pk(~ltk)), OnlyOnce('verifier_identity', $V) ]->
+  [ !VerifierKey($V, ~ltk), !Pk($V, pk(~ltk)), Out(pk(~ltk)) ]
+
+// Initial state of the attester is good
+rule Init_Attester_State:
+  [ !AttesterKey($A, ltk) ]
+  --[ InitState($A, 'good') ]->
+  [ State($A, 'good') ]
+
+// State transitions for the attester
+rule Compromise_Attester:
+  [ State($A, 'good') ]
+  --[ CompromiseAttester($A), StateTransition($A, 'good', 'bad') ]->
+  [ State($A, 'bad') ]
+
+rule Partial_Compromise_Attester:
+  [ State($A, 'good') ]
+  --[ PartialCompromiseAttester($A), StateTransition($A, 'good', 'partially_compromised') ]->
+  [ State($A, 'partially_compromised') ]
+
+// Nonce exchange
+rule Verifier_Sends_Nonce:
+  [ !VerifierKey($V, ltk), Fr(~nonce) ]
+  --[ NonceGenerated($V, ~nonce) ]->
+  [ VerifierNonce($V, ~nonce), Out(<$V, ~nonce>) ]
+
+// EAT generation and verification
+rule Attester_Creates_EAT_Good_State:
+  [ State($A, 'good'), !AttesterKey($A, ltk), In(<$V, nonce>) ]
+  --[ CreateEAT($A, $V, nonce, 'good') ]->
+  [ Out(<$A, $V, sign(<nonce, 'good'>, ltk)>) ]
+
+rule Attester_Creates_EAT_Bad_State:
+  [ State($A, 'bad'), !AttesterKey($A, ltk), In(<$V, nonce>) ]
+  --[ CreateEAT($A, $V, nonce, 'bad') ]->
+  [ Out(<$A, $V, sign(<nonce, 'bad'>, ltk)>) ]
+
+rule Attester_Creates_EAT_Partially_Compromised:
+  [ State($A, 'partially_compromised'), !AttesterKey($A, ltk), In(<$V, nonce>) ]
+  --[ CreateEAT($A, $V, nonce, 'partially_compromised') ]->
+  [ Out(<$A, $V, sign(<nonce, 'good'>, ltk)>) ]
+
+rule Verifier_Verifies_EAT:
+  [ !VerifierKey($V, ltk_v), 
+    VerifierNonce($V, nonce), 
+    In(<$A, $V, signature>), 
+    !Pk($A, pk_a) ]
+  --[ 
+    Eq(verify(signature, <nonce, 'good'>, pk_a), true),
+    VerifyEAT($V, $A, nonce, 'good')
+  ]->
+  [ VerificationSuccess($V, $A) ]
+
+// Restrictions
+restriction Equality:
+  "All x y #i. Eq(x, y) @i ==> x = y"
+
+restriction OnlyOncePerEntity:
+  "All id entity #i #j. 
+   OnlyOnce(id, entity) @i & OnlyOnce(id, entity) @j ==> #i = #j"
+
+// Lemmas
+lemma sanity_check:
+  exists-trace
+  "Ex A V nonce #i #j #k.
+   InitState(A, 'good') @i &
+   NonceGenerated(V, nonce) @j &
+   VerifyEAT(V, A, nonce, 'good') @k &
+   #i < #j & #j < #k"
+
+lemma no_verification_of_bad_state:
+  "All V A nonce #i #j #k.
+   CompromiseAttester(A) @i &
+   NonceGenerated(V, nonce) @j &
+   VerifyEAT(V, A, nonce, 'good') @k ==>
+   not (#i < #k)"
+
+lemma no_verification_of_partially_compromised:
+  "All V A nonce #i #j #k.
+   PartialCompromiseAttester(A) @i &
+   NonceGenerated(V, nonce) @j &
+   VerifyEAT(V, A, nonce, 'good') @k ==>
+   not (#i < #j & #j < #k)"
+
+lemma attester_key_secrecy:
+  "All A ltk #i.
+   AttesterIdentity(A, pk(ltk)) @i ==>
+   not (Ex #j. K(ltk) @j)"
+
+lemma verifier_key_secrecy:
+  "All V ltk #i.
+   VerifierIdentity(V, pk(ltk)) @i ==>
+   not (Ex #j. K(ltk) @j)"
+
+end

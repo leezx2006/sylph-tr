@@ -3,21 +3,20 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
 
 from . import __version__
-from sylph_tr.evaluation.pipeline import BenchmarkPipeline
-from sylph_tr.evaluation.pipeline import summarize_run
-from sylph_tr.evaluation.pipeline import write_run_reports
-from sylph_tr.evaluation.schema import CaseValidationError
-from sylph_tr.evaluation.schema import expand_case_variants
-from sylph_tr.evaluation.schema import load_cases
-from sylph_tr.evaluation.stages import ExecutabilityStage
-from sylph_tr.evaluation.stages import PropertyVerificationStage
-from sylph_tr.evaluation.stages import SyntaxWellformedStage
-from sylph_tr.evaluation.semantic import SemanticFidelityStage
+from .benchmark.pipeline import BenchmarkPipeline, summarize_run, write_run_reports
+from .benchmark.schema import CaseValidationError, expand_case_variants, load_cases
+from .benchmark.stages import (
+    ExecutabilityStage,
+    PropertyVerificationStage,
+    SyntaxWellformedStage,
+)
+from .benchmark.semantic import SemanticFidelityStage
 from .verification.checker import (
     CheckConfig,
     CheckStatus,
@@ -227,6 +226,64 @@ def build_parser() -> argparse.ArgumentParser:
     _add_benchmark_serve_arguments(serve_parser)
     doctor_parser = benchmark_commands.add_parser("doctor", help="probe deployment readiness without model calls or proofs")
     _add_benchmark_doctor_arguments(doctor_parser)
+
+    refinement_parser = commands.add_parser(
+        "refinement",
+        help="管理并调用论文的 Tamarin 到 I/O specification refinement artifact",
+    )
+    refinement_commands = refinement_parser.add_subparsers(
+        dest="refinement_command",
+        required=True,
+    )
+    refinement_fetch = refinement_commands.add_parser(
+        "fetch",
+        help="从固定 Zenodo 版本下载并校验上游 artifact",
+    )
+    refinement_fetch.add_argument(
+        "--artifact-root",
+        default="third_party/protocol-verification-refinement/upstream",
+    )
+    refinement_fetch.add_argument(
+        "--component",
+        action="append",
+        choices=("specification-generator", "dh"),
+        help="要下载的组件，可重复；默认只下载 specification-generator",
+    )
+    refinement_fetch.add_argument("--force", action="store_true", help="替换校验失败的已有组件")
+
+    refinement_status = refinement_commands.add_parser(
+        "status",
+        help="重新计算本地 artifact 内容哈希并报告状态",
+    )
+    refinement_status.add_argument(
+        "--artifact-root",
+        default="third_party/protocol-verification-refinement/upstream",
+    )
+
+    for name, help_text in (
+        ("prepare", "为已验证的 .spthy 模型生成 Tamigloo 配置和哈希绑定"),
+        ("generate", "准备任务并执行上游 I/O specification generator"),
+    ):
+        job_parser = refinement_commands.add_parser(name, help=help_text)
+        job_parser.add_argument("model", help="输入 Tamarin .spthy 文件")
+        job_parser.add_argument("--output-dir", required=True, help="任务、配置和生成结果目录")
+        job_parser.add_argument("--module", required=True, help="生成代码使用的模块名（不能含空白）")
+        job_parser.add_argument("--verifier", choices=("gobra", "verifast"), default="gobra")
+        job_parser.add_argument("--gobra-jar")
+        job_parser.add_argument("--make-go-mod", action="store_true")
+        job_parser.add_argument("--triggers", default="Lhs")
+        if name == "generate":
+            job_parser.add_argument(
+                "--artifact-root",
+                default="third_party/protocol-verification-refinement/upstream",
+            )
+            job_parser.add_argument("--stack", default="stack", help="Haskell Stack 可执行文件")
+            job_parser.add_argument("--timeout", type=float, default=1800.0)
+            job_parser.add_argument(
+                "--allow-profile-mismatch",
+                action="store_true",
+                help="仍交给上游解析不满足 lexical preflight 的模型",
+            )
     return parser
 
 
@@ -461,8 +518,10 @@ def _run_benchmark_serve(args: argparse.Namespace) -> int:
     if not artifacts_dir.is_absolute():
         artifacts_dir = repository_root / artifacts_dir
 
-    from sylph_tr.runtime.api.server import allowed_origins_from_environment
-    from sylph_tr.runtime.api.server import serve_benchmark_api
+    from .benchmark.server import (
+        allowed_origins_from_environment,
+        serve_benchmark_api,
+    )
 
     try:
         serve_benchmark_api(
@@ -481,9 +540,8 @@ def _run_benchmark_serve(args: argparse.Namespace) -> int:
 
 
 def _run_benchmark_doctor(args: argparse.Namespace) -> int:
-    from sylph_tr.evaluation.doctor import deployment_doctor
-    from sylph_tr.evaluation.doctor import render_doctor
-    from sylph_tr.runtime.api.server import allowed_origins_from_environment
+    from .benchmark.doctor import deployment_doctor, render_doctor
+    from .benchmark.server import allowed_origins_from_environment
 
     root = Path(args.repository_root).resolve()
     cases = Path(args.cases); cases = cases if cases.is_absolute() else root / cases
@@ -495,6 +553,51 @@ def _run_benchmark_doctor(args: argparse.Namespace) -> int:
     )
     print(render_doctor(report, as_json=args.as_json))
     return int(report["exit_code"])
+
+
+def _run_refinement(args: argparse.Namespace) -> int:
+    from .refinement import (
+        ArtifactError,
+        artifact_status,
+        fetch_artifact,
+        prepare_io_spec_job,
+        run_io_spec_generator,
+    )
+
+    try:
+        if args.refinement_command == "fetch":
+            report = fetch_artifact(
+                args.artifact_root,
+                components=tuple(args.component or ("specification-generator",)),
+                force=args.force,
+            )
+        elif args.refinement_command == "status":
+            report = artifact_status(args.artifact_root)
+        elif args.refinement_command in {"prepare", "generate"}:
+            report = prepare_io_spec_job(
+                args.model,
+                args.output_dir,
+                module=args.module,
+                verifier=args.verifier,
+                gobra_jar=args.gobra_jar,
+                make_go_mod=args.make_go_mod,
+                triggers=args.triggers,
+            )
+            if args.refinement_command == "generate":
+                report = run_io_spec_generator(
+                    args.artifact_root,
+                    report,
+                    stack=args.stack,
+                    timeout_seconds=args.timeout,
+                    allow_profile_mismatch=args.allow_profile_mismatch,
+                )
+        else:  # pragma: no cover - argparse constrains this value
+            raise AssertionError(f"unsupported refinement command: {args.refinement_command}")
+    except (ArtifactError, OSError, ValueError) as exc:
+        print(f"错误：refinement 操作失败：{exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if report.get("ok", report.get("passed", True)) else 2
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -510,6 +613,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_benchmark_serve(args)
         if args.benchmark_command == "doctor":
             return _run_benchmark_doctor(args)
+    if args.command == "refinement":
+        return _run_refinement(args)
     raise AssertionError(f"unsupported command: {args.command}")
 
 

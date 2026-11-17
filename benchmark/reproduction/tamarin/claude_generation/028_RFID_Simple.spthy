@@ -1,0 +1,106 @@
+theory ExtendedRFID
+begin
+
+builtins: asymmetric-encryption
+
+// Part 1: Types and global constants
+functions: device/0, bob/0
+
+// Part 2: Facts for protocol state
+// Device states
+functions: state_init/0, state_ready/0, state_select/0, state_left/0, state_right/0
+
+// Facts to represent protocol state and knowledge
+predicates: Eq/2
+axiom equals: "∀ x y #i. Eq(x,y)@i ⟹ x = y"
+
+// Part 3: Rules for protocol execution
+
+// Key generation for a device
+rule GenKey:
+  [ Fr(~sk) ]
+  --[ KeyGen(~sk) ]->
+  [ !Sk(~sk), !Pk(pk(~sk)), Out(pk(~sk)) ]
+
+// Device initialization (Alice)
+rule Alice:
+  [ !Sk(~sk), Fr(~x), Fr(~y) ]
+  --[ DeviceInit(~sk, ~x, ~y), Running(~sk, 'Alice', 'Bob', <~x, ~y>) ]->
+  [ Device(~sk, ~x, ~y, state_init), Out(aenc(<~x, ~y>, pk(~sk))) ]
+
+// Device transitions to selection state
+rule DeviceToBob:
+  [ Device(~sk, ~x, ~y, state_init) ]
+  --[ DeviceToSelect(~sk) ]->
+  [ Device(~sk, ~x, ~y, state_select) ]
+
+// Selection rules
+rule Select_Left:
+  [ Device(~sk, ~x, ~y, state_select) ]
+  --[ LeftSelected(~sk, ~x) ]->
+  [ Device(~sk, ~x, ~y, state_left) ]
+
+rule Select_Right:
+  [ Device(~sk, ~x, ~y, state_select) ]
+  --[ RightSelected(~sk, ~y) ]->
+  [ Device(~sk, ~x, ~y, state_right) ]
+
+// Decryption rules
+rule Decrypt_Left:
+  [ Device(~sk, ~x, ~y, state_left), !Sk(~sk) ]
+  --[ LeftDecrypted(~sk, ~x), Commit(~sk, 'Bob', 'Alice', ~x) ]->
+  [ Out(~x) ]
+
+rule Decrypt_Right:
+  [ Device(~sk, ~x, ~y, state_right), !Sk(~sk) ]
+  --[ RightDecrypted(~sk, ~y), Commit(~sk, 'Bob', 'Alice', ~y) ]->
+  [ Out(~y) ]
+
+// Part 4: Lemmas for protocol verification
+
+// Types lemma
+lemma types [typing]:
+  "∀ m #i. 
+    KU(m)@i ==> 
+    (∃ #j. KU(m)@j & j < i) | 
+    (∃ sk x y #j. DeviceInit(sk, x, y)@j & (m = x | m = y | m = pk(sk)))"
+
+// Device to Bob lemma
+lemma device_to_bob:
+  "∀ sk #i #j.
+    DeviceInit(sk, x, y)@i & DeviceToSelect(sk)@j ==>
+    i < j"
+
+// Device initialization and use lemma
+lemma device_init_once:
+  "∀ sk x1 y1 x2 y2 #i #j.
+    DeviceInit(sk, x1, y1)@i & DeviceInit(sk, x2, y2)@j ==>
+    #i = #j"
+
+// Reachability lemmas
+lemma left_reachable:
+  exists-trace
+  "∃ sk x #i #j. 
+    LeftSelected(sk, x)@i & LeftDecrypted(sk, x)@j &
+    i < j"
+
+lemma right_reachable:
+  exists-trace
+  "∃ sk y #i #j. 
+    RightSelected(sk, y)@i & RightDecrypted(sk, y)@j &
+    i < j"
+
+// Authentication property
+lemma auth_commit_running:
+  "∀ sk actor peer data #i. 
+    Commit(sk, actor, peer, data)@i ==>
+    (∃ #j. Running(sk, peer, actor, <data, y>)@j & j < i) |
+    (∃ #j. Running(sk, peer, actor, <x, data>)@j & j < i)"
+
+// Secrecy lemma
+lemma exclusive_knowledge:
+  "¬(∃ sk x y #i #j #k #l.
+    LeftDecrypted(sk, x)@i & RightDecrypted(sk, y)@j &
+    K(x)@k & K(y)@l)"
+
+end

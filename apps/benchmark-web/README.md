@@ -11,11 +11,14 @@ Sylph-TR benchmark 的 Web 前端，用于浏览协议语料、漏洞变体和�
 - 展示 7 个参考案例、6 个最小漏洞变体和四层验证链；
 - 按安全性质筛选协议案例并查看变体缺陷；
 - 检测 Benchmark API、Sylph-TR、Tamarin 和语料是否完整连通；
-- 提供自然语言协议输入入口，创建稳定的 LLM-to-Tamarin 生成请求；
-- 读取未来 AI Agent 的接口合约，并对 health / generation-agent /
+- 提供自然语言协议输入入口，创建稳定的 LLM-to-Tamarin 生成工作流；
+- 读取当前生成接口合约，并对 health / generation-contract /
   obligation-graph 三条前后端链路做连接性自检；
 - 可视化 LangGraph-style 生成工作流，展示 generate / check /
   retry_or_repair / accept / reject 的条件边和当前共享状态；
+- 可选提交候选盲的 Paper A 独立语义合约与双盲标注证据，选择
+  `detect_only` 或 `feedback`，并展示 Paper A 认证、Paper B 主链状态以及
+  Tamarin parse/wellformed transcript 哈希；
 - 上传单文件 `.spthy` 或模块化 `.zip`，先做不绑定案例的通用 Tamarin
   检查（语法、良构和候选自带 lemma）；
 - 对实现指定 Action 接口的候选，运行 Benchmark 四层评测；
@@ -38,23 +41,7 @@ Bearer token；token 不会打包或下发到浏览器。虚拟机和 Benchmark 
 
 ## Benchmark API
 
-在仓库根目录启动。Windows 本地开发必须把当前工作树的 `src` 放在
-`PYTHONPATH` 首位，避免误载另一份已安装的 Sylph-TR：
-
-```powershell
-$env:PYTHONPATH = (Resolve-Path '.\src').Path
-$env:PYTHONUTF8 = '1'
-python -m sylph_tr benchmark serve `
-  --host 127.0.0.1 `
-  --port 8788 `
-  --repository-root . `
-  --cases benchmarks/sylph_tr_legacy/cases `
-  --artifacts-dir artifacts/benchmark-api `
-  --allowed-origin http://localhost:3000 `
-  --allowed-origin http://127.0.0.1:3000
-```
-
-Linux/VM 等价命令：
+在仓库根目录启动：
 
 ```bash
 sylph-tr benchmark serve \
@@ -76,42 +63,24 @@ sylph-tr benchmark serve \
 不变量和请求结构见
 [义务闭包超图：数学内核、证明与后端实现](../../docs/obligation-hypergraph.md)。
 
-后端还提供自然语言生成桥接接口：
+后端还提供唯一的自然语言生成接口：
 
 - `POST /api/generation-workflows` 与
-  `GET /api/generation-workflows/{workflow_id}` 是统一 Job 接口。论文主链固定使用
-  `workflow_kind=semantic_action`，页面直接消费其
+  `GET /api/generation-workflows/{workflow_id}` 是规范生成主链。页面直接消费其
   `pipeline` 只读投影、GraphRAG 路径、Tamarin 结果、义务 attempt 和最终
-  `C_sys` 认证；轮询中的每个真实状态都会增量更新，而不是只在结束后刷新。
-  `typed_dsl`、`semantic_v3`、`online` 和 `sketch` 只保留给历史结果与消融，
-  不得为论文主端点提供独立成功真值。`/api/direct-generation-workflows` 仅保留为
-  兼容别名。
-- canonical Semantic Action workflow 支持 `provider=codex_app_cli`、
-  `model=gpt-5.6-sol` 和
-  `reasoning_effort=low|medium|high|xhigh`。该提供方使用当前 ChatGPT/Codex
-  登录态，不读取 DeepSeek API key，并持久化独立调用证据。
-  若本地网络阻断 Codex WebSocket、CLI 需要回退到 HTTPS，请把
-  `timeout_seconds` 提高到 `600`；传输超时会失败关闭，不能记作模型或验证成功。
-- `GET /api/generation-agent` 返回未来 AI Agent 需要遵守的输入/输出合约；
-- `POST /api/generation-requests` 从自然语言、威胁模型、安全目标和建模备注
-  创建生成请求，并返回 `prompt_bundle`、`source_sha256` 和 `input_sha256`；
-- `POST /api/generation-requests/{request_id}/agent-result` 预留给受信 Agent
-  回调。只有配置 `SYLPH_TR_AGENT_TOKEN` 后才会启用，且后端会重新计算
-  `source_sha256`、`ir_sha256` 和 `model_sha256`，再进入后续检查/闭包认证。
-- `POST /api/generation-requests/{request_id}/deepseek-run` 已废弃为兼容转发器：
-  它只创建旧 typed-DSL workflow 并返回 workflow ID，不再拥有 ProtocolIR/
-  RuleAST 生成、源码修复或 accepted 真值。生产页面不会调用它。
+  `C_sys` 认证；若请求携带 `semantic_adequacy_contract`，页面还会消费后端重算的
+  `paper_a_certification` 与 `tamarin_frontend_attestation`。轮询中的每个真实
+  状态都会增量更新，而不是只在结束后刷新。
+- `GET /api/generation-contract` 返回规范工作流的输入、输出、阶段和确定性编译
+  合约；
+- 旧 generation-request、外部 Agent 回调和 DeepSeek 转发接口均已删除；
+  生产页面只调用规范 Typed DSL workflow。
 - `GET /api/history` 提供后端持久化、分页和类型/状态过滤的任务索引；
   localStorage 只缓存最近视图，刷新后会重新读取后端。
 
-`/api/generation-requests` 保留为专家/兼容入口，不承担最终 accepted 真值；
-普通用户应使用 generation workflow。RAG 图路径的权威边界固定为
+`/api/rag/retrieve` 是只读的专家检索入口，不承担最终 accepted 真值。
+RAG 图路径的权威边界固定为
 `retrieval_context_only`，不能替代 Tamarin 证据或义务闭包。
-
-正式 benchmark 必须设置 `benchmark_mode=true`、独立的
-`evaluation_case_id` 和该任务全部资料的精确 `excluded_source_hashes`。后端还
-必须配置独立语义保真信任库；任一条件缺失时拒绝创建任务。普通开发模式不会
-冒充正式 benchmark，也不能把模型或前端自报的语义保真字段当作证明。
 
 本地启用 DeepSeek：
 

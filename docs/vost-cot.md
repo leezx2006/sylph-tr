@@ -1,6 +1,6 @@
 # VOST V2–V4：验证器引导的义务搜索
 
-主生成工作流默认使用 `reasoning_mode=vost_cot`。VOST 不保存自由文本思维链；它只保存可审计的协议 IR、证明状态、结构化补丁、检索证据和 Tamarin 结果。
+VOST 是规范生成工作流内部的持久化验证搜索层，不是客户端可选模式。它不保存自由文本思维链；只保存可审计的 Typed DSL/编译工件、证明状态、结构化补丁、检索证据和 Tamarin 结果。
 
 ## 当前实现
 
@@ -23,7 +23,7 @@
 
 ### V3：typed AST 修复
 
-初始轮仍允许生成完整理论；进入修复轮后，后端只接受 `schema_version=2.0` 的 AST 补丁。模型不能在 `changes[].content` 中提交源码。
+初始轮只允许模型生成 Typed Protocol DSL；进入修复轮后，后端只接受结构化、哈希绑定的 Typed DSL/AST 补丁。模型不能提交 Tamarin 源码。
 
 ```json
 {
@@ -97,7 +97,6 @@ POST /api/generation-workflows
   "natural_language": "...",
   "threat_model": "Dolev-Yao",
   "security_goals": ["..."],
-  "reasoning_mode": "vost_cot",
   "max_rounds": 3,
   "timeout_seconds": 180
 }

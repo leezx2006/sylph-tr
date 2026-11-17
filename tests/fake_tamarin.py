@@ -64,6 +64,10 @@ def main() -> int:
                 "EXECUTABILITY_FALSIFIED" in text
                 and trace_quantifier == "exists-trace"
             )
+            or (
+                lemma == "alice_authenticates_challenge"
+                and "SendChallenge('Bob', 'Alice'" in text
+            )
             or lemma == "SylphTR_PublishedValueNotKnown"
         )
         verdict = "falsified" if falsified else "verified"

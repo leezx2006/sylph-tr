@@ -7,7 +7,6 @@
 ```text
 configs/
 ├── model/         基座模型、tokenizer 与 revision
-├── training/      LoRA/QLoRA、优化器、精度与随机种子
 └── generation/    temperature、top-p、最大长度与停止条件
 ```
 
@@ -22,7 +21,8 @@ configs/
 当前已提交以下冻结配置：
 
 - `model/qwen2.5-coder-1.5b-instruct.json`：固定模型与 tokenizer revision；
-- `training/sylph-tr-qlora.json`：QLoRA 目标参数、数据 manifest、随机种子与烟雾测试入口；
 - `generation/typed-dsl-eval.json`：Typed DSL 评测的采样参数与预算。
 
-这些配置支持本地数据管线和适配器烟雾测试，但不代表完整 GPU 训练已经完成。正式训练仍需下载固定 revision、准备 manifest 指向的数据集，并记录硬件与产物哈希。
+当前项目以在线语义约束生成与验证器引导搜索为主，不维护 LoRA/QLoRA
+adapter 训练配置。未来若引入新的训练范式，必须单独记录固定 revision、数据
+manifest、硬件、随机种子与产物哈希。

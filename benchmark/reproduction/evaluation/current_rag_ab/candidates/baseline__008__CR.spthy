@@ -1,0 +1,59 @@
+theory A_B_Secure_Communication_Protocol
+begin
+
+builtins: hashing, multiset
+
+// Secret key setup
+rule Setup:
+    [ Fr(~k) ]
+    --[ KeyCreated(~k) ]->
+    [ !Key(~k) ]
+
+// A initiates the protocol
+rule A_Initiate:
+    [ Fr(~na), !Key(~k) ]
+    --[ Challenge(~na), AAlive(~na) ]->
+    [ A_State(~na, ~k), Out(~na) ]
+
+// B receives nonce and responds
+rule B_Respond:
+    [ In(na), Fr(~nb), !Key(~k) ]
+    --[ Response(na), BAlive(na, ~nb) ]->
+    [ Out(<h(na, ~k, ~nb), ~nb>) ]
+
+// A receives response and verifies
+rule A_Verify:
+    [ A_State(na, k), In(<h(na, k, nb), nb>) ]
+    --[ Verified(na, nb), AAlive(na) ]->
+    []
+
+// Executability lemma: there exists a trace where A initiates and B responds
+lemma executable:
+    exists-trace
+    "Ex na nb k #i #j.
+        Challenge(na) @ #i &
+        Response(na) @ #j &
+        #i < #j"
+
+// Alive Lemma: If a party is alive, there exists a point in time when it has responded to a challenge
+lemma alive:
+    all-traces
+    "All na #i.
+        Challenge(na) @ #i
+        ==> (Ex nb #j. Response(na) @ #j & #i < #j)"
+
+// Recent Aliveness Lemma: If a challenge is issued and a party is alive, there exists a response generated after the challenge
+lemma recent_aliveness:
+    all-traces
+    "All na #i.
+        Challenge(na) @ #i
+        ==> (Ex nb #j. Response(na) @ #j & #i < #j)"
+
+// Uniqueness of nonces
+lemma nonce_uniqueness:
+    all-traces
+    "All na nb #i #j.
+        Challenge(na) @ #i & Challenge(nb) @ #j
+        ==> #i = #j | na != nb"
+
+end

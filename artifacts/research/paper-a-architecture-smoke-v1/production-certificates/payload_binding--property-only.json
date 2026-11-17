@@ -1,0 +1,738 @@
+{
+  "schema_version": "sylph-tr.paper-a-production-certificate/1.0",
+  "decision": "fail",
+  "accepted": false,
+  "guarantee": {
+    "formula": "Supported_F(A) /\\ ValidEvidence(A) /\\ Accept(Cert) -> Adeq_bounded_CR(A)",
+    "supported_f": true,
+    "valid_evidence": true,
+    "accept_cert": false,
+    "adequacy_conclusion": null,
+    "not_claimed": [
+      "natural-language requirement completeness",
+      "semantic correctness of unrestricted Tamarin",
+      "implementation security or computational cryptography"
+    ]
+  },
+  "evidence_components": {
+    "requirement_contract_binding": "pass",
+    "frozen_candidate_binding": "pass",
+    "contract_schema": "pass",
+    "canonical_observation_integrity": "pass",
+    "tamarin_frontend_attestation": "pass",
+    "candidate_independent_oracle": "pass"
+  },
+  "requirement_sha256": "d72002595071fc2bb66a359f9962babddc4711d6c8fefe680101ed5e76bf0f0a",
+  "candidate_source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+  "contract_sha256": "25d84a7ad77cccd26fddbb780013b6d02fe3350ba4e83ff12a187959a92bc75a",
+  "canonical_observation_sha256": "b80fd6144a421aa8318143adeff4c02d705a9deab7bfbf202b45f57597cf59b8",
+  "structural_observation_sha256": "aa7dcad52037896e38fb7be0524d68db1b6fb3fe6e367fc8c3b52a9ee736b672",
+  "equational_profile": {
+    "profile_id": "tamarin-builtins-1.12-conservative",
+    "profile_sha256": "6608207e31d5dd25e8daace286cf9b22a974120e6de7785b25ffd67e93892bb1",
+    "status": "supported"
+  },
+  "tcb": {
+    "trusted": [
+      "Tamarin parser and wellformedness checker named by the attestation",
+      "Tamarin trace semantics and prover for referenced proof obligations",
+      "registered equational profile named by profile_id/profile_sha256",
+      "Python NativeFragment parser and canonical-IR constructor",
+      "SHA-256 collision resistance and filesystem/transcript integrity",
+      "human interpretation from external requirement to contract"
+    ],
+    "not_claimed": [
+      "semantic preservation for unrestricted .spthy",
+      "sound normalization of arbitrary custom equations",
+      "completeness of natural-language requirement interpretation",
+      "symbolic-model-to-implementation or computational security"
+    ]
+  },
+  "candidate_independence_required": false,
+  "candidate_independence_verified": true,
+  "error_independence_claimed": false,
+  "obligations": [
+    {
+      "id": "producers",
+      "kind": "tamarin_action_producer_coverage",
+      "passed": true,
+      "verdict": "pass",
+      "evidence": {
+        "actions": [
+          {
+            "action": "Commit",
+            "expected_arity": null,
+            "all_producers": [
+              {
+                "rule": "Accept",
+                "action": "Commit",
+                "arity": 1,
+                "persistent": false,
+                "arguments": [
+                  {
+                    "index": 0,
+                    "surface_term": {
+                      "kind": "variable",
+                      "name": "payload",
+                      "sort": null,
+                      "operator": null,
+                      "arguments": [],
+                      "raw": "payload"
+                    },
+                    "resolved_term": {
+                      "kind": "variable",
+                      "name": "payload",
+                      "sort": null,
+                      "operator": null,
+                      "arguments": [],
+                      "raw": "payload"
+                    },
+                    "fingerprint": [
+                      "variable",
+                      "payload",
+                      null,
+                      null,
+                      []
+                    ],
+                    "origins": [
+                      {
+                        "kind": "state",
+                        "rule": "Accept",
+                        "path": "rules.Accept.premises[0].arguments[0].$",
+                        "term": {
+                          "kind": "variable",
+                          "name": "payload",
+                          "sort": null,
+                          "operator": null,
+                          "arguments": [],
+                          "raw": "payload"
+                        },
+                        "witness": {
+                          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+                          "span": {
+                            "source_path": null,
+                            "start_offset": 242,
+                            "end_offset": 320,
+                            "start_line": 9,
+                            "end_line": 14
+                          },
+                          "source_text": "\nrule Accept:\n  [ Pending(payload, session) ]\n  --[ Commit(payload) ]->\n  [ ]\n",
+                          "witness_sha256": "6bc02d1da8bf6940f803d040722e9426bbd9b1925227417e6afccd7f9d4ac985"
+                        }
+                      }
+                    ],
+                    "path": "rules.Accept.actions[0].arguments[0]"
+                  }
+                ],
+                "witness": {
+                  "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+                  "span": {
+                    "source_path": null,
+                    "start_offset": 242,
+                    "end_offset": 320,
+                    "start_line": 9,
+                    "end_line": 14
+                  },
+                  "source_text": "\nrule Accept:\n  [ Pending(payload, session) ]\n  --[ Commit(payload) ]->\n  [ ]\n",
+                  "witness_sha256": "6bc02d1da8bf6940f803d040722e9426bbd9b1925227417e6afccd7f9d4ac985"
+                }
+              }
+            ],
+            "matching_producers": [
+              {
+                "rule": "Accept",
+                "action": "Commit",
+                "arity": 1,
+                "persistent": false,
+                "arguments": [
+                  {
+                    "index": 0,
+                    "surface_term": {
+                      "kind": "variable",
+                      "name": "payload",
+                      "sort": null,
+                      "operator": null,
+                      "arguments": [],
+                      "raw": "payload"
+                    },
+                    "resolved_term": {
+                      "kind": "variable",
+                      "name": "payload",
+                      "sort": null,
+                      "operator": null,
+                      "arguments": [],
+                      "raw": "payload"
+                    },
+                    "fingerprint": [
+                      "variable",
+                      "payload",
+                      null,
+                      null,
+                      []
+                    ],
+                    "origins": [
+                      {
+                        "kind": "state",
+                        "rule": "Accept",
+                        "path": "rules.Accept.premises[0].arguments[0].$",
+                        "term": {
+                          "kind": "variable",
+                          "name": "payload",
+                          "sort": null,
+                          "operator": null,
+                          "arguments": [],
+                          "raw": "payload"
+                        },
+                        "witness": {
+                          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+                          "span": {
+                            "source_path": null,
+                            "start_offset": 242,
+                            "end_offset": 320,
+                            "start_line": 9,
+                            "end_line": 14
+                          },
+                          "source_text": "\nrule Accept:\n  [ Pending(payload, session) ]\n  --[ Commit(payload) ]->\n  [ ]\n",
+                          "witness_sha256": "6bc02d1da8bf6940f803d040722e9426bbd9b1925227417e6afccd7f9d4ac985"
+                        }
+                      }
+                    ],
+                    "path": "rules.Accept.actions[0].arguments[0]"
+                  }
+                ],
+                "witness": {
+                  "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+                  "span": {
+                    "source_path": null,
+                    "start_offset": 242,
+                    "end_offset": 320,
+                    "start_line": 9,
+                    "end_line": 14
+                  },
+                  "source_text": "\nrule Accept:\n  [ Pending(payload, session) ]\n  --[ Commit(payload) ]->\n  [ ]\n",
+                  "witness_sha256": "6bc02d1da8bf6940f803d040722e9426bbd9b1925227417e6afccd7f9d4ac985"
+                }
+              }
+            ],
+            "passed": true,
+            "producer_count": 1
+          },
+          {
+            "action": "RequiredCreated",
+            "expected_arity": null,
+            "all_producers": [
+              {
+                "rule": "Init",
+                "action": "RequiredCreated",
+                "arity": 1,
+                "persistent": false,
+                "arguments": [
+                  {
+                    "index": 0,
+                    "surface_term": {
+                      "kind": "fresh_variable",
+                      "name": "~payload",
+                      "sort": null,
+                      "operator": null,
+                      "arguments": [],
+                      "raw": "~payload"
+                    },
+                    "resolved_term": {
+                      "kind": "fresh_variable",
+                      "name": "~payload",
+                      "sort": null,
+                      "operator": null,
+                      "arguments": [],
+                      "raw": "~payload"
+                    },
+                    "fingerprint": [
+                      "fresh_variable",
+                      "~payload",
+                      null,
+                      null,
+                      []
+                    ],
+                    "origins": [
+                      {
+                        "kind": "fresh",
+                        "rule": "Init",
+                        "path": "rules.Init.premises[0].arguments[0].$",
+                        "term": {
+                          "kind": "fresh_variable",
+                          "name": "~payload",
+                          "sort": null,
+                          "operator": null,
+                          "arguments": [],
+                          "raw": "~payload"
+                        },
+                        "witness": {
+                          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+                          "span": {
+                            "source_path": null,
+                            "start_offset": 62,
+                            "end_offset": 242,
+                            "start_line": 4,
+                            "end_line": 9
+                          },
+                          "source_text": "\nrule Init:\n  [ Fr(~payload), Fr(~session), Fr(~key) ]\n  --[ RequiredCreated(~payload), AlternateCreated(~session) ]->\n  [ Pending(~payload, ~session), Out(senc(~payload, ~key)) ]\n",
+                          "witness_sha256": "72d4b95b708c790b4b183320db12deaa8d017dbbfc743d9db5285ff71d93cd3b"
+                        }
+                      },
+                      {
+                        "kind": "network_output",
+                        "rule": "Init",
+                        "path": "rules.Init.conclusions[1].arguments[0].arguments[0]",
+                        "term": {
+                          "kind": "fresh_variable",
+                          "name": "~payload",
+                          "sort": null,
+                          "operator": null,
+                          "arguments": [],
+                          "raw": "~payload"
+                        },
+                        "witness": {
+                          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+                          "span": {
+                            "source_path": null,
+                            "start_offset": 62,
+                            "end_offset": 242,
+                            "start_line": 4,
+                            "end_line": 9
+                          },
+                          "source_text": "\nrule Init:\n  [ Fr(~payload), Fr(~session), Fr(~key) ]\n  --[ RequiredCreated(~payload), AlternateCreated(~session) ]->\n  [ Pending(~payload, ~session), Out(senc(~payload, ~key)) ]\n",
+                          "witness_sha256": "72d4b95b708c790b4b183320db12deaa8d017dbbfc743d9db5285ff71d93cd3b"
+                        }
+                      }
+                    ],
+                    "path": "rules.Init.actions[0].arguments[0]"
+                  }
+                ],
+                "witness": {
+                  "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+                  "span": {
+                    "source_path": null,
+                    "start_offset": 62,
+                    "end_offset": 242,
+                    "start_line": 4,
+                    "end_line": 9
+                  },
+                  "source_text": "\nrule Init:\n  [ Fr(~payload), Fr(~session), Fr(~key) ]\n  --[ RequiredCreated(~payload), AlternateCreated(~session) ]->\n  [ Pending(~payload, ~session), Out(senc(~payload, ~key)) ]\n",
+                  "witness_sha256": "72d4b95b708c790b4b183320db12deaa8d017dbbfc743d9db5285ff71d93cd3b"
+                }
+              }
+            ],
+            "matching_producers": [
+              {
+                "rule": "Init",
+                "action": "RequiredCreated",
+                "arity": 1,
+                "persistent": false,
+                "arguments": [
+                  {
+                    "index": 0,
+                    "surface_term": {
+                      "kind": "fresh_variable",
+                      "name": "~payload",
+                      "sort": null,
+                      "operator": null,
+                      "arguments": [],
+                      "raw": "~payload"
+                    },
+                    "resolved_term": {
+                      "kind": "fresh_variable",
+                      "name": "~payload",
+                      "sort": null,
+                      "operator": null,
+                      "arguments": [],
+                      "raw": "~payload"
+                    },
+                    "fingerprint": [
+                      "fresh_variable",
+                      "~payload",
+                      null,
+                      null,
+                      []
+                    ],
+                    "origins": [
+                      {
+                        "kind": "fresh",
+                        "rule": "Init",
+                        "path": "rules.Init.premises[0].arguments[0].$",
+                        "term": {
+                          "kind": "fresh_variable",
+                          "name": "~payload",
+                          "sort": null,
+                          "operator": null,
+                          "arguments": [],
+                          "raw": "~payload"
+                        },
+                        "witness": {
+                          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+                          "span": {
+                            "source_path": null,
+                            "start_offset": 62,
+                            "end_offset": 242,
+                            "start_line": 4,
+                            "end_line": 9
+                          },
+                          "source_text": "\nrule Init:\n  [ Fr(~payload), Fr(~session), Fr(~key) ]\n  --[ RequiredCreated(~payload), AlternateCreated(~session) ]->\n  [ Pending(~payload, ~session), Out(senc(~payload, ~key)) ]\n",
+                          "witness_sha256": "72d4b95b708c790b4b183320db12deaa8d017dbbfc743d9db5285ff71d93cd3b"
+                        }
+                      },
+                      {
+                        "kind": "network_output",
+                        "rule": "Init",
+                        "path": "rules.Init.conclusions[1].arguments[0].arguments[0]",
+                        "term": {
+                          "kind": "fresh_variable",
+                          "name": "~payload",
+                          "sort": null,
+                          "operator": null,
+                          "arguments": [],
+                          "raw": "~payload"
+                        },
+                        "witness": {
+                          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+                          "span": {
+                            "source_path": null,
+                            "start_offset": 62,
+                            "end_offset": 242,
+                            "start_line": 4,
+                            "end_line": 9
+                          },
+                          "source_text": "\nrule Init:\n  [ Fr(~payload), Fr(~session), Fr(~key) ]\n  --[ RequiredCreated(~payload), AlternateCreated(~session) ]->\n  [ Pending(~payload, ~session), Out(senc(~payload, ~key)) ]\n",
+                          "witness_sha256": "72d4b95b708c790b4b183320db12deaa8d017dbbfc743d9db5285ff71d93cd3b"
+                        }
+                      }
+                    ],
+                    "path": "rules.Init.actions[0].arguments[0]"
+                  }
+                ],
+                "witness": {
+                  "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+                  "span": {
+                    "source_path": null,
+                    "start_offset": 62,
+                    "end_offset": 242,
+                    "start_line": 4,
+                    "end_line": 9
+                  },
+                  "source_text": "\nrule Init:\n  [ Fr(~payload), Fr(~session), Fr(~key) ]\n  --[ RequiredCreated(~payload), AlternateCreated(~session) ]->\n  [ Pending(~payload, ~session), Out(senc(~payload, ~key)) ]\n",
+                  "witness_sha256": "72d4b95b708c790b4b183320db12deaa8d017dbbfc743d9db5285ff71d93cd3b"
+                }
+              }
+            ],
+            "passed": true,
+            "producer_count": 1
+          }
+        ]
+      },
+      "diagnostics": [],
+      "source_witnesses": [
+        {
+          "witness_id": "rule:Init",
+          "path": "syntax.rules[0]",
+          "witness_sha256": "72d4b95b708c790b4b183320db12deaa8d017dbbfc743d9db5285ff71d93cd3b",
+          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+          "span": {
+            "source_path": null,
+            "start_offset": 62,
+            "end_offset": 242,
+            "start_line": 4,
+            "end_line": 9
+          }
+        },
+        {
+          "witness_id": "rule:Accept",
+          "path": "syntax.rules[1]",
+          "witness_sha256": "6bc02d1da8bf6940f803d040722e9426bbd9b1925227417e6afccd7f9d4ac985",
+          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+          "span": {
+            "source_path": null,
+            "start_offset": 242,
+            "end_offset": 320,
+            "start_line": 9,
+            "end_line": 14
+          }
+        },
+        {
+          "witness_id": "lemma:executable",
+          "path": "syntax.lemmas[0]",
+          "witness_sha256": "08af44e6a11ae2c71baad98f393af1917571e4f31a092a17a3c679dc35c562be",
+          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+          "span": {
+            "source_path": null,
+            "start_offset": 320,
+            "end_offset": 379,
+            "start_line": 14,
+            "end_line": 17
+          }
+        },
+        {
+          "witness_id": "lemma:slot_binding",
+          "path": "syntax.lemmas[1]",
+          "witness_sha256": "8f7b81c3f882be13c050272e71d08130a95c67fb19a5ce5b50ff4f7a3341ba19",
+          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+          "span": {
+            "source_path": null,
+            "start_offset": 379,
+            "end_offset": 484,
+            "start_line": 17,
+            "end_line": 20
+          }
+        }
+      ],
+      "source_witness_status": "pass"
+    },
+    {
+      "id": "positive",
+      "kind": "tamarin_positive_trace",
+      "passed": true,
+      "verdict": "pass",
+      "evidence": {
+        "eligible": [
+          "executable"
+        ],
+        "verified": [
+          "executable"
+        ],
+        "required_action": "Commit"
+      },
+      "diagnostics": [],
+      "source_witnesses": [
+        {
+          "witness_id": "rule:Accept",
+          "path": "syntax.rules[1]",
+          "witness_sha256": "6bc02d1da8bf6940f803d040722e9426bbd9b1925227417e6afccd7f9d4ac985",
+          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+          "span": {
+            "source_path": null,
+            "start_offset": 242,
+            "end_offset": 320,
+            "start_line": 9,
+            "end_line": 14
+          }
+        },
+        {
+          "witness_id": "lemma:executable",
+          "path": "syntax.lemmas[0]",
+          "witness_sha256": "08af44e6a11ae2c71baad98f393af1917571e4f31a092a17a3c679dc35c562be",
+          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+          "span": {
+            "source_path": null,
+            "start_offset": 320,
+            "end_offset": 379,
+            "start_line": 14,
+            "end_line": 17
+          }
+        },
+        {
+          "witness_id": "lemma:slot_binding",
+          "path": "syntax.lemmas[1]",
+          "witness_sha256": "8f7b81c3f882be13c050272e71d08130a95c67fb19a5ce5b50ff4f7a3341ba19",
+          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+          "span": {
+            "source_path": null,
+            "start_offset": 379,
+            "end_offset": 484,
+            "start_line": 17,
+            "end_line": 20
+          }
+        }
+      ],
+      "source_witness_status": "pass"
+    },
+    {
+      "id": "model_slot",
+      "kind": "native_action_argument",
+      "passed": true,
+      "verdict": "pass",
+      "evidence": {
+        "action": "Commit",
+        "index": 0,
+        "expected_fingerprint": [
+          "variable",
+          "payload",
+          null,
+          null,
+          []
+        ],
+        "producer_arguments": [
+          {
+            "index": 0,
+            "surface_term": {
+              "kind": "variable",
+              "name": "payload",
+              "sort": null,
+              "operator": null,
+              "arguments": [],
+              "raw": "payload"
+            },
+            "resolved_term": {
+              "kind": "variable",
+              "name": "payload",
+              "sort": null,
+              "operator": null,
+              "arguments": [],
+              "raw": "payload"
+            },
+            "fingerprint": [
+              "variable",
+              "payload",
+              null,
+              null,
+              []
+            ],
+            "origins": [
+              {
+                "kind": "state",
+                "rule": "Accept",
+                "path": "rules.Accept.premises[0].arguments[0].$",
+                "term": {
+                  "kind": "variable",
+                  "name": "payload",
+                  "sort": null,
+                  "operator": null,
+                  "arguments": [],
+                  "raw": "payload"
+                },
+                "witness": {
+                  "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+                  "span": {
+                    "source_path": null,
+                    "start_offset": 242,
+                    "end_offset": 320,
+                    "start_line": 9,
+                    "end_line": 14
+                  },
+                  "source_text": "\nrule Accept:\n  [ Pending(payload, session) ]\n  --[ Commit(payload) ]->\n  [ ]\n",
+                  "witness_sha256": "6bc02d1da8bf6940f803d040722e9426bbd9b1925227417e6afccd7f9d4ac985"
+                }
+              }
+            ],
+            "path": "rules.Accept.actions[0].arguments[0]"
+          }
+        ]
+      },
+      "diagnostics": [],
+      "source_witnesses": [
+        {
+          "witness_id": "rule:Accept",
+          "path": "syntax.rules[1]",
+          "witness_sha256": "6bc02d1da8bf6940f803d040722e9426bbd9b1925227417e6afccd7f9d4ac985",
+          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+          "span": {
+            "source_path": null,
+            "start_offset": 242,
+            "end_offset": 320,
+            "start_line": 9,
+            "end_line": 14
+          }
+        },
+        {
+          "witness_id": "lemma:executable",
+          "path": "syntax.lemmas[0]",
+          "witness_sha256": "08af44e6a11ae2c71baad98f393af1917571e4f31a092a17a3c679dc35c562be",
+          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+          "span": {
+            "source_path": null,
+            "start_offset": 320,
+            "end_offset": 379,
+            "start_line": 14,
+            "end_line": 17
+          }
+        },
+        {
+          "witness_id": "lemma:slot_binding",
+          "path": "syntax.lemmas[1]",
+          "witness_sha256": "8f7b81c3f882be13c050272e71d08130a95c67fb19a5ce5b50ff4f7a3341ba19",
+          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+          "span": {
+            "source_path": null,
+            "start_offset": 379,
+            "end_offset": 484,
+            "start_line": 17,
+            "end_line": 20
+          }
+        }
+      ],
+      "source_witness_status": "pass"
+    },
+    {
+      "id": "property_slot",
+      "kind": "native_formula_action",
+      "passed": false,
+      "verdict": "fail",
+      "evidence": {
+        "lemma": "slot_binding",
+        "action": "RequiredCreated",
+        "references": []
+      },
+      "diagnostics": [
+        {
+          "code": "native.formula_action",
+          "path": "obligations.property_slot",
+          "actual": {
+            "lemma": "slot_binding",
+            "action": "RequiredCreated",
+            "references": []
+          },
+          "expected": "the required action occurrence and arity",
+          "semantic_impact": "The property omits or changes a required semantic event.",
+          "category": "fail",
+          "evidence_hash": "866d108517cde22244a99d104edb5df217877d611580ab66fe30e10c8a824e83"
+        }
+      ],
+      "source_witnesses": [
+        {
+          "witness_id": "rule:Init",
+          "path": "syntax.rules[0]",
+          "witness_sha256": "72d4b95b708c790b4b183320db12deaa8d017dbbfc743d9db5285ff71d93cd3b",
+          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+          "span": {
+            "source_path": null,
+            "start_offset": 62,
+            "end_offset": 242,
+            "start_line": 4,
+            "end_line": 9
+          }
+        },
+        {
+          "witness_id": "lemma:slot_binding",
+          "path": "syntax.lemmas[1]",
+          "witness_sha256": "8f7b81c3f882be13c050272e71d08130a95c67fb19a5ce5b50ff4f7a3341ba19",
+          "source_sha256": "9f13f18927b015e89ecdf78a5b7f70e2d07574e26dd98c8a2a7914cd70e09a15",
+          "span": {
+            "source_path": null,
+            "start_offset": 379,
+            "end_offset": 484,
+            "start_line": 17,
+            "end_line": 20
+          }
+        }
+      ],
+      "source_witness_status": "pass"
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "native.formula_action",
+      "path": "obligations.property_slot",
+      "actual": {
+        "lemma": "slot_binding",
+        "action": "RequiredCreated",
+        "references": []
+      },
+      "expected": "the required action occurrence and arity",
+      "semantic_impact": "The property omits or changes a required semantic event.",
+      "category": "fail",
+      "evidence_hash": "866d108517cde22244a99d104edb5df217877d611580ab66fe30e10c8a824e83"
+    }
+  ],
+  "canonical_component_verdicts": {
+    "structural_observer": "pass",
+    "source_witness_integrity": "pass",
+    "tamarin_frontend_attestation": "pass"
+  },
+  "certification_sha256": "0abd3641f1613f5f0acc17daa65c0cc1f21f8d27bbc9626034acaf9fc967e1b5"
+}

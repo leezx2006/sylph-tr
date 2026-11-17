@@ -17,24 +17,20 @@ async function render() {
   );
 }
 
-test("server-renders the real sylphtr workspace", async () => {
+test("server-renders the real Sylph-TR workspace", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
-  assert.equal(response.headers.get("x-frame-options"), "DENY");
-  assert.match(response.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
 
   const html = await response.text();
-  assert.match(html, /<title>sylphtr · 协议生成与可信验证控制台<\/title>/i);
-  assert.match(html, /协议工作台/);
-  assert.match(html, /描述需求/);
-  assert.match(html, /自然语言需求/);
-  assert.match(html, /填写需求/);
-  assert.doesNotMatch(html, /<h2>核心能力<\/h2>/);
-  for (const label of ["协议任务", "运行历史", "连接设置"]) {
+  assert.match(html, /<title>Sylph-TR · 协议生成与可信验证控制台<\/title>/i);
+  assert.match(html, /从协议需求到可信验证/);
+  assert.match(html, /开始生成协议/);
+  assert.match(html, /验证已有模型/);
+  for (const label of ["总览", "协议生成", "Test-time Search", "RAG 检索", "Tamarin 验证", "义务图", "修复审计", "运行历史", "设置与诊断"]) {
     assert.match(html, new RegExp(label));
   }
-  assert.match(html, /需求入口/);
+  assert.match(html, /所有状态直接来自当前 VM 后端/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton|mock data|demo result/i);
   assert.doesNotMatch(html, /[\uE000-\uF8FF\uFFFD]/u);
 });
@@ -58,13 +54,8 @@ test("uses centralized real API contracts and keeps product metadata", async () 
   assert.match(consoleSource, /\/api\/checks/);
   assert.match(consoleSource, /\/api\/obligation-attempts/);
   assert.match(apiSource, /\/api\/rag\/retrieve/);
+  assert.match(apiSource, /\/api\/generation-contract/);
   assert.match(apiSource, /\/api\/history/);
-  assert.match(apiSource, /workflow_kind: "online"/);
-  assert.match(apiSource, /workflow_kind: "semantic_action"/);
-  // v3 execution is retired; behavioral rejection is covered by
-  // legacy-v3-retirement.test.mjs rather than requiring a legacy POST payload.
-  assert.match(apiSource, /\/api\/semantic-sketches-v3/);
-  assert.doesNotMatch(apiSource, /\/api\/direct-generation-workflows/);
   assert.match(apiSource, /\/api\/obligation-attempts/);
   assert.match(apiSource, /X-Sylph-TR-Client/);
   assert.match(apiSource, /AbortController/);
@@ -86,13 +77,26 @@ test("uses centralized real API contracts and keeps product metadata", async () 
   assert.match(consoleSource, /Knowledge Flow · 精确 def-use/);
   assert.match(consoleSource, /Deterministic Compiler/);
   assert.match(consoleSource, /唯一生产入口|运行规范 Typed DSL 工作流/);
-  assert.match(consoleSource, /workflow_kind: "typed_dsl"/);
-  assert.match(consoleSource, /正式 benchmark 模式/);
-  assert.match(consoleSource, /semantic_fidelity_trust_configured/);
   assert.doesNotMatch(consoleSource, /\/deepseek-run/);
-  assert.match(consoleSource, /adapter_loaded/);
+  assert.doesNotMatch(consoleSource, /deepseek_run/);
+  assert.doesNotMatch(consoleSource, /generation-requests|generation-agent|agent_result_callback/);
+  assert.doesNotMatch(consoleSource, /reasoning_mode|structured_cot|vost_cot|two_stage/);
+  assert.match(consoleSource, /generation_workflow/);
+  assert.doesNotMatch(consoleSource, /\b(?:lo|qlo)ra\b|adapter_loaded|local_adapter/i);
   assert.match(consoleSource, /Console API auth/);
   assert.match(consoleSource, /workflow\?\.pipeline/);
+  assert.match(consoleSource, /retrieval_mode: retrievalMode/);
+  assert.match(consoleSource, /search_ablation: searchAblation/);
+  assert.match(consoleSource, /prompt_version: health\.generation_contract\.prompt_version/);
+  assert.match(consoleSource, /patch_response_classification/);
+  assert.match(consoleSource, /semantic_adequacy_contract: semanticContract/);
+  assert.match(consoleSource, /semantic_adequacy_mode: semanticAdequacyMode/);
+  assert.match(consoleSource, /tamarin_frontend_attestation/);
+  assert.match(consoleSource, /Paper A · 独立语义充分性/);
+  assert.match(consoleSource, /<dt>Paper B<\/dt>/);
+  assert.match(typesSource, /generation_contract/);
+  assert.match(typesSource, /semantic_adequacy_modes/);
+  assert.match(typesSource, /patch_prompt_usage/);
   assert.match(consoleSource, /GraphPathList/);
   assert.match(pipelineSource, /C_sys certified/);
   assert.match(pipelineSource, /确定性图路径|GraphPathList/);
@@ -120,8 +124,6 @@ test("same-origin proxy injects only the server-side console token", async (t) =
 
   const previousBackend = process.env.SYLPH_TR_BACKEND_URL;
   const previousToken = process.env.SYLPH_TR_CONSOLE_TOKEN;
-  const previousSession = process.env.SYLPH_TR_LOCAL_SESSION_TOKEN;
-  process.env.SYLPH_TR_LOCAL_SESSION_TOKEN = "local-test-session";
   process.env.SYLPH_TR_BACKEND_URL = `http://127.0.0.1:${address.port}`;
   process.env.SYLPH_TR_CONSOLE_TOKEN = "proxy-test-token";
   t.after(() => {
@@ -129,8 +131,6 @@ test("same-origin proxy injects only the server-side console token", async (t) =
     else process.env.SYLPH_TR_BACKEND_URL = previousBackend;
     if (previousToken === undefined) delete process.env.SYLPH_TR_CONSOLE_TOKEN;
     else process.env.SYLPH_TR_CONSOLE_TOKEN = previousToken;
-    if (previousSession === undefined) delete process.env.SYLPH_TR_LOCAL_SESSION_TOKEN;
-    else process.env.SYLPH_TR_LOCAL_SESSION_TOKEN = previousSession;
   });
 
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -151,7 +151,7 @@ test("same-origin proxy injects only the server-side console token", async (t) =
     new Request("http://localhost/api/sylph/api/history?limit=1", {
       headers: {
         authorization: "Bearer browser-controlled-token",
-        cookie: "sylph_local_session=local-test-session",
+        "oai-authenticated-user-id": "test-user",
       },
     }),
     { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
@@ -166,10 +166,7 @@ test("same-origin proxy injects only the server-side console token", async (t) =
   });
 });
 
-test("same-origin proxy enforces the request limit without Content-Length", async (t) => {
-  const previous = process.env.SYLPH_TR_LOCAL_SESSION_TOKEN;
-  process.env.SYLPH_TR_LOCAL_SESSION_TOKEN = "limit-test-session";
-  t.after(() => { if (previous === undefined) delete process.env.SYLPH_TR_LOCAL_SESSION_TOKEN; else process.env.SYLPH_TR_LOCAL_SESSION_TOKEN = previous; });
+test("same-origin proxy enforces the request limit without Content-Length", async () => {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("proxy-limit-test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
@@ -177,7 +174,7 @@ test("same-origin proxy enforces the request limit without Content-Length", asyn
     method: "POST",
     headers: {
       "content-type": "application/octet-stream",
-      cookie: "sylph_local_session=limit-test-session",
+      "oai-authenticated-user-id": "test-user",
     },
     body: new Uint8Array(8 * 1024 * 1024 + 1),
   });

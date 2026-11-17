@@ -1,0 +1,86 @@
+{
+  "schema_version": "sylph-tr.native-fragment-definition/1.0",
+  "fragment_id": "NativeFragment-v1",
+  "status": "frozen-development",
+  "claim": "A bounded, source-witnessed observation fragment for contract-relative checks over native Tamarin theories.",
+  "support_levels": {
+    "structurally_supported": "the bounded observer produced a complete IR for its declared grammar; this is not acceptance",
+    "certification_supported": "structurally supported and accompanied by a source-bound passing Tamarin parse plus quit-on-warning precomputation attestation"
+  },
+  "surface": {
+    "theory": ["theory NAME", "begin", "end"],
+    "declarations": ["builtins", "free functions", "rules", "lemmas", "restrictions"],
+    "rule_forms": ["[premises] --> [conclusions]", "[premises] --[actions]-> [conclusions]", "let bindings"],
+    "terms": ["variables", "fresh/public/temporal variables", "public/natural constants", "tuples", "function application", "^", "*", "XOR", "%+", "++"],
+    "formulas": ["All", "Ex", "and", "or", "not", "implies", "iff", "action occurrence", "temporal order", "equality", "inequality"],
+    "preprocessor": ["#include with a literal relative path", "#define IDENT", "#ifdef IDENT", "#ifndef IDENT", "#else", "#endif"]
+  },
+  "equational_profiles": {
+    "supported_builtins": [
+      "hashing",
+      "symmetric-encryption",
+      "asymmetric-encryption",
+      "signing",
+      "revealing-signing",
+      "diffie-hellman",
+      "bilinear-pairing",
+      "xor",
+      "multiset",
+      "natural-numbers"
+    ],
+    "free_functions_without_equations": "supported as uninterpreted symbols",
+    "custom_equations": "UNKNOWN unless a separately versioned normalizer-sound profile is registered"
+  },
+  "analyses": {
+    "all_action_producers": true,
+    "formula_action_references": true,
+    "within_rule_let_expansion": true,
+    "fresh_input_state_origins": true,
+    "linear_persistent_state_graph": true,
+    "reachability": "delegated to source-bound Tamarin evidence"
+  },
+  "unknown_taxonomy": [
+    "native.include_context_missing",
+    "native.include_root_escape",
+    "native.include_cycle",
+    "native.include_missing",
+    "native.include_encoding",
+    "native.include_syntax",
+    "native.preprocessor_define",
+    "native.preprocessor_condition",
+    "native.preprocessor_balance",
+    "native.theory_header",
+    "native.theory_end",
+    "native.comment_syntax",
+    "native.declaration_syntax",
+    "equations.unknown_builtin",
+    "equations.custom_unregistered",
+    "equations.conflicting_arity",
+    "native.rule_syntax",
+    "native.lemma_syntax",
+    "native.restriction_syntax",
+    "native.unsupported_top_level",
+    "native.unsupported_obligation"
+  ],
+  "trusted_computing_base": [
+    "Tamarin parser and wellformedness checker",
+    "Tamarin trace semantics and prover",
+    "selected Tamarin built-in equational theories",
+    "filesystem bytes and SHA-256",
+    "NativeFragment-v1 implementation",
+    "candidate-blind human requirement interpretation"
+  ],
+  "proof_boundary": {
+    "positive_trace_lift": "requires observed traces to refine source traces",
+    "universal_obligation_lift": "requires source traces to refine observed traces",
+    "producer_coverage": "requires every acceptance producer, never only the first",
+    "equation_normalization": "requires an explicit NormalizerSound profile",
+    "acceptance": "every required component PASS; FAIL, MISSING, UNKNOWN, and PROVENANCE_ERROR reject"
+  },
+  "excluded_claims": [
+    "complete parsing or semantics of unrestricted .spthy",
+    "sound normalization of arbitrary custom equations",
+    "automatic completeness of natural-language requirement interpretation",
+    "symbolic proof implies implementation security"
+  ]
+}

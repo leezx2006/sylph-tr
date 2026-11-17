@@ -56,19 +56,12 @@ footprint, fact/action signatures, honest-trace actions and frozen lemmas.
 ## API
 
 ```json
-POST /api/generation-requests/{request_id}/deepseek-run
+POST /api/generation-workflows
 {
-  "reasoning_mode": "verifier_guided_search",
-  "beam_width": 4,
-  "candidates_per_node": 4,
-  "max_depth": 6,
-  "max_model_calls": 40,
-  "max_tamarin_calls": 30,
-  "max_wall_seconds": 600,
-  "per_tamarin_timeout": 60,
-  "max_candidates": 64,
-  "max_repair_rounds": 6,
-  "max_repeats_per_error": 3
+  "max_rounds": 5,
+  "model_call_budget": 24,
+  "tamarin_call_budget": 24,
+  "timeout_seconds": 120
 }
 ```
 

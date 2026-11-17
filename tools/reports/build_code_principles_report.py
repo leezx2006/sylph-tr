@@ -495,7 +495,7 @@ def build_report() -> Document:
         ["优先级", "问题", "底层根因", "影响"],
         [
             ["P0", "自然语言未进入 semantic_fidelity", "契约由人工预编译，缺少 NL→IR 编译器", "不能评价任意用户描述的语义忠实度"],
-            ["P0", "没有真实 Sylph-TR 模型入口", "训练、adapter、推理服务尚未固化", "当前只能评代码，不能端到端评模型生成"],
+            ["P0", "生成入口必须唯一", "历史并行生成入口会造成真值漂移", "只保留规范 Typed DSL 工作流"],
             ["P1", "AST-lite 语义覆盖有限", "不是正式 Tamarin parser/AST", "复杂嵌套、等式或宏可能漏检/误检"],
             ["P1", "API 身份与队列较弱", "标准库内存服务定位为单用户原型", "不适合公网多租户和高并发"],
             ["P1", "攻击证据未结构化", "主要保留 verdict 与输出文本", "前端难展示反例步骤和修复定位"],
@@ -510,7 +510,7 @@ def build_report() -> Document:
     roadmap = [
         ("A. 自然语言契约链", "定义 semantic_contract v3；增加 NL→结构化 IR、字段来源、置信度、人工确认和 coverage/unmapped 报告。"),
         ("B. 语义解析升级", "优先接入正式 Tamarin parser/导出 AST；AST-lite 退化为快速预检器。"),
-        ("C. 模型评测入口", "建立 generation registry，记录模型、adapter、prompt、seed、sampling 和数据 split。"),
+        ("C. 模型评测入口", "记录 provider model、prompt、seed、sampling、预算和数据 split。"),
         ("D. 证明证据结构化", "解析攻击轨迹为角色/消息/状态事件，并映射到自然语言契约字段。"),
         ("E. 服务工程化", "引入持久队列、数据库、对象存储、真实认证、配额和容器级任务隔离。"),
         ("F. 前端拆分", "拆出 api client、domain types、run state machine、results view 与 contract editor。"),

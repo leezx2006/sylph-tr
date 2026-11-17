@@ -1,0 +1,87 @@
+theory SecureClientServer
+begin
+
+builtins: asymmetric-encryption, hashing
+
+// Public key infrastructure
+functions: pk/1
+
+// Protocol roles
+functions: client/0, server/0
+
+// Protocol messages and events
+// Register public key
+rule Register_Pk:
+    [ Fr(~ltk) ]
+  --[ Register($A, pk(~ltk)) ]->
+    [ !Ltk($A, ~ltk), !Pk($A, pk(~ltk)), Out(pk(~ltk)) ]
+
+// Key reveal (for adversary capabilities)
+rule Reveal_Ltk:
+    [ !Ltk($A, ltk) ]
+  --[ RevealLtk($A) ]->
+    [ Out(ltk) ]
+
+// Client initiates a session with server
+rule Client_Init:
+    [ Fr(~k), !Pk($S, pkS) ]
+  --[ ClientInit($C, $S, ~k) ]->
+    [ St_C_1($C, $S, ~k), Out(aenc{~k}pkS) ]
+
+// Server receives the session key
+rule Server_Receive_Key:
+    [ In(aenc{k}pkS), !Ltk($S, ~ltk), !Pk($S, pk(~ltk)) ]
+  --[ ServerRecvKey($S, k) ]->
+    [ St_S_1($S, k) ]
+
+// Client sends a request
+rule Client_Send_Request:
+    [ St_C_1($C, $S, ~k), Fr(~req) ]
+  --[ ClientSendReq($C, $S, ~k, ~req) ]->
+    [ St_C_2($C, $S, ~k, ~req), Out(aenc{~req}~k) ]
+
+// Server processes request and sends response
+rule Server_Process_Request:
+    [ St_S_1($S, k), In(aenc{req}k) ]
+  --[ ServerProcessReq($S, k, req), Running($S, 'client', <$S, k, req>) ]->
+    [ St_S_2($S, k, req), Out(aenc{h(req)}k) ]
+
+// Client receives server response
+rule Client_Receive_Response:
+    [ St_C_2($C, $S, ~k, ~req), In(aenc{h(~req)}~k) ]
+  --[ ClientRecvResp($C, $S, ~k, ~req), 
+      Commit('client', $S, <$S, ~k, ~req>),
+      SessionEstablished($C, $S, ~k) ]->
+    [ St_C_3($C, $S, ~k, ~req) ]
+
+// Security lemmas
+
+// Session key secrecy
+lemma session_key_secrecy:
+    "All C S k #i.
+        SessionEstablished(C, S, k) @i ==>
+        (not (Ex #j. K(k) @j)) | (Ex #r. RevealLtk(S) @r & r < i)"
+
+// Authentication
+lemma auth_client_server:
+    "All C S k req #i.
+        Commit('client', S, <S, k, req>) @i ==>
+        (Ex #j. Running(S, 'client', <S, k, req>) @j & j < i)
+        | (Ex #r. RevealLtk(S) @r & r < i)"
+
+// Injective authentication (ensuring each session key is unique)
+lemma injective_auth:
+    "All C S k req #i #j.
+        Commit('client', S, <S, k, req>) @i &
+        Commit('client', S, <S, k, req>) @j ==>
+        #i = #j
+        | (Ex #r. RevealLtk(S) @r & r < i)"
+
+// Honest setup of session keys
+lemma honest_key_setup:
+    "All C S k #i.
+        SessionEstablished(C, S, k) @i ==>
+        (Ex #j. ClientInit(C, S, k) @j & j < i & 
+                (All #r. RevealLtk(S) @r ==> i < r))"
+
+end

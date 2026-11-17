@@ -232,7 +232,6 @@ def main() -> int:
         payload = {
             **case["input"],
             "model": args.model,
-            "reasoning_mode": "structured_cot",
             "retrieval_mode": condition,
             "max_rounds": args.max_rounds,
             "model_call_budget": args.model_call_budget,
