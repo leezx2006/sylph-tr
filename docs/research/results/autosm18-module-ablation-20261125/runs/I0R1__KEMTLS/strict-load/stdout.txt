@@ -1,0 +1,15 @@
+
+WARNING: the following wellformedness checks failed!
+
+ Formula guardedness
+====================
+
+  Lemma `matching_ephemeral_exchange_secrecy' cannot be converted to a guarded formula:
+    unguarded variable(s) '#u' in the subformula
+      "∃ #u. (K( ck ) @ #u) ∨ (K( sk ) @ #u)"
+    in the formula
+      "∀ c s th ck sk #i #j.
+        ((ClientEphemeralKeys( c, s, th, ck, sk ) @ #i) ∧
+         (ServerEphemeralKeys( s, th, ck, sk ) @ #j)) ⇒
+        (¬(∃ #u. (K( ck ) @ #u) ∨ (K( sk ) @ #u)))"
+

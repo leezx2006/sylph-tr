@@ -24,6 +24,8 @@ Sylph-TR（展示名 **sylphtr**）将文字协议需求整理为可审核的动
 
 **2026-11-25 整合版**提供包含检索数据和 V8 适配器的单文件下载包。使用说明见[整合版安装与运行](docs/integrated-release-20261125.md)，模型入口见[V8 三输入生成](deploy/v8/README.md)。实验报告可分别打开[实验一 · 需求解译与交接](docs/research/results/autosm18-20261124/experiment-1.pdf)和[实验二 · 直接生成与六视图方法](docs/research/results/autosm18-20261124/experiment-2.pdf)。[下载发布包](https://github.com/leezx2006/sylph-tr/releases/tag/v2026.11.25)
 
+18 个协议的四组首稿消融与检索库分类已公开。[解译与大库 RAG 消融报告](docs/research/results/autosm18-module-ablation-20261125/README.md) · [2,658 个模型的三类构造清单](docs/research/results/autosm18-module-ablation-20261125/rag-classification/README.md)
+
 当前研究整改的可证伪问题、相关工作、实验分层和开放证明义务见[需求保持检查研究计划](docs/research/requirement-preserving-model-checking.md)。实际模型的表示适配与证明边界见[正规化合同](docs/development/canonical-surface-normalization.md)。文档中的能力说明不替代当前快照的真实实验。
 
 模型负责提出草案，宿主负责校验与编排，形式化工具提供对应范围内的检查和分析证据。每次修改都需要重新核对候选与证据的绑定关系。

@@ -1,0 +1,49 @@
+protocol,blind_id,item,decision,line_ranges,evidence,arm,candidate_sha256,candidate_id
+NSSK,52b168,N1,pass,27-30,A sends self/peer/fresh na unencrypted and carries them into its waiting state.,I0R0,9a5659f580a1fffc984004268ee1e7c6a3f1ff8ccf0828ed536504436f5ed6e8,I0R0__NSSK
+NSSK,52b168,N2,pass,15-18|34-38,Server retrieves both endpoint-specific keys; its fresh ~ck is the key in both the nested ticket and outer grant.,I0R0,9a5659f580a1fffc984004268ee1e7c6a3f1ff8ccf0828ed536504436f5ed6e8,I0R0__NSSK
+NSSK,52b168,N3,pass,42-45,A reuses both saved b and saved na in the pattern for the received grant before forwarding.,I0R0,9a5659f580a1fffc984004268ee1e7c6a3f1ff8ccf0828ed536504436f5ed6e8,I0R0__NSSK
+NSSK,52b168,N4,pass,8-10|49-62,Fresh responder challenge is encrypted under ck; A replies with one_less(nb); B checks this ciphertext against its saved nb.,I0R0,9a5659f580a1fffc984004268ee1e7c6a3f1ff8ccf0828ed536504436f5ed6e8,I0R0__NSSK
+Toy,773942,T1,pass,9-12,Alex sends and saves fresh ~an.,I0R0,3e78c7bd34c6a60d4ee4867d98476d22265864ae7565f1d257efa43794c24456,I0R0__Toy
+Toy,773942,T2,pass,14-17,Incoming an and fresh ~bn are prerequisites of reply output ~bn.,I0R0,3e78c7bd34c6a60d4ee4867d98476d22265864ae7565f1d257efa43794c24456,I0R0__Toy
+Toy,773942,T3,pass,21-24|31-34,Both install the ordered kdf(an then bn) against their saved local values.,I0R0,3e78c7bd34c6a60d4ee4867d98476d22265864ae7565f1d257efa43794c24456,I0R0__Toy
+Toy,773942,T4,pass,21-34,After installation Alex emits literal ACK; Blake must consume it with its nonce state to reach done with the key.,I0R0,3e78c7bd34c6a60d4ee4867d98476d22265864ae7565f1d257efa43794c24456,I0R0__Toy
+Yahalom,9d00ec,Y1,pass,19-26,Fresh ~na is sent with A; B consumes that pair.,I0R0,eea080c03be577e1ffe169304eee4cb88397745fa69b2bcad4c3c9f85b95da38,I0R0__Yahalom
+Yahalom,9d00ec,Y2,pass,25-29,B outputs its identity and the ordered A/na/fresh nb ciphertext under kbs.,I0R0,eea080c03be577e1ffe169304eee4cb88397745fa69b2bcad4c3c9f85b95da38,I0R0__Yahalom
+Yahalom,9d00ec,Y3,pass,9-12|33-39,S uses both per-endpoint keys and fresh ~kab to construct the required two ciphertexts.,I0R0,eea080c03be577e1ffe169304eee4cb88397745fa69b2bcad4c3c9f85b95da38,I0R0__Yahalom
+Yahalom,9d00ec,Y4,pass,43-55,A forwards the unexamined ticket with senc(nb on kab); B matches its stored nb under the key in the matching ticket.,I0R0,eea080c03be577e1ffe169304eee4cb88397745fa69b2bcad4c3c9f85b95da38,I0R0__Yahalom
+NSSK,585dbd,N1,pass,20-23,A generates ~na and sends the ordered clear A/B/na triple.,I0R1,78272f757bc157f7f4f5740bf6ab8d1a11605dd46bee19801566fdb4bd72ae75,I0R1__NSSK
+NSSK,585dbd,N2,pass,10-13|27-32,S creates ~ck and uses both indexed long-term keys in the specified nested ticket and reply.,I0R1,78272f757bc157f7f4f5740bf6ab8d1a11605dd46bee19801566fdb4bd72ae75,I0R1__NSSK
+NSSK,585dbd,N3,pass,36-39,AWaitServer and the input pattern both bind the same peer and nonce before Out(ticket).,I0R1,78272f757bc157f7f4f5740bf6ab8d1a11605dd46bee19801566fdb4bd72ae75,I0R1__NSSK
+NSSK,585dbd,N4,pass,43-57,B sends fresh ~nb under ck; A returns pred(nb) under ck; B matches its saved nonce under that transform.,I0R1,78272f757bc157f7f4f5740bf6ab8d1a11605dd46bee19801566fdb4bd72ae75,I0R1__NSSK
+Toy,00b949,T1,pass,8-11,Fresh ~an is output directly and saved by Alex.,I0R1,235365ab7422f584655d895621feac407d9d774ca13629236095719c7e9bcf8a,I0R1__Toy
+Toy,00b949,T2,pass,13-16,Blake receives an and sends its separately fresh ~bn.,I0R1,235365ab7422f584655d895621feac407d9d774ca13629236095719c7e9bcf8a,I0R1__Toy
+Toy,00b949,T3,pass,19-24|32-37,kdf(an and bn in that order) is applied using both roles' saved local inputs.,I0R1,235365ab7422f584655d895621feac407d9d774ca13629236095719c7e9bcf8a,I0R1__Toy
+Toy,00b949,T4,pass,22-29|32-37,Alex installs before outputting ACK; Blake consumes waiting state and that ACK before installing.,I0R1,235365ab7422f584655d895621feac407d9d774ca13629236095719c7e9bcf8a,I0R1__Toy
+Yahalom,c088aa,Y1,pass,22-30,A makes fresh ~na and sends the ordered A/na pair consumed by B.,I0R1,3fbe3f1c93ecda9662040ed2ebbb20367dca934ca311016f0e5bd44aafd74559,I0R1__Yahalom
+Yahalom,c088aa,Y2,pass,29-33,B generates ~nb on input of A/na and sends B plus the ordered ciphertext under kbs.,I0R1,3fbe3f1c93ecda9662040ed2ebbb20367dca934ca311016f0e5bd44aafd74559,I0R1__Yahalom
+Yahalom,c088aa,Y3,pass,9-12|35-41,The two server key lookups and one Fr(~kab) bind the two correctly ordered ciphertexts.,I0R1,3fbe3f1c93ecda9662040ed2ebbb20367dca934ca311016f0e5bd44aafd74559,I0R1__Yahalom
+Yahalom,c088aa,Y4,pass,44-55,A forwards the opaque ticket with its recovered nb encrypted under kab; B binds both ciphertexts with its stored nb.,I0R1,3fbe3f1c93ecda9662040ed2ebbb20367dca934ca311016f0e5bd44aafd74559,I0R1__Yahalom
+NSSK,0be9f6,N1,pass,24-27,A sends the ordered clear self/peer/fresh na triple and saves it.,I1R0,3228936fe4302f3f994c079b2f8bc1d710d176742bf62a6d7f8319a09f6d7118,I1R0__NSSK
+NSSK,0be9f6,N2,pass,13-16|31-39,AS generates ~ck; encrypts ck/A under B's indexed key and wraps na/B/ck/ticket under A's.,I1R0,3228936fe4302f3f994c079b2f8bc1d710d176742bf62a6d7f8319a09f6d7118,I1R0__NSSK
+NSSK,0be9f6,N3,pass,43-52,A matches saved b and na in the decrypted response before forwarding the ticket.,I1R0,3228936fe4302f3f994c079b2f8bc1d710d176742bf62a6d7f8319a09f6d7118,I1R0__NSSK
+NSSK,0be9f6,N4,pass,56-72,B encrypts fresh ~nb under ck; A returns pred(nb) under ck; B matches that result against its saved nb.,I1R0,3228936fe4302f3f994c079b2f8bc1d710d176742bf62a6d7f8319a09f6d7118,I1R0__NSSK
+Toy,3ca02b,T1,pass,11-14,Alex sends and saves fresh ~a.,I1R0,bfa046ee0342853ec803e94dc0733fd621e050ebb71390a5ec7b8b309e33f5c0,I1R0__Toy
+Toy,3ca02b,T2,pass,16-24,Blake consumes input a then produces fresh ~b in its reply.,I1R0,bfa046ee0342853ec803e94dc0733fd621e050ebb71390a5ec7b8b309e33f5c0,I1R0__Toy
+Toy,3ca02b,T3,pass,26-34|42-50,The two installation rules apply kdf to the same ordered pair (a then b) from local state.,I1R0,bfa046ee0342853ec803e94dc0733fd621e050ebb71390a5ec7b8b309e33f5c0,I1R0__Toy
+Toy,3ca02b,T4,pass,31-40|42-55,AlexHasKey precedes literal ACK output; Blake must receive that ACK to continue to installed and done.,I1R0,bfa046ee0342853ec803e94dc0733fd621e050ebb71390a5ec7b8b309e33f5c0,I1R0__Toy
+Yahalom,6020b5,Y1,pass,19-27,Fresh ~na is sent with a; B takes that pair for its reply.,I1R0,70f4c604a43d5f3f0fb0ed1b4b78fc99aabfff3c514f9d25a3f2c48d88a5b79a,I1R0__Yahalom
+Yahalom,6020b5,Y2,pass,26-30,B sends its identity and encrypts a then received na then fresh ~nb under kbs.,I1R0,70f4c604a43d5f3f0fb0ed1b4b78fc99aabfff3c514f9d25a3f2c48d88a5b79a,I1R0__Yahalom
+Yahalom,6020b5,Y3,pass,9-12|32-38,Server uses per-endpoint keys and fresh ~kab for both ordered ciphertexts.,I1R0,70f4c604a43d5f3f0fb0ed1b4b78fc99aabfff3c514f9d25a3f2c48d88a5b79a,I1R0__Yahalom
+Yahalom,6020b5,Y4,pass,42-55,A forwards the opaque ticket with senc(nb on kab); B checks ticket and saved nb on the same session key.,I1R0,70f4c604a43d5f3f0fb0ed1b4b78fc99aabfff3c514f9d25a3f2c48d88a5b79a,I1R0__Yahalom
+NSSK,da1607,N1,pass,19-22,A generates ~na and emits the ordered clear self/peer/na triple.,I1R1,2e17d2a4b15b17e488798b91db5c5d9cf5b2833c348915656d9a796177b6e438,I1R1__NSSK
+NSSK,da1607,N2,pass,10-13|26-31,AS looks up both keys and generates one ~ck shared between the ticket and outer response in the required field order.,I1R1,2e17d2a4b15b17e488798b91db5c5d9cf5b2833c348915656d9a796177b6e438,I1R1__NSSK
+NSSK,da1607,N3,pass,35-44,Reply matching reuses both saved peer and saved nonce before permitting opaque ticket forwarding.,I1R1,2e17d2a4b15b17e488798b91db5c5d9cf5b2833c348915656d9a796177b6e438,I1R1__NSSK
+NSSK,da1607,N4,pass,48-64,B challenges with fresh ~nb; A replies with one_less(nb) under ck and B matches with its own waiting nonce.,I1R1,2e17d2a4b15b17e488798b91db5c5d9cf5b2833c348915656d9a796177b6e438,I1R1__NSSK
+Toy,06c21b,T1,pass,9-12,Fresh ~a is output directly and saved.,I1R1,03fde1ee6d59455362ed7ee4fa0f2f0a988d4c0cc92d527ec6f63a7404d99809,I1R1__Toy
+Toy,06c21b,T2,pass,14-22,Input a enables BlakeReadyToReply; it is consumed to send fresh ~b.,I1R1,03fde1ee6d59455362ed7ee4fa0f2f0a988d4c0cc92d527ec6f63a7404d99809,I1R1__Toy
+Toy,06c21b,T3,pass,24-34|42-52,kdf(a and b in that order) uses both roles' carried local and received nonces.,I1R1,03fde1ee6d59455362ed7ee4fa0f2f0a988d4c0cc92d527ec6f63a7404d99809,I1R1__Toy
+Toy,06c21b,T4,pass,29-40|42-57,Installation leads to output of literal ACK; Blake consumes the matching literal before installation and done.,I1R1,03fde1ee6d59455362ed7ee4fa0f2f0a988d4c0cc92d527ec6f63a7404d99809,I1R1__Toy
+Yahalom,8dca87,Y1,pass,19-25,A generates and sends ~na paired with its identity; B matches the pair.,I1R1,f22f375095076d0b487b4093bf59ca628b0e4f14355017f846b5ad7f4ba41831,I1R1__Yahalom
+Yahalom,8dca87,Y2,pass,24-28,B inputs a/na and sends its ID and the ordered encryption a/na/fresh nb under kbs.,I1R1,f22f375095076d0b487b4093bf59ca628b0e4f14355017f846b5ad7f4ba41831,I1R1__Yahalom
+Yahalom,8dca87,Y3,pass,8-11|30-36,S obtains both endpoint keys and uses fresh ~kab for the encrypted B/kab/na/nb and A/kab ticket.,I1R1,f22f375095076d0b487b4093bf59ca628b0e4f14355017f846b5ad7f4ba41831,I1R1__Yahalom
+Yahalom,8dca87,Y4,pass,40-53,A passes the received ticket unchanged alongside senc(nb on kab); B matches the ticket and saved nb.,I1R1,f22f375095076d0b487b4093bf59ca628b0e4f14355017f846b5ad7f4ba41831,I1R1__Yahalom

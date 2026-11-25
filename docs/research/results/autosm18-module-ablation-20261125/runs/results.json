@@ -1,0 +1,4749 @@
+[
+  {
+    "case": "I0R0__CCITT_X509_1",
+    "arm": "I0R0",
+    "protocol": "CCITT_X509_1",
+    "candidate_sha256": "8e38312506404e134790e3357bd898a4c92abd7d2310ec5e99a9e6a47cd83708",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "75912ba82ef7c2e5642f3d01dc7a8ff6441ead6d6f460dad1925395b84bcb676"
+  },
+  {
+    "case": "I0R0__Denning_Sacco",
+    "arm": "I0R0",
+    "protocol": "Denning_Sacco",
+    "candidate_sha256": "86678ca33256f7e6845827825e992feffff5e3083870f5819340fc33eadc3a81",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "timeout",
+    "receipt_sha256": "6411d422ac226234294a53fd256b757a1b523cfa88f083a5858cf23e8f0f59c7",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex run a b k t ticket #r #s #f #d.\n     not (a = b)\n     & Requested(run, a, b) @ r\n     & Issued(a, b, k, t, ticket) @ s\n     & Forwarded(run, a, b, k, t, ticket) @ f\n     & Accepted(b, a, k, t, ticket) @ d\n     & #r < #s & #s < #f & #f < #d",
+      "candidate_role_actions": {
+        "Requested": [
+          "A_request"
+        ],
+        "Issued": [
+          "S_issue"
+        ],
+        "Forwarded": [
+          "A_forward"
+        ],
+        "Accepted": [
+          "B_accept"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "Requested",
+          "Issued"
+        ],
+        [
+          "Requested",
+          "Forwarded"
+        ],
+        [
+          "Requested",
+          "Accepted"
+        ],
+        [
+          "Issued",
+          "Forwarded"
+        ],
+        [
+          "Issued",
+          "Accepted"
+        ],
+        [
+          "Forwarded",
+          "Accepted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R0__EDHOC",
+    "arm": "I0R0",
+    "protocol": "EDHOC",
+    "candidate_sha256": "4e6f581d1395c40b6d18acca4ee7e45f963a871e83f92b057f78c7d87d8247a9",
+    "generated": true,
+    "parsed": false,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "tool_error",
+    "strict_status": "not_run",
+    "endpoint_status": "parse_failed",
+    "receipt_sha256": "85e4b1c9511896ab5e07a366a4af16d9a56eef0c478c1ca546e72b833c507634"
+  },
+  {
+    "case": "I0R0__Example",
+    "arm": "I0R0",
+    "protocol": "Example",
+    "candidate_sha256": "9c3c669eff257716e87cebe78eb64ea6d8de5c0c664fcb68380b11703689f561",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "a9d24bf16633038970cbb19c530e7a1b93fc45bded66f6f02627ffc1daf4461a",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex C S k #send #reply #accept.\n     ClientSent(C, S, k) @ #send\n     & ServerResponded(S, k) @ #reply\n     & ClientAccepted(C, S, k) @ #accept\n     & #send < #reply\n     & #reply < #accept\n     & not (Ex #r. ServerCompromised(S) @ #r)",
+      "candidate_role_actions": {
+        "ClientSent": [
+          "Client_send"
+        ],
+        "ServerResponded": [
+          "Server_respond"
+        ],
+        "ClientAccepted": [
+          "Client_accept"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "ClientSent",
+          "ServerResponded"
+        ],
+        [
+          "ClientSent",
+          "ClientAccepted"
+        ],
+        [
+          "ServerResponded",
+          "ClientAccepted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R0__KEMTLS",
+    "arm": "I0R0",
+    "protocol": "KEMTLS",
+    "candidate_sha256": "0826c618f955594a4b791b3d8f78bee4da98cc7d48f34398cba33b51ae28d137",
+    "generated": true,
+    "parsed": false,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "tool_error",
+    "strict_status": "not_run",
+    "endpoint_status": "parse_failed",
+    "receipt_sha256": "5b59f33c296b412925da9c99cd5eb70bc9ebe2f7f6c9f4f31bf40a720c98844c"
+  },
+  {
+    "case": "I0R0__Kao_Chow_v1",
+    "arm": "I0R0",
+    "protocol": "Kao_Chow_v1",
+    "candidate_sha256": "7f09206ed05031a2c5eff59164514220cc3767e202d0d53ca7d3059d095142e9",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "7130f8781ed1a3d59e5efb5f4da5ff68abdfa4e5b45b0f0efe6d66cd58b5f6e7"
+  },
+  {
+    "case": "I0R0__LAK06",
+    "arm": "I0R0",
+    "protocol": "LAK06",
+    "candidate_sha256": "3f3878c0fc68f22b644986256e680f9073e3d64eaaedaf8fd327b7ce09d9df20",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "a85a56c1917feb172f66b9c4e83235eba8604e73092931071b8825569b031759"
+  },
+  {
+    "case": "I0R0__NSPK",
+    "arm": "I0R0",
+    "protocol": "NSPK",
+    "candidate_sha256": "cfcaeb7300cbf24dea715cc5aca77a342c18d8e0e15ed43bcd54801a0bcfcc7e",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "bb3e5422b194547c356da12e92822249e028de62fe3a09cbe0112d77dcaf05f6"
+  },
+  {
+    "case": "I0R0__NSSK",
+    "arm": "I0R0",
+    "protocol": "NSSK",
+    "candidate_sha256": "9a5659f580a1fffc984004268ee1e7c6a3f1ff8ccf0828ed536504436f5ed6e8",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "8256ae5ff190551f0fe43ff2849102600df8b6ab9d82432a4edd4705562ea5ae"
+  },
+  {
+    "case": "I0R0__Naxos",
+    "arm": "I0R0",
+    "protocol": "Naxos",
+    "candidate_sha256": "13d9eaf718141e0c56acb74af698fec618781aa89b416025723eb851cce10220",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "timeout",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "98cdda29299842e7bb33f288c6b9189c1b64dece92fd40e246962aba6b51c590"
+  },
+  {
+    "case": "I0R0__Neuman_Stubblebine",
+    "arm": "I0R0",
+    "protocol": "Neuman_Stubblebine",
+    "candidate_sha256": "a33f4d4a0ad1e64f13d9722629e21eec5500fc713bbbc50de4e09771e4e7cbfd",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "b99d80becd141084b84cb6e39bdd4240da121b3f9b3fadcca4cdcf73f8614de7"
+  },
+  {
+    "case": "I0R0__Otway_Rees",
+    "arm": "I0R0",
+    "protocol": "Otway_Rees",
+    "candidate_sha256": "fec5167e87937a3b29a46d2ceea49da85e7acde45e94e1beb9f79190da187a7d",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "a9e149dcdae1b69fac067d58fe4fbd2b37436eb8b388e79cb987c63653461279",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b c r1 r2 kc req1 auth1 #i #j #s #f #g.\n     not (a = b)\n     & FirstRequest(a, b, c, r1, req1) @ i\n     & SecondRequest(a, b, c, r2, req1) @ j\n     & ServiceIssue(a, b, c, r1, r2, kc, auth1) @ s\n     & SecondFinish(a, b, c, r2, kc, auth1) @ f\n     & FirstFinish(a, b, c, r1, kc, auth1) @ g\n     & i < j & j < s & s < f & f < g",
+      "candidate_role_actions": {
+        "FirstRequest": [
+          "First_Send"
+        ],
+        "SecondRequest": [
+          "Second_Send"
+        ],
+        "ServiceIssue": [
+          "Service_Issue"
+        ],
+        "SecondFinish": [
+          "Second_Accept_And_Forward"
+        ],
+        "FirstFinish": [
+          "First_Accept"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "FirstRequest",
+          "SecondRequest"
+        ],
+        [
+          "FirstRequest",
+          "ServiceIssue"
+        ],
+        [
+          "FirstRequest",
+          "SecondFinish"
+        ],
+        [
+          "FirstRequest",
+          "FirstFinish"
+        ],
+        [
+          "SecondRequest",
+          "ServiceIssue"
+        ],
+        [
+          "SecondRequest",
+          "SecondFinish"
+        ],
+        [
+          "SecondRequest",
+          "FirstFinish"
+        ],
+        [
+          "ServiceIssue",
+          "SecondFinish"
+        ],
+        [
+          "ServiceIssue",
+          "FirstFinish"
+        ],
+        [
+          "SecondFinish",
+          "FirstFinish"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R0__SPLICE",
+    "arm": "I0R0",
+    "protocol": "SPLICE",
+    "candidate_sha256": "1b35bb13c267716f138f46857293dae8e4cde2cacfae26409a0f419d12e5ee1b",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "d3ba9b707b56e3de3fed84ff857fd115f969dead2653d349af3492bd497d8586"
+  },
+  {
+    "case": "I0R0__SSH",
+    "arm": "I0R0",
+    "protocol": "SSH",
+    "candidate_sha256": "354d4756616beea0c21112b712379b4408e61fdd683c9cbaaef46104fcf2f49c",
+    "generated": true,
+    "parsed": false,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "tool_error",
+    "strict_status": "not_run",
+    "endpoint_status": "parse_failed",
+    "receipt_sha256": "9eda70746620659b89febe6b10c26b801835f3d9d6e922ed63edab97a5039cf1"
+  },
+  {
+    "case": "I0R0__Toy",
+    "arm": "I0R0",
+    "protocol": "Toy",
+    "candidate_sha256": "3e78c7bd34c6a60d4ee4867d98476d22265864ae7565f1d257efa43794c24456",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "37f2877b9c2d87242593b998da2e48ff117258d48e33ed905722d565f871c4d3",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex an bn sk #i #j #k #l #m.\n       AlexSentNonce(an) @ i\n     & BlakeSentNonce(an, bn) @ j\n     & AlexInstalled(an, bn, sk) @ k\n     & AlexDone(an, bn, sk) @ l\n     & BlakeDone(an, bn, sk) @ m\n     & i < j & j < k & k < l & l < m",
+      "candidate_role_actions": {
+        "AlexSentNonce": [
+          "Alex_Send_Nonce"
+        ],
+        "BlakeSentNonce": [
+          "Blake_Receive_Nonce_And_Reply"
+        ],
+        "AlexInstalled": [
+          "Alex_Receive_Nonce_And_Install"
+        ],
+        "AlexDone": [
+          "Alex_Send_Ack_And_Finish"
+        ],
+        "BlakeDone": [
+          "Blake_Receive_Ack_And_Finish"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "AlexSentNonce",
+          "BlakeSentNonce"
+        ],
+        [
+          "AlexSentNonce",
+          "AlexInstalled"
+        ],
+        [
+          "AlexSentNonce",
+          "AlexDone"
+        ],
+        [
+          "AlexSentNonce",
+          "BlakeDone"
+        ],
+        [
+          "BlakeSentNonce",
+          "AlexInstalled"
+        ],
+        [
+          "BlakeSentNonce",
+          "AlexDone"
+        ],
+        [
+          "BlakeSentNonce",
+          "BlakeDone"
+        ],
+        [
+          "AlexInstalled",
+          "AlexDone"
+        ],
+        [
+          "AlexInstalled",
+          "BlakeDone"
+        ],
+        [
+          "AlexDone",
+          "BlakeDone"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R0__Woo_Lam",
+    "arm": "I0R0",
+    "protocol": "Woo_Lam",
+    "candidate_sha256": "35c8f8293450dc4ec76f8fe27adaac519f83834b8ed8617ea33f40fe0abc6b77",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "e6b8bb6399feac58103d32a6a105a2483c318d70083f21c68eae70cd377e45b7",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b run nb reply #i1 #i2 #i3 #i4 #i5 #i6.\n       not (a = b)\n     & AStarted(run, a, b) @ #i1\n     & BChallenged(b, a, nb) @ #i2\n     & AReplied(run, a, b, nb, reply) @ #i3\n     & BForwarded(b, a, nb, reply) @ #i4\n     & SReturned(b, a, nb, reply) @ #i5\n     & BAccepted(b, a, nb) @ #i6\n     & #i1 < #i2 & #i2 < #i3 & #i3 < #i4 & #i4 < #i5 & #i5 < #i6",
+      "candidate_role_actions": {
+        "AStarted": [
+          "A_send_identity"
+        ],
+        "BChallenged": [
+          "B_send_challenge"
+        ],
+        "AReplied": [
+          "A_send_reply"
+        ],
+        "BForwarded": [
+          "B_forward_to_server"
+        ],
+        "SReturned": [
+          "S_return_nonce"
+        ],
+        "BAccepted": [
+          "B_accept"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "AStarted",
+          "BChallenged"
+        ],
+        [
+          "AStarted",
+          "AReplied"
+        ],
+        [
+          "AStarted",
+          "BForwarded"
+        ],
+        [
+          "AStarted",
+          "SReturned"
+        ],
+        [
+          "AStarted",
+          "BAccepted"
+        ],
+        [
+          "BChallenged",
+          "AReplied"
+        ],
+        [
+          "BChallenged",
+          "BForwarded"
+        ],
+        [
+          "BChallenged",
+          "SReturned"
+        ],
+        [
+          "BChallenged",
+          "BAccepted"
+        ],
+        [
+          "AReplied",
+          "BForwarded"
+        ],
+        [
+          "AReplied",
+          "SReturned"
+        ],
+        [
+          "AReplied",
+          "BAccepted"
+        ],
+        [
+          "BForwarded",
+          "SReturned"
+        ],
+        [
+          "BForwarded",
+          "BAccepted"
+        ],
+        [
+          "SReturned",
+          "BAccepted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R0__Yahalom",
+    "arm": "I0R0",
+    "protocol": "Yahalom",
+    "candidate_sha256": "eea080c03be577e1ffe169304eee4cb88397745fa69b2bcad4c3c9f85b95da38",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "timeout",
+    "receipt_sha256": "fd156eb19e21fcef6ac39c5ab261ef2910e08d08fe1bdc99ce077aabd723458f",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b na nb kab ticket #i #j #k #l #m.\n     not (a = b) & not (a = 'S') & not (b = 'S')\n     & A_Sent_1(a, b, na) @ i\n     & B_Sent_2(a, b, na, nb) @ j\n     & S_Sent_3(a, b, na, nb, kab, ticket) @ k\n     & A_Sent_4(a, b, na, nb, kab, ticket) @ l\n     & B_Accepted_4(a, b, na, nb, kab, ticket) @ m\n     & i < j & j < k & k < l & l < m",
+      "candidate_role_actions": {
+        "A_Sent_1": [
+          "A_send_1"
+        ],
+        "B_Sent_2": [
+          "B_receive_1_send_2"
+        ],
+        "S_Sent_3": [
+          "S_receive_2_send_3"
+        ],
+        "A_Sent_4": [
+          "A_receive_3_send_4"
+        ],
+        "B_Accepted_4": [
+          "B_receive_4"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "A_Sent_1",
+          "B_Sent_2"
+        ],
+        [
+          "A_Sent_1",
+          "S_Sent_3"
+        ],
+        [
+          "A_Sent_1",
+          "A_Sent_4"
+        ],
+        [
+          "A_Sent_1",
+          "B_Accepted_4"
+        ],
+        [
+          "B_Sent_2",
+          "S_Sent_3"
+        ],
+        [
+          "B_Sent_2",
+          "A_Sent_4"
+        ],
+        [
+          "B_Sent_2",
+          "B_Accepted_4"
+        ],
+        [
+          "S_Sent_3",
+          "A_Sent_4"
+        ],
+        [
+          "S_Sent_3",
+          "B_Accepted_4"
+        ],
+        [
+          "A_Sent_4",
+          "B_Accepted_4"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R0__sigfox",
+    "arm": "I0R0",
+    "protocol": "sigfox",
+    "candidate_sha256": "de1a4bda695294a4fd61d07ccd47645a1b477d5db081f3bb491de7db9ab3c696",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "b38dd96e612844f8b08463ba36a67585f9b048196046e18e90e8329064b50778",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b n msg #s #r.\n     not (a = b) &\n     Pushed(a, b, n, msg) @ s &\n     Received(a, b, n, msg) @ r &\n     #s < #r &\n     not (Ex p #k. Reveal(p) @ k)",
+      "candidate_role_actions": {
+        "Pushed": [
+          "Push_notification"
+        ],
+        "Received": [
+          "Receive"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "Pushed",
+          "Received"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R1__CCITT_X509_1",
+    "arm": "I0R1",
+    "protocol": "CCITT_X509_1",
+    "candidate_sha256": "f98dbb768f2604b42f0fe93ad72637bfa03feaa125c114307134b2912922561f",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "timeout",
+    "receipt_sha256": "be2db1cbc529f7a392141cd635072a45c901dab400ed2e255bc8e9ac3967596a",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b t r d k pubB #p #s #v #u.\n     not (a = b) &\n     Prepared(a, b, r) @ p &\n     Sent(a, b, t, r, <'signed_data_and_key', d, aenc(k, pubB)>) @ s &\n     ConveyedKey(a, b, t, r, d, k) @ s &\n     Accepted(a, b, t, r, <'signed_data_and_key', d, aenc(k, pubB)>, 'checked') @ v &\n     RecoveredKey(a, b, t, r, d, k) @ u &\n     p < s & s < v & v < u",
+      "candidate_role_actions": {
+        "Prepared": [
+          "A_Obtain_Return_Path_And_Generate_Nonce"
+        ],
+        "Sent": [
+          "A_Send_Basic",
+          "A_Send_Signed_Data",
+          "A_Send_Encrypted_Key"
+        ],
+        "ConveyedKey": [
+          "A_Send_Encrypted_Key"
+        ],
+        "Accepted": [
+          "B_Accept"
+        ],
+        "RecoveredKey": [
+          "B_Recover_Conveyed_Key"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "Prepared",
+          "Sent"
+        ],
+        [
+          "Prepared",
+          "ConveyedKey"
+        ],
+        [
+          "Prepared",
+          "Accepted"
+        ],
+        [
+          "Prepared",
+          "RecoveredKey"
+        ],
+        [
+          "Sent",
+          "Accepted"
+        ],
+        [
+          "Sent",
+          "RecoveredKey"
+        ],
+        [
+          "ConveyedKey",
+          "Accepted"
+        ],
+        [
+          "ConveyedKey",
+          "RecoveredKey"
+        ],
+        [
+          "Accepted",
+          "RecoveredKey"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R1__Denning_Sacco",
+    "arm": "I0R1",
+    "protocol": "Denning_Sacco",
+    "candidate_sha256": "32a5b393e80fd1dfae33be18b9e85631f2e44c7c22726b06e6af337503f6b6d8",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "timeout",
+    "receipt_sha256": "be4bcd1706f2792af62b7ae3de04d9b075119fc863b99ba2db28dc5f3da346e5",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b k t ticket #r #s #f #d.\n     Requested(a, b) @ r &\n     Issued(a, b, k, t, ticket) @ s &\n     Forwarded(a, b, k, t, ticket) @ f &\n     Accepted(b, a, k, t, ticket) @ d &\n     not (a = b) & #r < #s & #s < #f & #f < #d",
+      "candidate_role_actions": {
+        "Requested": [
+          "A_request"
+        ],
+        "Issued": [
+          "S_issue"
+        ],
+        "Forwarded": [
+          "A_forward"
+        ],
+        "Accepted": [
+          "B_accept"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "Requested",
+          "Issued"
+        ],
+        [
+          "Requested",
+          "Forwarded"
+        ],
+        [
+          "Requested",
+          "Accepted"
+        ],
+        [
+          "Issued",
+          "Forwarded"
+        ],
+        [
+          "Issued",
+          "Accepted"
+        ],
+        [
+          "Forwarded",
+          "Accepted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R1__EDHOC",
+    "arm": "I0R1",
+    "protocol": "EDHOC",
+    "candidate_sha256": "b597353f81df53472214c4e0e1a974e6c63983f5a5a3d88a48c6a6522ee9f22f",
+    "generated": true,
+    "parsed": false,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "tool_error",
+    "strict_status": "not_run",
+    "endpoint_status": "parse_failed",
+    "receipt_sha256": "617f52ac7501e29180428e748edd84ee7074aa7831171d22f9ad851892951bcc"
+  },
+  {
+    "case": "I0R1__Example",
+    "arm": "I0R1",
+    "protocol": "Example",
+    "candidate_sha256": "5b7a5957864b27b09718f57fa4cf26b092964d28930c0591ef3f601056d1e8eb",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "c19bbfabab93ed37366753af30c4f0ab3b71823065af8d821bbc77a6584ba7d7"
+  },
+  {
+    "case": "I0R1__KEMTLS",
+    "arm": "I0R1",
+    "protocol": "KEMTLS",
+    "candidate_sha256": "7993ffa8235a4da88e0cb9e33588b387d5c867b28f787112b94e6467521c7959",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "c22ce269fb28f89cee9e75aad283008c82c02605e8b7d2ede2014f0e6536aa35"
+  },
+  {
+    "case": "I0R1__Kao_Chow_v1",
+    "arm": "I0R1",
+    "protocol": "Kao_Chow_v1",
+    "candidate_sha256": "401d9dd929538a0d151daf3bb601acc80546acae9ee9e642a6f0f09de9def939",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "bcc9ad69b9f0dc4904d1057cae347393fd4c84b100fc5fb670e1eee25b82a4d0",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b na k nb ticket_a #i #j #l #m #n.\n     ARequested(a, b, na) @ i &\n     SIssued(a, b, na, k, ticket_a) @ j &\n     BChallenged(a, b, na, k, nb, ticket_a) @ l &\n     AFinished(a, b, na, k, nb) @ m &\n     BFinished(a, b, na, k, nb) @ n &\n     #i < #j & #j < #l & #l < #m & #m < #n",
+      "candidate_role_actions": {
+        "ARequested": [
+          "A_Send_1"
+        ],
+        "SIssued": [
+          "S_Receive_1_Send_2"
+        ],
+        "BChallenged": [
+          "B_Receive_2_Send_3"
+        ],
+        "AFinished": [
+          "A_Receive_3_Send_4"
+        ],
+        "BFinished": [
+          "B_Receive_4"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "ARequested",
+          "SIssued"
+        ],
+        [
+          "ARequested",
+          "BChallenged"
+        ],
+        [
+          "ARequested",
+          "AFinished"
+        ],
+        [
+          "ARequested",
+          "BFinished"
+        ],
+        [
+          "SIssued",
+          "BChallenged"
+        ],
+        [
+          "SIssued",
+          "AFinished"
+        ],
+        [
+          "SIssued",
+          "BFinished"
+        ],
+        [
+          "BChallenged",
+          "AFinished"
+        ],
+        [
+          "BChallenged",
+          "BFinished"
+        ],
+        [
+          "AFinished",
+          "BFinished"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R1__LAK06",
+    "arm": "I0R1",
+    "protocol": "LAK06",
+    "candidate_sha256": "cc8cccd965436b7a07c7c5c43e01939276ea84884fa0e2cae8c1f3820ebc49c7",
+    "generated": true,
+    "parsed": false,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "tool_error",
+    "strict_status": "not_run",
+    "endpoint_status": "parse_failed",
+    "receipt_sha256": "46e856f3acc0908a8d235e7d04350ce14967e4555a57f18cc1c06f6c53ded6cc"
+  },
+  {
+    "case": "I0R1__NSPK",
+    "arm": "I0R1",
+    "protocol": "NSPK",
+    "candidate_sha256": "804827c154ea63ef4d5f2002b68655c355c024ed1c96bd93f8aeae0e2e691fda",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "timeout",
+    "receipt_sha256": "2dde3a0d2cc947440cfef1ff79e22825f6acfac467063731dee45904e1bbddce",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b na nb #i #j #k #l.\n       not (a = b)\n     & InitiatorSentFirst(a, b, na) @ i\n     & ResponderSentReply(a, b, na, nb) @ j\n     & InitiatorSentFinal(a, b, na, nb) @ k\n     & ResponderAcceptedFinal(a, b, na, nb) @ l\n     & i < j & j < k & k < l",
+      "candidate_role_actions": {
+        "InitiatorSentFirst": [
+          "Initiator_Send_First"
+        ],
+        "ResponderSentReply": [
+          "Responder_Receive_First_Send_Reply"
+        ],
+        "InitiatorSentFinal": [
+          "Initiator_Receive_Reply_Send_Final"
+        ],
+        "ResponderAcceptedFinal": [
+          "Responder_Receive_Final"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "InitiatorSentFirst",
+          "ResponderSentReply"
+        ],
+        [
+          "InitiatorSentFirst",
+          "InitiatorSentFinal"
+        ],
+        [
+          "InitiatorSentFirst",
+          "ResponderAcceptedFinal"
+        ],
+        [
+          "ResponderSentReply",
+          "InitiatorSentFinal"
+        ],
+        [
+          "ResponderSentReply",
+          "ResponderAcceptedFinal"
+        ],
+        [
+          "InitiatorSentFinal",
+          "ResponderAcceptedFinal"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R1__NSSK",
+    "arm": "I0R1",
+    "protocol": "NSSK",
+    "candidate_sha256": "78272f757bc157f7f4f5740bf6ab8d1a11605dd46bee19801566fdb4bd72ae75",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "6cf96e498c1af65ca8a9e32df02c2ad4e4cf29756b04c201a7caaaaec5a6a0e3",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b na ck ticket nb #req #issue #fwd #challenge #answer #accept.\n     not (a = b)\n     & ARequested(a,b,na) @ req\n     & ASIssued(a,b,na,ck,ticket) @ issue\n     & AForwarded(a,b,na,ck,ticket) @ fwd\n     & BChallenged(a,b,ck,nb) @ challenge\n     & AAnswered(a,b,na,ck,nb) @ answer\n     & BAccepted(a,b,ck,nb) @ accept\n     & req < issue & issue < fwd & fwd < challenge\n     & challenge < answer & answer < accept",
+      "candidate_role_actions": {
+        "ARequested": [
+          "A_Send_Request"
+        ],
+        "ASIssued": [
+          "AS_Send_Grant"
+        ],
+        "AForwarded": [
+          "A_Forward_Ticket"
+        ],
+        "BChallenged": [
+          "B_Send_Challenge"
+        ],
+        "AAnswered": [
+          "A_Send_Answer"
+        ],
+        "BAccepted": [
+          "B_Accept_Answer"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "ARequested",
+          "ASIssued"
+        ],
+        [
+          "ARequested",
+          "AForwarded"
+        ],
+        [
+          "ARequested",
+          "BChallenged"
+        ],
+        [
+          "ARequested",
+          "AAnswered"
+        ],
+        [
+          "ARequested",
+          "BAccepted"
+        ],
+        [
+          "ASIssued",
+          "AForwarded"
+        ],
+        [
+          "ASIssued",
+          "BChallenged"
+        ],
+        [
+          "ASIssued",
+          "AAnswered"
+        ],
+        [
+          "ASIssued",
+          "BAccepted"
+        ],
+        [
+          "AForwarded",
+          "BChallenged"
+        ],
+        [
+          "AForwarded",
+          "AAnswered"
+        ],
+        [
+          "AForwarded",
+          "BAccepted"
+        ],
+        [
+          "BChallenged",
+          "AAnswered"
+        ],
+        [
+          "BChallenged",
+          "BAccepted"
+        ],
+        [
+          "AAnswered",
+          "BAccepted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R1__Naxos",
+    "arm": "I0R1",
+    "protocol": "Naxos",
+    "candidate_sha256": "af9b6284cdfd00a405a6400a53d319f1d74e63c08f211580d293b952a9e271bb",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "timeout",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "fc7e37e18c345f96aa7a572ad84009b0eb783f4b8a819bd4dd20e5d678ccc76c"
+  },
+  {
+    "case": "I0R1__Neuman_Stubblebine",
+    "arm": "I0R1",
+    "protocol": "Neuman_Stubblebine",
+    "candidate_sha256": "ba2121c42399c48c77cc71ab38cc40316ff6f593630963e477840aeffd2e0729",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "5846b7c3e18863a13a561feeb4f2d70c66bd23255ab145d688b5878cbeb9fda4"
+  },
+  {
+    "case": "I0R1__Otway_Rees",
+    "arm": "I0R1",
+    "protocol": "Otway_Rees",
+    "candidate_sha256": "36cbd0606f6483642745da292bc3fa6176660823bfb26d0e4d0834d6ab6aa3b5",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "b7c193f9939fd5e8916bcd14baffe6cf227c3b073f104f8cf31c5bb3fe8bf303",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b c r1 r2 kc req1 auth1 #i #j #s #f #g.\n       not (a = b)\n     & FirstSent(a, b, c, r1, req1) @ #i\n     & SecondSent(a, b, c, r2, req1) @ #j\n     & ServiceIssued(a, b, c, r1, r2, kc, auth1) @ #s\n     & SecondAcceptedAndForwarded(a, b, c, r2, kc, auth1) @ #f\n     & FirstAccepted(a, b, c, r1, kc, auth1) @ #g\n     & #i < #j & #j < #s & #s < #f & #f < #g",
+      "candidate_role_actions": {
+        "FirstSent": [
+          "First_sends_request"
+        ],
+        "SecondSent": [
+          "Second_adds_request"
+        ],
+        "ServiceIssued": [
+          "Service_issues_key"
+        ],
+        "SecondAcceptedAndForwarded": [
+          "Second_accepts_and_forwards"
+        ],
+        "FirstAccepted": [
+          "First_accepts"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "FirstSent",
+          "SecondSent"
+        ],
+        [
+          "FirstSent",
+          "ServiceIssued"
+        ],
+        [
+          "FirstSent",
+          "SecondAcceptedAndForwarded"
+        ],
+        [
+          "FirstSent",
+          "FirstAccepted"
+        ],
+        [
+          "SecondSent",
+          "ServiceIssued"
+        ],
+        [
+          "SecondSent",
+          "SecondAcceptedAndForwarded"
+        ],
+        [
+          "SecondSent",
+          "FirstAccepted"
+        ],
+        [
+          "ServiceIssued",
+          "SecondAcceptedAndForwarded"
+        ],
+        [
+          "ServiceIssued",
+          "FirstAccepted"
+        ],
+        [
+          "SecondAcceptedAndForwarded",
+          "FirstAccepted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R1__SPLICE",
+    "arm": "I0R1",
+    "protocol": "SPLICE",
+    "candidate_sha256": "d62e4d75cb99c392f40c75212d3d12569448bdd1673eea0221de2d7531292e62",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "333797d4dd9046e72afdd14fc99ea32a6328d34500f10135b1c2d9b758685e33",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex c s n1 n2 n3 t l ks kc request reply #i1 #i2 #i3 #i4 #i5 #i6 #i7.\n       not (c = s)\n     & ClientQuery(c,s,n1) @ i1\n     & Certified(c,s,n1,ks) @ i2\n     & ClientSend(c,s,n1,t,l,n2,ks,request) @ i3\n     & ServerQuery(s,c,n3,request) @ i4\n     & Certified(s,c,n3,kc) @ i5\n     & ServerSend(s,c,n3,t,l,n2,kc,reply) @ i6\n     & ClientComplete(c,s,n1,t,l,n2,reply) @ i7\n     & #i1 < #i2 & #i2 < #i3 & #i3 < #i4\n     & #i4 < #i5 & #i5 < #i6 & #i6 < #i7",
+      "candidate_role_actions": {
+        "ClientQuery": [
+          "C_1_request_server_key"
+        ],
+        "Certified": [
+          "AS_2_or_5_issue_certificate"
+        ],
+        "ClientSend": [
+          "C_3_send_challenge"
+        ],
+        "ServerQuery": [
+          "S_4_request_client_key"
+        ],
+        "ServerSend": [
+          "S_6_accept_and_reply"
+        ],
+        "ClientComplete": [
+          "C_6_accept_reply"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "ClientQuery",
+          "Certified"
+        ],
+        [
+          "ClientQuery",
+          "ClientSend"
+        ],
+        [
+          "ClientQuery",
+          "ServerQuery"
+        ],
+        [
+          "ClientQuery",
+          "Certified"
+        ],
+        [
+          "ClientQuery",
+          "ServerSend"
+        ],
+        [
+          "ClientQuery",
+          "ClientComplete"
+        ],
+        [
+          "Certified",
+          "ClientSend"
+        ],
+        [
+          "Certified",
+          "ServerQuery"
+        ],
+        [
+          "Certified",
+          "ServerSend"
+        ],
+        [
+          "Certified",
+          "ClientComplete"
+        ],
+        [
+          "ClientSend",
+          "ServerQuery"
+        ],
+        [
+          "ClientSend",
+          "Certified"
+        ],
+        [
+          "ClientSend",
+          "ServerSend"
+        ],
+        [
+          "ClientSend",
+          "ClientComplete"
+        ],
+        [
+          "ServerQuery",
+          "Certified"
+        ],
+        [
+          "ServerQuery",
+          "ServerSend"
+        ],
+        [
+          "ServerQuery",
+          "ClientComplete"
+        ],
+        [
+          "Certified",
+          "ServerSend"
+        ],
+        [
+          "Certified",
+          "ClientComplete"
+        ],
+        [
+          "ServerSend",
+          "ClientComplete"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R1__SSH",
+    "arm": "I0R1",
+    "protocol": "SSH",
+    "candidate_sha256": "627885a066e6be88a87d271ff6e53ac30046a0b77881e88758858d54ef3da66d",
+    "generated": true,
+    "parsed": false,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "tool_error",
+    "strict_status": "not_run",
+    "endpoint_status": "parse_failed",
+    "receipt_sha256": "d70015c25a1ce4e248c644db2d9dd06296d5909a9138f2520fb03c7a5ab28e25"
+  },
+  {
+    "case": "I0R1__Toy",
+    "arm": "I0R1",
+    "protocol": "Toy",
+    "candidate_sha256": "235365ab7422f584655d895621feac407d9d774ca13629236095719c7e9bcf8a",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "5064edcde9de15ffaba1e24f425c4ebbe819b9c1d33f7c74d6e1f343a3359151",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex an bn sk #i #j #k #l #m.\n       AlexSentNonce(an) @ i\n     & BlakeSentNonce(an, bn) @ j\n     & AlexInstalled(an, bn, sk) @ k\n     & AlexDone(an, bn, sk) @ l\n     & BlakeDone(an, bn, sk) @ m\n     & i < j & j < k & k < l & l < m",
+      "candidate_role_actions": {
+        "AlexSentNonce": [
+          "Alex_send_nonce"
+        ],
+        "BlakeSentNonce": [
+          "Blake_reply_nonce"
+        ],
+        "AlexInstalled": [
+          "Alex_install_key"
+        ],
+        "AlexDone": [
+          "Alex_send_ack"
+        ],
+        "BlakeDone": [
+          "Blake_receive_ack"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "AlexSentNonce",
+          "BlakeSentNonce"
+        ],
+        [
+          "AlexSentNonce",
+          "AlexInstalled"
+        ],
+        [
+          "AlexSentNonce",
+          "AlexDone"
+        ],
+        [
+          "AlexSentNonce",
+          "BlakeDone"
+        ],
+        [
+          "BlakeSentNonce",
+          "AlexInstalled"
+        ],
+        [
+          "BlakeSentNonce",
+          "AlexDone"
+        ],
+        [
+          "BlakeSentNonce",
+          "BlakeDone"
+        ],
+        [
+          "AlexInstalled",
+          "AlexDone"
+        ],
+        [
+          "AlexInstalled",
+          "BlakeDone"
+        ],
+        [
+          "AlexDone",
+          "BlakeDone"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R1__Woo_Lam",
+    "arm": "I0R1",
+    "protocol": "Woo_Lam",
+    "candidate_sha256": "2be6cc44fdc875c1e10a8a080aafe506edb5ee658a398051d3477342db695ba5",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "e330e8f55961d39852282b2aa69c07ab26ba11685bf04a64c6ef30a668c7356d",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b nb ka #i1 #i2 #i3 #i4 #i5 #i6.\n     not (a = b) &\n     AIdentity(a, b) @ i1 &\n     BChallenge(a, b, nb) @ i2 &\n     AReply(a, b, nb) @ i3 &\n     BRequest(a, b, nb, senc(nb, ka)) @ i4 &\n     SConfirmation(a, b, nb) @ i5 &\n     BAccept(a, b, nb) @ i6 &\n     #i1 < #i2 & #i2 < #i3 & #i3 < #i4 &\n     #i4 < #i5 & #i5 < #i6",
+      "candidate_role_actions": {
+        "AIdentity": [
+          "A_send_identity"
+        ],
+        "BChallenge": [
+          "B_send_challenge"
+        ],
+        "AReply": [
+          "A_send_reply"
+        ],
+        "BRequest": [
+          "B_send_request"
+        ],
+        "SConfirmation": [
+          "S_send_confirmation"
+        ],
+        "BAccept": [
+          "B_accept"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "AIdentity",
+          "BChallenge"
+        ],
+        [
+          "AIdentity",
+          "AReply"
+        ],
+        [
+          "AIdentity",
+          "BRequest"
+        ],
+        [
+          "AIdentity",
+          "SConfirmation"
+        ],
+        [
+          "AIdentity",
+          "BAccept"
+        ],
+        [
+          "BChallenge",
+          "AReply"
+        ],
+        [
+          "BChallenge",
+          "BRequest"
+        ],
+        [
+          "BChallenge",
+          "SConfirmation"
+        ],
+        [
+          "BChallenge",
+          "BAccept"
+        ],
+        [
+          "AReply",
+          "BRequest"
+        ],
+        [
+          "AReply",
+          "SConfirmation"
+        ],
+        [
+          "AReply",
+          "BAccept"
+        ],
+        [
+          "BRequest",
+          "SConfirmation"
+        ],
+        [
+          "BRequest",
+          "BAccept"
+        ],
+        [
+          "SConfirmation",
+          "BAccept"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I0R1__Yahalom",
+    "arm": "I0R1",
+    "protocol": "Yahalom",
+    "candidate_sha256": "3fbe3f1c93ecda9662040ed2ebbb20367dca934ca311016f0e5bd44aafd74559",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "57d92c301a1c20378282eb5c35056665817144d343b77b4569147ccf29d4a5ee"
+  },
+  {
+    "case": "I0R1__sigfox",
+    "arm": "I0R1",
+    "protocol": "sigfox",
+    "candidate_sha256": "a43616872c448123dfd10d7cf5db39e0ca89f2e9c14a9af88593d76006b03c14",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "ece4411cfdec755b0b9509eba85cbd37c30d7178326388a57d43dc2d15a50acf",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex A B na msg #s #r.\n       Pushed(A, B, na, msg) @ s\n     & Received(A, B, na, msg) @ r\n     & s < r\n     & not (A = B)\n     & not (Ex X #t. Ltk_revealed(X) @ t)",
+      "candidate_role_actions": {
+        "Pushed": [
+          "Push_notification"
+        ],
+        "Received": [
+          "Receive"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "Pushed",
+          "Received"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R0__CCITT_X509_1",
+    "arm": "I1R0",
+    "protocol": "CCITT_X509_1",
+    "candidate_sha256": "14f733c109b2b703609df033688a92678727816465a364ffa3227d0ac3a1600e",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "timeout",
+    "receipt_sha256": "997cc40e9ba9c482b0d3f5e1b6c4ceae330c1b30c7990ba160b64423fb9dd706",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b t r data k pb path d gen #p #s #v.\n     not (a = b) & t = <d, gen> &\n     Prepared(a, b, t, r, path) @ p &\n     Sent(a, b, t, r,\n          <'key-transport', t, r, b, data, aenc(k, pb)>,\n          path, <'key', k>) @ s &\n     Accepted(a, b, t, r,\n              <'key-transport', t, r, b, data, aenc(k, pb)>,\n              path, <'key', k>) @ v &\n     ClockTest('synchronized', d) @ v &\n     ReplayRecord('check', b, a, r, d, gen,\n                  h(<'key-transport', t, r, b, data, aenc(k, pb)>)) @ v &\n     #p < #s & #s < #v",
+      "candidate_role_actions": {
+        "Prepared": [
+          "A_prepare"
+        ],
+        "Sent": [
+          "A_send_basic",
+          "A_send_signed_data",
+          "A_send_key"
+        ],
+        "Accepted": [
+          "B_accept"
+        ],
+        "ClockTest": [
+          "B_accept"
+        ],
+        "ReplayRecord": [
+          "B_accept"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "Prepared",
+          "Sent"
+        ],
+        [
+          "Prepared",
+          "Accepted"
+        ],
+        [
+          "Prepared",
+          "ReplayRecord"
+        ],
+        [
+          "Sent",
+          "Accepted"
+        ],
+        [
+          "Sent",
+          "ReplayRecord"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R0__Denning_Sacco",
+    "arm": "I1R0",
+    "protocol": "Denning_Sacco",
+    "candidate_sha256": "2aec564746f72028e92060f7a2b7b7a394b4618d6e6f3a153ab1b49a89d0e291",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "fe8b7381ce70dac7f67dbd6e17a610fc40839453be2be998cf6557243c67f0d0",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex arun srun a b k t ticket #i #j #u #v #w #z.\n     not (a = b)\n     & Requested(arun, a, b) @ i\n     & RequestReceived(srun, a, b) @ j\n     & Issued(srun, a, b, k, t, ticket) @ u\n     & ReplyAccepted(arun, a, b, k, t, ticket) @ v\n     & Forwarded(arun, a, b, k, t, ticket) @ w\n     & TicketAccepted(b, a, k, t, ticket) @ z\n     & i < j & j < u & u < v & v < w & w < z",
+      "candidate_role_actions": {
+        "Requested": [
+          "A_send_request"
+        ],
+        "RequestReceived": [
+          "S_receive_request"
+        ],
+        "Issued": [
+          "S_issue_reply"
+        ],
+        "ReplyAccepted": [
+          "A_receive_reply"
+        ],
+        "Forwarded": [
+          "A_forward_ticket"
+        ],
+        "TicketAccepted": [
+          "B_accept_ticket"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "Requested",
+          "RequestReceived"
+        ],
+        [
+          "Requested",
+          "Issued"
+        ],
+        [
+          "Requested",
+          "ReplyAccepted"
+        ],
+        [
+          "Requested",
+          "Forwarded"
+        ],
+        [
+          "Requested",
+          "TicketAccepted"
+        ],
+        [
+          "RequestReceived",
+          "Issued"
+        ],
+        [
+          "RequestReceived",
+          "ReplyAccepted"
+        ],
+        [
+          "RequestReceived",
+          "Forwarded"
+        ],
+        [
+          "RequestReceived",
+          "TicketAccepted"
+        ],
+        [
+          "Issued",
+          "ReplyAccepted"
+        ],
+        [
+          "Issued",
+          "Forwarded"
+        ],
+        [
+          "Issued",
+          "TicketAccepted"
+        ],
+        [
+          "ReplyAccepted",
+          "Forwarded"
+        ],
+        [
+          "ReplyAccepted",
+          "TicketAccepted"
+        ],
+        [
+          "Forwarded",
+          "TicketAccepted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R0__EDHOC",
+    "arm": "I1R0",
+    "protocol": "EDHOC",
+    "candidate_sha256": "68c14e33a93c7a7b7fb570e6de12d920addeb948479e032e03f95d1cbbd6df66",
+    "generated": true,
+    "parsed": false,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "tool_error",
+    "strict_status": "not_run",
+    "endpoint_status": "parse_failed",
+    "receipt_sha256": "0e8d2987e7a7b4edb63e565a93fb7394f89a75f882c01d5f66d4039aa9cc442b"
+  },
+  {
+    "case": "I1R0__Example",
+    "arm": "I1R0",
+    "protocol": "Example",
+    "candidate_sha256": "a1b26681ca225a059902ae3c91571bcd2d4a06ec38a13b1e73b6a7b695b60898",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "950274631999fdb22d5f0c3a5a4e577e7ef117d0d98cbace9db59f0b5730d6f1",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex c s k #i #j #m #n.\n     ClientSent(c, s, k) @ i &\n     ServerReceived(s, k) @ j &\n     ServerReplied(s, k) @ m &\n     ClientReceived(c, s, k) @ n &\n     #i < #j & #j < #m & #m < #n &\n     not (Ex #r. ServerCompromised(s) @ r)",
+      "candidate_role_actions": {
+        "ClientSent": [
+          "ClientSend"
+        ],
+        "ServerReceived": [
+          "ServerReceive"
+        ],
+        "ServerReplied": [
+          "ServerSend"
+        ],
+        "ClientReceived": [
+          "ClientReceive"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "ClientSent",
+          "ServerReceived"
+        ],
+        [
+          "ClientSent",
+          "ServerReplied"
+        ],
+        [
+          "ClientSent",
+          "ClientReceived"
+        ],
+        [
+          "ServerReceived",
+          "ServerReplied"
+        ],
+        [
+          "ServerReceived",
+          "ClientReceived"
+        ],
+        [
+          "ServerReplied",
+          "ClientReceived"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R0__KEMTLS",
+    "arm": "I1R0",
+    "protocol": "KEMTLS",
+    "candidate_sha256": "8041fa606d2054a0c27f3300cd3fcf59b7e452ae73d32ec69d6a1c05d41d7deb",
+    "generated": true,
+    "parsed": false,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "tool_error",
+    "strict_status": "not_run",
+    "endpoint_status": "parse_failed",
+    "receipt_sha256": "daab9e99cb0cf7e04c849388f0112de326d480ca4124b86fa4ceebbbc853e3e1"
+  },
+  {
+    "case": "I1R0__Kao_Chow_v1",
+    "arm": "I1R0",
+    "protocol": "Kao_Chow_v1",
+    "candidate_sha256": "39b66f4e3cb9c6dda114ec28626eb6e0597086f59fa03e1fa79429b4b3724750",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "91ac6431f9acdf91ff153101d15d9e6b20d6b60e0e5480936d4bcc3518b9867e",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b na kab nb #req #issue #challenge #reply #done.\n     not (a = b)\n     & ARequested(a, b, na) @ req\n     & SIssued(a, b, na, kab) @ issue\n     & BChallenged(a, b, na, kab, nb) @ challenge\n     & AReplied(a, b, na, kab, nb) @ reply\n     & BCompleted(a, b, na, kab, nb) @ done\n     & #req < #issue & #issue < #challenge\n     & #challenge < #reply & #reply < #done",
+      "candidate_role_actions": {
+        "ARequested": [
+          "A_send_request"
+        ],
+        "SIssued": [
+          "S_issue_credentials"
+        ],
+        "BChallenged": [
+          "B_send_challenge"
+        ],
+        "AReplied": [
+          "A_check_and_reply"
+        ],
+        "BCompleted": [
+          "B_check_reply"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "ARequested",
+          "SIssued"
+        ],
+        [
+          "ARequested",
+          "BChallenged"
+        ],
+        [
+          "ARequested",
+          "AReplied"
+        ],
+        [
+          "ARequested",
+          "BCompleted"
+        ],
+        [
+          "SIssued",
+          "BChallenged"
+        ],
+        [
+          "SIssued",
+          "AReplied"
+        ],
+        [
+          "SIssued",
+          "BCompleted"
+        ],
+        [
+          "BChallenged",
+          "AReplied"
+        ],
+        [
+          "BChallenged",
+          "BCompleted"
+        ],
+        [
+          "AReplied",
+          "BCompleted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R0__LAK06",
+    "arm": "I1R0",
+    "protocol": "LAK06",
+    "candidate_sha256": "aefb5462a78282c647b1fcd57896b97260ba0fec12119490f69bcb6f289753e8",
+    "generated": true,
+    "parsed": false,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "tool_error",
+    "strict_status": "not_run",
+    "endpoint_status": "parse_failed",
+    "receipt_sha256": "b9b8b9800332e9c7efd3e94986e5e000e57d0a4da08bd64fd84d2eee8c8a196a"
+  },
+  {
+    "case": "I1R0__NSPK",
+    "arm": "I1R0",
+    "protocol": "NSPK",
+    "candidate_sha256": "9bbab18527d83f0d96131d310aa4ac7e748947276b2bac29beb3ee0ab93c8102",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "b583afc40445bfdeb73d969e96c7de6538f179780ce015ed907fd672a69719ad"
+  },
+  {
+    "case": "I1R0__NSSK",
+    "arm": "I1R0",
+    "protocol": "NSSK",
+    "candidate_sha256": "3228936fe4302f3f994c079b2f8bc1d710d176742bf62a6d7f8319a09f6d7118",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "a1564e9ded5db9b2912b021e948521a767f548f71624f3c309e91f62ed2d5413",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b na ck nb ticket #r #s #v #f #c #p #d.\n     not (a = b)\n     & Requested(a, b, na) @ r\n     & Issued(a, b, na, ck, ticket) @ s\n     & ReplyAccepted(a, b, na, ck, ticket) @ v\n     & Forwarded(a, b, na, ck, ticket) @ f\n     & Challenged(a, b, ck, nb, ticket) @ c\n     & Responded(a, b, na, ck, nb) @ p\n     & Completed(a, b, ck, nb) @ d\n     & r < s & s < v & v < f & f < c & c < p & p < d",
+      "candidate_role_actions": {
+        "Requested": [
+          "A_request"
+        ],
+        "Issued": [
+          "AS_reply"
+        ],
+        "ReplyAccepted": [
+          "A_check_reply"
+        ],
+        "Forwarded": [
+          "A_forward_ticket"
+        ],
+        "Challenged": [
+          "B_challenge"
+        ],
+        "Responded": [
+          "A_respond"
+        ],
+        "Completed": [
+          "B_check_response"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "Requested",
+          "Issued"
+        ],
+        [
+          "Requested",
+          "ReplyAccepted"
+        ],
+        [
+          "Requested",
+          "Forwarded"
+        ],
+        [
+          "Requested",
+          "Challenged"
+        ],
+        [
+          "Requested",
+          "Responded"
+        ],
+        [
+          "Requested",
+          "Completed"
+        ],
+        [
+          "Issued",
+          "ReplyAccepted"
+        ],
+        [
+          "Issued",
+          "Forwarded"
+        ],
+        [
+          "Issued",
+          "Challenged"
+        ],
+        [
+          "Issued",
+          "Responded"
+        ],
+        [
+          "Issued",
+          "Completed"
+        ],
+        [
+          "ReplyAccepted",
+          "Forwarded"
+        ],
+        [
+          "ReplyAccepted",
+          "Challenged"
+        ],
+        [
+          "ReplyAccepted",
+          "Responded"
+        ],
+        [
+          "ReplyAccepted",
+          "Completed"
+        ],
+        [
+          "Forwarded",
+          "Challenged"
+        ],
+        [
+          "Forwarded",
+          "Responded"
+        ],
+        [
+          "Forwarded",
+          "Completed"
+        ],
+        [
+          "Challenged",
+          "Responded"
+        ],
+        [
+          "Challenged",
+          "Completed"
+        ],
+        [
+          "Responded",
+          "Completed"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R0__Naxos",
+    "arm": "I1R0",
+    "protocol": "Naxos",
+    "candidate_sha256": "625484ab70faea8e4df1871d5874bfea922cd6181183bb71a2c7dd3c249f3b8b",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "timeout",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "f2a006b1485f375daade426fa6adc90daed665a90b1789c7a32c542bc67135bd"
+  },
+  {
+    "case": "I1R0__Neuman_Stubblebine",
+    "arm": "I1R0",
+    "protocol": "Neuman_Stubblebine",
+    "candidate_sha256": "190a35388f7cc2c23d063c768159064a972f1d299f92f8a82d92497fb74e4fd4",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "13684be1bfe9e034175a55a44467b6b8767533ef5b07b8d2d93d755d5c475e39"
+  },
+  {
+    "case": "I1R0__Otway_Rees",
+    "arm": "I1R0",
+    "protocol": "Otway_Rees",
+    "candidate_sha256": "0ce51246878b0e466c03aabee058d99c5909a7d9295fe6e515e120d8eaef259c",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "5944f094d4ffdb6dc1013a601ac5442554539f4d3cc4636cd685caa634f3fb51"
+  },
+  {
+    "case": "I1R0__SPLICE",
+    "arm": "I1R0",
+    "protocol": "SPLICE",
+    "candidate_sha256": "c9ca56813ea5ea5a5286c6d83df6d09cc9fa720a6392ebfbabf471c33c3776c9",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "1bc65eac826d13516a1016849f165c0b31680d1ef2115630f70791d0d064fa83",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex c s n1 n2 n3 kc ks auth #i1 #i2 #i3 #i4 #i5 #i6 #i7.\n       not (c = s)\n     & ClientRequest(c,s,n1,kc) @ i1\n     & CertificateIssued(c,s,n1,ks) @ i2\n     & ClientSent(c,s,n1,n2,ks,auth) @ i3\n     & ServerRequest(s,c,n3,ks,auth) @ i4\n     & CertificateIssued(s,c,n3,kc) @ i5\n     & ServerReplied(s,c,n3,n2,kc) @ i6\n     & ClientCompleted(c,s,n2) @ i7\n     & #i1 < #i2 & #i2 < #i3 & #i3 < #i4\n     & #i4 < #i5 & #i5 < #i6 & #i6 < #i7",
+      "candidate_role_actions": {
+        "ClientRequest": [
+          "C_send_1"
+        ],
+        "CertificateIssued": [
+          "AS_answer_1_or_4"
+        ],
+        "ClientSent": [
+          "C_check_2_send_3"
+        ],
+        "ServerRequest": [
+          "S_receive_3_send_4"
+        ],
+        "ServerReplied": [
+          "S_check_5_send_6"
+        ],
+        "ClientCompleted": [
+          "C_check_6"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "ClientRequest",
+          "CertificateIssued"
+        ],
+        [
+          "ClientRequest",
+          "ClientSent"
+        ],
+        [
+          "ClientRequest",
+          "ServerRequest"
+        ],
+        [
+          "ClientRequest",
+          "CertificateIssued"
+        ],
+        [
+          "ClientRequest",
+          "ServerReplied"
+        ],
+        [
+          "ClientRequest",
+          "ClientCompleted"
+        ],
+        [
+          "CertificateIssued",
+          "ClientSent"
+        ],
+        [
+          "CertificateIssued",
+          "ServerRequest"
+        ],
+        [
+          "CertificateIssued",
+          "ServerReplied"
+        ],
+        [
+          "CertificateIssued",
+          "ClientCompleted"
+        ],
+        [
+          "ClientSent",
+          "ServerRequest"
+        ],
+        [
+          "ClientSent",
+          "CertificateIssued"
+        ],
+        [
+          "ClientSent",
+          "ServerReplied"
+        ],
+        [
+          "ClientSent",
+          "ClientCompleted"
+        ],
+        [
+          "ServerRequest",
+          "CertificateIssued"
+        ],
+        [
+          "ServerRequest",
+          "ServerReplied"
+        ],
+        [
+          "ServerRequest",
+          "ClientCompleted"
+        ],
+        [
+          "CertificateIssued",
+          "ServerReplied"
+        ],
+        [
+          "CertificateIssued",
+          "ClientCompleted"
+        ],
+        [
+          "ServerReplied",
+          "ClientCompleted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R0__SSH",
+    "arm": "I1R0",
+    "protocol": "SSH",
+    "candidate_sha256": "91248f94703c4d482766abe9c82ecd1d8e971b338c54d7405d8c5f2ff871f1a9",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "timeout",
+    "receipt_sha256": "b2369802bf842aa437c4840b3919bad970611a20e455ea853adf709bc804d707",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex c sc s vc vs ic is hk m e f k hh cs ss\n      #ci #si #cv #sv #cp #sp #cn #sn #dh #reply #check\n      #ct #st #cr #sr #cc #scdone.\n       ClientIdentification(c,s,vc) @ ci\n     & ServerIdentification(sc,s,vs) @ si\n     & ReadVersion('client',c,vs) @ cv\n     & ReadVersion('server',sc,vc) @ sv\n     & Proposed('client',c,ic) @ cp\n     & Proposed('server',sc,is) @ sp\n     & Negotiated('client',c,ic,is,m) @ cn\n     & Negotiated('server',sc,ic,is,m) @ sn\n     & ClientShare(c,ic,m,e) @ dh\n     & ServerSigned(sc,s,m,<vc,vs,ic,is,hk,e,f>,k,hh) @ reply\n     & ClientVerified(c,s,'pinned',m,<vc,vs,ic,is,hk,e,f>,k,hh) @ check\n     & SentNewkeys('client',c,k,hh,hh,cs) @ ct\n     & SentNewkeys('server',sc,k,hh,hh,ss) @ st\n     & ReceivedNewkeys('client',c,k,hh,hh,ss) @ cr\n     & ReceivedNewkeys('server',sc,k,hh,hh,cs) @ sr\n     & Complete('client',c,k,hh,hh,cs,ss) @ cc\n     & Complete('server',sc,k,hh,hh,ss,cs) @ scdone\n     & ci < cp & si < sp & ci < sv & si < cv\n     & cv < cn & sv < sn\n     & cp < cn & sp < cn & cp < sn & sp < sn\n     & cn < dh & dh < reply & sn < reply & reply < check\n     & check < ct & check < cr & reply < st & reply < sr\n     & ct < sr & st < cr\n     & ct < cc & cr < cc & st < scdone & sr < scdone",
+      "candidate_role_actions": {
+        "ClientIdentification": [
+          "Client_Identify"
+        ],
+        "ServerIdentification": [
+          "Server_Identify"
+        ],
+        "ReadVersion": [
+          "Client_Read_Version",
+          "Server_Read_Version"
+        ],
+        "Proposed": [
+          "Client_Propose",
+          "Client_Propose_With_Guess",
+          "Server_Propose"
+        ],
+        "Negotiated": [
+          "Client_Negotiate",
+          "Server_Negotiate"
+        ],
+        "ClientShare": [
+          "Client_Send_Guess",
+          "Client_Send_DH_Init"
+        ],
+        "ServerSigned": [
+          "Server_DH_Reply"
+        ],
+        "ClientVerified": [
+          "Client_Check_Reply"
+        ],
+        "SentNewkeys": [
+          "Send_Newkeys"
+        ],
+        "ReceivedNewkeys": [
+          "Receive_Newkeys"
+        ],
+        "Complete": [
+          "Exchange_Complete"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "ClientIdentification",
+          "ReadVersion"
+        ],
+        [
+          "ClientIdentification",
+          "Proposed"
+        ],
+        [
+          "ClientIdentification",
+          "Negotiated"
+        ],
+        [
+          "ClientIdentification",
+          "ClientShare"
+        ],
+        [
+          "ClientIdentification",
+          "ServerSigned"
+        ],
+        [
+          "ClientIdentification",
+          "ClientVerified"
+        ],
+        [
+          "ClientIdentification",
+          "SentNewkeys"
+        ],
+        [
+          "ClientIdentification",
+          "ReceivedNewkeys"
+        ],
+        [
+          "ClientIdentification",
+          "Complete"
+        ],
+        [
+          "ServerIdentification",
+          "ReadVersion"
+        ],
+        [
+          "ServerIdentification",
+          "Proposed"
+        ],
+        [
+          "ServerIdentification",
+          "Negotiated"
+        ],
+        [
+          "ServerIdentification",
+          "ServerSigned"
+        ],
+        [
+          "ServerIdentification",
+          "ClientVerified"
+        ],
+        [
+          "ServerIdentification",
+          "SentNewkeys"
+        ],
+        [
+          "ServerIdentification",
+          "ReceivedNewkeys"
+        ],
+        [
+          "ServerIdentification",
+          "Complete"
+        ],
+        [
+          "ReadVersion",
+          "Negotiated"
+        ],
+        [
+          "ReadVersion",
+          "ClientShare"
+        ],
+        [
+          "ReadVersion",
+          "ServerSigned"
+        ],
+        [
+          "ReadVersion",
+          "ClientVerified"
+        ],
+        [
+          "ReadVersion",
+          "SentNewkeys"
+        ],
+        [
+          "ReadVersion",
+          "ReceivedNewkeys"
+        ],
+        [
+          "ReadVersion",
+          "Complete"
+        ],
+        [
+          "ReadVersion",
+          "Negotiated"
+        ],
+        [
+          "ReadVersion",
+          "ServerSigned"
+        ],
+        [
+          "ReadVersion",
+          "ClientVerified"
+        ],
+        [
+          "ReadVersion",
+          "SentNewkeys"
+        ],
+        [
+          "ReadVersion",
+          "ReceivedNewkeys"
+        ],
+        [
+          "ReadVersion",
+          "Complete"
+        ],
+        [
+          "Proposed",
+          "Negotiated"
+        ],
+        [
+          "Proposed",
+          "Negotiated"
+        ],
+        [
+          "Proposed",
+          "ClientShare"
+        ],
+        [
+          "Proposed",
+          "ServerSigned"
+        ],
+        [
+          "Proposed",
+          "ClientVerified"
+        ],
+        [
+          "Proposed",
+          "SentNewkeys"
+        ],
+        [
+          "Proposed",
+          "ReceivedNewkeys"
+        ],
+        [
+          "Proposed",
+          "Complete"
+        ],
+        [
+          "Proposed",
+          "Negotiated"
+        ],
+        [
+          "Proposed",
+          "Negotiated"
+        ],
+        [
+          "Proposed",
+          "ServerSigned"
+        ],
+        [
+          "Proposed",
+          "ClientVerified"
+        ],
+        [
+          "Proposed",
+          "SentNewkeys"
+        ],
+        [
+          "Proposed",
+          "ReceivedNewkeys"
+        ],
+        [
+          "Proposed",
+          "Complete"
+        ],
+        [
+          "Negotiated",
+          "ClientShare"
+        ],
+        [
+          "Negotiated",
+          "ServerSigned"
+        ],
+        [
+          "Negotiated",
+          "ClientVerified"
+        ],
+        [
+          "Negotiated",
+          "SentNewkeys"
+        ],
+        [
+          "Negotiated",
+          "ReceivedNewkeys"
+        ],
+        [
+          "Negotiated",
+          "Complete"
+        ],
+        [
+          "Negotiated",
+          "ServerSigned"
+        ],
+        [
+          "Negotiated",
+          "ClientVerified"
+        ],
+        [
+          "Negotiated",
+          "SentNewkeys"
+        ],
+        [
+          "Negotiated",
+          "ReceivedNewkeys"
+        ],
+        [
+          "Negotiated",
+          "Complete"
+        ],
+        [
+          "ClientShare",
+          "ServerSigned"
+        ],
+        [
+          "ClientShare",
+          "ClientVerified"
+        ],
+        [
+          "ClientShare",
+          "SentNewkeys"
+        ],
+        [
+          "ClientShare",
+          "ReceivedNewkeys"
+        ],
+        [
+          "ClientShare",
+          "Complete"
+        ],
+        [
+          "ServerSigned",
+          "ClientVerified"
+        ],
+        [
+          "ServerSigned",
+          "SentNewkeys"
+        ],
+        [
+          "ServerSigned",
+          "SentNewkeys"
+        ],
+        [
+          "ServerSigned",
+          "ReceivedNewkeys"
+        ],
+        [
+          "ServerSigned",
+          "ReceivedNewkeys"
+        ],
+        [
+          "ServerSigned",
+          "Complete"
+        ],
+        [
+          "ServerSigned",
+          "Complete"
+        ],
+        [
+          "ClientVerified",
+          "SentNewkeys"
+        ],
+        [
+          "ClientVerified",
+          "ReceivedNewkeys"
+        ],
+        [
+          "ClientVerified",
+          "ReceivedNewkeys"
+        ],
+        [
+          "ClientVerified",
+          "Complete"
+        ],
+        [
+          "ClientVerified",
+          "Complete"
+        ],
+        [
+          "SentNewkeys",
+          "ReceivedNewkeys"
+        ],
+        [
+          "SentNewkeys",
+          "Complete"
+        ],
+        [
+          "SentNewkeys",
+          "Complete"
+        ],
+        [
+          "SentNewkeys",
+          "ReceivedNewkeys"
+        ],
+        [
+          "SentNewkeys",
+          "Complete"
+        ],
+        [
+          "SentNewkeys",
+          "Complete"
+        ],
+        [
+          "ReceivedNewkeys",
+          "Complete"
+        ],
+        [
+          "ReceivedNewkeys",
+          "Complete"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R0__Toy",
+    "arm": "I1R0",
+    "protocol": "Toy",
+    "candidate_sha256": "bfa046ee0342853ec803e94dc0733fd621e050ebb71390a5ec7b8b309e33f5c0",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "9610f60e5bf0a82ec9f09f52f234f3ba4bfa74ec167e388e48210e2660a8d9af",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b sk #i #j #k #l #m #n #p #q #r.\n       AlexSentNonce(a)         @ i\n     & BlakeReceivedNonce(a)    @ j\n     & BlakeSentNonce(a, b)     @ k\n     & AlexReceivedNonce(a, b)  @ l\n     & AlexInstalled(a, b, sk)  @ m\n     & AlexDone(a, b, sk)       @ n\n     & BlakeReceivedAck(a, b)   @ p\n     & BlakeInstalled(a, b, sk) @ q\n     & BlakeDone(a, b, sk)      @ r\n     & i < j & j < k & k < l & l < m\n     & m < n & n < p & p < q & q < r",
+      "candidate_role_actions": {
+        "AlexSentNonce": [
+          "Alex_Send_Nonce"
+        ],
+        "BlakeReceivedNonce": [
+          "Blake_Receive_Nonce"
+        ],
+        "BlakeSentNonce": [
+          "Blake_Send_Nonce"
+        ],
+        "AlexReceivedNonce": [
+          "Alex_Receive_Nonce"
+        ],
+        "AlexInstalled": [
+          "Alex_Install_Key"
+        ],
+        "AlexDone": [
+          "Alex_Send_Ack"
+        ],
+        "BlakeReceivedAck": [
+          "Blake_Receive_Ack"
+        ],
+        "BlakeInstalled": [
+          "Blake_Install_Key"
+        ],
+        "BlakeDone": [
+          "Blake_Finish"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "AlexSentNonce",
+          "BlakeReceivedNonce"
+        ],
+        [
+          "AlexSentNonce",
+          "BlakeSentNonce"
+        ],
+        [
+          "AlexSentNonce",
+          "AlexReceivedNonce"
+        ],
+        [
+          "AlexSentNonce",
+          "AlexInstalled"
+        ],
+        [
+          "AlexSentNonce",
+          "AlexDone"
+        ],
+        [
+          "AlexSentNonce",
+          "BlakeReceivedAck"
+        ],
+        [
+          "AlexSentNonce",
+          "BlakeInstalled"
+        ],
+        [
+          "AlexSentNonce",
+          "BlakeDone"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "BlakeSentNonce"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "AlexReceivedNonce"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "AlexInstalled"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "AlexDone"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "BlakeReceivedAck"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "BlakeInstalled"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "BlakeDone"
+        ],
+        [
+          "BlakeSentNonce",
+          "AlexReceivedNonce"
+        ],
+        [
+          "BlakeSentNonce",
+          "AlexInstalled"
+        ],
+        [
+          "BlakeSentNonce",
+          "AlexDone"
+        ],
+        [
+          "BlakeSentNonce",
+          "BlakeReceivedAck"
+        ],
+        [
+          "BlakeSentNonce",
+          "BlakeInstalled"
+        ],
+        [
+          "BlakeSentNonce",
+          "BlakeDone"
+        ],
+        [
+          "AlexReceivedNonce",
+          "AlexInstalled"
+        ],
+        [
+          "AlexReceivedNonce",
+          "AlexDone"
+        ],
+        [
+          "AlexReceivedNonce",
+          "BlakeReceivedAck"
+        ],
+        [
+          "AlexReceivedNonce",
+          "BlakeInstalled"
+        ],
+        [
+          "AlexReceivedNonce",
+          "BlakeDone"
+        ],
+        [
+          "AlexInstalled",
+          "AlexDone"
+        ],
+        [
+          "AlexInstalled",
+          "BlakeReceivedAck"
+        ],
+        [
+          "AlexInstalled",
+          "BlakeInstalled"
+        ],
+        [
+          "AlexInstalled",
+          "BlakeDone"
+        ],
+        [
+          "AlexDone",
+          "BlakeReceivedAck"
+        ],
+        [
+          "AlexDone",
+          "BlakeInstalled"
+        ],
+        [
+          "AlexDone",
+          "BlakeDone"
+        ],
+        [
+          "BlakeReceivedAck",
+          "BlakeInstalled"
+        ],
+        [
+          "BlakeReceivedAck",
+          "BlakeDone"
+        ],
+        [
+          "BlakeInstalled",
+          "BlakeDone"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R0__Woo_Lam",
+    "arm": "I1R0",
+    "protocol": "Woo_Lam",
+    "candidate_sha256": "36ee6f8ebb6be2b99999c800f5f6a4b94fb267196c26202a9afa12b812b4930c",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "ef745f4e42aa92de0ba78051abb4a715187debd7f3d05e4a00a1e280cd0e40c9",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b sid nb reply #i1 #i2 #i3 #i4 #i5 #i6.\n       not (a = b)\n     & IdentitySent(sid, a, b) @ #i1\n     & ChallengeSent(b, a, nb) @ #i2\n     & InitiatorReplied(sid, a, b, nb, reply) @ #i3\n     & RequestSent(b, a, nb, reply) @ #i4\n     & ServerReplied(b, a, nb, reply) @ #i5\n     & ResponderAccepted(b, a, nb) @ #i6\n     & #i1 < #i2 & #i2 < #i3 & #i3 < #i4\n     & #i4 < #i5 & #i5 < #i6",
+      "candidate_role_actions": {
+        "IdentitySent": [
+          "A_send_identity"
+        ],
+        "ChallengeSent": [
+          "B_send_challenge"
+        ],
+        "InitiatorReplied": [
+          "A_answer_challenge"
+        ],
+        "RequestSent": [
+          "B_forward_reply"
+        ],
+        "ServerReplied": [
+          "S_answer_request"
+        ],
+        "ResponderAccepted": [
+          "B_accept"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "IdentitySent",
+          "ChallengeSent"
+        ],
+        [
+          "IdentitySent",
+          "InitiatorReplied"
+        ],
+        [
+          "IdentitySent",
+          "RequestSent"
+        ],
+        [
+          "IdentitySent",
+          "ServerReplied"
+        ],
+        [
+          "IdentitySent",
+          "ResponderAccepted"
+        ],
+        [
+          "ChallengeSent",
+          "InitiatorReplied"
+        ],
+        [
+          "ChallengeSent",
+          "RequestSent"
+        ],
+        [
+          "ChallengeSent",
+          "ServerReplied"
+        ],
+        [
+          "ChallengeSent",
+          "ResponderAccepted"
+        ],
+        [
+          "InitiatorReplied",
+          "RequestSent"
+        ],
+        [
+          "InitiatorReplied",
+          "ServerReplied"
+        ],
+        [
+          "InitiatorReplied",
+          "ResponderAccepted"
+        ],
+        [
+          "RequestSent",
+          "ServerReplied"
+        ],
+        [
+          "RequestSent",
+          "ResponderAccepted"
+        ],
+        [
+          "ServerReplied",
+          "ResponderAccepted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R0__Yahalom",
+    "arm": "I1R0",
+    "protocol": "Yahalom",
+    "candidate_sha256": "70f4c604a43d5f3f0fb0ed1b4b78fc99aabfff3c514f9d25a3f2c48d88a5b79a",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "timeout",
+    "receipt_sha256": "d8010390c804acda683b4fcad86eaa1eff67ee2de05171ccce067c62a4b4fa46",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b s na nb kab ticket #i #j #k #l #m.\n     not (a = b) & not (a = s) & not (b = s)\n     & AStarted(a, b, s, na) @ i\n     & BRequested(a, b, s, na, nb) @ j\n     & SIssued(a, b, s, na, nb, kab, ticket) @ k\n     & ASentFinal(a, b, s, na, nb, kab, ticket) @ l\n     & BAccepted(a, b, s, na, nb, kab, ticket) @ m\n     & i < j & j < k & k < l & l < m",
+      "candidate_role_actions": {
+        "AStarted": [
+          "A_send_1"
+        ],
+        "BRequested": [
+          "B_receive_1_send_2"
+        ],
+        "SIssued": [
+          "S_receive_2_send_3"
+        ],
+        "ASentFinal": [
+          "A_receive_3_send_4"
+        ],
+        "BAccepted": [
+          "B_receive_4"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "AStarted",
+          "BRequested"
+        ],
+        [
+          "AStarted",
+          "SIssued"
+        ],
+        [
+          "AStarted",
+          "ASentFinal"
+        ],
+        [
+          "AStarted",
+          "BAccepted"
+        ],
+        [
+          "BRequested",
+          "SIssued"
+        ],
+        [
+          "BRequested",
+          "ASentFinal"
+        ],
+        [
+          "BRequested",
+          "BAccepted"
+        ],
+        [
+          "SIssued",
+          "ASentFinal"
+        ],
+        [
+          "SIssued",
+          "BAccepted"
+        ],
+        [
+          "ASentFinal",
+          "BAccepted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R0__sigfox",
+    "arm": "I1R0",
+    "protocol": "sigfox",
+    "candidate_sha256": "590b2a91ed4082b3b251b0e8c5466309fc703f8de6437fd1cc5e95a9b05ba3f2",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "082e2092571b9b8169db00607a48b2464ce85fcc2b2da1832739dc62ecb49804",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex A B na msg #s #r.\n     Pushed(A,B,na,msg) @ s & Accepted(A,B,na,msg) @ r &\n     #s < #r & not (A = B) &\n     not (Ex X #k. Revealed(X) @ k)",
+      "candidate_role_actions": {
+        "Pushed": [
+          "Push_notification"
+        ],
+        "Accepted": [
+          "Receive"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "Pushed",
+          "Accepted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R1__CCITT_X509_1",
+    "arm": "I1R1",
+    "protocol": "CCITT_X509_1",
+    "candidate_sha256": "037456c66bc7becdcdf8b2e14c47116e862a53c57ee9dc1771f5e89354737632",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "1bfda4c8d147a96745ea483ffcd5bcb4cd904a0ea1775d81a61c5499868d36d5"
+  },
+  {
+    "case": "I1R1__Denning_Sacco",
+    "arm": "I1R1",
+    "protocol": "Denning_Sacco",
+    "candidate_sha256": "97b75acfa2822b05886c05f61227d9920fb9262416438b33869b0c1cf2895a3f",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "73dc916d43cc5556a5f3f14956dda3404319d22d07d0264ed73587dd8252da22",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b k t ticket #req #recv #issue #open #send #accept.\n     not (a = b)\n     & Requested(a, b) @ req\n     & ReceivedRequest(a, b) @ recv\n     & Issued(a, b, k, t, ticket) @ issue\n     & AcceptedReply(a, b, k, t, ticket) @ open\n     & Forwarded(a, b, k, t, ticket) @ send\n     & AcceptedTicket(a, b, k, t, ticket) @ accept\n     & #req < #recv & #recv < #issue & #issue < #open\n     & #open < #send & #send < #accept",
+      "candidate_role_actions": {
+        "Requested": [
+          "A_Request"
+        ],
+        "ReceivedRequest": [
+          "S_Receive_Request"
+        ],
+        "Issued": [
+          "S_Issue_Reply"
+        ],
+        "AcceptedReply": [
+          "A_Receive_Reply"
+        ],
+        "Forwarded": [
+          "A_Forward_Ticket"
+        ],
+        "AcceptedTicket": [
+          "B_Receive_Ticket"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "Requested",
+          "ReceivedRequest"
+        ],
+        [
+          "Requested",
+          "Issued"
+        ],
+        [
+          "Requested",
+          "AcceptedReply"
+        ],
+        [
+          "Requested",
+          "Forwarded"
+        ],
+        [
+          "Requested",
+          "AcceptedTicket"
+        ],
+        [
+          "ReceivedRequest",
+          "Issued"
+        ],
+        [
+          "ReceivedRequest",
+          "AcceptedReply"
+        ],
+        [
+          "ReceivedRequest",
+          "Forwarded"
+        ],
+        [
+          "ReceivedRequest",
+          "AcceptedTicket"
+        ],
+        [
+          "Issued",
+          "AcceptedReply"
+        ],
+        [
+          "Issued",
+          "Forwarded"
+        ],
+        [
+          "Issued",
+          "AcceptedTicket"
+        ],
+        [
+          "AcceptedReply",
+          "Forwarded"
+        ],
+        [
+          "AcceptedReply",
+          "AcceptedTicket"
+        ],
+        [
+          "Forwarded",
+          "AcceptedTicket"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R1__EDHOC",
+    "arm": "I1R1",
+    "protocol": "EDHOC",
+    "candidate_sha256": "a3851a1a7f799956d3bcfe3444643f1383338a8f664afe9b0906658f1c0d82a5",
+    "generated": true,
+    "parsed": false,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "tool_error",
+    "strict_status": "not_run",
+    "endpoint_status": "parse_failed",
+    "receipt_sha256": "f5420d681d080b89318ff5e2a81b9e689017c14e05ce882059049b7df19c3828"
+  },
+  {
+    "case": "I1R1__Example",
+    "arm": "I1R1",
+    "protocol": "Example",
+    "candidate_sha256": "ed38137833e6b0351396f1774933fa2f7f3c34db85cd5a270a499e53898570c7",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "51ed4dee927fcc9b6e841284a91cdb07b0611993f108452946a2ec86e3c12b77",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex c s k #send #receive #reply #finish.\n       ClientSent(c, s, k) @ send\n     & ServerReceived(s, k) @ receive\n     & ServerReplied(s, k) @ reply\n     & ClientReceivedReceipt(c, s, k) @ finish\n     & #send < #receive\n     & #receive < #reply\n     & #reply < #finish\n     & not (Ex #r. ServerCompromised(s) @ r)",
+      "candidate_role_actions": {
+        "ClientSent": [
+          "Client_Send"
+        ],
+        "ServerReceived": [
+          "Server_Receive"
+        ],
+        "ServerReplied": [
+          "Server_Reply"
+        ],
+        "ClientReceivedReceipt": [
+          "Client_Receive"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "ClientSent",
+          "ServerReceived"
+        ],
+        [
+          "ClientSent",
+          "ServerReplied"
+        ],
+        [
+          "ClientSent",
+          "ClientReceivedReceipt"
+        ],
+        [
+          "ServerReceived",
+          "ServerReplied"
+        ],
+        [
+          "ServerReceived",
+          "ClientReceivedReceipt"
+        ],
+        [
+          "ServerReplied",
+          "ClientReceivedReceipt"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R1__KEMTLS",
+    "arm": "I1R1",
+    "protocol": "KEMTLS",
+    "candidate_sha256": "d80702cf0e8262f04fb6a677e43dbd95c1d73b291e78cebb3ce44eb870059be1",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "8d12c774c5e7baee795abf5b3d8329aa576c4c6bd67910c02fb733de07970918",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex q s hello t p u v w ck sk dc ds\n      #i0 #i1 #i2 #i3 #i4 #i5 #i6 #i7 #i8 #i9\n      #i10 #i11 #i12 #i13 #i14 #i15.\n       ClientSyn(q,s) @ i0\n     & ServerSynAck(q,s) @ i1\n     & ClientHello(q,s,hello) @ i2\n     & ServerHello(q,s,t) @ i3\n     & ServerExtensions(q,s,t) @ i4\n     & ServerCertificate(q,s,t) @ i5\n     & ClientCertificate(q,s,p,t) @ i6\n     & ClientEncapsulation(q,s,u) @ i7\n     & ClientFinished(q,s,v,ck) @ i8\n     & ClientDataSent(q,s,v,ck,dc) @ i9\n     & ServerCheckedClientFinished(q,s,v,ck) @ i10\n     & ServerDataReceived(q,s,v,ck,dc) @ i11\n     & ServerFinished(q,s,w,ck,sk) @ i12\n     & ServerDataSent(q,s,w,sk,ds) @ i13\n     & ClientConfirmed(q,s,w,ck,sk) @ i14\n     & ClientDataReceived(q,s,w,sk,ds) @ i15\n     & i0 < i1 & i1 < i2 & i2 < i3 & i3 < i4 & i4 < i5\n     & i5 < i6 & i6 < i7 & i7 < i8 & i8 < i9 & i9 < i10\n     & i10 < i11 & i11 < i12 & i12 < i13 & i13 < i14 & i14 < i15",
+      "candidate_role_actions": {
+        "ClientSyn": [
+          "Client_SYN"
+        ],
+        "ServerSynAck": [
+          "Server_SYN_ACK"
+        ],
+        "ClientHello": [
+          "Client_Hello"
+        ],
+        "ServerHello": [
+          "Server_Hello"
+        ],
+        "ServerExtensions": [
+          "Server_Encrypted_Extensions"
+        ],
+        "ServerCertificate": [
+          "Server_Certificate"
+        ],
+        "ClientCertificate": [
+          "Client_Check_Certificate"
+        ],
+        "ClientEncapsulation": [
+          "Client_KEM_Ciphertext"
+        ],
+        "ClientFinished": [
+          "Client_Finished"
+        ],
+        "ClientDataSent": [
+          "Client_Send_Application"
+        ],
+        "ServerCheckedClientFinished": [
+          "Server_Check_Client_Finished"
+        ],
+        "ServerDataReceived": [
+          "Server_Read_Client_Application"
+        ],
+        "ServerFinished": [
+          "Server_Finished"
+        ],
+        "ServerDataSent": [
+          "Server_Send_Application"
+        ],
+        "ClientConfirmed": [
+          "Client_Check_Server_Finished"
+        ],
+        "ClientDataReceived": [
+          "Client_Read_Server_Application"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "ClientSyn",
+          "ServerSynAck"
+        ],
+        [
+          "ClientSyn",
+          "ClientHello"
+        ],
+        [
+          "ClientSyn",
+          "ServerHello"
+        ],
+        [
+          "ClientSyn",
+          "ServerExtensions"
+        ],
+        [
+          "ClientSyn",
+          "ServerCertificate"
+        ],
+        [
+          "ClientSyn",
+          "ClientCertificate"
+        ],
+        [
+          "ClientSyn",
+          "ClientEncapsulation"
+        ],
+        [
+          "ClientSyn",
+          "ClientFinished"
+        ],
+        [
+          "ClientSyn",
+          "ClientDataSent"
+        ],
+        [
+          "ClientSyn",
+          "ServerCheckedClientFinished"
+        ],
+        [
+          "ClientSyn",
+          "ServerDataReceived"
+        ],
+        [
+          "ClientSyn",
+          "ServerFinished"
+        ],
+        [
+          "ClientSyn",
+          "ServerDataSent"
+        ],
+        [
+          "ClientSyn",
+          "ClientConfirmed"
+        ],
+        [
+          "ClientSyn",
+          "ClientDataReceived"
+        ],
+        [
+          "ServerSynAck",
+          "ClientHello"
+        ],
+        [
+          "ServerSynAck",
+          "ServerHello"
+        ],
+        [
+          "ServerSynAck",
+          "ServerExtensions"
+        ],
+        [
+          "ServerSynAck",
+          "ServerCertificate"
+        ],
+        [
+          "ServerSynAck",
+          "ClientCertificate"
+        ],
+        [
+          "ServerSynAck",
+          "ClientEncapsulation"
+        ],
+        [
+          "ServerSynAck",
+          "ClientFinished"
+        ],
+        [
+          "ServerSynAck",
+          "ClientDataSent"
+        ],
+        [
+          "ServerSynAck",
+          "ServerCheckedClientFinished"
+        ],
+        [
+          "ServerSynAck",
+          "ServerDataReceived"
+        ],
+        [
+          "ServerSynAck",
+          "ServerFinished"
+        ],
+        [
+          "ServerSynAck",
+          "ServerDataSent"
+        ],
+        [
+          "ServerSynAck",
+          "ClientConfirmed"
+        ],
+        [
+          "ServerSynAck",
+          "ClientDataReceived"
+        ],
+        [
+          "ClientHello",
+          "ServerHello"
+        ],
+        [
+          "ClientHello",
+          "ServerExtensions"
+        ],
+        [
+          "ClientHello",
+          "ServerCertificate"
+        ],
+        [
+          "ClientHello",
+          "ClientCertificate"
+        ],
+        [
+          "ClientHello",
+          "ClientEncapsulation"
+        ],
+        [
+          "ClientHello",
+          "ClientFinished"
+        ],
+        [
+          "ClientHello",
+          "ClientDataSent"
+        ],
+        [
+          "ClientHello",
+          "ServerCheckedClientFinished"
+        ],
+        [
+          "ClientHello",
+          "ServerDataReceived"
+        ],
+        [
+          "ClientHello",
+          "ServerFinished"
+        ],
+        [
+          "ClientHello",
+          "ServerDataSent"
+        ],
+        [
+          "ClientHello",
+          "ClientConfirmed"
+        ],
+        [
+          "ClientHello",
+          "ClientDataReceived"
+        ],
+        [
+          "ServerHello",
+          "ServerExtensions"
+        ],
+        [
+          "ServerHello",
+          "ServerCertificate"
+        ],
+        [
+          "ServerHello",
+          "ClientCertificate"
+        ],
+        [
+          "ServerHello",
+          "ClientEncapsulation"
+        ],
+        [
+          "ServerHello",
+          "ClientFinished"
+        ],
+        [
+          "ServerHello",
+          "ClientDataSent"
+        ],
+        [
+          "ServerHello",
+          "ServerCheckedClientFinished"
+        ],
+        [
+          "ServerHello",
+          "ServerDataReceived"
+        ],
+        [
+          "ServerHello",
+          "ServerFinished"
+        ],
+        [
+          "ServerHello",
+          "ServerDataSent"
+        ],
+        [
+          "ServerHello",
+          "ClientConfirmed"
+        ],
+        [
+          "ServerHello",
+          "ClientDataReceived"
+        ],
+        [
+          "ServerExtensions",
+          "ServerCertificate"
+        ],
+        [
+          "ServerExtensions",
+          "ClientCertificate"
+        ],
+        [
+          "ServerExtensions",
+          "ClientEncapsulation"
+        ],
+        [
+          "ServerExtensions",
+          "ClientFinished"
+        ],
+        [
+          "ServerExtensions",
+          "ClientDataSent"
+        ],
+        [
+          "ServerExtensions",
+          "ServerCheckedClientFinished"
+        ],
+        [
+          "ServerExtensions",
+          "ServerDataReceived"
+        ],
+        [
+          "ServerExtensions",
+          "ServerFinished"
+        ],
+        [
+          "ServerExtensions",
+          "ServerDataSent"
+        ],
+        [
+          "ServerExtensions",
+          "ClientConfirmed"
+        ],
+        [
+          "ServerExtensions",
+          "ClientDataReceived"
+        ],
+        [
+          "ServerCertificate",
+          "ClientCertificate"
+        ],
+        [
+          "ServerCertificate",
+          "ClientEncapsulation"
+        ],
+        [
+          "ServerCertificate",
+          "ClientFinished"
+        ],
+        [
+          "ServerCertificate",
+          "ClientDataSent"
+        ],
+        [
+          "ServerCertificate",
+          "ServerCheckedClientFinished"
+        ],
+        [
+          "ServerCertificate",
+          "ServerDataReceived"
+        ],
+        [
+          "ServerCertificate",
+          "ServerFinished"
+        ],
+        [
+          "ServerCertificate",
+          "ServerDataSent"
+        ],
+        [
+          "ServerCertificate",
+          "ClientConfirmed"
+        ],
+        [
+          "ServerCertificate",
+          "ClientDataReceived"
+        ],
+        [
+          "ClientCertificate",
+          "ClientEncapsulation"
+        ],
+        [
+          "ClientCertificate",
+          "ClientFinished"
+        ],
+        [
+          "ClientCertificate",
+          "ClientDataSent"
+        ],
+        [
+          "ClientCertificate",
+          "ServerCheckedClientFinished"
+        ],
+        [
+          "ClientCertificate",
+          "ServerDataReceived"
+        ],
+        [
+          "ClientCertificate",
+          "ServerFinished"
+        ],
+        [
+          "ClientCertificate",
+          "ServerDataSent"
+        ],
+        [
+          "ClientCertificate",
+          "ClientConfirmed"
+        ],
+        [
+          "ClientCertificate",
+          "ClientDataReceived"
+        ],
+        [
+          "ClientEncapsulation",
+          "ClientFinished"
+        ],
+        [
+          "ClientEncapsulation",
+          "ClientDataSent"
+        ],
+        [
+          "ClientEncapsulation",
+          "ServerCheckedClientFinished"
+        ],
+        [
+          "ClientEncapsulation",
+          "ServerDataReceived"
+        ],
+        [
+          "ClientEncapsulation",
+          "ServerFinished"
+        ],
+        [
+          "ClientEncapsulation",
+          "ServerDataSent"
+        ],
+        [
+          "ClientEncapsulation",
+          "ClientConfirmed"
+        ],
+        [
+          "ClientEncapsulation",
+          "ClientDataReceived"
+        ],
+        [
+          "ClientFinished",
+          "ClientDataSent"
+        ],
+        [
+          "ClientFinished",
+          "ServerCheckedClientFinished"
+        ],
+        [
+          "ClientFinished",
+          "ServerDataReceived"
+        ],
+        [
+          "ClientFinished",
+          "ServerFinished"
+        ],
+        [
+          "ClientFinished",
+          "ServerDataSent"
+        ],
+        [
+          "ClientFinished",
+          "ClientConfirmed"
+        ],
+        [
+          "ClientFinished",
+          "ClientDataReceived"
+        ],
+        [
+          "ClientDataSent",
+          "ServerCheckedClientFinished"
+        ],
+        [
+          "ClientDataSent",
+          "ServerDataReceived"
+        ],
+        [
+          "ClientDataSent",
+          "ServerFinished"
+        ],
+        [
+          "ClientDataSent",
+          "ServerDataSent"
+        ],
+        [
+          "ClientDataSent",
+          "ClientConfirmed"
+        ],
+        [
+          "ClientDataSent",
+          "ClientDataReceived"
+        ],
+        [
+          "ServerCheckedClientFinished",
+          "ServerDataReceived"
+        ],
+        [
+          "ServerCheckedClientFinished",
+          "ServerFinished"
+        ],
+        [
+          "ServerCheckedClientFinished",
+          "ServerDataSent"
+        ],
+        [
+          "ServerCheckedClientFinished",
+          "ClientConfirmed"
+        ],
+        [
+          "ServerCheckedClientFinished",
+          "ClientDataReceived"
+        ],
+        [
+          "ServerDataReceived",
+          "ServerFinished"
+        ],
+        [
+          "ServerDataReceived",
+          "ServerDataSent"
+        ],
+        [
+          "ServerDataReceived",
+          "ClientConfirmed"
+        ],
+        [
+          "ServerDataReceived",
+          "ClientDataReceived"
+        ],
+        [
+          "ServerFinished",
+          "ServerDataSent"
+        ],
+        [
+          "ServerFinished",
+          "ClientConfirmed"
+        ],
+        [
+          "ServerFinished",
+          "ClientDataReceived"
+        ],
+        [
+          "ServerDataSent",
+          "ClientConfirmed"
+        ],
+        [
+          "ServerDataSent",
+          "ClientDataReceived"
+        ],
+        [
+          "ClientConfirmed",
+          "ClientDataReceived"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R1__Kao_Chow_v1",
+    "arm": "I1R1",
+    "protocol": "Kao_Chow_v1",
+    "candidate_sha256": "066d9f7fa0847d5e4d19eaf62c9a59b4262abf8840673381b32eb8cde69c23d6",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "76dd695c8c7ca0ddb288ee833ee3e6408a98187467a39cafa8c75cd795db9a95",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b na kab nb #r #s #c #p #f.\n       not (a = b)\n     & ARequested(a, b, na) @ r\n     & SIssued(a, b, na, kab) @ s\n     & BChallenged(a, b, na, kab, nb) @ c\n     & AReplied(a, b, na, kab, nb) @ p\n     & BCompleted(a, b, na, kab, nb) @ f\n     & #r < #s & #s < #c & #c < #p & #p < #f",
+      "candidate_role_actions": {
+        "ARequested": [
+          "A_send_request"
+        ],
+        "SIssued": [
+          "S_issue_credentials"
+        ],
+        "BChallenged": [
+          "B_send_challenge"
+        ],
+        "AReplied": [
+          "A_verify_and_reply"
+        ],
+        "BCompleted": [
+          "B_verify_reply"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "ARequested",
+          "SIssued"
+        ],
+        [
+          "ARequested",
+          "BChallenged"
+        ],
+        [
+          "ARequested",
+          "AReplied"
+        ],
+        [
+          "ARequested",
+          "BCompleted"
+        ],
+        [
+          "SIssued",
+          "BChallenged"
+        ],
+        [
+          "SIssued",
+          "AReplied"
+        ],
+        [
+          "SIssued",
+          "BCompleted"
+        ],
+        [
+          "BChallenged",
+          "AReplied"
+        ],
+        [
+          "BChallenged",
+          "BCompleted"
+        ],
+        [
+          "AReplied",
+          "BCompleted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R1__LAK06",
+    "arm": "I1R1",
+    "protocol": "LAK06",
+    "candidate_sha256": "1be16082a2bdb17de0c9e804df162b7e7f45a15b5905c495d552094a3f80d508",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "wellformed_error",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "9c2e22dd9be36f91c097137dec3079abf56138b30f93a5d98afbb6878e563e81"
+  },
+  {
+    "case": "I1R1__NSPK",
+    "arm": "I1R1",
+    "protocol": "NSPK",
+    "candidate_sha256": "f4f48a0a100c8ae201c74579521f969d981de17065c2fb2d9b9c2a1f77d9bc27",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "timeout",
+    "receipt_sha256": "ad24e764cf9c19fa395c06d88dbd23b78361ef38eef6dcf3e15d122b0372f473",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b na nb #i #j #k #l.\n       AliceFirst(a, b, na) @ i\n     & BobReply(a, b, na, nb) @ j\n     & AliceFinal(a, b, na, nb) @ k\n     & BobFinal(a, b, na, nb) @ l\n     & not (a = b)\n     & #i < #j & #j < #k & #k < #l",
+      "candidate_role_actions": {
+        "AliceFirst": [
+          "Alice_Send_First"
+        ],
+        "BobReply": [
+          "Bob_Send_Reply"
+        ],
+        "AliceFinal": [
+          "Alice_Send_Final"
+        ],
+        "BobFinal": [
+          "Bob_Accept_Final"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "AliceFirst",
+          "BobReply"
+        ],
+        [
+          "AliceFirst",
+          "AliceFinal"
+        ],
+        [
+          "AliceFirst",
+          "BobFinal"
+        ],
+        [
+          "BobReply",
+          "AliceFinal"
+        ],
+        [
+          "BobReply",
+          "BobFinal"
+        ],
+        [
+          "AliceFinal",
+          "BobFinal"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R1__NSSK",
+    "arm": "I1R1",
+    "protocol": "NSSK",
+    "candidate_sha256": "2e17d2a4b15b17e488798b91db5c5d9cf5b2833c348915656d9a796177b6e438",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "e9af91d63ee5a1efffe833520201fe64fc7a18609012d792b2783114ce550e19",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b na ck ticket nb #req #issue #accept #fwd #chal #resp #done.\n       not (a = b)\n     & Requested(a, b, na) @ req\n     & Issued(a, b, na, ck, ticket) @ issue\n     & AcceptedReply(a, b, na, ck, ticket) @ accept\n     & Forwarded(a, b, na, ck, ticket) @ fwd\n     & Challenged(b, a, ck, ticket, nb) @ chal\n     & Responded(a, b, na, ck, nb) @ resp\n     & Completed(b, a, ck, nb) @ done\n     & #req < #issue & #issue < #accept & #accept < #fwd\n     & #fwd < #chal & #chal < #resp & #resp < #done",
+      "candidate_role_actions": {
+        "Requested": [
+          "A_Request"
+        ],
+        "Issued": [
+          "AS_Reply"
+        ],
+        "AcceptedReply": [
+          "A_CheckReply"
+        ],
+        "Forwarded": [
+          "A_ForwardTicket"
+        ],
+        "Challenged": [
+          "B_Challenge"
+        ],
+        "Responded": [
+          "A_Respond"
+        ],
+        "Completed": [
+          "B_CheckResponse"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "Requested",
+          "Issued"
+        ],
+        [
+          "Requested",
+          "AcceptedReply"
+        ],
+        [
+          "Requested",
+          "Forwarded"
+        ],
+        [
+          "Requested",
+          "Challenged"
+        ],
+        [
+          "Requested",
+          "Responded"
+        ],
+        [
+          "Requested",
+          "Completed"
+        ],
+        [
+          "Issued",
+          "AcceptedReply"
+        ],
+        [
+          "Issued",
+          "Forwarded"
+        ],
+        [
+          "Issued",
+          "Challenged"
+        ],
+        [
+          "Issued",
+          "Responded"
+        ],
+        [
+          "Issued",
+          "Completed"
+        ],
+        [
+          "AcceptedReply",
+          "Forwarded"
+        ],
+        [
+          "AcceptedReply",
+          "Challenged"
+        ],
+        [
+          "AcceptedReply",
+          "Responded"
+        ],
+        [
+          "AcceptedReply",
+          "Completed"
+        ],
+        [
+          "Forwarded",
+          "Challenged"
+        ],
+        [
+          "Forwarded",
+          "Responded"
+        ],
+        [
+          "Forwarded",
+          "Completed"
+        ],
+        [
+          "Challenged",
+          "Responded"
+        ],
+        [
+          "Challenged",
+          "Completed"
+        ],
+        [
+          "Responded",
+          "Completed"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R1__Naxos",
+    "arm": "I1R1",
+    "protocol": "Naxos",
+    "candidate_sha256": "9ecb60c1a554815e67c3e8267154b066c16943a6c00141306af7550f331d3d0c",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "timeout",
+    "endpoint_status": "strict_load_failed",
+    "receipt_sha256": "43b053bb6b7ae879dac262993786c39cf58c870a18bd78ab808365ee900553d1"
+  },
+  {
+    "case": "I1R1__Neuman_Stubblebine",
+    "arm": "I1R1",
+    "protocol": "Neuman_Stubblebine",
+    "candidate_sha256": "f3fcfc3c6d046f6e1c3dec1eb1a364d892256e1a6f177181cbacaf429a31eebe",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "timeout",
+    "receipt_sha256": "5e514e49d0aefc8fbe03851d01773d7d6ddf082641825f662d54fdbbff1a8933",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b na nb kab tb ticket #i #j #k #l #m.\n       not (a = b)\n     & AStarted(a,b,na) @ i\n     & BRequested(a,b,na,nb,tb) @ j\n     & KIssued(a,b,na,nb,kab,tb,ticket) @ k\n     & AForwarded(a,b,b,na,nb,kab,tb,ticket) @ l\n     & BAccepted(b,a,a,na,nb,kab,tb,ticket) @ m\n     & #i < #j & #j < #k & #k < #l & #l < #m",
+      "candidate_role_actions": {
+        "AStarted": [
+          "A_Send_1"
+        ],
+        "BRequested": [
+          "B_Receive_1_Send_2"
+        ],
+        "KIssued": [
+          "K_Receive_2_Send_3"
+        ],
+        "AForwarded": [
+          "A_Receive_3_Send_4"
+        ],
+        "BAccepted": [
+          "B_Receive_4"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "AStarted",
+          "BRequested"
+        ],
+        [
+          "AStarted",
+          "KIssued"
+        ],
+        [
+          "AStarted",
+          "AForwarded"
+        ],
+        [
+          "AStarted",
+          "BAccepted"
+        ],
+        [
+          "BRequested",
+          "KIssued"
+        ],
+        [
+          "BRequested",
+          "AForwarded"
+        ],
+        [
+          "BRequested",
+          "BAccepted"
+        ],
+        [
+          "KIssued",
+          "AForwarded"
+        ],
+        [
+          "KIssued",
+          "BAccepted"
+        ],
+        [
+          "AForwarded",
+          "BAccepted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R1__Otway_Rees",
+    "arm": "I1R1",
+    "protocol": "Otway_Rees",
+    "candidate_sha256": "b2b294e50a6ad31626bd715238894bfd26ac57f35557e9a6296055b8d50ab7f4",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "e5a5d25e1d5be1d8c7f6cc05a173c1a5acd9e9b9bd1190f12bfc4d522f8c5107",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex p1 p2 c r1 r2 kc req1 req2 auth1 auth2 #i #j #s #b #a.\n       not (p1 = p2)\n     & FirstSent(p1, p2, c, r1, req1) @ i\n     & SecondSent(p1, p2, c, r2, req1, req2) @ j\n     & ServiceIssued(p1, p2, c, r1, r2, kc) @ s\n     & ServiceReplied(req1, req2, auth1, auth2) @ s\n     & SecondFinished(p1, p2, c, r2, kc) @ b\n     & SecondForwarded(c, auth1, auth2) @ b\n     & FirstReceived(c, auth1) @ a\n     & FirstFinished(p1, p2, c, r1, kc) @ a\n     & #i < #j & #j < #s & #s < #b & #b < #a",
+      "candidate_role_actions": {
+        "FirstSent": [
+          "First_party_sends_request"
+        ],
+        "SecondSent": [
+          "Second_party_adds_request"
+        ],
+        "ServiceIssued": [
+          "Service_issues_key"
+        ],
+        "ServiceReplied": [
+          "Service_issues_key"
+        ],
+        "SecondFinished": [
+          "Second_party_accepts_and_forwards"
+        ],
+        "SecondForwarded": [
+          "Second_party_accepts_and_forwards"
+        ],
+        "FirstReceived": [
+          "First_party_accepts"
+        ],
+        "FirstFinished": [
+          "First_party_accepts"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "FirstSent",
+          "SecondSent"
+        ],
+        [
+          "FirstSent",
+          "ServiceIssued"
+        ],
+        [
+          "FirstSent",
+          "ServiceReplied"
+        ],
+        [
+          "FirstSent",
+          "SecondFinished"
+        ],
+        [
+          "FirstSent",
+          "SecondForwarded"
+        ],
+        [
+          "FirstSent",
+          "FirstReceived"
+        ],
+        [
+          "FirstSent",
+          "FirstFinished"
+        ],
+        [
+          "SecondSent",
+          "ServiceIssued"
+        ],
+        [
+          "SecondSent",
+          "ServiceReplied"
+        ],
+        [
+          "SecondSent",
+          "SecondFinished"
+        ],
+        [
+          "SecondSent",
+          "SecondForwarded"
+        ],
+        [
+          "SecondSent",
+          "FirstReceived"
+        ],
+        [
+          "SecondSent",
+          "FirstFinished"
+        ],
+        [
+          "ServiceIssued",
+          "SecondFinished"
+        ],
+        [
+          "ServiceIssued",
+          "SecondForwarded"
+        ],
+        [
+          "ServiceIssued",
+          "FirstReceived"
+        ],
+        [
+          "ServiceIssued",
+          "FirstFinished"
+        ],
+        [
+          "ServiceReplied",
+          "SecondForwarded"
+        ],
+        [
+          "ServiceReplied",
+          "FirstReceived"
+        ],
+        [
+          "SecondFinished",
+          "FirstReceived"
+        ],
+        [
+          "SecondFinished",
+          "FirstFinished"
+        ],
+        [
+          "SecondForwarded",
+          "FirstReceived"
+        ],
+        [
+          "SecondForwarded",
+          "FirstFinished"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R1__SPLICE",
+    "arm": "I1R1",
+    "protocol": "SPLICE",
+    "candidate_sha256": "79ac8a951390ec487b85a15f38838899009f0158cc82c27a697897eb0811fda8",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "timeout",
+    "receipt_sha256": "0ed71d69d1b7b63a48225392434546cec65d04e50454586ad4eacb420d462824",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex c s n1 n2 n3 t l skC pubS #i1 #i2 #i3 #i4 #i5 #i6 #i7.\n       not (c = s)\n     & ClientRequested(c, s, n1) @ i1\n     & CertificateIssued(c, s, n1, pubS) @ i2\n     & ClientSent(c, s, n1, n2, t, l, pk(skC), pubS) @ i3\n     & ServerRequested(s, c, n3,\n         <<c, t, l, aenc(n2, pubS)>,\n          sign(<c, t, l, aenc(n2, pubS)>, skC)>) @ i4\n     & CertificateIssued(s, c, n3, pk(skC)) @ i5\n     & ServerReplied(s, c, n3, n2, t, l, pk(skC), pubS) @ i6\n     & ClientCompleted(c, s, n1, n2, t, l) @ i7\n     & #i1 < #i2 & #i2 < #i3 & #i3 < #i4\n     & #i4 < #i5 & #i5 < #i6 & #i6 < #i7",
+      "candidate_role_actions": {
+        "ClientRequested": [
+          "Client_request"
+        ],
+        "CertificateIssued": [
+          "Authority_answer"
+        ],
+        "ClientSent": [
+          "Client_send_authenticator"
+        ],
+        "ServerRequested": [
+          "Server_request"
+        ],
+        "ServerReplied": [
+          "Server_reply"
+        ],
+        "ClientCompleted": [
+          "Client_accept_reply"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "ClientRequested",
+          "CertificateIssued"
+        ],
+        [
+          "ClientRequested",
+          "ClientSent"
+        ],
+        [
+          "ClientRequested",
+          "ServerRequested"
+        ],
+        [
+          "ClientRequested",
+          "CertificateIssued"
+        ],
+        [
+          "ClientRequested",
+          "ServerReplied"
+        ],
+        [
+          "ClientRequested",
+          "ClientCompleted"
+        ],
+        [
+          "CertificateIssued",
+          "ClientSent"
+        ],
+        [
+          "CertificateIssued",
+          "ServerRequested"
+        ],
+        [
+          "CertificateIssued",
+          "ServerReplied"
+        ],
+        [
+          "CertificateIssued",
+          "ClientCompleted"
+        ],
+        [
+          "ClientSent",
+          "ServerRequested"
+        ],
+        [
+          "ClientSent",
+          "CertificateIssued"
+        ],
+        [
+          "ClientSent",
+          "ServerReplied"
+        ],
+        [
+          "ClientSent",
+          "ClientCompleted"
+        ],
+        [
+          "ServerRequested",
+          "CertificateIssued"
+        ],
+        [
+          "ServerRequested",
+          "ServerReplied"
+        ],
+        [
+          "ServerRequested",
+          "ClientCompleted"
+        ],
+        [
+          "CertificateIssued",
+          "ServerReplied"
+        ],
+        [
+          "CertificateIssued",
+          "ClientCompleted"
+        ],
+        [
+          "ServerReplied",
+          "ClientCompleted"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R1__SSH",
+    "arm": "I1R1",
+    "protocol": "SSH",
+    "candidate_sha256": "1a54253aeb8a0e3d9c56350076790da726fe825d3eb82a6a45d267302252460e",
+    "generated": true,
+    "parsed": false,
+    "strict_loaded": false,
+    "endpoint_witness_verified": false,
+    "parse_status": "tool_error",
+    "strict_status": "not_run",
+    "endpoint_status": "parse_failed",
+    "receipt_sha256": "df0fd87546511f21653686bba302984ba81b161938bbf3b6373c310c95694d45"
+  },
+  {
+    "case": "I1R1__Toy",
+    "arm": "I1R1",
+    "protocol": "Toy",
+    "candidate_sha256": "03fde1ee6d59455362ed7ee4fa0f2f0a988d4c0cc92d527ec6f63a7404d99809",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "5d6ea784f566422db3d2f1b39e70ae3bd8ff830f7e2e1edcf2a1868841bde62e",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex run a b sk #i1 #i2 #i3 #i4 #i5 #i6 #i7 #i8 #i9.\n       AlexSentNonce(a)                 @ #i1\n     & BlakeReceivedNonce(run, a)       @ #i2\n     & BlakeSentNonce(run, a, b)        @ #i3\n     & AlexReceivedNonce(a, b)          @ #i4\n     & AlexInstalled(a, b, sk)          @ #i5\n     & AlexDone(a, b, sk)               @ #i6\n     & BlakeReceivedAck(run, a, b)      @ #i7\n     & BlakeInstalled(run, a, b, sk)    @ #i8\n     & BlakeDone(run, a, b, sk)         @ #i9\n     & #i1 < #i2 & #i2 < #i3 & #i3 < #i4 & #i4 < #i5\n     & #i5 < #i6 & #i6 < #i7 & #i7 < #i8 & #i8 < #i9",
+      "candidate_role_actions": {
+        "AlexSentNonce": [
+          "Alex_send_nonce"
+        ],
+        "BlakeReceivedNonce": [
+          "Blake_receive_nonce"
+        ],
+        "BlakeSentNonce": [
+          "Blake_send_nonce"
+        ],
+        "AlexReceivedNonce": [
+          "Alex_receive_nonce"
+        ],
+        "AlexInstalled": [
+          "Alex_install_key"
+        ],
+        "AlexDone": [
+          "Alex_send_ack_and_finish"
+        ],
+        "BlakeReceivedAck": [
+          "Blake_receive_ack"
+        ],
+        "BlakeInstalled": [
+          "Blake_install_key"
+        ],
+        "BlakeDone": [
+          "Blake_finish"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "AlexSentNonce",
+          "BlakeReceivedNonce"
+        ],
+        [
+          "AlexSentNonce",
+          "BlakeSentNonce"
+        ],
+        [
+          "AlexSentNonce",
+          "AlexReceivedNonce"
+        ],
+        [
+          "AlexSentNonce",
+          "AlexInstalled"
+        ],
+        [
+          "AlexSentNonce",
+          "AlexDone"
+        ],
+        [
+          "AlexSentNonce",
+          "BlakeReceivedAck"
+        ],
+        [
+          "AlexSentNonce",
+          "BlakeInstalled"
+        ],
+        [
+          "AlexSentNonce",
+          "BlakeDone"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "BlakeSentNonce"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "AlexReceivedNonce"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "AlexInstalled"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "AlexDone"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "BlakeReceivedAck"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "BlakeInstalled"
+        ],
+        [
+          "BlakeReceivedNonce",
+          "BlakeDone"
+        ],
+        [
+          "BlakeSentNonce",
+          "AlexReceivedNonce"
+        ],
+        [
+          "BlakeSentNonce",
+          "AlexInstalled"
+        ],
+        [
+          "BlakeSentNonce",
+          "AlexDone"
+        ],
+        [
+          "BlakeSentNonce",
+          "BlakeReceivedAck"
+        ],
+        [
+          "BlakeSentNonce",
+          "BlakeInstalled"
+        ],
+        [
+          "BlakeSentNonce",
+          "BlakeDone"
+        ],
+        [
+          "AlexReceivedNonce",
+          "AlexInstalled"
+        ],
+        [
+          "AlexReceivedNonce",
+          "AlexDone"
+        ],
+        [
+          "AlexReceivedNonce",
+          "BlakeReceivedAck"
+        ],
+        [
+          "AlexReceivedNonce",
+          "BlakeInstalled"
+        ],
+        [
+          "AlexReceivedNonce",
+          "BlakeDone"
+        ],
+        [
+          "AlexInstalled",
+          "AlexDone"
+        ],
+        [
+          "AlexInstalled",
+          "BlakeReceivedAck"
+        ],
+        [
+          "AlexInstalled",
+          "BlakeInstalled"
+        ],
+        [
+          "AlexInstalled",
+          "BlakeDone"
+        ],
+        [
+          "AlexDone",
+          "BlakeReceivedAck"
+        ],
+        [
+          "AlexDone",
+          "BlakeInstalled"
+        ],
+        [
+          "AlexDone",
+          "BlakeDone"
+        ],
+        [
+          "BlakeReceivedAck",
+          "BlakeInstalled"
+        ],
+        [
+          "BlakeReceivedAck",
+          "BlakeDone"
+        ],
+        [
+          "BlakeInstalled",
+          "BlakeDone"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R1__Woo_Lam",
+    "arm": "I1R1",
+    "protocol": "Woo_Lam",
+    "candidate_sha256": "6162741abddd66b8fa7fbd2440fb38e3c2af688fbdf5ba0217a34b62d429247f",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "bc002f16350caf7f9f78080b91175e984bed2618dba66085c73e63b47e6d0891",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex run a b nb reply #i #j #k #l #m #q.\n       not (a = b)\n     & AClaim(run, a, b) @ i\n     & BChallenge(b, a, nb) @ j\n     & AReply(run, a, b, nb, reply) @ k\n     & BForward(b, a, nb, reply) @ l\n     & SReply(b, a, nb, reply) @ m\n     & BAccept(b, a, nb) @ q\n     & #i < #j & #j < #k & #k < #l & #l < #m & #m < #q",
+      "candidate_role_actions": {
+        "AClaim": [
+          "A_send_identity"
+        ],
+        "BChallenge": [
+          "B_send_challenge"
+        ],
+        "AReply": [
+          "A_send_reply"
+        ],
+        "BForward": [
+          "B_forward_reply"
+        ],
+        "SReply": [
+          "S_return_nonce"
+        ],
+        "BAccept": [
+          "B_accept"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "AClaim",
+          "BChallenge"
+        ],
+        [
+          "AClaim",
+          "AReply"
+        ],
+        [
+          "AClaim",
+          "BForward"
+        ],
+        [
+          "AClaim",
+          "SReply"
+        ],
+        [
+          "AClaim",
+          "BAccept"
+        ],
+        [
+          "BChallenge",
+          "AReply"
+        ],
+        [
+          "BChallenge",
+          "BForward"
+        ],
+        [
+          "BChallenge",
+          "SReply"
+        ],
+        [
+          "BChallenge",
+          "BAccept"
+        ],
+        [
+          "AReply",
+          "BForward"
+        ],
+        [
+          "AReply",
+          "SReply"
+        ],
+        [
+          "AReply",
+          "BAccept"
+        ],
+        [
+          "BForward",
+          "SReply"
+        ],
+        [
+          "BForward",
+          "BAccept"
+        ],
+        [
+          "SReply",
+          "BAccept"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R1__Yahalom",
+    "arm": "I1R1",
+    "protocol": "Yahalom",
+    "candidate_sha256": "f22f375095076d0b487b4093bf59ca628b0e4f14355017f846b5ad7f4ba41831",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": false,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "timeout",
+    "receipt_sha256": "4d448605bb224c08ee1959d4cc55911bc78983a68f5699cdb567e988bf7afc9f",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex a b s na nb kab ticket #i1 #i2 #i3 #i4 #i5.\n     A_Sent_1(a, b, s, na) @ i1\n   & B_Sent_2(a, b, s, na, nb) @ i2\n   & S_Issued_3(a, b, s, na, nb, kab, ticket) @ i3\n   & A_Sent_4(a, b, s, na, nb, kab, ticket) @ i4\n   & B_Accepted_4(a, b, s, na, nb, kab, ticket) @ i5\n   & #i1 < #i2 & #i2 < #i3 & #i3 < #i4 & #i4 < #i5\n   & not (a = b) & not (a = s) & not (b = s)",
+      "candidate_role_actions": {
+        "A_Sent_1": [
+          "A_Send_1"
+        ],
+        "B_Sent_2": [
+          "B_Receive_1_Send_2"
+        ],
+        "S_Issued_3": [
+          "S_Receive_2_Send_3"
+        ],
+        "A_Sent_4": [
+          "A_Receive_3_Send_4"
+        ],
+        "B_Accepted_4": [
+          "B_Receive_4"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "A_Sent_1",
+          "B_Sent_2"
+        ],
+        [
+          "A_Sent_1",
+          "S_Issued_3"
+        ],
+        [
+          "A_Sent_1",
+          "A_Sent_4"
+        ],
+        [
+          "A_Sent_1",
+          "B_Accepted_4"
+        ],
+        [
+          "B_Sent_2",
+          "S_Issued_3"
+        ],
+        [
+          "B_Sent_2",
+          "A_Sent_4"
+        ],
+        [
+          "B_Sent_2",
+          "B_Accepted_4"
+        ],
+        [
+          "S_Issued_3",
+          "A_Sent_4"
+        ],
+        [
+          "S_Issued_3",
+          "B_Accepted_4"
+        ],
+        [
+          "A_Sent_4",
+          "B_Accepted_4"
+        ]
+      ]
+    }
+  },
+  {
+    "case": "I1R1__sigfox",
+    "arm": "I1R1",
+    "protocol": "sigfox",
+    "candidate_sha256": "cab87d84d6945900091e840277f3d3b4c100564400cf56d139b7c207c9acffa6",
+    "generated": true,
+    "parsed": true,
+    "strict_loaded": true,
+    "endpoint_witness_verified": true,
+    "parse_status": "ok",
+    "strict_status": "ok",
+    "endpoint_status": "verified",
+    "receipt_sha256": "7df15dee6a5774ea24680f41a50096b3246e784efe8f0184111416f7efbab37c",
+    "query_screen": {
+      "eligible": true,
+      "reason": "eligible",
+      "formula": "Ex A B na msg #s #r.\n     Pushed(A, B, na, msg) @ #s\n     & Received(A, B, na, msg) @ #r\n     & #s < #r\n     & not (A = B)\n     & not (Ex X #t. Revealed(X) @ #t)",
+      "candidate_role_actions": {
+        "Pushed": [
+          "Push_notification"
+        ],
+        "Received": [
+          "Receive"
+        ]
+      },
+      "ordered_pairs": [
+        [
+          "Pushed",
+          "Received"
+        ]
+      ]
+    }
+  }
+]

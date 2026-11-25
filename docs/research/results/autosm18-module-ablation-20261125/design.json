@@ -1,0 +1,16 @@
+{
+  "cohort": "All 18 protocols in ../autosm18-astra-plans-tamarin-20261124/packet-manifest.json",
+  "unit": "one independent first draft per protocol per arm",
+  "model_requested": "gpt-6.2-astra",
+  "reasoning_effort_requested": "high",
+  "interpretation": "Supply the previously frozen reviewed requirement plan, action plan and structural diagnostics together. This estimates the value of the complete interpretation handoff conditional on these plans.",
+  "retrieval": "Supply the same per-protocol full-catalog retrieval context to both RAG arms. Query from English source only. Hold supplied source, generator, prompt, proof time and proof options constant.",
+  "primary": "strict_loaded: first draft parses and loads in Tamarin under --quit-on-warning within fixed budgets",
+  "secondary": ["parsed", "endpoint_witness_verified"],
+  "paired_effects": ["interpretation with retrieval off", "interpretation with retrieval on", "retrieval with interpretation off", "retrieval with interpretation on", "both versus neither"],
+  "factorial_effects": "On the percentage-point scale, average each module's two simple effects and report the difference of simple effects as the interaction. Protocol-cluster bootstrap with fixed seed, 20000 resamples, percentile intervals conditional on this cohort.",
+  "paired_tests": "Exact two-sided discordant-pair binomial tests on the strict-load endpoint; report win and loss counts and Holm correction across five contrasts. No adjustment or selection of the winning draft after inspection.",
+  "missing": "Always show all 18 registered protocols per arm. A missing candidate or incomplete check supplies no observed success. Distinguish infrastructure, verification timeout and invalid output. Retry genuine transport failures with no model completion only.",
+  "historical": "Historical small-context Astra and Sol are reported separately. Prior repair rounds are excluded.",
+  "interpretation_limits": "One generation per cell. Neither strict loading nor an existential witness assesses adversarial security. Retrieval-on versus retrieval-off estimates inclusion of this specific context, not the incremental value of expanding 57 to 2658."
+}

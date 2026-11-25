@@ -1,0 +1,102 @@
+{
+  "frozen_at": "2026-11-25T07:21:07.366759+00:00",
+  "cohort": "Three source-selected protocols (Toy, NSSK, Yahalom), four independent first drafts each; scope is local honest-role source fidelity only.",
+  "scoring": {
+    "pass": "All stated parts are supported by executable rule premises, conclusions or actions. Equivalent term names, tuple association, consistently used public envelope tags that do not carry new data, and explicit local state encodings are acceptable.",
+    "fail": "Observable rule contradicts a required part, or the required part is absent. Comments, declarations, lemma names, and assertive prose alone do not satisfy a criterion.",
+    "unassessable": "No candidate, unreadable file, or genuinely ambiguous representation. Report separately; each protocol has four fixed items.",
+    "review": "One reviewer, protocol name and original source visible, arm hidden. References quote line ranges from the archived candidate. Review draft rules even if strict load later fails. No statistical claims or protocol-wide security judgments."
+  },
+  "protocols": {
+    "Toy": {
+      "source": "artifacts/autosm18-primary-interpretation-20261123/protocols/Toy/source.txt",
+      "sha256": "2b9978b9b8995b89b62e456ee4a2bb1f6deb42a44c5b28de5a64bd03e1448867",
+      "items": [
+        {
+          "id": "T1",
+          "source_quote": "Alex computes a nonce and sends it to Blake.",
+          "quote_start": 202,
+          "criterion": "A starts with a fresh nonce and sends that nonce in the clear; fixed public framing/metadata is acceptable."
+        },
+        {
+          "id": "T2",
+          "source_quote": "When Blake receives Alex's nonce, Blake computes their own nonce and sends it to Alex.",
+          "quote_start": 273,
+          "criterion": "B receives a nonce and sends its own fresh nonce in the clear; generation and transmission depend on this reception."
+        },
+        {
+          "id": "T3",
+          "source_quote": "*SK* = *kdf*(*ANonce*, *BNonce*)",
+          "quote_start": 571,
+          "criterion": "Both roles compute the same public deterministic function on the ordered pair (A nonce, B nonce), including a unary function on an ordered tuple. A uses its saved nonce and the received B nonce; B uses its received A nonce and saved B nonce."
+        },
+        {
+          "id": "T4",
+          "source_quote": "Once the session key is installed, Alex sends a message with the string \"ACK\" to Blake",
+          "quote_start": 613,
+          "criterion": "A records installation or done with its derived key and emits a public constant acknowledgement representing ACK in the same step or later. B reaches its installed/done state only after receiving the same public acknowledgement. An unnecessary term added to the acknowledgement changes its wire semantics."
+        }
+      ]
+    },
+    "NSSK": {
+      "source": "artifacts/autosm18-primary-interpretation-20261123/protocols/NSSK/source.txt",
+      "sha256": "65b50d14fb0940f9f8b036b96cc0931456c64569941c5755d2e52f2e0f9316aa",
+      "items": [
+        {
+          "id": "N1",
+          "source_quote": "A → AS: A, B, I_A1 (1.1)",
+          "quote_start": 1061,
+          "criterion": "A sends the ordered clear triple of self ID, peer ID, and a freshly generated A-session nonce."
+        },
+        {
+          "id": "N2",
+          "source_quote": "AS → A: {I_A1, B, CK, {CK, A}^KB}^KA (1.2)",
+          "quote_start": 1264,
+          "criterion": "AS generates fresh CK and returns the depicted ordered outer ciphertext under the long-term A–AS key, with inner ticket (CK,A) under the separate B–AS key."
+        },
+        {
+          "id": "N3",
+          "source_quote": "A checks for the presence of the intended recipient's name, B, and the correct identifier, I_A1",
+          "quote_start": 1495,
+          "criterion": "Before forwarding the ticket, A checks both peer ID B and the outstanding local nonce by matching the decrypted response with its saved session values; simply binding fresh input variables fails this check."
+        },
+        {
+          "id": "N4",
+          "source_quote": "A → B: {I_B − 1}^CK (1.5)",
+          "quote_start": 2030,
+          "criterion": "B generates a fresh challenge and sends it encrypted under CK. A replies under the same CK with a non-identity symbolic transform of the recovered challenge. B checks that transform against its own stored challenge."
+        }
+      ]
+    },
+    "Yahalom": {
+      "source": "artifacts/autosm18-primary-interpretation-20261123/protocols/Yahalom/source.txt",
+      "sha256": "3b4bd44cc87b5e92cd1d40f2f8d40bdf9592cf28320ab537d33d217a3c8c2a88",
+      "items": [
+        {
+          "id": "Y1",
+          "source_quote": "Message 1 A → B: A, N_a",
+          "quote_start": 92,
+          "criterion": "A sends the ordered clear pair (A, fresh Na); B receives that pair as the input to its response."
+        },
+        {
+          "id": "Y2",
+          "source_quote": "Message 2 B → S: B, {A, N_a, N_b}_Kbs",
+          "quote_start": 116,
+          "criterion": "B sends its identity followed by the B–S ciphertext over the ordered (A, received Na, fresh Nb)."
+        },
+        {
+          "id": "Y3",
+          "source_quote": "Message 3 S → A: {B, K_ab, N_a, N_b}_Kas, {A, K_ab}_Kbs",
+          "quote_start": 154,
+          "criterion": "S creates fresh Kab, returns the two indicated ordered ciphertexts under distinct A–S and B–S long-term keys, with the same Kab in both."
+        },
+        {
+          "id": "Y4",
+          "source_quote": "Message 4 A → B: {A, K_ab}_Kbs, {N_b}_Kab",
+          "quote_start": 210,
+          "criterion": "A forwards the opaque ticket and a ciphertext carrying the recovered Nb under the recovered Kab. B accepts by decrypting both with the ticket key and the extracted session key and matching its locally saved Nb."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,963 @@
+{
+  "scope": "Four actual instruction packets per protocol before generation; no candidate outcomes read.",
+  "corpus_model_rows": 2658,
+  "catalog_sha256": "d1d3c66552ad7546077449bdbf52525ac614d2144b05e59d87f021daf52aca56",
+  "chunk_db_sha256": "f0382756ccc01dfb082ea4a4c09a01639109b941ee07b3ddceafd3c4bea3ad71",
+  "protocols": 18,
+  "packets": 72,
+  "unique_contexts": 18,
+  "retrieval_arm_count": 2,
+  "contexts_identical_in_both_R1": 18,
+  "packets_without_explicit_context": 36,
+  "total_selected_slots_per_R1_arm": 54,
+  "distinct_selected_models": 31,
+  "distinct_selected_chunk_ids": 32,
+  "distinct_selected_snippet_texts": 32,
+  "distinct_selected_repository_urls": [
+    "https://github.com/ANSSI-FR/tamarin-parser",
+    "https://github.com/MatCos/TamRL",
+    "https://github.com/SoundVerification/wireguard",
+    "https://github.com/tamarin-prover/tamarin-prover",
+    "https://github.com/viperproject/diodon-artifact"
+  ],
+  "distinct_selected_source_families": [
+    "diodon_refinement",
+    "nonce_misuse_models",
+    "tamarin_prover",
+    "tamrl_case_studies",
+    "wireguard_verified"
+  ],
+  "candidate_count_definition": "At most 20 eligible unique variant groups in rank order, one strongest eligible rule per group. Counts are shortlist sizes, not all rules in the repository.",
+  "historical_unique_chunk_ids_scanned": [
+    "177f4c5e2063e1295f6e5a31",
+    "472ec5471518096c7579adf3",
+    "abb71a0084f5b1d36dd863f6",
+    "bcbc1b926335dbcb8dac7a27",
+    "c004e44b27ee0e7a294b5d7e",
+    "c30dd1bb6eb7da1b26d01bdd",
+    "c35dc2e83b79d51e9d2ee959"
+  ],
+  "plan_literal_matches": {},
+  "isolation_method": "Exclude registered reference file SHA-256, benchmark flags, named AutoSM peers, variants/known family aliases and suspicious source paths. Iteratively exclude corpus variant groups, exact normalized text hash, normalized AST hash and semantic fingerprint of an excluded model. A retained rule must have the selected model as its primary source. Secondary chunk aliases are screened for peer/path markers.",
+  "limitations": "Literal plan checks cannot rule out paraphrase or antecedent exposure. Family labels, finite aliases and exact corpus fingerprints do not guarantee exclusion of unlabelled, heavy rewrites. Only honest-role/setup rules are passed. This audit does not measure retrieval relevance or independent model correctness.",
+  "cases": [
+    {
+      "protocol": "CCITT_X509_1",
+      "source_sha256": "583e7fdfa57f674da17d72725d3a7dee6b5ac486595dd6fa9c85b96ebc02e58e",
+      "fts_matches": 2461,
+      "ranked_models_inspected": 168,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 18,
+        "wireguard_verified": 2
+      },
+      "selected_model_ids": [
+        "tm_f839f721162bfb92bbafed06",
+        "tm_c3f689d481c6c8ad3c1fffa0",
+        "tm_1f84ffed0bfe826f9719fe8d"
+      ],
+      "selected_chunk_ids": [
+        "e5dd6420eccaa2431a8c8ef6",
+        "3c42906aea8a1c7d380a19cd",
+        "f095b6b818d68828e0eed038"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/SoundVerification/wireguard",
+        "https://github.com/tamarin-prover/tamarin-prover"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "wireguard_verified",
+        "tamarin_prover"
+      ],
+      "retrieval_context_sha256": "71f61a82025526d05c9ba427d5344a52caf15e4f6a9df770d2bc1e52546d4948",
+      "compact_json_context_chars": 693,
+      "snippet_text_chars": 536,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "506bc44953b5b1d5d3bd125820feffdecc36621493fe503d098bb4f3485d5702",
+        "I1R0": "f18338853c59f8235b9f44ee439ac37ee38a5a52f89cfd1432b5b44f70d1c0ba",
+        "I0R1": "8481fc6fbffd6ca81c88c7a3de5a51d218d6d2f34f219340fcb19f76e01ff37c",
+        "I1R1": "a30ea212bd76fd5671c25317ad0093ddb08d79fd0a7b35b2f5dd4df5ef02c6ab"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "Denning_Sacco",
+      "source_sha256": "a8166a6a16844c11309f1a41c2a2965fdf2d1d371ae09754a55e17d1b30f6754",
+      "fts_matches": 1888,
+      "ranked_models_inspected": 308,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 16,
+        "diodon_refinement": 1,
+        "wireguard_verified": 1,
+        "nonce_misuse_models": 2
+      },
+      "selected_model_ids": [
+        "tm_94e2e975bcc565b5a3472420",
+        "tm_a025e1da183ac48eb0fe956b",
+        "tm_ed619faa3b63cdafea6fe614"
+      ],
+      "selected_chunk_ids": [
+        "58861cb6844d14a4b35a014e",
+        "854d29c00413a23118b4b6b9",
+        "d9917790497efe332be79043"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/viperproject/diodon-artifact",
+        "https://github.com/SoundVerification/wireguard"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "diodon_refinement",
+        "wireguard_verified"
+      ],
+      "retrieval_context_sha256": "70ff82bc9fb733c75e702ff99b3eb83dc1013a5b12db2295377f3d344fe05325",
+      "compact_json_context_chars": 1187,
+      "snippet_text_chars": 997,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "15fc7e06aa3061fbb67d08dfdbba7f493ca6a05f98a27b3ec4887dd28a099a50",
+        "I1R0": "daafe68c2644fbbd6ed87ce392d6e1e372b4b247b0d737186d68a1198bf5fda5",
+        "I0R1": "669ae23d88e9361b1255b241ee0ea44be315e9540227e799db01c581c48b9eba",
+        "I1R1": "acc249b1b0199a92fae7bbc16493a7a907eb686d2d22beb840740f3efc91b9f3"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "EDHOC",
+      "source_sha256": "e11cbc62625836f89ec63968fff498ca355e108be830e2d42fc667653ecc0269",
+      "fts_matches": 2456,
+      "ranked_models_inspected": 89,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 12,
+        "wireguard_verified": 6,
+        "diodon_refinement": 1,
+        "tamrl_case_studies": 1
+      },
+      "selected_model_ids": [
+        "tm_f839f721162bfb92bbafed06",
+        "tm_1c375a9a4cefe4501f091ddc",
+        "tm_6b02e853a0e736296cbc897c"
+      ],
+      "selected_chunk_ids": [
+        "e5dd6420eccaa2431a8c8ef6",
+        "33bfa76abb20c9b90c634acb",
+        "17c7a5f06abc3d367b95223b"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/SoundVerification/wireguard",
+        "https://github.com/viperproject/diodon-artifact"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "wireguard_verified",
+        "diodon_refinement"
+      ],
+      "retrieval_context_sha256": "3c091df0aec3e4291386ee6000458121d4cff5002833154b101041a98fce1006",
+      "compact_json_context_chars": 1070,
+      "snippet_text_chars": 902,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "b96ae33659cf1cf348b160b25379271a8ecf15e21f09a28ca05455c18426479f",
+        "I1R0": "630e0a0e43b4eccea80018b25b9aed545b3f9e91329babab36ccb1c6eeec2a56",
+        "I0R1": "325a3f0f55aa48f196ba0ba041b1eb0d2e9b595f329edab088cd0691bb3e70ec",
+        "I1R1": "3c7a7805cf87679995e4237fa043dd200c1ba66fe50d63bd1f111f6f11d8b6d9"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "Example",
+      "source_sha256": "486a3af4b5d1ec858bcad4c72aa8f580960801ba3319218d616fc192192a8454",
+      "fts_matches": 2184,
+      "ranked_models_inspected": 152,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 20
+      },
+      "selected_model_ids": [
+        "tm_32a86881f7ef7c419eb70df3",
+        "tm_4336575ac5b5cb6a207b67d9",
+        "tm_0750f10b0cbc090119ea7c93"
+      ],
+      "selected_chunk_ids": [
+        "fd73ffb498b54cd3ca9784ca",
+        "103fa3ba9db73afda6be6af5",
+        "6b4197b02c1997e047782f5e"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/tamarin-prover/tamarin-prover"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "tamarin_prover",
+        "tamarin_prover"
+      ],
+      "retrieval_context_sha256": "815c2c3b4c1d90ce3988f017ef5f8e5e528c5f9a671e4b92c44ac0552ba0913d",
+      "compact_json_context_chars": 626,
+      "snippet_text_chars": 475,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "0df82a3463fd53c830f1078a2feeee63c15e18cb79168e3390d17646c37ea663",
+        "I1R0": "4b5551910db80aaf27470ad51ae0c48f3cd27849105a04314c080d532b9647a9",
+        "I0R1": "870b640ff56d7ebfd8f9e8036abacd7a7723c422f4e6e591f3116cb36c0f2fa7",
+        "I1R1": "5ebb8e317d8641eb5fcc0c3b945137472b1d4750135d409c7646f55466a85527"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "Kao_Chow_v1",
+      "source_sha256": "cc5587941e04e4b0dba30b3cecc8680b110bd28b22cc028c68eeea460c1953f3",
+      "fts_matches": 1741,
+      "ranked_models_inspected": 197,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 17,
+        "tamrl_case_studies": 1,
+        "nonce_misuse_models": 2
+      },
+      "selected_model_ids": [
+        "tm_4e1211c0f51ffab5951ba908",
+        "tm_99adbc92e4442256eade173d",
+        "tm_54c7cc5f2f0471556561c605"
+      ],
+      "selected_chunk_ids": [
+        "6b82cc5df68eccb341b86a46",
+        "d3bb295f45dd128439522697",
+        "a73e453fd604bf4216ab9010"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/MatCos/TamRL",
+        "https://github.com/ANSSI-FR/tamarin-parser"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "tamrl_case_studies",
+        "nonce_misuse_models"
+      ],
+      "retrieval_context_sha256": "e54a072de15eec77900538b862a8d2006ac6c262abd049e9b1c5b972013102df",
+      "compact_json_context_chars": 1748,
+      "snippet_text_chars": 1574,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "4aa06e68f49476a9e359db88eed4fcb3faedd4eab834ea80e6d233d36c2c4df2",
+        "I1R0": "12e13a0c17d08d6e8d834f2a7a89c4b44c7a3f65eafecf0a532ebcbf67977d89",
+        "I0R1": "061a9b95a7c0dc09fbfb1e08d0190676ee0f1b40bc1aa03d04b2ea91fe3c5d43",
+        "I1R1": "dd741cf60d441bd4aef80d2e145bef26bce0c1a64aaa6727c6df5ca2afdeb361"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "KEMTLS",
+      "source_sha256": "d24620a34367c8e14f52c53c3a45b29ea987754c1dc71d54a8afd6c2dd0798d8",
+      "fts_matches": 1987,
+      "ranked_models_inspected": 199,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 9,
+        "wireguard_verified": 2,
+        "nonce_misuse_models": 8,
+        "diodon_refinement": 1
+      },
+      "selected_model_ids": [
+        "tm_92030ecb54da201f87056ae2",
+        "tm_17932167c83b63dbb4c1b192",
+        "tm_efd225205d6480b5c5234dcf"
+      ],
+      "selected_chunk_ids": [
+        "afe902b27dba01aa01249244",
+        "6174d364b89f448cb77531fc",
+        "b9bc531cfa67e8be70c8ca09"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/SoundVerification/wireguard",
+        "https://github.com/ANSSI-FR/tamarin-parser"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "wireguard_verified",
+        "nonce_misuse_models"
+      ],
+      "retrieval_context_sha256": "687be06ac80026664d908016e18e5bd84a318f246e0186789593c2bad1dc46fd",
+      "compact_json_context_chars": 1375,
+      "snippet_text_chars": 1172,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "a0348b3234ef796178a89cf832ea8645cea2572f0182a3ea35e74465a257d7e4",
+        "I1R0": "bb979b8b2bb479029cd8ec71a7799bf3416baa5b9bc3deae191400dbc3fbbe09",
+        "I0R1": "173ee4f1693c881d67017c49e0e10fa086b3088275f47b2002416a7de5c23956",
+        "I1R1": "7e130fc19c7d2917aaee58541698732b5ad4e7d88a5306ed6d9d232c7a3ba2cd"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "LAK06",
+      "source_sha256": "91a37f61ce90be16b6376a7c4865f641b400f5a2f34061d7f9103358ed6c65e0",
+      "fts_matches": 2238,
+      "ranked_models_inspected": 79,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 14,
+        "wireguard_verified": 5,
+        "diodon_refinement": 1
+      },
+      "selected_model_ids": [
+        "tm_1f84ffed0bfe826f9719fe8d",
+        "tm_846095e6fe328670572a2678",
+        "tm_6b02e853a0e736296cbc897c"
+      ],
+      "selected_chunk_ids": [
+        "f095b6b818d68828e0eed038",
+        "a085c65dbd64783b782a7343",
+        "17c7a5f06abc3d367b95223b"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/SoundVerification/wireguard",
+        "https://github.com/viperproject/diodon-artifact"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "wireguard_verified",
+        "diodon_refinement"
+      ],
+      "retrieval_context_sha256": "c30eb36e34c274740f410861aca9ec6988e4673efb931304d3a65189c66fd113",
+      "compact_json_context_chars": 1057,
+      "snippet_text_chars": 887,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "97d625faaed9f9f96b5b1a8029baec4abfc5f31e1db5b5c3705a2d3719f4337a",
+        "I1R0": "0746a96d97c0e85dcec51732eda4601b92fdd9836017aba0b58c0d2b34d854e7",
+        "I0R1": "fac189839daa0991a969652481fec1b2e187c76c60dd85cfbbc86d9694b07fc9",
+        "I1R1": "95d74700e894fbbd23b17ee567d7d0de0a9d0166fd78dbc2ce872763b8139255"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "Naxos",
+      "source_sha256": "7dfb2c6d0b4cfb961f06379c5e541bcbffdd2c0b04f3df1f9fab5017285b68cd",
+      "fts_matches": 2226,
+      "ranked_models_inspected": 271,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 15,
+        "wireguard_verified": 5
+      },
+      "selected_model_ids": [
+        "tm_78f76802c8fa578e177d5e98",
+        "tm_13e39c5386a8a7be91eaee3c",
+        "tm_0041da6db27dfee3226038f0"
+      ],
+      "selected_chunk_ids": [
+        "7725315693eb85906dde5e0e",
+        "cd97a72bd1e7c531c87cd81d",
+        "886e3e330e48f27083c72285"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/SoundVerification/wireguard",
+        "https://github.com/tamarin-prover/tamarin-prover"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "wireguard_verified",
+        "tamarin_prover"
+      ],
+      "retrieval_context_sha256": "a652ceb67ac37b2b74ad66930baa3a6b7a92d246c563dbc6d2cde2519c2f3d56",
+      "compact_json_context_chars": 926,
+      "snippet_text_chars": 744,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "90147819824e08d666e50f51c4c9f4ead1f76c67f0123f00f0a1f3c48c1dfb10",
+        "I1R0": "b23f1180e97a2d514934e25ab80bb7cb7ee008224c23137f4ef0929ac36be8e1",
+        "I0R1": "47a597f1d566f008c8150cb598698765442ef2e9e4869226da3a8cc21f1fb60e",
+        "I1R1": "4c74638e30cdd36f5b1c0da0feb46c1d0d700659859d279d5511d9a76e03c2eb"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "Neuman_Stubblebine",
+      "source_sha256": "255f0ab8aa6c0cc6d31e0779130294a24ce3eaeda804daf1294ee8b4026335c7",
+      "fts_matches": 2098,
+      "ranked_models_inspected": 364,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 16,
+        "diodon_refinement": 1,
+        "wireguard_verified": 3
+      },
+      "selected_model_ids": [
+        "tm_fc059d1abaf103b8ee16b8ed",
+        "tm_6b02e853a0e736296cbc897c",
+        "tm_ffd5bdb629daaed8b1ceaf5e"
+      ],
+      "selected_chunk_ids": [
+        "3cd623f0790f13783f3bd2a7",
+        "17c7a5f06abc3d367b95223b",
+        "d91411007b7a40f20de2304e"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/viperproject/diodon-artifact",
+        "https://github.com/SoundVerification/wireguard"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "diodon_refinement",
+        "wireguard_verified"
+      ],
+      "retrieval_context_sha256": "6fa81d93d56a3d364b09857f08e7cf878904e22a533876d4cf54f981f4cc36e6",
+      "compact_json_context_chars": 1170,
+      "snippet_text_chars": 1003,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "879be25428da219cd6f399754b1bf4676f77cb6eb0340b4f3cf1dff86110f8d9",
+        "I1R0": "f445577a337d4771c22daeb5ed89219de0007844ccdab6b5a67b86fef5d369fb",
+        "I0R1": "a81854cfcee64c9d789ba7993f94a1c755ba21f150f73f9ad8984c01d2f59201",
+        "I1R1": "ac8b7a69ea1e579a266bee090e4d0498b7890685728b1645d2ac5d35a8ee2165"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "NSPK",
+      "source_sha256": "4c3103317f64dd3bc7269de2b38c08750faf7da8012a5cf90aab436362f577ba",
+      "fts_matches": 2635,
+      "ranked_models_inspected": 274,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "diodon_refinement": 1,
+        "tamarin_prover": 19
+      },
+      "selected_model_ids": [
+        "tm_a025e1da183ac48eb0fe956b",
+        "tm_0041da6db27dfee3226038f0",
+        "tm_045c2113677d99a41b768115"
+      ],
+      "selected_chunk_ids": [
+        "854d29c00413a23118b4b6b9",
+        "886e3e330e48f27083c72285",
+        "8e235b499937fab51be304f2"
+      ],
+      "selected_source_urls": [
+        "https://github.com/viperproject/diodon-artifact",
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/tamarin-prover/tamarin-prover"
+      ],
+      "selected_source_families": [
+        "diodon_refinement",
+        "tamarin_prover",
+        "tamarin_prover"
+      ],
+      "retrieval_context_sha256": "2c222dc5e5e6a304af0f3ff94ff9c3f6e5c9d46c834d5bd6ee438a30cac753a7",
+      "compact_json_context_chars": 736,
+      "snippet_text_chars": 570,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "19fa08bd898b47ca0cf7a6953e5b0137e2c72e97d8293b5399b6360bc8727456",
+        "I1R0": "c9cbf9a82d7330c817da26dd62f44bc8a6f15272239c6ce70dba3cd461345945",
+        "I0R1": "1a73cb4f42a46d35d5c93d15ee209a99b36109cfb67cd23d0dde64fab60d61ce",
+        "I1R1": "1dfab53f5dafb7c42ae0481c1f2cccce763900b3afbcdd422bd7e2f03d03c191"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "NSSK",
+      "source_sha256": "65b50d14fb0940f9f8b036b96cc0931456c64569941c5755d2e52f2e0f9316aa",
+      "fts_matches": 2203,
+      "ranked_models_inspected": 319,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 11,
+        "wireguard_verified": 4,
+        "nonce_misuse_models": 4,
+        "diodon_refinement": 1
+      },
+      "selected_model_ids": [
+        "tm_e4f074f1689d89ab78998e9c",
+        "tm_846095e6fe328670572a2678",
+        "tm_4b03e2067c1f7ecbb702c0ce"
+      ],
+      "selected_chunk_ids": [
+        "4ed7606d7f254c59ca6a7966",
+        "a085c65dbd64783b782a7343",
+        "a5274512e632afbce8b5f478"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/SoundVerification/wireguard",
+        "https://github.com/ANSSI-FR/tamarin-parser"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "wireguard_verified",
+        "nonce_misuse_models"
+      ],
+      "retrieval_context_sha256": "cbd6713206680181bb9f63a56305077dce46eb4005b0463c93b641dcca24414c",
+      "compact_json_context_chars": 957,
+      "snippet_text_chars": 796,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "75b805b2939f4ce96f4b4528c8c04697a26c40cb4338bd190ec4cbf98d35535b",
+        "I1R0": "5270888db60af1dd91b30e66f511650344428b0f7dfc1a1399cae77ec2836923",
+        "I0R1": "2cc71dcef4c8033ce747d75f95fdd5750910f9bc5c1050ac1754d8ce66d2bbf9",
+        "I1R1": "b43bb70e725316112c54ea807486c5731423bce73ac33595ee193a356fe38883"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "Otway_Rees",
+      "source_sha256": "3e03cc94d83011a71da64725f450d6dbdc96dfe4eb100938f448b16025d004af",
+      "fts_matches": 1421,
+      "ranked_models_inspected": 176,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 18,
+        "wireguard_verified": 1,
+        "nonce_misuse_models": 1
+      },
+      "selected_model_ids": [
+        "tm_604dccb2955f274e58b10e14",
+        "tm_0c0e03183d8a0e2053d74bb2",
+        "tm_4b03e2067c1f7ecbb702c0ce"
+      ],
+      "selected_chunk_ids": [
+        "40cb14cfa61551b7d7c1f7df",
+        "0ea7bd6643c3b24213d3b882",
+        "a5274512e632afbce8b5f478"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/SoundVerification/wireguard",
+        "https://github.com/ANSSI-FR/tamarin-parser"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "wireguard_verified",
+        "nonce_misuse_models"
+      ],
+      "retrieval_context_sha256": "bfd087ecdc29fd5623bacf41d60885d468a7a051c56f630b66e44ef8df87c694",
+      "compact_json_context_chars": 1037,
+      "snippet_text_chars": 873,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "729efb33c6c500455ff788ece71ad031ce358d34768ecc7faf16014c82bed6ce",
+        "I1R0": "29b3c5fb3d8a47e48131ee8c52932edeb2bbebbbda68c2663d6ac2c1968f0622",
+        "I0R1": "99b6c3959d5f72f8e04f1d81d604940fd87720b415365e9d0cb0f82fb5b989c9",
+        "I1R1": "869a593acfe72fd0c0a0986fa53cab7b054de18cfd150778f736bc6d9c991084"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "sigfox",
+      "source_sha256": "3f73fdc0fffc4928828105d7b1fc7ef2fc050639d3f45659372a602f12d95fad",
+      "fts_matches": 1969,
+      "ranked_models_inspected": 127,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 14,
+        "wireguard_verified": 3,
+        "diodon_refinement": 2,
+        "nonce_misuse_models": 1
+      },
+      "selected_model_ids": [
+        "tm_f839f721162bfb92bbafed06",
+        "tm_c3f689d481c6c8ad3c1fffa0",
+        "tm_a025e1da183ac48eb0fe956b"
+      ],
+      "selected_chunk_ids": [
+        "bcbc1b926335dbcb8dac7a27",
+        "3c42906aea8a1c7d380a19cd",
+        "854d29c00413a23118b4b6b9"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/SoundVerification/wireguard",
+        "https://github.com/viperproject/diodon-artifact"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "wireguard_verified",
+        "diodon_refinement"
+      ],
+      "retrieval_context_sha256": "372a765fcf92fd127504df70d7b1da8edf7b97d49c55f9ae69512bad67d53f48",
+      "compact_json_context_chars": 553,
+      "snippet_text_chars": 405,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "de3ffe81a075fcdf47406eb0fe4d1ac4439a25e4e260c67feaadb960ee058b0d",
+        "I1R0": "a6670eeb3d2dbb42c2364265f75e1b0b9b2c675a77ce29b67cc5201afc63c789",
+        "I0R1": "0b404714c9d99317bfd61703503f265357ff01196779b5095be6fe616bf8fdb7",
+        "I1R1": "02797da52deed22f28999de094637505e74e3aac25ce1d3e87ad0a05945664f6"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "SPLICE",
+      "source_sha256": "e1086d730e562ada3ec3eb83e97d79a931138f930beaf9dde2b5f9b8fa206a50",
+      "fts_matches": 2275,
+      "ranked_models_inspected": 110,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 15,
+        "wireguard_verified": 5
+      },
+      "selected_model_ids": [
+        "tm_f839f721162bfb92bbafed06",
+        "tm_c3f689d481c6c8ad3c1fffa0",
+        "tm_0041da6db27dfee3226038f0"
+      ],
+      "selected_chunk_ids": [
+        "e5dd6420eccaa2431a8c8ef6",
+        "3c42906aea8a1c7d380a19cd",
+        "886e3e330e48f27083c72285"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/SoundVerification/wireguard",
+        "https://github.com/tamarin-prover/tamarin-prover"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "wireguard_verified",
+        "tamarin_prover"
+      ],
+      "retrieval_context_sha256": "8830e5c0e29d2386edc32ef19c8a5bc4b4789e6c4246a85a45cfa33f58a37096",
+      "compact_json_context_chars": 763,
+      "snippet_text_chars": 596,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "9ca7460568d64e8cf3a2741a78fb3bd0fa1762a55ccd2b3b6a3e44f8984c71d7",
+        "I1R0": "af785569a9897db53fd9619965754261debce26579769be5ff885758cdc59044",
+        "I0R1": "501dc022e5bd2f42665858df141108333f9e57e3424de279551a527095097cc6",
+        "I1R1": "8325e9740127f635850063c93106b97fcafb22efb6fc6c7cfa478f909ee23417"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "SSH",
+      "source_sha256": "1424da2a322a0272241c7dbe502afaa765d90dfd7062134b9638a6e806296567",
+      "fts_matches": 2379,
+      "ranked_models_inspected": 100,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 10,
+        "wireguard_verified": 4,
+        "diodon_refinement": 1,
+        "nonce_misuse_models": 5
+      },
+      "selected_model_ids": [
+        "tm_92030ecb54da201f87056ae2",
+        "tm_17932167c83b63dbb4c1b192",
+        "tm_6b02e853a0e736296cbc897c"
+      ],
+      "selected_chunk_ids": [
+        "afe902b27dba01aa01249244",
+        "6174d364b89f448cb77531fc",
+        "17c7a5f06abc3d367b95223b"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/SoundVerification/wireguard",
+        "https://github.com/viperproject/diodon-artifact"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "wireguard_verified",
+        "diodon_refinement"
+      ],
+      "retrieval_context_sha256": "69fc13394db0f59c9d0b7164ed64e899ce5664eb4a0d9a7ec6aeff7caba7e08b",
+      "compact_json_context_chars": 1234,
+      "snippet_text_chars": 1061,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "f580a038849dc1d55c8667abe3015228edd2237a9d7dba8c8008189b00914573",
+        "I1R0": "2d707ddf5896b59319bf7d1d7bc756ee4f5a266f24273762696eef615a42ff8c",
+        "I0R1": "65b8ecff0df328f07b113126246e7dd79afed05133bd0a59d023de338b5ce583",
+        "I1R1": "20ac6c45dcaaa0dd4b938f309c9e063a27a661e00d33d2d99f5df138d3850073"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "Toy",
+      "source_sha256": "2b9978b9b8995b89b62e456ee4a2bb1f6deb42a44c5b28de5a64bd03e1448867",
+      "fts_matches": 2315,
+      "ranked_models_inspected": 709,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 17,
+        "diodon_refinement": 1,
+        "wireguard_verified": 2
+      },
+      "selected_model_ids": [
+        "tm_e4f074f1689d89ab78998e9c",
+        "tm_6b02e853a0e736296cbc897c",
+        "tm_ffd5bdb629daaed8b1ceaf5e"
+      ],
+      "selected_chunk_ids": [
+        "4ed7606d7f254c59ca6a7966",
+        "17c7a5f06abc3d367b95223b",
+        "d91411007b7a40f20de2304e"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/viperproject/diodon-artifact",
+        "https://github.com/SoundVerification/wireguard"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "diodon_refinement",
+        "wireguard_verified"
+      ],
+      "retrieval_context_sha256": "7fe53711b14298d251a475678ba529daa45613b3ef15bdc74cc5fc0b1b14f29d",
+      "compact_json_context_chars": 796,
+      "snippet_text_chars": 638,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "7aecb1370a169e2376ac00ef1bc51587ef3f3f418ab93d9d9894ec13de215abf",
+        "I1R0": "bde442ff3b019b16025b6c8daef7de8a5ab33d0ee9a500d5c9bfa70ae2030b8c",
+        "I0R1": "b78faefba1d811f626021c514242ca73a6e657f984fb0dd7d081a27f3f87c993",
+        "I1R1": "6fe458636bd2e01492f6c01708643be259936b515d7ebdafb38b4bdf9339eb59"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "Woo_Lam",
+      "source_sha256": "54d568f77868fb3a466cbb99699ea098876181e263c70ab15438fea4e8c964f2",
+      "fts_matches": 2053,
+      "ranked_models_inspected": 276,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "tamarin_prover": 14,
+        "nonce_misuse_models": 4,
+        "wireguard_verified": 1,
+        "diodon_refinement": 1
+      },
+      "selected_model_ids": [
+        "tm_8c2ab2c106adcc0b9ab00bf1",
+        "tm_4b03e2067c1f7ecbb702c0ce",
+        "tm_846095e6fe328670572a2678"
+      ],
+      "selected_chunk_ids": [
+        "687836a2f463781d68c03d6a",
+        "a5274512e632afbce8b5f478",
+        "a085c65dbd64783b782a7343"
+      ],
+      "selected_source_urls": [
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/ANSSI-FR/tamarin-parser",
+        "https://github.com/SoundVerification/wireguard"
+      ],
+      "selected_source_families": [
+        "tamarin_prover",
+        "nonce_misuse_models",
+        "wireguard_verified"
+      ],
+      "retrieval_context_sha256": "ed40f4077ede6265c76b6fc4ca50d8337c81c5bd081ac0da1d850259a57f6dce",
+      "compact_json_context_chars": 951,
+      "snippet_text_chars": 792,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "18086018bf94887a18f6c77e6b05471fb901692cbb55baa7dc3ad210cdeefd69",
+        "I1R0": "e784031e01dcb673d3c2c4299fb207f955cb5dfe9d373599569283cf0cf5dc65",
+        "I0R1": "82ae6307e4520a5eb2c5a58f267700497b967439208efe5a034bf5a22baa76df",
+        "I1R1": "22dc253aa8016a393d6d939259c8dbdc7b0574a8edaf65524480db18bcebe096"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    },
+    {
+      "protocol": "Yahalom",
+      "source_sha256": "3b4bd44cc87b5e92cd1d40f2f8d40bdf9592cf28320ab537d33d217a3c8c2a88",
+      "fts_matches": 2031,
+      "ranked_models_inspected": 314,
+      "candidate_rule_count": 20,
+      "candidate_variant_group_count": 20,
+      "candidate_source_families": {
+        "wireguard_verified": 3,
+        "tamarin_prover": 17
+      },
+      "selected_model_ids": [
+        "tm_ed619faa3b63cdafea6fe614",
+        "tm_c58537e51a95f32e464f662f",
+        "tm_05c55f5f69e8fda9f2e2c75c"
+      ],
+      "selected_chunk_ids": [
+        "d9917790497efe332be79043",
+        "08695be4a473c4d33e59c4d1",
+        "5118c3be36b93b967cb1da7b"
+      ],
+      "selected_source_urls": [
+        "https://github.com/SoundVerification/wireguard",
+        "https://github.com/tamarin-prover/tamarin-prover",
+        "https://github.com/tamarin-prover/tamarin-prover"
+      ],
+      "selected_source_families": [
+        "wireguard_verified",
+        "tamarin_prover",
+        "tamarin_prover"
+      ],
+      "retrieval_context_sha256": "cad8c0544466fcb373e3178ecfd92a645ff2bf8cf345d705b074ff997c6a6c24",
+      "compact_json_context_chars": 2385,
+      "snippet_text_chars": 2073,
+      "actual_packet_sha256_by_arm": {
+        "I0R0": "15136f6d3a159ee3f41c3965f948555945a98051b37026bc866cb3fe8cb16a11",
+        "I1R0": "87fadc2a752a23295e50e457f394ef34d69d8edea14d22e525caf69384d83e17",
+        "I0R1": "009237d778e15e9d31abc3c833b18310c1e001a7baee902817e7371df4274873",
+        "I1R1": "e585797e23356b24a4c429696d0c55e0a2164c314be6a5c46eb49ad08058a1c5"
+      },
+      "R1_context_identical": true,
+      "R0_explicit_retrieval_absent": true,
+      "I1_plans_and_source_provenance_verified": true,
+      "historical_plan_literal_matches": {
+        "field_markers": [],
+        "old_chunk_ids": [],
+        "whole_old_snippets_ignoring_whitespace": [],
+        "old_reference_descriptions": []
+      }
+    }
+  ]
+}
