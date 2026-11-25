@@ -91,10 +91,11 @@ jobs:
   vector:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env:
-      SYLPH_TR_VECTOR_MODEL_CACHE: ${{ runner.temp }}/sylph-embedding-model
-      SYLPH_TR_VECTOR_STORE_ROOT: ${{ runner.temp }}/sylph-vector-store
     steps:
+      - name: Set vector paths on the allocated runner
+        run: |
+          echo "SYLPH_TR_VECTOR_MODEL_CACHE=$RUNNER_TEMP/sylph-embedding-model" >> "$GITHUB_ENV"
+          echo "SYLPH_TR_VECTOR_STORE_ROOT=$RUNNER_TEMP/sylph-vector-store" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           lfs: true
