@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\caption{Generation outcomes under a common Tamarin budget, grouped by input cohort.}
+\label{tab:sylphtr-2}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}lXrrrrrr@{}}
+\toprule
+Cohort & Method / version & Parsed & Strict & Judged & Agree & File score & Strict score \\
+\midrule
+All 18 & GPT-6.2 direct & 18 & 11 & 4 & 3 & 34.53 & 34.53 \\
+ & Six-view GPT-6.2, draft & 14 & 9 & 5 & 4 & 41.59 & 34.53 \\
+ & Six-view GPT-6.2, revised & 18 & 13 & 5 & 4 & 41.59 & 41.59 \\
+\midrule
+V8-admitted 14 & GPT-6.2 direct & 14 & 9 & 3 & 3 & 35.29 & 35.29 \\
+ & V8 LoRA, draft & 0 & 0 & 0 & 0 & 0.00 & 0.00 \\
+ & V8 LoRA, revised & 1 & 0 & 1 & 0 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+\begin{minipage}{\textwidth}\footnotesize Both SylphTR configurations use six-view plans and retrieval. Their code generators are GPT-6.2 and V8 LoRA, respectively. Judged counts whole-file verdicts. Agree counts matches to reference file labels. Strict score requires a strict load and a warning-free proof run. Scores range from 0 to 100.\end{minipage}
+\end{table*}

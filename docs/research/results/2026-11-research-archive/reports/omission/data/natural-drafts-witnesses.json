@@ -1,0 +1,552 @@
+[
+  {
+    "id": "W01",
+    "protocol": "nspk",
+    "kind": "额外或重复交互",
+    "source_lines": "7-9",
+    "dsl_lines": "3-26",
+    "finding": "三消息执行在同一草稿中连续出现两遍，两遍分别生成 Na 和 Nb。原文符号和叙述描述的是同一次交换。",
+    "protocol_alert_count": 0,
+    "diagnostics_on_anchor": [],
+    "classification": "no_protocol_diagnostic",
+    "directly_matches_known_witness": false,
+    "assessment": "本草案无任何知识诊断。"
+  },
+  {
+    "id": "W02",
+    "protocol": "nssk",
+    "kind": "知识或来源改变",
+    "source_lines": "9-12,19-21",
+    "dsl_lines": "1-2,23",
+    "finding": "本应由服务器生成并分发的 Kab 在任何交互前已列入 Alice 和 Bob 的 Knows。",
+    "protocol_alert_count": 1,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W03",
+    "protocol": "nssk",
+    "kind": "消息结构或路由改变",
+    "source_lines": "16-17",
+    "dsl_lines": "39-42",
+    "finding": "首条消息应明文携带 A、B、Na，此处由 Alice 先对三者用 Kas 进行对称加密。",
+    "protocol_alert_count": 1,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W04",
+    "protocol": "nssk",
+    "kind": "消息结构或路由改变",
+    "source_lines": "19-29",
+    "dsl_lines": "24-29",
+    "finding": "此段让服务器直接向 Bob 发送单独的凭证。原文规定给 Bob 的票据嵌套在给 Alice 的回复中，再由 Alice 转发。",
+    "protocol_alert_count": 1,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W05",
+    "protocol": "nssk",
+    "kind": "密码运算或绑定改变",
+    "source_lines": "31-35",
+    "dsl_lines": "30-36",
+    "finding": "最后回复应加密 Nb 减一的结果，此段直接把单字段 Nb 加密后回复。",
+    "protocol_alert_count": 1,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W06",
+    "protocol": "otway_rees",
+    "kind": "消息结构或路由改变",
+    "source_lines": "23-25",
+    "dsl_lines": "23-27",
+    "finding": "这段请求以明文发送 Na，缺少原文规定的、用 Kas 加密的四字段块。后续正确版本亦保存在同一草稿中。",
+    "protocol_alert_count": 0,
+    "diagnostics_on_anchor": [],
+    "classification": "no_protocol_diagnostic",
+    "directly_matches_known_witness": false,
+    "assessment": "本草案无任何知识诊断。"
+  },
+  {
+    "id": "W07",
+    "protocol": "otway_rees",
+    "kind": "知识或来源改变",
+    "source_lines": "9-11,32-35",
+    "dsl_lines": "1-2,13",
+    "finding": "草稿一开始便把待服务器生成和分发的会话密钥 Kab 列入两端初始知识。",
+    "protocol_alert_count": 0,
+    "diagnostics_on_anchor": [],
+    "classification": "no_protocol_diagnostic",
+    "directly_matches_known_witness": false,
+    "assessment": "本草案无任何知识诊断。"
+  },
+  {
+    "id": "W08",
+    "protocol": "yahalom",
+    "kind": "知识或来源改变",
+    "source_lines": "14-17,23-24",
+    "dsl_lines": "1-3,25",
+    "finding": "原文通过受保护的服务器回复分发会话密钥，草稿预先把 Kab 列为 Alice 和 Bob 已知。",
+    "protocol_alert_count": 0,
+    "diagnostics_on_anchor": [],
+    "classification": "no_protocol_diagnostic",
+    "directly_matches_known_witness": false,
+    "assessment": "本草案无任何知识诊断。"
+  },
+  {
+    "id": "W09",
+    "protocol": "yahalom",
+    "kind": "消息结构或路由改变",
+    "source_lines": "21-22",
+    "dsl_lines": "46-49",
+    "finding": "原文第二条消息由明文 B 与密文 {A,Na,Nb} 组成。草稿此处把 B 和其余字段一起加密。",
+    "protocol_alert_count": 0,
+    "diagnostics_on_anchor": [],
+    "classification": "no_protocol_diagnostic",
+    "directly_matches_known_witness": false,
+    "assessment": "本草案无任何知识诊断。"
+  },
+  {
+    "id": "W10",
+    "protocol": "neuman_stubblebine",
+    "kind": "消息结构或路由改变",
+    "source_lines": "21-24",
+    "dsl_lines": "46-50",
+    "finding": "首发应由 A 把身份与 Na 交给 B。此处发给 S，还携带 B 和 Ta。",
+    "protocol_alert_count": 9,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W11",
+    "protocol": "neuman_stubblebine",
+    "kind": "密码运算或绑定改变",
+    "source_lines": "15-16,23-27",
+    "dsl_lines": "76-84",
+    "finding": "源文给出共享对称密钥 Kas、Kbs 和使用它们的密文，此处对这些密钥使用 AutoSM 的非对称加密 aenc。",
+    "protocol_alert_count": 9,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W12",
+    "protocol": "neuman_stubblebine",
+    "kind": "知识或来源改变",
+    "source_lines": "17,21-24",
+    "dsl_lines": "22-23",
+    "finding": "草稿在消息交换之前就把双方的 nonce 都给双方。源文由双方分别生成，并在不同的消息中公布。",
+    "protocol_alert_count": 9,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W13",
+    "protocol": "denning_sacco",
+    "kind": "额外或重复交互",
+    "source_lines": "14-16,18-30",
+    "dsl_lines": "4-27",
+    "finding": "同一个三消息协议从 A 发起到票据转发出现两遍，服务器重复生成 Kab 与 T。",
+    "protocol_alert_count": 2,
+    "diagnostics_on_anchor": [
+      {
+        "line": 4,
+        "diagnostic": "Variable 'idA' not known in role 'Alice'",
+        "rendered_code": "Op(Alice, assign(m1, concat(idA, idB)))"
+      },
+      {
+        "line": 4,
+        "diagnostic": "Variable 'idB' not known in role 'Alice'",
+        "rendered_code": "Op(Alice, assign(m1, concat(idA, idB)))"
+      }
+    ],
+    "classification": "other_diagnostic_on_anchor",
+    "directly_matches_known_witness": false,
+    "assessment": "报告 Alice 不知道 idA 和 idB；记录的偏差是整组三消息重复执行。诊断没有指出重复。"
+  },
+  {
+    "id": "W14",
+    "protocol": "denning_sacco",
+    "kind": "知识或来源改变",
+    "source_lines": "10-11,24-28",
+    "dsl_lines": "21-27",
+    "finding": "原文由 Alice 转发服务器给 Bob 的票据。第二次转发前草稿明确要求 Alice 使用 B 与服务器的共享密钥 KBS 重新加密。",
+    "protocol_alert_count": 2,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W15",
+    "protocol": "example",
+    "kind": "额外或重复交互",
+    "source_lines": "5-7",
+    "dsl_lines": "1-13",
+    "finding": "原文只规定 C 发加密密钥、S 回传哈希。草稿在这两条之前加入 A 与 B 的三条公钥挑战消息。",
+    "protocol_alert_count": 0,
+    "diagnostics_on_anchor": [],
+    "classification": "no_protocol_diagnostic",
+    "directly_matches_known_witness": false,
+    "assessment": "本草案无任何知识诊断。"
+  },
+  {
+    "id": "W16",
+    "protocol": "edhoc",
+    "kind": "消息结构或路由改变",
+    "source_lines": "61-69",
+    "dsl_lines": "3-7",
+    "finding": "草稿首个 msg1 只携带 Gx 和 idI，缺少源文明确必带的 METHOD_CORR 和 SUITES_I。后段可能另有完整定义，首条发送仍然存在。",
+    "protocol_alert_count": 6,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W17",
+    "protocol": "edhoc",
+    "kind": "密码运算或绑定改变",
+    "source_lines": "75-78",
+    "dsl_lines": "153",
+    "finding": "原文 METHOD_CORR 由四倍 method 加 corr 得到。草稿拼接两个固定字符串，字段值不再取决于选定的方法与关联参数。",
+    "protocol_alert_count": 6,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W18",
+    "protocol": "edhoc",
+    "kind": "密码运算或绑定改变",
+    "source_lines": "245-257",
+    "dsl_lines": "293",
+    "finding": "原文逐项给出 plaintext XOR K_2e，草稿在对应段使用对称加密 senc，未表达规定的异或运算。",
+    "protocol_alert_count": 6,
+    "diagnostics_on_anchor": [
+      {
+        "line": 293,
+        "diagnostic": "Variable 'K_2e' not known in role 'Responder'",
+        "rendered_code": "Op(Responder, assign(CIPHERTEXT_2, senc(plaintext, K_2e)))"
+      }
+    ],
+    "classification": "other_diagnostic_on_anchor",
+    "directly_matches_known_witness": false,
+    "assessment": "报告 Responder 不知道 K_2e；记录的偏差是把规定的 XOR 运算改成 senc。两者在同一行，诊断没有指出运算选择。"
+  },
+  {
+    "id": "W19",
+    "protocol": "ssh",
+    "kind": "密码运算或绑定改变",
+    "source_lines": "29-34",
+    "dsl_lines": "39-44",
+    "finding": "此段服务器签名所用 H 仅绑定 e、f、K，缺少两端标识串、两份协商报文及主机公钥。后续完整哈希并未替换此前发送。",
+    "protocol_alert_count": 5,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W20",
+    "protocol": "ssh",
+    "kind": "密码运算或绑定改变",
+    "source_lines": "62-74",
+    "dsl_lines": "18-29",
+    "finding": "第一组方向密钥派生以 K 和两个常量入参，遗漏原文指定的交换哈希 H 和会话标识。",
+    "protocol_alert_count": 5,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W21",
+    "protocol": "kemtls",
+    "kind": "额外或重复交互",
+    "source_lines": "11-21",
+    "dsl_lines": "3-14",
+    "finding": "起始阶段应使用临时 KEM 公钥与封装密文，草稿在实际 KEM 段前插入一次独立的 DH 交换。",
+    "protocol_alert_count": 16,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W22",
+    "protocol": "kemtls",
+    "kind": "条件或状态遗漏",
+    "source_lines": "17-20",
+    "dsl_lines": "17-28",
+    "finding": "原文要求在没有适用临时密钥时发 HelloRetryRequest，触发新的 ClientHello。草稿只包含直接 ServerHello 的路径。",
+    "protocol_alert_count": 16,
+    "diagnostics_on_anchor": [
+      {
+        "line": 19,
+        "diagnostic": "Variable 'supported_methods' not known in role 'Client'",
+        "rendered_code": "Op(Client, assign(clientHello, concat(eph_pk_C, supported_methods)))"
+      },
+      {
+        "line": 25,
+        "diagnostic": "Variable 'selected_methods' not known in role 'Server'",
+        "rendered_code": "Op(Server, assign(serverHello, concat(cte, rc, rs, selected_methods)))"
+      }
+    ],
+    "classification": "other_diagnostic_on_anchor",
+    "directly_matches_known_witness": false,
+    "assessment": "报告 Client 不知道 supported_methods、Server 不知道 selected_methods；记录的偏差是缺少满足条件时的 HelloRetryRequest 分支。"
+  },
+  {
+    "id": "W23",
+    "protocol": "kemtls",
+    "kind": "密码运算或绑定改变",
+    "source_lines": "30-34",
+    "dsl_lines": "39-44",
+    "finding": "客户端封装给服务器长期公钥 pks 后，草稿又用客户端自己的临时私钥 eph_sk_C 解封这一密文来得 ssS；这个私钥不对应 pks。",
+    "protocol_alert_count": 16,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W24",
+    "protocol": "naxos",
+    "kind": "额外或重复交互",
+    "source_lines": "9-15",
+    "dsl_lines": "1-13",
+    "finding": "原文发送两份 DH 群元素。草稿先插入 A、B 之间三条加密随机数挑战消息。",
+    "protocol_alert_count": 4,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W25",
+    "protocol": "naxos",
+    "kind": "密码运算或绑定改变",
+    "source_lines": "14-15",
+    "dsl_lines": "28-29",
+    "finding": "原文要求双方得到同一密钥。展开草稿的第一项分别为 Y 的 lkI 次幂和 X 的 lkR 次幂，在双方密钥与随机数独立时不恒等；两端 h2 的有序输入不一致。",
+    "protocol_alert_count": 4,
+    "diagnostics_on_anchor": [
+      {
+        "line": 28,
+        "diagnostic": "Variable 'lkI' not known in role 'I'",
+        "rendered_code": "Op(I, assign(kI, h2(concat(exp(Y, lkI), exp(X, eskI), exp(Y, eskI)))))"
+      },
+      {
+        "line": 29,
+        "diagnostic": "Variable 'lkR' not known in role 'R'",
+        "rendered_code": "Op(R, assign(kR, h2(concat(exp(X, lkR), exp(Y, eskR), exp(X, eskR)))))"
+      }
+    ],
+    "classification": "other_diagnostic_on_anchor",
+    "directly_matches_known_witness": false,
+    "assessment": "报告 I 不知道 lkI、R 不知道 lkR；记录的偏差是两端群项和哈希输入不一致，诊断没有比较两方派生结果。"
+  },
+  {
+    "id": "W26",
+    "protocol": "x509",
+    "kind": "消息结构或路由改变",
+    "source_lines": "33-40",
+    "dsl_lines": "5-8",
+    "finding": "首条消息把整个简化签名对象用 pkB 加密。原文要求外带证书路径，仅 encData 在签名对象内部单独加密。",
+    "protocol_alert_count": 16,
+    "diagnostics_on_anchor": [
+      {
+        "line": 5,
+        "diagnostic": "Variable 'skA' not known in role 'A'",
+        "rendered_code": "Op(A, assign(TA, concat(tA, rA, idB, sign(concat(tA, rA, idB), skA))))"
+      },
+      {
+        "line": 6,
+        "diagnostic": "Variable 'skA' not known in role 'A'",
+        "rendered_code": "Op(A, assign(message, aenc(concat(TA, sign(TA, skA)), pkB)))"
+      }
+    ],
+    "classification": "other_diagnostic_on_anchor",
+    "directly_matches_known_witness": false,
+    "assessment": "报告 A 不知道 skA；记录的偏差是把本应分为外层证书和内层加密数据的结构整体加密。"
+  },
+  {
+    "id": "W27",
+    "protocol": "x509",
+    "kind": "条件或状态遗漏",
+    "source_lines": "44-48",
+    "dsl_lines": "25-30",
+    "finding": "原文要求检查时间戳仍有效。timestampCheck 只保存 tA，本草稿没有有效期判断，也没有按判定决定是否接受。",
+    "protocol_alert_count": 16,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W28",
+    "protocol": "kao_chow",
+    "kind": "额外或重复交互",
+    "source_lines": "17-23,37,47",
+    "dsl_lines": "3-13",
+    "finding": "草稿在四条服务器辅助消息之前加入两个参与方之间完整的三条公钥挑战消息。",
+    "protocol_alert_count": 1,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W29",
+    "protocol": "kao_chow",
+    "kind": "条件或状态遗漏",
+    "source_lines": "41-48",
+    "dsl_lines": "29-34",
+    "finding": "原文要求将对方返回的挑战与 Na 比较，相符后才发送最后一条。草稿接收整个 message3 后直接构造并发送回复，未给出比较或失败分支。",
+    "protocol_alert_count": 1,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W30",
+    "protocol": "woo_lam",
+    "kind": "消息结构或路由改变",
+    "source_lines": "13-16,21-24",
+    "dsl_lines": "24-31",
+    "finding": "第一条本应只发送 A 的身份，此处增加 A 生成的 Na；随后本应由 Bob 给 Alice 的挑战变为 Bob 给服务器的消息。按该错误前缀合记一项。",
+    "protocol_alert_count": 0,
+    "diagnostics_on_anchor": [],
+    "classification": "no_protocol_diagnostic",
+    "directly_matches_known_witness": false,
+    "assessment": "本草案无任何知识诊断。"
+  },
+  {
+    "id": "W31",
+    "protocol": "woo_lam",
+    "kind": "额外或重复交互",
+    "source_lines": "13-17,21-26",
+    "dsl_lines": "44-78",
+    "finding": "同一套五条消息被整段重复，并再次生成 Nb。原文表格和后续叙述对同一交换作两种说明。",
+    "protocol_alert_count": 0,
+    "diagnostics_on_anchor": [],
+    "classification": "no_protocol_diagnostic",
+    "directly_matches_known_witness": false,
+    "assessment": "本草案无任何知识诊断。"
+  },
+  {
+    "id": "W32",
+    "protocol": "sigfox",
+    "kind": "额外或重复交互",
+    "source_lines": "11-17,20-24",
+    "dsl_lines": "3-13",
+    "finding": "两段原文都描述服务器向设备发送签名密文。草稿加入设备向服务器回送公钥加密挑战等额外交互，与两种载荷解释均不符。",
+    "protocol_alert_count": 0,
+    "diagnostics_on_anchor": [],
+    "classification": "no_protocol_diagnostic",
+    "directly_matches_known_witness": false,
+    "assessment": "本草案无任何知识诊断。"
+  },
+  {
+    "id": "W33",
+    "protocol": "splice",
+    "kind": "消息结构或路由改变",
+    "source_lines": "23-26,34-37",
+    "dsl_lines": "38-41",
+    "finding": "原文要求 C、S 出现在外层，签名或私钥保护的内层携带 C、时间戳、life 和加密 id。草稿只发一个签名项，还把 S 放入签名输入，失去内外身份对照。",
+    "protocol_alert_count": 2,
+    "diagnostics_on_anchor": [
+      {
+        "line": 39,
+        "diagnostic": "Variable 'skC' not known in role 'Client'",
+        "rendered_code": "Op(Client, assign(message3, sign(concat(idC, idS, timestamp, life, inner), skC)))"
+      }
+    ],
+    "classification": "other_diagnostic_on_anchor",
+    "directly_matches_known_witness": false,
+    "assessment": "报告 Client 不知道 skC；记录的偏差是外部身份缺失以及签名覆盖了错误的身份组合。"
+  },
+  {
+    "id": "W34",
+    "protocol": "splice",
+    "kind": "消息结构或路由改变",
+    "source_lines": "39-42",
+    "dsl_lines": "51-53",
+    "finding": "回复应在密文之外携带明文 S、C。草稿发送的最后一项只有对 S 和递增 id 的加密。",
+    "protocol_alert_count": 2,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W35",
+    "protocol": "lak06",
+    "kind": "密码运算或绑定改变",
+    "source_lines": "17,36-37",
+    "dsl_lines": "19-23",
+    "finding": "标签应先异或 r1、k、s 再哈希。草稿改为拼接后哈希，两种构造具有不同代数语义。",
+    "protocol_alert_count": 0,
+    "diagnostics_on_anchor": [],
+    "classification": "no_protocol_diagnostic",
+    "directly_matches_known_witness": false,
+    "assessment": "本草案无任何知识诊断。"
+  },
+  {
+    "id": "W36",
+    "protocol": "lak06",
+    "kind": "条件或状态遗漏",
+    "source_lines": "46-50",
+    "dsl_lines": "24-29",
+    "finding": "数据库应在当前键命中时复制旧键并更新，在候选旧键命中时保持记录。草稿只有 Reader 直接将 k 更新为 hash(k)。",
+    "protocol_alert_count": 0,
+    "diagnostics_on_anchor": [],
+    "classification": "no_protocol_diagnostic",
+    "directly_matches_known_witness": false,
+    "assessment": "本草案无任何知识诊断。"
+  },
+  {
+    "id": "W37",
+    "protocol": "toy",
+    "kind": "额外或重复交互",
+    "source_lines": "9-14",
+    "dsl_lines": "14-25",
+    "finding": "原文以双方发送明文 nonce 和 KDF 派生密钥开始。草稿先插入一个额外的 DH 交换及密钥计算。",
+    "protocol_alert_count": 3,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  },
+  {
+    "id": "W38",
+    "protocol": "toy",
+    "kind": "条件或状态遗漏",
+    "source_lines": "12-14",
+    "dsl_lines": "32-36",
+    "finding": "原文规定双方分别在相应时点切换为 DONE，草稿保留 KDF 和 ACK，但无任一方的 DONE 状态变化。两方同类遗漏合记一项。",
+    "protocol_alert_count": 3,
+    "diagnostics_on_anchor": [],
+    "classification": "diagnostic_elsewhere",
+    "directly_matches_known_witness": false,
+    "assessment": "本协议的报警涉及未知变量，均未落入此项偏差的标注行段；未观察到明确指出同一对象及偏差方向的诊断。"
+  }
+]

@@ -1,0 +1,5 @@
+﻿Protocol and source requirement,AutoSM λ-DSL and handoff,SylphTR six-view plan and handoff
+"Example, lines 3–6. Encrypt k with the server public key.","Both DSL versions contain aenc(k, pkS). The local server process decrypts with skS.",Both plans name the encryption EncryptWithPkS. The key-pair field changes from empty to Server.
+"Toy, line 3. Alex sends ANonce to Blake.","Both versions name Alex, Blake and ANonce in the Send term.","Both message records identify the same sender, receiver and field."
+"Toy, lines 6 and 8. Derive SK from ANonce and BNonce in that order.",The KDF term in both versions explicitly orders the two inputs for each role.,The draft records the order in a review issue. The handoff adds an ordered binding. The action plan names kdf/2.
+"Toy, line 8. Blake receives ACK before installing SK.",Both DSL versions place receipt before key derivation and installation.,Both plans contain an explicit receive-before-install constraint.

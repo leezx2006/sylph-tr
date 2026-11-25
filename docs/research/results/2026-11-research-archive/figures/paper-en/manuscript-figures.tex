@@ -1,0 +1,44 @@
+% Requires \usepackage{graphicx}. Place the figure PDFs beside this file.
+% The starred floats span two columns in a two-column manuscript.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1-ablation.pdf}
+  \caption{\textbf{Effects of interpretation and retrieval on strict loading.} We generated one Tamarin draft per condition for each of 18 protocols. The plan summarizes the interpretation of the protocol text. Retrieval-augmented generation (RAG) supplies rule examples from the frozen index. (a) Strict loading passed without warnings for 7 source-only drafts, 11 with the plan alone, 10 with RAG alone, and 13 with both. (b) Each contrast pairs drafts for the same protocol. With both modules enabled, six protocols gained a pass, none lost a pass, and 12 retained their outcome (Holm-adjusted \(p=0.15625\) across five contrasts).}
+  \label{fig:strict-loading-ablation}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2-verification-stages.pdf}
+  \caption{\textbf{Verification stages reached by individual protocol drafts.} Each cell shows the highest stage reached by one draft. Columns identify the same protocols across all four conditions. The final stage requires Tamarin to verify the candidate model's endpoint-witness lemma within 90 seconds. The right-hand totals include all drafts that passed strict loading.}
+  \label{fig:verification-stages}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig3-rag-composition.pdf}
+  \caption{\textbf{Construct annotations in the retrieval index.} Filled dots identify the exact combination of indexed constructs. Each of the 2,658 source models contributes to one bar. All three constructs were recorded for 1,821 models, and 132 had none of the three annotations. The ablation retrieved rule excerpts at all 54 distinct protocol-by-rank positions.}
+  \label{fig:retrieval-corpus}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig4-lora-monitor.pdf}
+  \caption{\textbf{Development loss during V8 LoRA training.} Each point is the mean loss per answer token on the same 64 development examples (133,298 answer tokens) drawn from the training data sources. The log-scale curve ends at the last observation, step 300. The released checkpoint was saved at step 450.}
+  \label{fig:lora-development}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig5-omission-comparison.pdf}
+  \caption{\textbf{Source omission and role-knowledge checks on 16 protocol excerpts.} (a) A hit requires Sylph-TR to newly localize the omitted final message relative to the intact draft. With original benchmark text and exact quotations, it localized 5 of 16 final-message deletions. Across all 54 single-message deletions from the same excerpts, it localized 23, including those five. (b) AutoSM's role-knowledge checker emitted a diagnostic in all 16 positive controls, where a sent value was removed from initial knowledge, and in zero intact or final-message-deletion cases.}
+  \label{fig:omission-checks}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig6-token-cost.pdf}
+  \caption{\textbf{Additional input tokens for first-draft generation.} Each dot is one protocol's increase relative to its source-only draft. Both panels use the same 250-token bins. Medians of the 18 paired differences are 470 tokens for RAG alone and 2,402 for the interpretation plan alone. Counts cover the generation call and exclude the cost of constructing the plan.}
+  \label{fig:token-overhead}
+\end{figure}

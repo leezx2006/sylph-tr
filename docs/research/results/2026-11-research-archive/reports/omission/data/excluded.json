@@ -1,0 +1,14 @@
+[
+  {
+    "protocol": "x509",
+    "source_file": "benchmark/CCITT-X509-1.txt",
+    "source_sha256": "a1cee530d4fa4079a4c1fa683b83aa94742f77abd7e2d1144b8e934197c73fac",
+    "reason": "The one-way variant in lines 33–40 contains one explicit network message. The arrow in lines 21 and 31 denotes a certification path."
+  },
+  {
+    "protocol": "sigfox",
+    "source_file": "benchmark/sigfox.txt",
+    "source_sha256": "91c2e8f211ce1b2cfed2ff027cfc99bfdd87b6b247af6467b9a6f9ab7014af0e",
+    "reason": "Lines 12–17 describe one signed notification. Lines 20–24 describe the same direction again with a different encoding of the sender identity; the document does not establish a second sequential transmission."
+  }
+]

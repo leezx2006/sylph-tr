@@ -1,0 +1,12 @@
+% Requires \usepackage{graphicx}. Place the figure PDF beside this file.
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{ablation-overview.pdf}
+  \caption{\textbf{Verification outcomes and input costs of interpretation and retrieval.}
+  Each of 18 protocols contributed one first draft in each of four conditions.
+  (a) Symbols show the highest verification stage reached. Column totals count all drafts reaching at least the indicated stage.
+  A verified witness is a model-local endpoint trace confirmed by Tamarin.
+  (b) Points show changes in strict-loading pass rate in percentage points (pp). Each module's average gives equal weight to the two settings of the other module. The interaction is the difference between the plan's effects with retrieval on and off. Lines span the 2.5th to 97.5th percentiles of 20,000 paired protocol bootstrap samples. These descriptive intervals capture variation across protocols. The joint contrast had a Holm-adjusted \(p=0.15625\) across five paired comparisons.
+  (c) Curves show the percentage of protocols whose additional generation input was at or below each token threshold, relative to that protocol's source-only draft. Parentheses give medians of paired differences. Token counts cover first-draft generation and exclude plan construction.}
+  \label{fig:paired-ablation-overview}
+\end{figure*}

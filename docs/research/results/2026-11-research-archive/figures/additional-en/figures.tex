@@ -1,0 +1,29 @@
+% Requires \usepackage{graphicx}. Put the vector PDFs beside this file.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{omission-coverage.pdf}
+  \caption{\textbf{Localization of omitted messages in original benchmark text.} Each mark represents one deletion from a draft containing all messages selected for that excerpt. Each deletion starts from the intact draft. A hit requires a new warning at the annotated source location of the removed message. (a) Sylph-TR localized 23 of 54 deletions across 16 selected protocol excerpts. Blank positions fall outside the selected sequence. (b) Localization occurred in 23 of 39 single-line spans and zero of 15 multiline spans. The final-message cases are included in the 54. (c) All 23 hits had a message claim in the target span of the intact draft's inventory. All 31 misses lacked such a claim. The matching rule requires a previously mapped claim. These counts describe the selected excerpts.}
+  \label{fig:omission-coverage}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{retrieval-exposure.pdf}
+  \caption{\textbf{Rule excerpts supplied to the first-draft generator.} (a) Each of 18 protocols received an ordered set of three excerpts. Both retrieval-enabled conditions used the same context. Repeated labels denote the same excerpt. (b) Source-family shares use 360 shortlist positions (20 eligible variant groups per protocol) and 54 selected positions. (c) The selected positions contained 32 distinct excerpts from 31 models and five repositories. Nineteen excerpts occurred once. One appeared in five protocols.}
+  \label{fig:retrieval-exposure}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{lora-monitor-overlap.pdf}
+  \caption{\textbf{Training-set overlap in the V8 LoRA development split.} Of 9,035 examples, 8,583 were used for training and 452 were assigned to development monitoring. (a) Each criterion counts monitoring examples with at least one training match. An operation sequence retains operation types, step boundaries, and order while discarding arguments. All 452 monitoring examples shared an archived source-ancestor label with a training example. Among 95 distinct monitored operation sequences, 52 appeared in training. (b) Bar length is the number of monitoring examples in each family. The dark portion counts matches to a sequence anywhere in training. Seventeen of the 20 corpus families contributed monitoring examples.}
+  \label{fig:v8-development-overlap}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{repair-outcomes.pdf}
+  \caption{\textbf{Recorded revisions and proof outcomes in the historical hosted six-view run.} Eight of the 18 first drafts were edited. Ten were retained unchanged. (a) Of the eight adopted revisions, five came from round one, two from round two and one from round four. The workflow used diagnostic-conditioned generation and local edits. (b) Under a 1,536 MiB heap cap and 360-second limit, four adopted revisions reached the heap cap, three timed out and one produced a whole-file verdict. That protocol already had a verdict on its first draft.}
+  \label{fig:historical-repair-rounds}
+\end{figure*}

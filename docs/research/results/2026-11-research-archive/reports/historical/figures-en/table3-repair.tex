@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\caption{Paired changes after repair on each generator’s available cohort.}
+\label{tab:sylphtr-3}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}Xrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Six-view GPT-6.2 (18 protocols)} & \multicolumn{3}{c}{V8 LoRA (14 protocols)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Endpoint & Before & After & Gained / lost & Before & After & Gained / lost \\
+\midrule
+Parses & 14 & 18 & 4 / 0 & 0 & 1 & 1 / 0 \\
+Loads strictly & 9 & 13 & 4 / 0 & 0 & 0 & 0 / 0 \\
+File verdict & 5 & 5 & 0 / 0 & 0 & 1 & 1 / 0 \\
+Matches reference & 4 & 4 & 0 / 0 & 0 & 0 & 0 / 0 \\
+Warning-free verdict & 4 & 5 & 1 / 0 & 0 & 0 & 0 / 0 \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+\begin{minipage}{\textwidth}\footnotesize Gained and lost count protocols crossing an endpoint in each direction. Ten of the 18 six-view GPT-6.2 candidates were carried forward unchanged and count at both time points.\end{minipage}
+\end{table*}

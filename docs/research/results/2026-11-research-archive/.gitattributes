@@ -1,0 +1,11 @@
+# Preserve uploaded publication artifacts byte for byte, including text-heavy PDFs.
+*.pdf binary
+*.png binary
+*.docx binary
+*.xlsx binary
+*.zip binary
+*.svg text eol=lf
+*.tex text eol=lf
+*.csv text eol=lf
+# Whitespace inside a quoted source span is part of the original test input.
+reports/omission/data/selected-messages.csv -text whitespace=-blank-at-eol,cr-at-eol
