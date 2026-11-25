@@ -92,15 +92,22 @@ def public_fixture():
 
 
 def requirement_plan():
-    return {
+    result = {
         "schema_version": REQUIREMENT_SEMANTIC_PLAN_VERSION, "protocol_id": "PublicChallenge",
         "roles": [{"role_id": "Alice"}, {"role_id": "Bob"}],
         "base_values": [{"value_id": "request", "kind": "request", "source": "public", "source_role": None}],
         "transcripts": [], "authentications": [], "dh_exchanges": [], "hash_bindings": [],
+        "shared_keys": [], "behavior_constraints": [],
+        "atomic_groups": [dict(group_id='SendAtomic',role='Alice',operations=[dict(kind='send_message',ref='Request')]),
+                          dict(group_id='ReceiveAtomic',role='Bob',operations=[dict(kind='receive_message',ref='Request')])],
         "messages": [{"message_id": "Request", "sender": "Alice", "receiver": "Bob", "fields": ["request"]}],
         "states": [], "security_intents": [{"goal_id": "Executable", "kind": "exists_trace"}],
         "threat_assumptions": ["Public active network."], "modeling_abstractions": ["Public request only."],
     }
+    from current_requirements import source_message_occurrences
+    result['behavior_constraints']=source_message_occurrences(result['messages'])
+    result['threat_model']=dict(network='active_dolev_yao',compromises=[])
+    return result
 
 
 def goal():
@@ -108,6 +115,7 @@ def goal():
         "schema_version": SIGNATURE_GOAL_VERSION, "protocol_id": "PublicChallenge",
         "signer": "Alice", "verifier": "Bob", "inputs": [], "agreement_fields": [],
         "trusted_key_source": "registered", "signing_key_available": True,
+        "key_initialization": "repeatable",
         "commit_order": "after_verification", "anonymity_required": False,
         "unavailable_verifier_fields": [], "injective": True, "freshness_allowed": True,
         "before_challenge": [], "confirmation_required": False, "max_messages": 3,
@@ -133,7 +141,7 @@ def capture_external(tmp_path, monkeypatch, responses):
         return subprocess.CompletedProcess(command, 0,
             '{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":4}}\n', "")
 
-    monkeypatch.setattr("sylph_tr.benchmark.codex_cli_provider.subprocess.run", external)
+    monkeypatch.setattr("sylph_tr.benchmark.codex_cli_provider._run_cancellable_cli", external)
     return CodexCliProvider(Path(sys.executable), tmp_path / "provider"), captures
 
 
@@ -269,6 +277,7 @@ def test_structured_plan_still_requires_full_semantic_validation(tmp_path, monke
 @pytest.mark.parametrize("stage", ["semantic_action_plan", "requirement_semantic_plan", "semantic_action_step_patch"])
 def test_server_dispatch_preserves_stage_schema_response_and_evidence(tmp_path, monkeypatch, stage):
     from sylph_tr.benchmark.server import BenchmarkApiRuntime
+    from sylph_tr.runtime.workflow.task_runtime import BoundedTaskExecutor
 
     env, plan = public_fixture()
     if stage == "requirement_semantic_plan":
@@ -282,6 +291,7 @@ def test_server_dispatch_preserves_stage_schema_response_and_evidence(tmp_path, 
     # Exercise the real server dispatch without the constructor's corpus loaders,
     # queue workers, service startup or historical workflow recovery side effects.
     runtime = object.__new__(BenchmarkApiRuntime)
+    runtime._task_executor = BoundedTaskExecutor(max_workers=1, max_queue=0)
     runtime._security = SimpleNamespace(max_model_calls_per_workflow=4)
     runtime.codex_reasoning_effort = "low"
     runtime._model_call_ledgers = {}
@@ -291,9 +301,12 @@ def test_server_dispatch_preserves_stage_schema_response_and_evidence(tmp_path, 
         retrieval_payload={"private_audit": "SERVER_AUDIT_SENTINEL"},
     )
     messages = [{"role": "user", "content": json.dumps({"public_task": "PublicChallenge", "stage": stage})}]
-    response = runtime._call_generation_chat(
-        messages=messages, model="gpt-5.6-sol", temperature=0.0, max_tokens=4000,
-        timeout_seconds=30, response_schema=schema, schema_name=stage)
+    try:
+        response = runtime._call_generation_chat(
+            messages=messages, model="gpt-5.6-sol", temperature=0.0, max_tokens=4000,
+            timeout_seconds=30, response_schema=schema, schema_name=stage)
+    finally:
+        runtime._task_executor.close()
     assert json.loads(response["choices"][0]["message"]["content"]) == expected
     assert response["provider"] == "codex_app_cli"
     assert captures[0]["prompt"]["messages"] == messages

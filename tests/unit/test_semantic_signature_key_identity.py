@@ -2,6 +2,7 @@
 from copy import deepcopy
 
 import pytest
+from integration.test_semantic_action_pipeline import _fixture_toolchain_identity  # noqa: F401
 
 from sylph_tr.generation.semantic_action_plan import (
     SemanticActionError, compile_semantic_action_plan, validate_requirement_environment,
@@ -25,6 +26,8 @@ def two_key_fixture():
 def two_signatures_fixture(shared=False):
     """Explicit development model: two authentication relations, chosen aliasing."""
     requirement = signed_challenge_requirement_plan()
+    requirement["threat_assumptions"] = ["Dolev-Yao without key compromise."]
+    requirement["threat_model"] = {"network": "active_dolev_yao", "compromises": []}
     requirement["authentications"][0]["key_pair_id"] = "AliceAuthentication"
     other = deepcopy(requirement["authentications"][0])
     other.update(authentication_id="SecondAuthentication",
@@ -32,10 +35,18 @@ def two_signatures_fixture(shared=False):
                  evidence_ref="second_signature", verified_ref="second_verified")
     requirement["authentications"].append(other)
     requirement["messages"][1]["fields"].append("second_signature")
+    next(r for r in requirement['behavior_constraints'] if r.get('message_id') == 'AuthenticationMessage'
+         and r.get('direction') == 'receive_message')['receive_fields'].append('second_signature')
     goal = deepcopy(requirement["security_intents"][0])
-    goal.update(goal_id="SecondAgreement", verified_ref="second_verified")
+    goal.update(goal_id="SecondAgreement", verified_ref="second_verified", acceptance_id='SecondAcceptance')
     requirement["security_intents"].append(goal)
-    env = elaborate_requirement_semantic_plan(requirement, source_text="Two explicit signature relations; not a blind experiment.")["requirement_environment"]
+    requirement['behavior_constraints'].append(dict(constraint_id='SecondAcceptance', kind='accept', role='Bob',
+        goal_id='SecondAgreement', state_id='PendingChallenge', state_access='consume_state', verified_refs=['second_verified'], condition='all_verified'))
+    # Both accept events intentionally occur in the same atomic rule and both
+    # verifications are its explicit source condition.
+    for condition in requirement['behavior_constraints']:
+        if condition['kind'] == 'accept':
+            condition['verified_refs'] = ['verified_auth', 'second_verified']
     plan = base_plan()
     for step in plan["steps"]:
         for op in step["operations"]:
@@ -52,6 +63,9 @@ def two_signatures_fixture(shared=False):
         {"kind": "verify_registered_signature", "key_ref": other_pair + "VerificationKey", "message_ref": "auth_transcript", "signature_ref": "second_signature", "output_ref": "second_verified"},
         {"kind": "emit_commit", "event_id": "SecondAgreementCommit"},
     ]
+    from current_requirements import source_atomic_groups
+    requirement['atomic_groups']=source_atomic_groups(plan)
+    env = elaborate_requirement_semantic_plan(requirement, source_text="Two explicit signature relations; not a blind experiment.")["requirement_environment"]
     return env, plan
 
 
@@ -132,6 +146,8 @@ def test_public_key_value_binds_derived_key_identity():
 
 def test_two_requirement_authentications_keep_their_distinct_key_pairs():
     requirement = signed_challenge_requirement_plan()
+    requirement["threat_assumptions"] = ["Dolev-Yao without key compromise."]
+    requirement["threat_model"] = {"network": "active_dolev_yao", "compromises": []}
     requirement["authentications"][0]["key_pair_id"] = "AliceAuthentication"
     other = deepcopy(requirement["authentications"][0])
     other.update(authentication_id="SecondAuthentication", key_pair_id="SecondAuthentication", evidence_ref="second_signature", verified_ref="second_verified")

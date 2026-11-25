@@ -135,7 +135,7 @@ def test_real_provider_transport_outline_confirmation_generation_and_restart(tmp
     try:
         with patch.object(runtime, '_codex_app_readiness', return_value={'ready': True}), patch(
             'sylph_tr.benchmark.server.urlopen', side_effect=http), patch(
-            'sylph_tr.benchmark.codex_cli_provider.subprocess.run', side_effect=cli), patch(
+            'sylph_tr.benchmark.codex_cli_provider._run_cancellable_cli', side_effect=cli), patch(
             'sylph_tr.benchmark.server.run_semantic_action_pipeline', return_value={'status': 'semantic_fidelity_required', 'accepted': False}):
             draft = runtime.prepare_requirement_clarification({**review_request(), 'provider': provider})
             assert vars(runtime._model_call_context) == {}
@@ -197,13 +197,14 @@ const proxy = loadSource(path.resolve('app/api/sylph/[...path]/route.ts'));
 globalThis.window = globalThis;
 const networkFetch = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
-  if (!String(url).startsWith('http://console.test/')) return networkFetch(url, init);
-  const request = new Request(url, {...init, headers: {...init.headers, cookie: 'sylph_local_session=outline-test-session'}});
+  if (!String(url).startsWith('http://127.0.0.1:3000/')) return networkFetch(url, init);
+  const request = new Request(url, {...init, headers: {...init.headers, origin: 'http://127.0.0.1:3000'}});
   return proxy[request.method](request, {params: Promise.resolve({path: new URL(url).pathname.split('/').slice(3)})});
 };
-const api = new SylphApi('http://console.test/api/sylph');
+const api = new SylphApi('http://127.0.0.1:3000/api/sylph');
 const input = JSON.parse(process.env.OUTLINE_TEST_INPUT);
-const draft = await api.prepareRequirementClarification(input);
+const receipt = await api.startRequirementExtraction(input);
+const draft = await api.waitRequirementExtraction(receipt);
 assert.equal(draft.status, 'needs_outline_confirmation');
 await assert.rejects(api.startSemanticActionWorkflow({clarification_id: draft.clarification_id}), /confirmation/);
 const reviewModule = await import('./app/lib/requirementClarification.ts');
@@ -222,11 +223,16 @@ assert.equal(job.accepted, false);
 await assert.rejects(api.startSemanticActionWorkflow({...frozen, natural_language: 'changed'}), /binding/);
 console.log(JSON.stringify({transport: 'actual_frontend_proxy_to_isolated_http_backend', real_llm_calls: 0, real_proofs: 0, clarification_id: draft.clarification_id, workflow_id: job.workflow_id}));
 '''
+    real_submit = runtime._task_executor.submit
+    def submit_only_extraction(key, work, **kwargs):
+        if key.startswith('workflow:outline-'):
+            return real_submit(key, work, **kwargs)
+        return None
     try:
-        with patch.object(runtime, '_codex_app_readiness', return_value={'ready': True}), patch.object(runtime, '_require_capability'), patch.object(runtime._task_executor, 'submit'), patch.object(
+        with patch.object(runtime, '_codex_app_readiness', return_value={'ready': True}), patch.object(runtime, '_require_capability'), patch.object(runtime._task_executor, 'submit', side_effect=submit_only_extraction), patch.object(
             runtime, '_call_generation_chat', return_value={'choices': [{'message': {'content': json.dumps(inline_proposal())}, 'finish_reason': 'stop'}]}):
             run = subprocess.run(['node', '--input-type=module', '-e', code], cwd=Path(__file__).resolve().parents[2] / 'apps/benchmark-web',
-                env={**os.environ, 'SYLPH_TR_BACKEND_URL': f'http://127.0.0.1:{host.server_port}',
+                env={**os.environ, 'SYLPH_TR_BACKEND_URL': f'http://127.0.0.1:{host.server_port}', 'SYLPH_TR_PROXY_AUTH_MODE': 'local',
                      'SYLPH_TR_LOCAL_SESSION_TOKEN': 'outline-test-session', 'SYLPH_TR_CONSOLE_TOKEN': 'outline-test-backend',
                      'OUTLINE_TEST_INPUT': json.dumps(review_request())}, text=True, encoding='utf-8', capture_output=True, timeout=40)
         (tmp_path / 'http-proxy-result.txt').write_text(run.stdout + run.stderr, encoding='utf-8')

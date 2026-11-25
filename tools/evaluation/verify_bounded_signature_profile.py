@@ -54,15 +54,22 @@ def select_tamarin() -> str:
 
 def _load_core():
     # Preload the known lazy dependencies of this direct-plan path so their
-    # source bytes have a pre-execution baseline. No catalog/Runtime is loaded.
+    # source bytes have a pre-execution baseline. No catalog or service runtime
+    # instance is loaded; importing the kernel bridge does not invoke Lean.
     for name in ("sylph_tr.generation.attack_causality", "sylph_tr.benchmark.strict_verdict",
-                 "sylph_tr.verification.event_compilation", "sylph_tr.generation.bounded_signature"):
+                 "sylph_tr.verification.event_compilation", "sylph_tr.generation.bounded_signature",
+                 "sylph_tr.acceptance.refinement_policy",
+                 "sylph_tr.verification.canonical_kernel_bridge",
+                 "sylph_tr.runtime.workflow.task_runtime"):
         importlib.import_module(name)
     return importlib.import_module("sylph_tr.benchmark.semantic_action_pipeline")
 
 
 def _source_identity() -> dict[str, str]:
-    paths = {Path(__file__).resolve()}
+    # Freeze the entire package before execution, including lazy imports.
+    # Module discovery is separate from byte stability: importing a new module
+    # cannot establish a baseline for bytes that were never captured before.
+    paths = {Path(__file__).resolve(), *(ROOT / "src/sylph_tr").rglob("*.py")}
     for name, module in tuple(sys.modules.items()):
         if name == "sylph_tr" or name.startswith("sylph_tr."):
             location = getattr(module, "__file__", None)

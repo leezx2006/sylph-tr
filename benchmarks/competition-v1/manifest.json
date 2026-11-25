@@ -1,0 +1,87 @@
+{
+  "schema_version": "sylph-tr.competition-public-cases/1",
+  "visibility": "public_development_only",
+  "hidden_evaluation_eligible": false,
+  "independent_protocol_families": 1,
+  "request_path": "examples/lora-v7/request.json",
+  "request_sha256": "b76cc99ebe95c0337787a22bb4b48dad0d0ef2af7d91db5725670a54b6fd7810",
+  "cases": [
+    {
+      "case_id": "signed-challenge",
+      "variant": "canonical",
+      "expect_layer": "source_target",
+      "expect_status": "passed",
+      "discovery_layer": "no_defect_expected_in_offline_gate",
+      "expect_diagnostic": null
+    },
+    {
+      "case_id": "unsigned-challenge",
+      "variant": "unsigned_challenge",
+      "expect_layer": "source_target",
+      "expect_status": "passed",
+      "discovery_layer": "future_real_tamarin_counterexample_hypothesis",
+      "expect_diagnostic": null
+    },
+    {
+      "case_id": "target-state-drift",
+      "variant": "target_state_drift",
+      "expect_layer": "source_target",
+      "expect_status": "rejected",
+      "discovery_layer": "independent_source_target",
+      "expect_diagnostic": "source.event_compilation"
+    },
+    {
+      "case_id": "missing-comparison",
+      "variant": "missing_comparison",
+      "expect_layer": "compilation",
+      "expect_status": "rejected",
+      "discovery_layer": "typed_compilation",
+      "expect_diagnostic": "requirement.authentication_relation_mismatch"
+    },
+    {
+      "case_id": "conditional-compromise",
+      "variant": "conditional_compromise",
+      "expect_layer": "requirement",
+      "expect_status": "needs_clarification",
+      "discovery_layer": "structured_threat_clarification",
+      "expect_diagnostic": "requirement_plan.threat_unknown"
+    },
+    {
+      "case_id": "signature-forging",
+      "variant": "signature_forging",
+      "expect_layer": "requirement",
+      "expect_status": "unsupported",
+      "discovery_layer": "unsupported_attacker_capability",
+      "expect_diagnostic": "requirement_plan.threat_unsupported"
+    }
+  ],
+  "model_identity": {
+    "base": "Qwen/Qwen2.5-Coder-7B-Instruct",
+    "base_revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+    "adapter_release": "v7-qlora-experiment-20261012",
+    "execution_profile": "cpu_nf4",
+    "historical_training_base_revision": "unknown",
+    "release_asset_sha256": "71987c31ff83038453102c99b6e189cdc552b9fa29e532ea0c4dfde37a210d1d",
+    "generation_adapter_sha256": "1394519edb4cd44cc48732f562881be0c1b5190d503a610978c5a19bc244c4a5"
+  },
+  "budget_per_trial": {
+    "model_requests_max": 2,
+    "model_timeout_seconds": 120,
+    "model_output_tokens_planning_target": 4096,
+    "provider_exact_tokens": false,
+    "tamarin_dispatches_max": 16,
+    "tamarin_timeout_seconds": 120,
+    "tamarin_hard_memory_mib": 4096,
+    "concurrency": 1,
+    "automatic_retries": 0,
+    "stop_on": [
+      "unknown",
+      "timeout",
+      "cancelled",
+      "tool_error",
+      "budget_exhausted",
+      "identity_mismatch",
+      "authority_missing"
+    ]
+  }
+}

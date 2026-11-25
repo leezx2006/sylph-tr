@@ -1,0 +1,279 @@
+{
+  "schema_version": "sylph-tr.requirement-semantic-plan/3.0",
+  "protocol_id": "SuciConcealment_none_initial_repeatable_repeatable_repeatable_True_both",
+  "owned_disclosure_secrecy_version": "sylph-tr.owned-disclosure-secrecy/1.0",
+  "roles": [
+    {
+      "role_id": "UE"
+    },
+    {
+      "role_id": "HN"
+    }
+  ],
+  "base_values": [
+    {
+      "value_id": "HomeID",
+      "kind": "agent",
+      "source": "public",
+      "source_role": null
+    },
+    {
+      "value_id": "HomeKeyID",
+      "kind": "payload",
+      "source": "public",
+      "source_role": null
+    },
+    {
+      "value_id": "SUPI",
+      "kind": "payload",
+      "source": "initial",
+      "source_role": "UE",
+      "initialization": {
+        "policy": "repeatable",
+        "instance_scope": "transition",
+        "holders": [
+          "UE"
+        ]
+      }
+    },
+    {
+      "value_id": "HomeSeen",
+      "kind": "agent",
+      "source": "received",
+      "source_role": "HN"
+    },
+    {
+      "value_id": "KeySeen",
+      "kind": "payload",
+      "source": "received",
+      "source_role": "HN"
+    },
+    {
+      "value_id": "R",
+      "kind": "nonce",
+      "source": "initial",
+      "source_role": "UE",
+      "initialization": {
+        "policy": "repeatable",
+        "instance_scope": "transition",
+        "holders": [
+          "UE"
+        ]
+      }
+    }
+  ],
+  "transcripts": [],
+  "authentications": [],
+  "dh_exchanges": [],
+  "hash_bindings": [],
+  "shared_keys": [],
+  "pairs": [
+    {
+      "output_ref": "IdentityRandom",
+      "left_ref": "SUPI",
+      "right_ref": "R"
+    }
+  ],
+  "pair_projections": [
+    {
+      "output_ref": "SupiSeen",
+      "pair_ref": "PlainSeen",
+      "index": 0
+    },
+    {
+      "output_ref": "RandomSeen",
+      "pair_ref": "PlainSeen",
+      "index": 1
+    }
+  ],
+  "encryptions": [
+    {
+      "encryption_id": "SuciEncryption",
+      "key_pair_id": "Home",
+      "producer_role": "UE",
+      "recipient_role": "HN",
+      "message_ref": "IdentityRandom",
+      "ciphertext_ref": "ConcealedSUPI",
+      "decrypted_ref": "PlainSeen",
+      "encryption_trust_source": "registered",
+      "key_initialization": "repeatable"
+    }
+  ],
+  "messages": [
+    {
+      "message_id": "AttachRequest",
+      "sender": "UE",
+      "receiver": "HN",
+      "fields": [
+        "ConcealedSUPI",
+        "HomeID",
+        "HomeKeyID"
+      ]
+    }
+  ],
+  "states": [
+    {
+      "state_id": "RecoveredSubscriber",
+      "owner": "HN",
+      "access_roles": [
+        "HN"
+      ],
+      "lifecycle": "persistent",
+      "initial": false,
+      "fields": [
+        "SupiSeen"
+      ]
+    }
+  ],
+  "security_intents": [
+    {
+      "goal_id": "SupiConfidentiality",
+      "kind": "secrecy",
+      "secret_ref": "SupiSeen",
+      "observer_role": "HN",
+      "scope": "global",
+      "session_ref": null,
+      "trigger_kind": "read_persistent_state",
+      "trigger_ref": "RecoveredSubscriber",
+      "data_refs": [
+        "SupiSeen"
+      ],
+      "compromise_exceptions": [
+        "HomeDecryptionPrivateKey"
+      ]
+    }
+  ],
+  "behavior_constraints": [
+    {
+      "constraint_id": "CheckOuterHome",
+      "kind": "compare",
+      "role": "HN",
+      "left_ref": "HomeSeen",
+      "right_ref": "HomeID",
+      "acceptance_id": null,
+      "input_message_id": "AttachRequest"
+    },
+    {
+      "constraint_id": "CheckOuterKey",
+      "kind": "compare",
+      "role": "HN",
+      "left_ref": "KeySeen",
+      "right_ref": "HomeKeyID",
+      "acceptance_id": null,
+      "input_message_id": "AttachRequest"
+    },
+    {
+      "constraint_id": "AttachRequestsend_message",
+      "kind": "message_occurrence",
+      "role": "UE",
+      "message_id": "AttachRequest",
+      "direction": "send_message",
+      "occurrence": "required",
+      "guard_id": null,
+      "receive_fields": []
+    },
+    {
+      "constraint_id": "AttachRequestreceive_message",
+      "kind": "message_occurrence",
+      "role": "HN",
+      "message_id": "AttachRequest",
+      "direction": "receive_message",
+      "occurrence": "required",
+      "guard_id": null,
+      "receive_fields": [
+        "ConcealedSUPI",
+        "HomeSeen",
+        "KeySeen"
+      ]
+    }
+  ],
+  "atomic_groups": [
+    {
+      "group_id": "ConcealAtomic",
+      "role": "UE",
+      "operations": [
+        {
+          "kind": "build_pair",
+          "ref": "IdentityRandom"
+        },
+        {
+          "kind": "encrypt_registered",
+          "ref": "ConcealedSUPI"
+        },
+        {
+          "kind": "send_message",
+          "ref": "AttachRequest"
+        }
+      ]
+    },
+    {
+      "group_id": "RecoverAtomic",
+      "role": "HN",
+      "operations": [
+        {
+          "kind": "receive_message",
+          "ref": "AttachRequest"
+        },
+        {
+          "kind": "decrypt_owned",
+          "ref": "PlainSeen"
+        },
+        {
+          "kind": "project_pair",
+          "ref": "SupiSeen"
+        },
+        {
+          "kind": "project_pair",
+          "ref": "RandomSeen"
+        },
+        {
+          "kind": "compare_bound_field",
+          "ref": "CheckOuterHome"
+        },
+        {
+          "kind": "compare_bound_field",
+          "ref": "CheckOuterKey"
+        },
+        {
+          "kind": "create_state",
+          "ref": "RecoveredSubscriber"
+        }
+      ]
+    },
+    {
+      "group_id": "ObserveAtomic",
+      "role": "HN",
+      "operations": [
+        {
+          "kind": "read_persistent_state",
+          "ref": "RecoveredSubscriber"
+        },
+        {
+          "kind": "emit_secret",
+          "ref": "SupiConfidentialitySecret"
+        }
+      ]
+    }
+  ],
+  "threat_model": {
+    "network": "active_dolev_yao",
+    "compromises": [
+      {
+        "encryption_id": "SuciEncryption",
+        "timing": "any_time",
+        "goal_id": null
+      }
+    ]
+  },
+  "threat_assumptions": [
+    "Active Dolev-Yao public network. The attacker can reveal private keys."
+  ],
+  "modeling_abstractions": [
+    "Authored fixed-role SUCI confidentiality fragment. Full 5G-AKA correspondence, anonymity and unlinkability remain unproved.",
+    "UE receives a provisioned subscription identifier and encrypts that value with explicit randomness using the declared registered recipient key.",
+    "Declared comparisons process untrusted public routing fields.",
+    "A declared state resource carries the recovered identifier into the local observation.",
+    "Missing features include SEAF forwarding, authenticated service channels, subscription matching, symmetric authentication, sequence numbers, XOR, resynchronization and original 5G security goals.",
+    "The confidentiality formula contains the declared reveal alternative. Anonymity and unlinkability results are absent."
+  ]
+}

@@ -4,6 +4,8 @@
 /.runtime/
 /.local/
 /.cache/
+# Export transport inventory is tied to exact worktree bytes, not Git-normalized text.
+/release-snapshot.json
 .env
 .env.*
 !.env.example
@@ -43,7 +45,19 @@ dist/
 # Rebuild/download inputs and machine-local RAG caches. The distributable
 # knowledge-base snapshot is the hash-bound set listed in
 # knowledge_base/distribution-manifest.json, not these acquisition worktrees.
-/knowledge_base/sources/
+# Keep acquisition trees local, except the exact public Phase 4 test inputs.
+/knowledge_base/sources/*
+!/knowledge_base/sources/sylph-tr-phase2-models/
+/knowledge_base/sources/sylph-tr-phase2-models/*
+!/knowledge_base/sources/sylph-tr-phase2-models/mlkem_handshake.spthy
+!/knowledge_base/sources/sylph-tr-phase2-models/mls_group_key_update.spthy
+!/knowledge_base/sources/sylph-tr-phase2-models/oauth_pkce_fixed.spthy
+!/knowledge_base/sources/sylph-tr-phase2-models/openid4vci_holder_binding_fixed.spthy
+!/knowledge_base/sources/sylph-tr-phase2-models/replay_repair_pattern.spthy
+!/knowledge_base/sources/sylph-tr-phase2-models/signal_double_ratchet.spthy
+!/knowledge_base/sources/sylph-tr-phase2-models/state_compromise_recovery.spthy
+!/knowledge_base/sources/sylph-tr-phase2-models/tls13_handshake.spthy
+!/knowledge_base/sources/sylph-tr-phase2-models/v2x_pseudonym_rotation.spthy
 /knowledge_base/protocol_census/sources/
 /knowledge_base/vector_store/model_cache/
 /knowledge_base/vector_store/vectors.faiss
@@ -52,11 +66,14 @@ dist/
 /knowledge_base/security_property_templates/property_templates.sqlite3
 /knowledge_base/hybrid_retrieval/live_backend_smoke.json
 /knowledge_base/hybrid_retrieval/semantic_vectors.sqlite3
+# Producer-owned, resumable staging; published paper indices remain inventoried.
+/knowledge_base/paper_artifacts/*/*.building/
 /benchmark/upstream/
 /benchmark/reproduction/evaluation/**/runtime/
 /benchmark/reproduction/evaluation/*
 !/benchmark/reproduction/evaluation/current_rag_ab/
-!/benchmark/reproduction/evaluation/current_rag_ab/**
+/benchmark/reproduction/evaluation/current_rag_ab/**
+!/benchmark/reproduction/evaluation/current_rag_ab/REPORT.md
 
 # Generated local compiler state.
 *.tsbuildinfo

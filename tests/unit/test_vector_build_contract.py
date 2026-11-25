@@ -8,12 +8,13 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
+STORE = (ROOT / Path(os.environ.get("SYLPH_TR_VECTOR_STORE_ROOT", "knowledge_base/vector_store"))).resolve()
 
 
 class VectorBuildContractTests(unittest.TestCase):
     def test_manifest_binds_runtime_and_every_semantic_input(self) -> None:
         manifest = json.loads(
-            (ROOT / "knowledge_base/vector_store/manifest.json").read_text(encoding="utf-8")
+            (STORE / "manifest.json").read_text(encoding="utf-8")
         )
         self.assertEqual(manifest["fastembed_version"], "0.8.0")
         self.assertEqual(manifest["pooling"], "MEAN")
@@ -30,12 +31,12 @@ class VectorBuildContractTests(unittest.TestCase):
             )
         self.assertEqual(
             manifest["artifacts_sha256"]["vectors.faiss"],
-            hashlib.sha256((ROOT / "knowledge_base/vector_store/vectors.faiss").read_bytes()).hexdigest(),
+            hashlib.sha256((STORE / "vectors.faiss").read_bytes()).hexdigest(),
         )
         self.assertEqual(
             manifest["artifacts_sha256"]["metadata.sqlite3"],
             hashlib.sha256(
-                (ROOT / "knowledge_base/vector_store/metadata.sqlite3").read_bytes()
+                (STORE / "metadata.sqlite3").read_bytes()
             ).hexdigest(),
         )
 

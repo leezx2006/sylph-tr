@@ -18,8 +18,8 @@ from sylph_tr.verification.checker import (
 
 from sylph_tr.compiler.canonical_spthy import RenderedTheory
 from sylph_tr.compiler.canonical_spthy import render_canonical_spthy
-from sylph_tr.generation.direct_tamarin_state import DirectTamarinState
-from sylph_tr.generation.direct_tamarin_types import canonical_sha256
+from sylph_tr.domain.msr_state import DirectTamarinState
+from sylph_tr.domain.msr_types import canonical_sha256
 
 
 @dataclass(frozen=True, slots=True)

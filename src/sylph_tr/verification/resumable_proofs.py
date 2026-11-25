@@ -265,6 +265,9 @@ class ResumableProofQueue:
             if not isinstance(result.get("snapshot_path"), str):
                 raise ValueError("conclusive proof lacks its execution snapshot")
             snapshot = Path(result["snapshot_path"])
+            if result.get("execution_snapshot_path"):
+                if result.get("execution_snapshot_path") != result["snapshot_path"] or result.get("source_sha256") != manifest["model_sha256"]:
+                    raise ValueError("proof execution snapshot does not bind the frozen model bytes")
             logical_command = [self.tamarin, snapshot.name, f"--prove={row['lemma']}", "--quit-on-warning", *self.config.extra_args]
             expected_execution = execution_command_for(logical_command, cwd=snapshot.parent,
                 runtime=self.execution_runtime, timeout_seconds=result["timeout_seconds"], max_memory_bytes=self.config.max_memory_bytes)
@@ -644,10 +647,17 @@ class ResumableProofQueue:
                 raise ValueError("prover command does not match the bound invocation")
             if result.get("lemma") != row["lemma"] or result.get("trace_quantifier") != row["trace_quantifier"]:
                 raise ValueError("prover returned a different target")
-            result.update({"model_sha256": latest["model_sha256"], "snapshot_path": str(snapshot),
+            if result.get("execution_snapshot_path") and result.get("source_sha256") != latest["model_sha256"]:
+                raise ValueError("prover executed a different source snapshot")
+            actual_timeout = result.get("execution_timeout_seconds")
+            if actual_timeout is not None and (isinstance(actual_timeout, bool) or not isinstance(actual_timeout, (int, float))
+                    or not math.isfinite(actual_timeout) or actual_timeout <= 0 or actual_timeout > timeout):
+                raise ValueError("prover reported an invalid effective proof timeout")
+            result.update({"model_sha256": latest["model_sha256"], "snapshot_path": result.get("execution_snapshot_path") or str(snapshot),
+                           "queue_snapshot_path": str(snapshot),
                            "identity_sha256": latest["identity_sha256"], "proof_key": row["proof_key"],
                            "toolchain_sha256": self.toolchain_sha256, "proof_parameters": self.proof_parameters,
-                           "timeout_seconds": timeout})
+                           "timeout_seconds": actual_timeout if actual_timeout is not None else timeout})
             if result.get("status") not in {"verified", "falsified", "timeout", "unknown", "tool_error", "cancelled"}:
                 raise ValueError("unknown proof status")
             self._validate_result(result, row, latest, state=result["status"])

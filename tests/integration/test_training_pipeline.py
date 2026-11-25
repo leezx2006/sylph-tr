@@ -1,4 +1,7 @@
 import json
+import hashlib
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -39,6 +42,20 @@ class TrainingPipelineTests(unittest.TestCase):
             self.assertEqual(reloaded.predict(probe), "IntentParse")
             self.assertEqual(len(saved["adapter_sha256"]), 64)
         self.assertIn(base, {"IntentParse", "DSLFill", "DiagnosticClassify", "RepairSelect", "CandidateRank"})
+
+    def test_default_cli_input_is_available_and_smoke_is_not_a_production_adapter(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run([sys.executable, str(ROOT / "tools/training/run_adapter_smoke.py"),
+                "--output-dir", directory, "--steps", "10"], cwd=ROOT,
+                capture_output=True, text=True, encoding="utf-8", timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads((Path(directory) / "report.json").read_text(encoding="utf-8"))
+            self.assertEqual(report["status"], "smoke_completed_not_production_adapter")
+            self.assertEqual(report["evaluation_scope"], "training_set_self_check_not_held_out_protocol_generation")
+            self.assertFalse(report["production_adapter_loaded"])
+            self.assertEqual(report["input_dataset"]["sha256"],
+                hashlib.sha256((ROOT / "data/training/smoke.jsonl").read_bytes()).hexdigest())
+            self.assertTrue(report["checkpoint"]["reloaded"])
 
 
 if __name__ == "__main__":

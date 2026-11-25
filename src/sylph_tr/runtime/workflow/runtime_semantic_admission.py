@@ -16,6 +16,8 @@ from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
 from sylph_tr.runtime.api.runtime_clarification import bind_clarification, reviewed_existing_admission
 from sylph_tr.requirements.requirement_clarification import require_resolved_document
 from sylph_tr.runtime.workflow.runtime_repair_policy import validate_policy_input
+from sylph_tr.requirements.semantic_action_environment import validate_canonical_requirement_environment
+from sylph_tr.hashing import canonical_sha256
 
 
 @dataclass(frozen=True)
@@ -59,7 +61,17 @@ def start_semantic_action_workflow(
                  "authorized_revision"} & payload.keys()
     if forbidden:
         raise ValueError("host authority cannot be supplied by candidate: " + ", ".join(sorted(forbidden)))
-    payload = bind_clarification(self, payload)
+    payload = bind_clarification(self, payload, parent_workflow_id=retry_of)
+    # HTTP checkpoints are untrusted candidates and use the same independent
+    # source/environment/hash validators as retry's in-process handoff.
+    if "requirement_checkpoint" in payload:
+        if requirement_checkpoint is not None and requirement_checkpoint != payload["requirement_checkpoint"]:
+            raise ValueError("conflicting requirement checkpoints")
+        requirement_checkpoint = payload["requirement_checkpoint"]
+    if "semantic_action_checkpoint" in payload:
+        if semantic_action_checkpoint is not None and semantic_action_checkpoint != payload["semantic_action_checkpoint"]:
+            raise ValueError("conflicting action checkpoints")
+        semantic_action_checkpoint = payload["semantic_action_checkpoint"]
     # Project only public requirements, never the frozen evaluator Property AST.
     parent_contract = self._contract_store.load(retry_of) if retry_of else None
     host_task_id = parent_contract["task_id"] if parent_contract else payload.get("host_task_id")
@@ -114,6 +126,14 @@ def start_semantic_action_workflow(
     self._persist_workflow_search_budget(budget_owner)
     task_mode = _ports.validate_task_mode(payload.get("task_mode", "synthesize_new"))
     fixed_plan = deepcopy(payload.get("fixed_semantic_action_plan"))
+    from sylph_tr.runtime.providers.local_lora_provider import candidate_options, runtime_status
+    candidate_generation = candidate_options(payload.get("candidate_generation"))
+    candidate_requirement_plan = deepcopy(payload.get("candidate_requirement_plan"))
+    local_candidate = candidate_generation["provider"] == "v7_lora"
+    if local_candidate and (fixed_plan is not None or payload.get("signature_goal_mode") or payload.get("signature_goal") is not None):
+        raise ValueError("lora.explicit_frozen_requirements_required: fixed-model and goal-design modes cannot use code proposals")
+    if not local_candidate and candidate_requirement_plan is not None:
+        raise ValueError("candidate_requirement_plan requires candidate_generation.provider=v7_lora")
     if fixed_plan is not None:
         if any(payload.get(key) is not None for key in ("signature_goal",)) or payload.get("signature_goal_mode") is True or requirement_checkpoint is not None or semantic_action_checkpoint is not None:
             raise ValueError("frozen_model.exclusive_inputs: fixed models cannot use synthesis or mutable checkpoints")
@@ -188,8 +208,11 @@ def start_semantic_action_workflow(
         if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", protocol_id) is None:
             raise ValueError("protocol_id must be an ASCII identifier")
     elif isinstance(raw_environment, Mapping):
-        environment = _ports.validate_requirement_environment(raw_environment)
+        environment = (_ports.validate_requirement_environment(raw_environment) if signature_goal_data is not None
+            else validate_canonical_requirement_environment(raw_environment, source_text=natural_language.strip()))
         environment_data = deepcopy(dict(environment.normalized))
+        from sylph_tr.requirements.source_semantics import validate_source_task_mode
+        validate_source_task_mode(environment_data.get('source_semantics', {}), task_mode)
         protocol_id = environment.protocol_id
     else:
         raise ValueError("requirement_environment must be a JSON object when provided")
@@ -222,9 +245,21 @@ def start_semantic_action_workflow(
     provider = str(payload.get("provider", "codex_app_cli")).strip()
     if provider not in _ports.DIRECT_GENERATION_PROVIDERS:
         raise ValueError("provider must be codex_app_cli or deepseek")
-    if fixed_plan is None and provider == "deepseek" and not self.deepseek_api_key:
+    if local_candidate:
+        from sylph_tr.requirements.requirement_semantic_plan import elaborate_requirement_semantic_plan
+        proposed = elaborate_requirement_semantic_plan(candidate_requirement_plan, source_text=natural_language.strip())
+        if not environment_data or canonical_sha256(proposed["requirement_environment"]) != canonical_sha256(environment_data):
+            raise ValueError("lora.frozen_requirement_plan_mismatch")
+        if action_checkpoint_data is None and payload.get("executable_operator_mode", self.executable_operator_mode_default) is not True:
+            raise ValueError("lora.action_plan_required: provide a checked action checkpoint or deterministic operator planning")
+        if payload.get("operator_cegis_enabled", True) is not False:
+            raise ValueError("lora.fixed_plan_required: explicitly disable operator_cegis_enabled")
+        readiness = runtime_status(self.repository_root)
+        if not readiness["available_for_attempt"]:
+            raise ValueError("lora.runtime_unavailable: " + "; ".join(readiness["blockers"]))
+    if not local_candidate and fixed_plan is None and provider == "deepseek" and not self.deepseek_api_key:
         raise _ports.DeepSeekIntegrationError("DEEPSEEK_API_KEY is not configured on the backend")
-    if fixed_plan is None and provider == "codex_app_cli" and not self._codex_app_readiness()["ready"]:
+    if not local_candidate and fixed_plan is None and provider == "codex_app_cli" and not self._codex_app_readiness()["ready"]:
         raise RuntimeError("Codex App CLI provider is not ready")
     default_model = self.codex_model if provider == "codex_app_cli" else self.deepseek_model
     model = str(payload.get("model", default_model)).strip()
@@ -247,6 +282,9 @@ def start_semantic_action_workflow(
     text_rag_enabled = payload.get("text_rag_enabled", fixed_plan is None)
     if not isinstance(text_rag_enabled, bool):
         raise ValueError("text_rag_enabled must be boolean")
+    retrieval_scope = payload.get("retrieval_scope", "public_and_atomic")
+    if retrieval_scope not in {"public_and_atomic", "atomic_only"}:
+        raise ValueError("retrieval_scope must be public_and_atomic or atomic_only")
     excluded = payload.get("excluded_family_ids", [])
     if not isinstance(excluded, list) or not all(isinstance(row, str) and row for row in excluded):
         raise ValueError("excluded_family_ids must be a non-empty-string array")
@@ -355,6 +393,9 @@ def start_semantic_action_workflow(
         executable_operator_mode=executable_operator_mode,
         operator_cegis_enabled=operator_cegis_enabled,
         text_rag_enabled=text_rag_enabled,
+        retrieval_scope=retrieval_scope,
+        candidate_generation=candidate_generation,
+        candidate_requirement_plan=candidate_requirement_plan,
         requirement_checkpoint=checkpoint_data,
         semantic_action_checkpoint=action_checkpoint_data,
         retry_of=retry_of,
@@ -379,6 +420,16 @@ def start_semantic_action_workflow(
                 ),
                 "protocol_id": protocol_id,
                 "complete": bool(environment_data) or checkpoint_data is not None,
+                **({
+                    'input_contract': ('host_confirmed_structured_review' if payload.get('clarification_id')
+                        else 'host_registered_requirements' if host_task_id is not None else 'explicit_raw_import'),
+                    'authority': ('host_confirmed_structure_not_independent_fidelity' if payload.get('clarification_id')
+                        else 'host_registered_contract_not_independent_fidelity' if host_task_id is not None
+                        else 'client_declared_semantics_not_host_review'),
+                    'user_confirmation_record_bound': payload.get('clarification_id') is not None,
+                    'provenance_authority': ('host_revalidated_review' if payload.get('clarification_id')
+                        else 'host_registered_contract' if host_task_id is not None else 'client_claim_only'),
+                } if environment_data and signature_goal_data is None else {}),
                 **(
                     {
                         "semantic_plan_sha256": checkpoint_data[

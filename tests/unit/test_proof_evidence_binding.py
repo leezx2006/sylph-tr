@@ -328,3 +328,45 @@ def test_atomic_evidence_write_retries_transient_windows_sharing_failure(tmp_pat
     _atomic_json(target, {"new": True})
     assert json.loads(target.read_text()) == {"new": True}
     assert len(list(tmp_path.iterdir())) == 1
+
+
+def test_queue_binds_direct_adapter_nested_snapshot_and_effective_deadline(harness, monkeypatch):
+    """The real run_proof adapter snapshots once more; receipt cwd must follow it."""
+    from sylph_tr.evaluation.execution_budget import ExecutionBudget, execution_budget_scope
+    from sylph_tr.verification import proofs
+    from sylph_tr.verification.bounded_process import BoundedResult
+    queue, _, module, _ = harness
+    runtime = queue.execution_runtime
+    def command_for(command, *, cwd, timeout_seconds, **kwargs):
+        return [str(cwd), str(timeout_seconds), *command]
+    monkeypatch.setattr(module, "execution_command_for", command_for)
+    calls = []
+    def bounded(command, *, cwd, timeout_seconds, **kwargs):
+        calls.append((cwd, timeout_seconds))
+        lemma = command[2].split("=", 1)[1]
+        quantifier = "exists-trace" if lemma == "Reach" else "all-traces"
+        return BoundedResult(0, f"{lemma} ({quantifier}): verified (1 steps)\n", "", None, .01,
+            tuple(command_for(command, cwd=cwd, timeout_seconds=timeout_seconds)), runtime)
+    monkeypatch.setattr(proofs, "run_bounded", bounded)
+    monkeypatch.setattr(module, "run_proof", proofs.run_proof)
+    with execution_budget_scope(ExecutionBudget("workflow", 3, 0, 2)):
+        result = queue.resume("first")
+    assert result["state"] == "verified"
+    assert proof_endpoint_from_queue(result, queue=queue)["proof_endpoint_passed"]
+    for row, (cwd, timeout) in zip(result["lemmas"], calls):
+        record = row["result"]
+        assert Path(record["snapshot_path"]).parent == cwd
+        assert record["queue_snapshot_path"] != record["snapshot_path"]
+        assert record["source_sha256"] == result["model_sha256"]
+        assert record["timeout_seconds"] == timeout < 3
+        assert Path(record["queue_snapshot_path"]).is_file()
+
+
+def test_queue_rejects_direct_adapter_wrong_source_binding(harness, monkeypatch):
+    queue, _, module, prover = harness
+    def wrong_source(path, lemma, quantifier, config):
+        return replace(prover(path, lemma, quantifier, config),
+            execution_snapshot_path=str(path), source_sha256="0" * 64)
+    monkeypatch.setattr(module, "run_proof", wrong_source)
+    rejected(lambda: queue.resume("first"))
+    assert not list(queue.cache_dir.glob("*.json"))

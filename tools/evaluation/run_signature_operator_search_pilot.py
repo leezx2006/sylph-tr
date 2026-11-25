@@ -1,4 +1,4 @@
-"""Run the frozen 5-positive/5-negative signature operator-search pilot."""
+"""Run the versioned public 5-positive/5-negative signature-search pilot."""
 
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ from sylph_tr.benchmark.signature_operator_pilot import (
 from sylph_tr.generation.signature_operator_search import (
     synthesize_signature_operator_graph,
 )
+from sylph_tr.hashing import canonical_sha256
 from sylph_tr.verification.checker import (
     get_tamarin_version,
     resolve_tamarin_binary,
@@ -76,7 +77,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--artifact-dir",
         type=Path,
-        default=Path("artifacts/signature-operator-search-pilot-20260903/full10"),
+        default=Path("artifacts/signature-operator-search-pilot-20261016-v2/full10"),
     )
     parser.add_argument("--rule-seal-timeout", type=float, default=180.0)
     parser.add_argument("--static-timeout", type=float, default=180.0)
@@ -92,6 +93,8 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    if args.artifact_dir.exists() and (not args.artifact_dir.is_dir() or any(args.artifact_dir.iterdir())):
+        raise SystemExit("artifact directory must be new or empty; existing experiment evidence is preserved")
     tamarin_metadata = _tamarin_metadata(args.tamarin)
     cases = build_signature_operator_pilot_cases()
     selected_ids = set(args.case_id)
@@ -102,6 +105,7 @@ def main() -> int:
             raise SystemExit(f"unknown case ids: {sorted(unknown)}")
         cases = [row for row in cases if row["case_id"] in selected_ids]
     args.artifact_dir.mkdir(parents=True, exist_ok=True)
+    _write_json(args.artifact_dir / "public-cases.json", cases)
     records: list[dict[str, Any]] = []
     for case in cases:
         case_id = str(case["case_id"])
@@ -188,6 +192,8 @@ def main() -> int:
     negatives = [row for row in records if row["expected"] == "rejected_before_tamarin"]
     report = {
         "schema_version": "sylph-tr.signature-operator-search-pilot-report/1.0",
+        "case_set_version": cases[0]["case_set_version"],
+        "selected_cases_sha256": canonical_sha256(cases),
         "method": (
             "typed_atomic_operator_graph_search_without_declared_message_edges_plus_real_tamarin"
             if args.synthesize_topology

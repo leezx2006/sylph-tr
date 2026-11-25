@@ -47,6 +47,9 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
 from sylph_tr import __version__
+from sylph_tr.training.v7 import release_status as v7_release_status
+from sylph_tr.training.v7 import prepare_candidate_input as prepare_v7_candidate_input
+from sylph_tr.runtime.providers.local_lora_provider import runtime_status as local_lora_runtime_status
 from sylph_tr.acceptance.host_contracts import HostContractStore
 from sylph_tr.acceptance.host_contracts import REGISTRY_SCHEMA
 from sylph_tr.runtime.api import runtime_clarification as _runtime_clarification
@@ -70,16 +73,18 @@ from sylph_tr.evaluation.schema import CaseValidationError
 from sylph_tr.evaluation.schema import expand_case_variants
 from sylph_tr.evaluation.schema import load_cases
 from sylph_tr.runtime.api.security import ApiSecurityPolicy
+from sylph_tr.verification.bounded_process import execution_runtime_identity
+from sylph_tr.verification.proof_input_json import strict_json_loads
 from sylph_tr.runtime.api.security import validate_bind_security
 from sylph_tr.evaluation.release import ReleaseIdentity
 from sylph_tr.runtime.workflow.task_runtime import BoundedTaskExecutor
 from sylph_tr.runtime.workflow.task_runtime import TaskCancelledError
 from sylph_tr.runtime.workflow.task_runtime import TaskQueueFullError
-from sylph_tr.runtime.providers.call_evidence import build_model_call_record
-from sylph_tr.runtime.providers.call_evidence import derive_prompt_context
-from sylph_tr.runtime.providers.call_evidence import derive_source_text
-from sylph_tr.runtime.providers.call_evidence import model_call_evidence_root
-from sylph_tr.runtime.providers.call_evidence import persist_model_call_evidence
+from sylph_tr.verification.model_call_evidence import build_model_call_record
+from sylph_tr.verification.model_call_evidence import derive_prompt_context
+from sylph_tr.verification.model_call_evidence import derive_source_text
+from sylph_tr.verification.model_call_evidence import model_call_evidence_root
+from sylph_tr.verification.model_call_evidence import persist_model_call_evidence
 from sylph_tr.runtime.providers.codex_cli_provider import CodexCliProvider
 from sylph_tr.generation.planning.semantic_action_context import public_requirement_environment
 from sylph_tr.generation.search.retrieval_search import prepare_retrieval_search_context
@@ -99,8 +104,8 @@ from sylph_tr.runtime.workflow.semantic_action_pipeline import run_semantic_acti
 from sylph_tr.generation.repair.attack_causality import AttackCausalityError
 from sylph_tr.requirements.protocol_document_contract import validate_document_contract
 from sylph_tr.requirements.protocol_document_contract import frozen_document_model_admission
-from sylph_tr.generation.planning.signature_source_admission import signature_source_admission
-from sylph_tr.generation.planning.signature_source_admission import validate_task_mode
+from sylph_tr.requirements.signature_source_admission import signature_source_admission
+from sylph_tr.requirements.signature_source_admission import validate_task_mode
 from sylph_tr.acceptance.paper_b_security_endpoint import evaluate_paper_b_security_endpoint
 from sylph_tr.acceptance.paper_b_security_endpoint import load_semantic_fidelity_trust_store
 from sylph_tr.acceptance.paper_b_security_endpoint import paper_b_required_actions_v2
@@ -408,9 +413,31 @@ _SEMANTIC_EXECUTION_STAGE_FILES = tuple(
                  "cross_repair", "global_repair", "local_repair", "operator_search")
 )
 _BACKEND_RUNTIME_SOURCE_FILES = migration_source_files() + _SEMANTIC_EXECUTION_STAGE_FILES + (
+    PACKAGE_ROOT / 'runtime' / 'providers' / 'cancellable_process.py',
+    PACKAGE_ROOT / 'runtime' / 'providers' / 'http_transport_worker.py',
     PACKAGE_ROOT / 'requirements' / 'structured_requirement_review.py',
+    PACKAGE_ROOT / 'requirements' / 'review_partial_checks.py',
+    PACKAGE_ROOT / 'requirements' / 'source_semantics.py',
+    PACKAGE_ROOT / 'requirements' / 'source_behavior.py',
+    PACKAGE_ROOT / 'requirements' / 'atomic_behavior.py',
+    PACKAGE_ROOT / 'requirements' / 'value_initialization.py',
+    PACKAGE_ROOT / 'compiler' / 'symbols.py',
+    PACKAGE_ROOT / 'generation' / 'planning' / 'source_atomic_plan.py',
+    PACKAGE_ROOT / 'requirements' / 'source_secrecy.py',
+    PACKAGE_ROOT / 'requirements' / 'review_schema_projection.py',
+    PACKAGE_ROOT / 'requirements' / 'review_source_evidence.py',
+    PACKAGE_ROOT / 'requirements' / 'review_semantic_audit.py',
+    PACKAGE_ROOT / 'requirements' / 'review_diagnostics.py',
+    PACKAGE_ROOT / 'requirements' / 'review_source_gaps.py',
+    PACKAGE_ROOT / 'runtime' / 'providers' / 'failure_diagnostics.py',
+    PACKAGE_ROOT / 'requirements' / 'threat_model.py',
+    PACKAGE_ROOT / 'requirements' / 'threat_text_analysis.py',
     PACKAGE_ROOT / 'requirements' / 'requirement_review_correction.py',
     PACKAGE_ROOT / 'requirements' / 'requirement_relation_analysis.py',
+    PACKAGE_ROOT / 'requirements' / 'review_dependencies.py',
+    PACKAGE_ROOT / 'requirements' / 'review_choice_policy.py',
+    PACKAGE_ROOT / 'requirements' / 'review_question_scope.py',
+    PACKAGE_ROOT / 'requirements' / 'review_support_boundaries.py',
     PACKAGE_ROOT / 'compiler' / 'semantic_analysis.py',
     PACKAGE_ROOT / 'compiler' / 'semantic_evidence.py',
 ) + tuple(
@@ -422,6 +449,18 @@ _BACKEND_RUNTIME_SOURCE_FILES = migration_source_files() + _SEMANTIC_EXECUTION_S
         "semantic_execution", "sketch", "workflow_lifecycle", "checks", "clarification", "repair_policy",
     )
 )
+_BACKEND_RUNTIME_SOURCE_FILES += tuple(PACKAGE_ROOT / relative for relative in (
+    'compiler/semantic_action_compilation.py', 'domain/candidate_evidence.py',
+    'domain/failure_taxonomy.py', 'execution/control.py', 'execution/process_owner.py',
+    'execution/resident_worker.py', 'verification/candidate_projection.py',
+    'verification/evidence_inventory.py', 'acceptance/semantic_fidelity.py',
+    'verification/v6_evidence_inventory.py', 'verification/proof_input_json.py',
+    'verification/surface_normalization.py',
+    'verification/surface_trivia.py',
+    'generation/planning/compiled_candidate.py', 'generation/repair/evidence_impact.py',
+    'training/local_lora_worker.py', 'runtime/providers/local_lora_provider.py',
+    'requirements/review_auto_repair.py', 'runtime/api/runtime_requirement_repair.py',
+))
 _SEMANTIC_ACTION_SOURCE_FILES = tuple(
     source_path("sylph_tr.generation." + filename.removesuffix(".py"))
     for filename in (
@@ -438,6 +477,7 @@ _SEMANTIC_ACTION_SOURCE_FILES = tuple(
     )
 )
 _VERIFICATION_SEMANTICS_FILES = (
+    PACKAGE_ROOT / 'verification' / 'canonical_source_obligations.py',
     Path(run_generic_check.__code__.co_filename).resolve(),
     Path(resolve_tamarin_binary.__code__.co_filename).resolve(),
     Path(__file__).resolve(),
@@ -566,11 +606,25 @@ def _persisted_rag_stats(repository_root: Path) -> dict[str, Any]:
 
     active = repository_root / "knowledge_base" / "active"
     vector = repository_root / "knowledge_base" / "vector_store"
-    semantic = repository_root / "knowledge_base" / "hybrid_retrieval"
-    governance = repository_root / "knowledge_base" / "governance"
-    active_manifest = json.loads((active / "manifest.json").read_text(encoding="utf-8"))
+    from sylph_tr.rag.deployment import load_release
+    deployment = load_release(repository_root)
+    data_root = deployment["paths"].get("data_root", repository_root) if deployment else repository_root
+    active = data_root / "knowledge_base" / "active"
+    if deployment is not None:
+        vector = deployment["paths"]["vector_store"]
+    elif os.environ.get("SYLPH_TR_VECTOR_STORE_ROOT"):
+        vector = (repository_root / os.environ["SYLPH_TR_VECTOR_STORE_ROOT"]).resolve()
+    semantic = data_root / "knowledge_base" / "hybrid_retrieval"
+    governance = data_root / "knowledge_base" / "governance"
     vector_manifest = json.loads((vector / "manifest.json").read_text(encoding="utf-8"))
-    semantic_manifest = json.loads((semantic / "manifest.json").read_text(encoding="utf-8"))
+    active_manifest = (json.loads((active / "manifest.json").read_text(encoding="utf-8")) if (active / "manifest.json").is_file() else
+                       {"counts": {"source_files": vector_manifest["document_types"]["model"], "chunks": vector_manifest["document_types"]["chunk"]}})
+    if (semantic / "manifest.json").is_file():
+        semantic_manifest = json.loads((semantic / "manifest.json").read_text(encoding="utf-8"))
+    else:
+        import sqlite3
+        with sqlite3.connect(semantic / "semantic_vectors.sqlite3") as connection:
+            semantic_manifest = json.loads(connection.execute("SELECT value_json FROM metadata WHERE key='manifest'").fetchone()[0])
     governance_manifest = json.loads((governance / "manifest.json").read_text(encoding="utf-8"))
     graph_manifest = json.loads(
         (governance / "cross_protocol_graph_manifest.json").read_text(encoding="utf-8")
@@ -599,6 +653,7 @@ def _persisted_rag_stats(repository_root: Path) -> dict[str, Any]:
         "semantic_encoder": semantic_manifest["encoder"],
         "neural_model": vector_manifest["embedding_model"],
         "neural_documents": int(vector_manifest["document_count"]),
+        "neural_vectors": int(vector_manifest.get("vector_count", vector_manifest["document_count"])),
         "governance_corpus_hash": governance_manifest["corpus_hash"],
         "knowledge_graph_hash": graph_manifest["graph_hash"],
         "model_level_index_sha256": model_level_manifest["index_sha256"],
@@ -873,7 +928,7 @@ def _rag_blocker(exc: BaseException) -> dict[str, str]:
     return {"code": code, "remediation": remediation}
 
 
-RAG_RUNTIME_ERRORS = (OSError, RuntimeError, ValueError, KeyError, sqlite3.Error)
+RAG_RUNTIME_ERRORS = (OSError, RuntimeError, ValueError, KeyError, ImportError, sqlite3.Error)
 
 
 from sylph_tr.runtime.storage import runtime_recovery as _runtime_recovery
@@ -941,6 +996,7 @@ def _runtime_readiness_dependencies() -> _runtime_readiness.Dependencies:
         capability_smoke_intent=capability_smoke_intent,
         compile_protocol_dsl=compile_protocol_dsl,
         expand_case_variants=expand_case_variants,
+        execution_runtime_identity=execution_runtime_identity,
         falsified_property_dsl=falsified_property_dsl,
         get_tamarin_version=get_tamarin_version,
         load_cases=load_cases,
@@ -1348,6 +1404,7 @@ class BenchmarkApiRuntime:
     codex_isolated_generation: bool = False
     strict_json_schema_decoding: bool | None = None
     console_token: str | None = None
+    offline_console: bool | None = None
     rate_limit_per_minute: int | None = None
     heavy_rate_limit_per_minute: int | None = None
     max_model_calls_per_workflow: int | None = None
@@ -1379,6 +1436,7 @@ class BenchmarkApiRuntime:
     _external_checker_configured: bool = field(init=False)
     _rag: HybridTamarinRetriever | None = field(default=None, init=False)
     _rag_lock: threading.Lock = field(default_factory=threading.Lock, init=False)
+    _rag_probe_lock: threading.Lock = field(default_factory=threading.Lock, init=False)
     _vost_store: VostSearchStore = field(init=False, repr=False)
     _recovery_diagnostics: list[dict[str, str]] = field(default_factory=list, init=False)
     _readiness_cache: tuple[float, dict[str, Any]] | None = field(default=None, init=False, repr=False)
@@ -1389,6 +1447,8 @@ class BenchmarkApiRuntime:
     _semantic_fidelity_trust: dict[str, str] = field(default_factory=dict, init=False, repr=False)
     _release: ReleaseIdentity = field(init=False, repr=False)
     _task_executor: BoundedTaskExecutor = field(init=False, repr=False)
+    _lora_worker: Any = field(default=None, init=False, repr=False)
+    _lora_worker_lock: Any = field(default_factory=threading.RLock, init=False, repr=False)
 
     def __post_init__(self) -> None:
         self.repository_root = self.repository_root.resolve()
@@ -1402,8 +1462,18 @@ class BenchmarkApiRuntime:
         external_env_file = os.environ.get("SYLPH_TR_ENV_FILE", "").strip()
         if external_env_file:
             _load_env_file(Path(external_env_file).expanduser())
+        if self.offline_console is None:
+            offline_value = os.environ.get("SYLPH_TR_OFFLINE_CONSOLE", "0")
+            if offline_value not in {"0", "1"}:
+                raise ValueError("SYLPH_TR_OFFLINE_CONSOLE must be 0 or 1")
+            self.offline_console = offline_value == "1"
+        from sylph_tr.rag.deployment import load_release
+        rag_release = load_release(self.repository_root)
+        self._rag_release = rag_release
+        release_configuration = ({"SYLPH_TR_PUBLIC_RAG_CATALOG": str(rag_release["paths"]["public_catalog"]),
+            "SYLPH_TR_PUBLIC_RAG_MANIFEST": str(rag_release["paths"]["public_manifest"])} if rag_release else {})
         def host_configuration(value, environment_name, default):
-            filename = os.environ.get(environment_name, "").strip()
+            filename = release_configuration.get(environment_name, os.environ.get(environment_name, "")).strip()
             if value is not None:
                 return deepcopy(value)
             if not filename:
@@ -1486,9 +1556,9 @@ class BenchmarkApiRuntime:
             or os.environ.get("SYLPH_TR_CODEX_REASONING_EFFORT")
             or DEFAULT_CODEX_REASONING_EFFORT
         )
-        if self.codex_reasoning_effort not in {"low", "medium", "high", "xhigh"}:
+        if self.codex_reasoning_effort not in {"low", "medium", "high", "xhigh", "max", "ultra"}:
             raise ValueError(
-                "SYLPH_TR_CODEX_REASONING_EFFORT must be low, medium, high, or xhigh"
+                "SYLPH_TR_CODEX_REASONING_EFFORT must be low, medium, high, xhigh, max, or ultra"
             )
         if self.strict_json_schema_decoding is None:
             self.strict_json_schema_decoding = os.environ.get(
@@ -1551,7 +1621,14 @@ class BenchmarkApiRuntime:
         return cast(HybridTamarinRetriever, self._rag)
 
     def close(self) -> None:
+        probe = getattr(self, "_rag_async_probe", None)
+        if probe is not None:
+            probe.close(wait=True)
         self._task_executor.close()
+        with self._lora_worker_lock:
+            if self._lora_worker is not None:
+                self._lora_worker[1].close()
+                self._lora_worker = None
         for handle in self._workflow_search_budget_leases.values():
             handle.close()  # The OS releases the process-level owner lease.
         self._workflow_search_budget_leases.clear()
@@ -1560,6 +1637,8 @@ class BenchmarkApiRuntime:
             if self._rag is not None:
                 self._rag.close()
                 self._rag = None
+            if hasattr(self, "_paper_reference_index"):
+                self._paper_reference_index.close()
 
     @property
     def obligations(self) -> ObligationService:
@@ -1624,6 +1703,10 @@ class BenchmarkApiRuntime:
 
     def health(self) -> tuple[HTTPStatus, dict[str, Any]]:
         """Delegate to the readiness service using the same runtime."""
+        if self.offline_console:
+            from sylph_tr.runtime.api.offline_console import health
+            identity = _assert_server_source_matches_repository(self.repository_root)
+            return health(self, identity)
         return _runtime_readiness.health(
             self, _ports=_runtime_readiness_dependencies(),
         )
@@ -2575,10 +2658,10 @@ class BenchmarkApiRuntime:
             self, workflow_id, payload, _ports=_runtime_proof_control_dependencies(),
         )
 
-    def _rag_policy(self, job):
+    def _rag_policy(self, job, *, include_paper_references=True):
         """Delegate to the retrieval service using the same runtime."""
         return _runtime_retrieval._rag_policy(
-            self, job, _ports=_runtime_retrieval_dependencies(),
+            self, job, include_paper_references=include_paper_references, _ports=_runtime_retrieval_dependencies(),
         )
 
     def _validate_workflow_rag(self, job, result):
@@ -2740,8 +2823,11 @@ class BenchmarkApiRuntime:
             _ports=_runtime_workflow_store_dependencies(),
         )
 
-    def prepare_requirement_clarification(self, payload: Mapping[str, Any]) -> dict[str, Any]:
-        return _runtime_clarification.prepare_requirement_clarification(self, payload)
+    def prepare_requirement_clarification(self, payload: Mapping[str, Any], *, asynchronous=False) -> dict[str, Any]:
+        return _runtime_clarification.prepare_requirement_clarification(self, payload, asynchronous=asynchronous)
+
+    def cancel_requirement_clarification(self, identity: str) -> dict[str, Any]:
+        return _runtime_clarification.cancel_requirement_clarification(self, identity)
 
     def get_requirement_clarification(self, identity: str) -> dict[str, Any]:
         return _runtime_clarification.get_requirement_clarification(self, identity)
@@ -2973,6 +3059,15 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "SylphTRBenchmarkAPI/1.0"
     sys_version = ""
+    request_read_seconds = 15.0
+    rejected_body_seconds = 0.1
+
+    def setup(self) -> None:
+        super().setup()
+        from sylph_tr.runtime.api.http_io import DeadlineSocketReader
+        self.rfile.close()
+        self._request_reader = DeadlineSocketReader(self.connection, self.request_read_seconds)
+        self.rfile = io.BufferedReader(self._request_reader)
 
     def _origin(self) -> str | None:
         return self.headers.get("Origin")
@@ -2986,7 +3081,7 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
         headers = {
             "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
             "Access-Control-Allow-Headers": (
-                "Authorization, Content-Type, X-Sylph-TR-Client, "
+                "Authorization, Content-Type, Prefer, X-Sylph-TR-Client, "
                 "X-Sylph-TR-Checker-Token, "
                 "X-Sylph-TR-Agent-Token"
             ),
@@ -3005,6 +3100,8 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
         *,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
+        # Request deadlines do not become the response's write allowance.
+        self.connection.settimeout(self.request_read_seconds)
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.close_connection = True
         self.send_response(status)
@@ -3050,6 +3147,7 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
             "/api/direct-generation-workflows",
             "/api/rag/retrieve",
             "/api/capability-smokes",
+            "/api/lora/v7/prepare",
         } or bool(
             re.fullmatch(r"/api/generation-requests/[0-9a-f]{24}/deepseek-run", path)
             or re.fullmatch(r"/api/generation-workflows/[0-9a-f]{24}/retry", path)
@@ -3057,7 +3155,7 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
 
     def _admit_request(self, path: str, method: str) -> bool:
         if path == "/api/health":
-            return True
+            return self._admit_offline_request(path, method)
         if not self._trusted_callback(path, method) and not self.server.runtime.security.authorize(
             self.headers.get("Authorization")
         ):
@@ -3070,6 +3168,8 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
                 },
                 extra_headers={"WWW-Authenticate": 'Bearer realm="sylph-tr"'},
             )
+            return False
+        if not self._admit_offline_request(path, method):
             return False
         admitted, retry_after = self.server.runtime.security.admit(
             self.client_address[0], heavy=self._heavy_request(path, method)
@@ -3088,6 +3188,18 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
             return False
         return True
 
+    def _admit_offline_request(self, path: str, method: str) -> bool:
+        if not getattr(self.server.runtime, "offline_console", False):
+            return True
+        from sylph_tr.runtime.api.offline_console import request_allowed
+        if request_allowed(path, method, parse_qs(urlsplit(self.path).query, keep_blank_values=True)):
+            return True
+        self._discard_rejected_request_body(method)
+        self._send_json(HTTPStatus.FORBIDDEN, {
+            "error": "offline_console_operation_disabled", "accepted": False,
+            "message": "离线展示模式禁止该操作；可运行公开编译准备或查看已保存报告。模型、检索初始化和证明未执行。"})
+        return False
+
     def _discard_rejected_request_body(self, method: str) -> None:
         """Drain bounded POST bodies so Windows does not reset the JSON response."""
 
@@ -3099,7 +3211,13 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
             return
         maximum = max(MAX_CANDIDATE_REQUEST_BYTES, MAX_GENERATION_REQUEST_BYTES)
         if 0 < length <= maximum:
-            self.rfile.read(length)
+            self._request_reader.shorten(self.rejected_body_seconds)
+            try:
+                self.rfile.read(length)
+            except (TimeoutError, OSError):
+                # The response closes the connection. Never reuse a reader
+                # after a partial/timed-out request, including on Windows.
+                self.close_connection = True
 
     def do_OPTIONS(self) -> None:  # noqa: N802
         if self._reject_disallowed_origin():
@@ -3147,11 +3265,44 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, payload)
             return
         if path == "/api/health":
-            status, payload = self.server.runtime.health()
+            if parse_qs(urlsplit(self.path).query).get("probe") == ["rag"]:
+                from sylph_tr.rag.readiness import asynchronous_retrieval_probe
+                state = asynchronous_retrieval_probe(self.server.runtime, start=True)
+                status = HTTPStatus.OK if state["ready"] else HTTPStatus.ACCEPTED if state["state"] == "initializing" else HTTPStatus.SERVICE_UNAVAILABLE
+                self._send_json(status, {"schema_version": "sylph-tr.rag-async-readiness/1.0", "rag": state})
+                return
+            if parse_qs(urlsplit(self.path).query).get("probe") == ["liveness"]:
+                from sylph_tr.rag.readiness import lightweight_rag_state
+                self._send_json(HTTPStatus.OK, {"schema_version": "sylph-tr.liveness/1.0",
+                    "status": "alive", "readiness_attested": False,
+                    "rag": lightweight_rag_state(self.server.runtime)})
+                return
+            try:
+                status, payload = self.server.runtime.health()
+            except RuntimeError as exc:
+                if not (str(exc).startswith("loaded sylph_tr benchmark server does not match")
+                        or str(exc).startswith("repository source is missing")):
+                    raise
+                self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {
+                    "schema_version": "2.5", "status": "degraded", "error": "runtime_restart_required",
+                    "message": "后台源码已变更，请受控重启服务后重试。",
+                    "checks": {"sylph_tr": {"ok": False, "ready": False,
+                        "message": "后台源码身份与工作区不一致，需要重启；旧证据不获得验收资格。"}},
+                    "capabilities": {}, "accepted": False})
+                return
             self._send_json(status, payload)
             return
         if path == "/api/runtime-identity":
             self._send_json(HTTPStatus.OK, self.server.runtime.runtime_identity())
+            return
+        if path == "/api/lora/v7":
+            try:
+                inventory = local_lora_runtime_status(self.server.runtime.repository_root)
+                self._send_json(HTTPStatus.OK, {**v7_release_status(), "runtime": inventory,
+                    "workflow_provider_implemented": True,
+                    "production_workflow_enabled": inventory["configured"]})
+            except (OSError, ValueError, KeyError, TypeError):
+                self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "v7_evidence_unavailable", "accepted": False})
             return
         if path == "/api/obligation-graph":
             self._send_json(
@@ -3352,7 +3503,7 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path.rstrip("/") or "/"
         if not self._admit_request(path, "POST"):
             return
-        clarification_match = re.fullmatch(r"/api/requirement-clarifications/([0-9a-f]{24})/resolve", path)
+        clarification_match = re.fullmatch(r"/api/requirement-clarifications/([0-9a-f]{24})/(resolve|cancel)", path)
         obligation_action: tuple[str, str | None] | None = None
         if path == "/api/obligation-attempts":
             obligation_action = ("create", None)
@@ -3418,6 +3569,7 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
                 "/api/direct-generation-workflows",
                 "/api/rag/retrieve",
                 "/api/capability-smokes",
+                "/api/lora/v7/prepare",
             }
             and obligation_action is None
             and generation_action is None
@@ -3451,6 +3603,8 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
             content_length = -1
         if path in {"/api/candidate-runs", "/api/checks"}:
             request_limit = MAX_CANDIDATE_REQUEST_BYTES
+        elif path == "/api/lora/v7/prepare":
+            request_limit = 256000
         elif path in {"/api/generation-workflows", "/api/direct-generation-workflows", "/api/requirement-clarifications"} or clarification_match:
             request_limit = MAX_GENERATION_REQUEST_BYTES
         elif path == "/api/rag/retrieve":
@@ -3466,6 +3620,10 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
         else:
             request_limit = 16_384
         if not 0 <= content_length <= request_limit:
+            # A body may exceed this route's limit yet remain within the global
+            # bounded drain limit. Discard it under the rejection deadline so
+            # Windows can deliver the 413 response before closing the socket.
+            self._discard_rejected_request_body("POST")
             self._send_json(
                 HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
                 {"error": "request_too_large", "message": "请求体过大。"},
@@ -3473,16 +3631,40 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
             return
         try:
             raw = self.rfile.read(content_length)
-            payload = json.loads(raw.decode("utf-8") or "{}")
+        except TimeoutError:
+            self._send_json(HTTPStatus.REQUEST_TIMEOUT, {"error": "request_read_timeout", "message": "请求读取超时。"})
+            return
+        except OSError:
+            self.close_connection = True
+            return
+        try:
+            if len(raw) != content_length:
+                raise ValueError("请求体不完整")
+            # Reject duplicate keys before interpretation/confirmation can lose
+            # the original meaning through last-value-wins JSON decoding.
+            # Route-specific schemas still own their distinct input contracts.
+            payload = strict_json_loads(raw or b"{}", max_bytes=request_limit)
             if not isinstance(payload, dict):
                 raise ValueError("请求体必须是 JSON object")
             response_status = HTTPStatus.ACCEPTED
             response_headers: dict[str, str] = {}
-            if path == "/api/requirement-clarifications":
-                response_payload = self.server.runtime.prepare_requirement_clarification(payload)
+            if path == "/api/lora/v7/prepare":
+                response_payload = prepare_v7_candidate_input(payload)
                 response_status = HTTPStatus.OK
+            elif path == "/api/requirement-clarifications":
+                asynchronous = self.headers.get('Prefer') == 'respond-async' and payload.get('intent') in (
+                    'extract_protocol_requirements', 'start_requirement_auto_repair', 'resume_requirement_auto_repair')
+                response_payload = self.server.runtime.prepare_requirement_clarification(payload, asynchronous=asynchronous)
+                response_status = HTTPStatus.ACCEPTED if asynchronous else HTTPStatus.OK
+                if asynchronous:
+                    response_headers['Location'] = '/api/requirement-clarifications/' + response_payload['clarification_id']
             elif clarification_match:
-                response_payload = self.server.runtime.resolve_requirement_clarification(clarification_match[1], payload)
+                if clarification_match[2] == 'cancel':
+                    if payload:
+                        raise ValueError('clarification cancellation requires an empty request')
+                    response_payload = self.server.runtime.cancel_requirement_clarification(clarification_match[1])
+                else:
+                    response_payload = self.server.runtime.resolve_requirement_clarification(clarification_match[1], payload)
                 response_status = HTTPStatus.OK
             elif path == "/api/generation-workflows":
                 # Omitted kind remains a wire-compatibility alias for legacy
@@ -3680,6 +3862,7 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
                 and path != "/api/requirement-clarifications"
                 and path != "/api/rag/retrieve"
                 and path != "/api/capability-smokes"
+                and path != "/api/lora/v7/prepare"
                 and obligation_action is None
                 and generation_action is None
                 and workflow_action is None
@@ -3767,7 +3950,7 @@ class BenchmarkApiHandler(BaseHTTPRequestHandler):
                 {"error": exc.code, "message": str(exc), "workflow_kind": "semantic_v3"},
             )
             return
-        except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError, RecursionError) as exc:
             self._send_json(
                 HTTPStatus.BAD_REQUEST,
                 {"error": "invalid_request", "message": str(exc)},

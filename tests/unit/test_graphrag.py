@@ -74,7 +74,7 @@ class DeterministicGraphRagTests(unittest.TestCase):
         self.assertEqual(len(result["graph"]["graph_hash"]), 64)
 
     def test_graph_rerank_counterfactual_changes_order_and_semantic_graph_is_hashed(self):
-        from tests.test_protocol_dsl import challenge_response
+        from unit.test_protocol_dsl import challenge_response
 
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

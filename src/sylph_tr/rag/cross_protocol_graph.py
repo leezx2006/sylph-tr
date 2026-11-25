@@ -841,6 +841,7 @@ class CrossProtocolGraphRag:
             for seed in seeds:
                 heapq.heappush(queue, (-1.0, serial, seed, [seed], [], 1.0))
                 serial += 1
+            seed_sources = {seed: (self._node(connection, seed) or {}).get("source_document") for seed in seeds}
             visited: dict[tuple[str, int], float] = {}
             paths: list[dict[str, Any]] = []
             expanded_nodes = 0
@@ -884,7 +885,7 @@ class CrossProtocolGraphRag:
                                 final_score *= 2.5 if "MEMBER_OF_FAMILY" in path_relations else .25
                             paths.append({
                                 "namespace": self.namespace,
-                                "source_document": seed_documents[0] if seed_documents else None,
+                                "source_document": seed_sources.get(node_path[0]),
                                 "selected_document": target_document, "distance": depth,
                                 "nodes": list(node_path),
                                 "edges": [{
@@ -1006,13 +1007,14 @@ class CrossProtocolGraphRag:
             "kind": str(item.get("kind", "document")), "title": str(item.get("title", "model")),
             "quality": item.get("quality"),
             "property_families": list(item.get("property_families", [])),
-            "text": str(item.get("text", ""))[:6000],
+            "text": str(item.get("text", "")),
         }
 
     def expand(
         self, *, query: str, obligation_ids: Iterable[str], hits: Sequence[Mapping[str, Any]],
         graph_rerank: bool = True, enabled: bool = True, graph_ablation: str = "none",
         removed_relation_types: Iterable[str] = (),
+        pin_seeds: bool = True,
     ) -> dict[str, Any]:
         governed_hits = [
             governed for hit in hits
@@ -1027,23 +1029,38 @@ class CrossProtocolGraphRag:
                 "context_hash": context_hash, "safe_fallback": True,
                 "ablation_reason": "cross_protocol_graph_disabled",
             }}
-        # Use the strongest protocol/code hit as the semantic anchor.  A
-        # property template is a guardrail, not the protocol whose phases and
-        # threats should seed cross-protocol traversal.
+        # Keep the strongest anchor and add bounded independent source seeds.
+        # All seeds share the original node/path budget.
         seed_hit = next(
             (row for row in governed_hits if row.get("context_type") != "property_template"),
             governed_hits[0] if governed_hits else None,
         )
-        seed_documents = list(dict.fromkeys(
-            str(document["document_id"])
-            for hit in ([seed_hit] if seed_hit else [])
-            if (document := self.governance.document_for_hit(hit)) is not None
-        ))
+        seed_documents, seed_sources = [], set()
+        for hit in [*([seed_hit] if seed_hit else []), *governed_hits]:
+            if hit.get("context_type") == "property_template":
+                continue
+            document = self.governance.document_for_hit(hit)
+            if not document:
+                continue
+            identifier = str(document["document_id"])
+            source = str(document.get("source_repository") or identifier)
+            if identifier in seed_documents or source in seed_sources:
+                continue
+            seed_documents.append(identifier)
+            seed_sources.add(source)
+            if len(seed_documents) >= 3:
+                break
         query_result = self.query_paths(
             query=f"{query} {' '.join(obligation_ids)}", seed_documents=seed_documents,
             ablation=graph_ablation, removed_relations=removed_relation_types,
         )
         best_path = {path["selected_document"]: path for path in query_result["paths"]}
+        # RRF and heuristic path products have different scales. Bound graph
+        # influence relative to the strongest direct retrieval evidence.
+        direct_max = max((float(row.get("score", 0) or 0) for row in governed_hits), default=0.0)
+        graph_cap = direct_max
+        path_max = max((float(path["score"]) for path in query_result["paths"]), default=0.0)
+        graph_scale = min(.30, graph_cap / path_max) if path_max > 0 else 0.0
         rows, present = [], set()
         for hit in governed_hits:
             document = self.governance.document_for_hit(hit)
@@ -1053,7 +1070,7 @@ class CrossProtocolGraphRag:
             graph_score = float(path["score"]) if path else 0.0
             hit["graph_paths"] = [path] if path else []
             hit["graph_score"] = round(graph_score, 8)
-            contribution = .30 * graph_score if graph_rerank else 0.0
+            contribution = graph_scale * graph_score if graph_rerank else 0.0
             hit["graph_rerank_contribution"] = round(contribution, 8)
             hit["retrieval_score"] = round(float(hit.get("score", 0.0) or 0.0) + contribution, 8)
             rows.append(hit)
@@ -1067,11 +1084,11 @@ class CrossProtocolGraphRag:
             governed = self.governance.govern_hit(candidate) if candidate else None
             if governed is None:
                 continue
-            contribution = round(.30 * float(path["score"]), 8) if graph_rerank else 0.0
+            contribution = round(graph_scale * float(path["score"]), 8) if graph_rerank else 0.0
             governed.update({
                 "graph_only_expansion": True, "graph_paths": [path],
                 "graph_score": path["score"], "graph_rerank_contribution": contribution,
-                "score": 0.0, "retrieval_score": contribution,
+                "score": contribution, "retrieval_score": contribution,
                 "fusion": {
                     "method": "cross_protocol_semantic_graph_expansion",
                     "channels": {"cross_protocol_graph": {
@@ -1088,13 +1105,14 @@ class CrossProtocolGraphRag:
         # Keep one verified property template as the first guardrail, while
         # allowing graph evidence to compete with additional templates.
         leading_template = next(
-            (row for row in rows if row.get("context_type") == "property_template"), None
+            (row for row in rows if row.get("selection_role") == "property_routing_guardrail"),
+            next((row for row in rows if row.get("context_type") == "property_template"), None)
         )
         primary_seed = next(
             (row for row in rows if row is seed_hit),
             next((row for row in rows if row.get("context_type") != "property_template"), None),
         )
-        pinned = [row for row in (leading_template, primary_seed) if row is not None]
+        pinned = [row for row in (leading_template, primary_seed) if row is not None] if pin_seeds else []
         selected = pinned + [
             row for row in rows if all(row is not item for item in pinned)
         ][:max(0, len(governed_hits) - len(pinned))]
@@ -1112,6 +1130,11 @@ class CrossProtocolGraphRag:
         } for row in selected]))
         return {"hits": selected, "graph": {
             **self.stats(), "seed_count": len(seed_documents),
+            "seed_documents": seed_documents,
+            "rerank_policy": {"version": "bounded-multiseed/2.0", "max_seeds": 3,
+                "cap_ratio": 1.0, "max_contribution": round(graph_cap, 8),
+                "path_scale": graph_scale, "preserves_path_order": True,
+                "calibration_scope": "development ablation; not a probability or proof score"},
             "path_count": query_result["traversed_path_count"],
             "cross_protocol_related_documents": len(best_path),
             "expansion_count": expansion_count, "rerank_enabled": bool(graph_rerank),

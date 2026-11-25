@@ -6,12 +6,37 @@ from pathlib import Path
 import threading
 import pytest
 from integration.test_review_provider_boundary_recovery import host
-from integration.test_review_provenance_transport import inline_proposal
-from unit.test_structured_requirement_review import review_request, semantic_proposal, SOURCE
+from integration.test_review_provenance_transport import inline_proposal as _inline_proposal
+from unit.test_structured_requirement_review import review_request as _review_request, semantic_proposal as _semantic_proposal, SOURCE as _SOURCE
 from unit.test_semantic_action_plan import base_plan
 from sylph_tr.requirements.structured_requirement_review import build_review, resolve_review
 from sylph_tr.requirements.protocol_document_contract import check_document_obligations
 from sylph_tr.runtime.api.runtime_clarification import bind_clarification
+
+SOURCE = _SOURCE + ' Bob explicitly reconstructs the signed transcript from his local identities and session challenge, and compares it with the received transcript before accepting.'
+
+
+def review_request():
+    return {**_review_request(), 'natural_language': SOURCE}
+
+
+def semantic_proposal():
+    result = _semantic_proposal()
+    result['semantic_plan']['transcripts'].append(dict(transcript_id='auth_transcriptLocalAtBob', components=['alice_id', 'bob_id', 'challenge']))
+    result['semantic_plan']['behavior_constraints'].append(dict(constraint_id='BobExplicitComparison', kind='compare',
+        role='Bob', left_ref='auth_transcriptLocalAtBob', right_ref='auth_transcript',
+        acceptance_id='BobAcceptance', input_message_id='AuthenticationMessage'))
+    for row in result['provenance']: row['quotes'] = [SOURCE]
+    result['provenance'].extend(dict(target=target, quotes=[SOURCE]) for target in
+        ('transcripts/auth_transcriptLocalAtBob', 'behavior_constraints/BobExplicitComparison'))
+    from current_requirements import source_atomic_groups
+    result['semantic_plan']['atomic_groups']=source_atomic_groups(model_plan(),
+        [r for r in result['semantic_plan']['behavior_constraints'] if r['kind']=='compare'])
+    return result
+
+
+def inline_proposal():
+    return _inline_proposal(semantic_proposal())
 
 
 def model_plan():
@@ -161,12 +186,26 @@ def test_unknown_existing_requirement_still_blocks_generation():
 
 
 def test_internal_alias_collision_allocates_fresh_name_without_overwriting_input():
-    proposal = semantic_proposal()
+    proposal = _semantic_proposal()
+    declaration = 'A public payload named auth_transcriptLocalAtBob is present.'
+    request = {**review_request(), 'natural_language': SOURCE + ' ' + declaration, 'task_mode': 'model_existing'}
     proposal['semantic_plan']['base_values'].append({'value_id':'auth_transcriptLocalAtBob',
         'kind':'payload','source':'public','source_role':None})
-    proposal['provenance'].append({'target':'base_values/auth_transcriptLocalAtBob','quotes':[SOURCE]})
-    draft = build_review({**review_request(), 'task_mode':'model_existing'}, proposal)
+    proposal['provenance'].append({'target':'base_values/auth_transcriptLocalAtBob','quotes':[declaration]})
+    unknown = deepcopy(proposal)
+    unknown['provenance'][-1]['quotes'] = [SOURCE]
+    unknown_draft = build_review({**review_request(), 'task_mode': 'model_existing'}, unknown)
+    rejected = resolve_review(unknown_draft, {'draft_sha256': unknown_draft['draft_sha256'], 'confirmed': True, 'patches': []})
+    # Evidence policy 3.0 permits explicitly reviewed lexical gaps, while
+    # preserving the gap and all independent acceptance requirements.
+    assert rejected['status'] == 'resolved_requires_fidelity_review' and rejected['generation_input']
+    assert not rejected['accepted'] and not rejected['semantic_fidelity_passed']
+    assert any(i['kind']=='review_hint' and not i['blocking'] for i in rejected['issues'])
+    assert rejected['provenance']['base_values/auth_transcriptLocalAtBob']['evidence_review']['missing_concepts'] == ['value_subject']
+    draft = build_review(request, proposal)
     result = resolve_review(draft, {'draft_sha256':draft['draft_sha256'],'confirmed':True,'patches':[]})
+    assert result['status'] == 'resolved_requires_fidelity_review', result['issues']
+    assert result['generation_input'] is not None
     env = result['generation_input']['requirement_environment']
     original = next(v for v in env['values'] if v['id']=='auth_transcriptLocalAtBob')
     assert original['type']['kind']=='Payload' and original['public'] is True

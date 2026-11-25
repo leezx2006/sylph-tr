@@ -1,9 +1,10 @@
 """Extracted execution stage. No executors, stores or trust roots are owned here."""
 from __future__ import annotations
+from copy import deepcopy
 from dataclasses import dataclass
 import threading
 from typing import Any, Callable, Mapping, Protocol
-from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
+from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import VerificationHost
 
@@ -30,11 +31,22 @@ def evaluate_candidate(host: VerificationHost, job: CanonicalWorkflowJob, workfl
     host._update_workflow_job(
         workflow_id,
         result={
-            **dict(job.result or {}),
+            # Preserve workflow context, never another candidate's compiled
+            # artifacts, proofs, fidelity or host execution receipt while a
+            # new candidate is being checked. Earlier evidence remains in its
+            # own immutable run and the repair audit records.
+            **{name: deepcopy(job.result[name]) for name in (
+                'requirement_stage', 'requirement_semantic_plan', 'requirement_elaboration',
+                'requirement_semantic_plan_attempts', 'cross_layer_feedback',
+                'semantic_action_global_repairs', 'rag_isolation', 'retrieval',
+                'operator_composition', 'operator_cegis', 'repair_policy') if name in (job.result or {})},
             "current_node": "host_elaboration_and_tamarin",
             "semantic_action_plan": dict(candidate),
             "semantic_action_repairs": list(repair_attempts),
             "accepted": False,
+            "semantic_fidelity_passed": False,
+            "executability_proved": False,
+            "security_goal_proved": False,
             "terminal_reason": "running deterministic checks",
         },
     )

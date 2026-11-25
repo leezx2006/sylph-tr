@@ -1,5 +1,7 @@
 # Reproducing Sylph-TR
 
+For the integrated November 2026 distribution, start with the [archive and console instructions](docs/integrated-release-20261125.md), [V8 generation guide](deploy/v8/README.md) and [archived experiment reports](docs/research/results/autosm18-20261124/README.md). Sections about the earlier V7 release apply to that checkpoint.
+
 The [current experiment runner](docs/competition/experiment-execution.md) provides
 a closed public manifest, zero-dispatch dry-run, phase-matched mechanism controls,
 durable budgets and host-authenticated resume. It does not run models. Real
@@ -99,7 +101,7 @@ python tools/reproducibility/reproduce.py formal --output .local/reproduce/forma
 python tools/reproducibility/reproduce.py indexes --output .local/reproduce/indexes-01
 ```
 
-The formal profile builds current modules and checks all four audit entrypoints,
+The formal profile builds current modules and checks all seven audit entrypoints (base and V1–V6),
 including audit completeness and the absence of project axioms/sorryAx.
 Standard Lean axioms are reported. Legacy `formal/scripts/verify.*` and
 `formal/artifact-metadata.json` describe the historical 151-theorem artifact;
@@ -220,3 +222,26 @@ before redistribution. No push, hosting upload or permission change is performed
 by any of these preparation commands.
 
 当前审计修复的运行边界、离线环境隔离与精确命令记录见 [运行边界与审计复核](docs/development/code-audit-boundaries.md)。该页明确区分本机证据与公开分发材料。
+
+实际 SignedChallenge 原文规则证书使用原有 V6 导出/复核入口；可向
+`tools/evaluation/check_source_proof_bundle.py` 同时传入
+`--require-authentication --require-input-contract --require-surface-syntax`。
+后一个开关要求全部实际规则的受限语法证明及项解释声明，不能静默省略。
+旧 bundle 随检查器/语法定义变化失效，须从保留的实际输入重新导出。
+原始 JSON、原文跨度选择、完整 theory/formula 和官方语义仍有可信/未证边界，
+见[输入与目标解析保真](docs/development/input-surface-soundness.md)；成功回执不构成严格接受。
+
+同时加入 `--require-rule-core` 可强制核对全部实际规则树的局部绑定/事实解释及
+核心分量声明。新增证明的起点是解码规则树和显式名字映射；它不会关闭官方
+语义或严格验收义务。详见[规则到核心的连接](docs/development/rule-core-connection.md)。
+
+在上述入口增加 `--require-full-theory`，强制复核完整目标文本的受限理论语法、
+全部实际公式及投影核心运行对应。它复用同一实际候选、认证和非空执行见证。
+原有原文选片边界由完整字符覆盖证书缩小；原始 JSON、名字提取、官方语义、
+真实目标验证、独立保真和用户确认仍不由该证书解决。详见
+[完整目标文本与执行连接](docs/development/full-surface-semantics.md)。
+
+继续增加 `--require-reference-syntax` 可要求 V11 的固定参考语法嵌入和签名/配对项代数证明。
+该选项仍需完整候选重建、真实 Lean 编译和逐声明公理审计；不运行 Tamarin，也不关闭
+官方语义与生产验收 blocker。官方参照文本及许可位于 `formal/references/tamarin-1.12.0/`；
+其摘要纳入候选检查器身份。精确范围见[参考语法与签名等式](docs/development/reference-syntax-equations.md)。

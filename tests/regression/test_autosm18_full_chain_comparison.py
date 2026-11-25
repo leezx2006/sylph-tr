@@ -3,6 +3,8 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "tools" / "evaluation" / "run_autosm18_full_chain_comparison.py"
@@ -13,14 +15,26 @@ SPEC.loader.exec_module(MODULE)
 UPSTREAM = ROOT / "benchmark" / "reproduction" / "evaluation" / "autosm_prompt_pilot" / "upstream" / "benchmark"
 
 
-def test_published_autosm_process_and_rewriting_verdicts_match() -> None:
+@pytest.mark.parametrize("rewriting_status, matches", [("verified", 2), ("falsified", 1)])
+def test_published_baseline_compares_each_verdict_with_synthetic_summary(rewriting_status, matches):
+    """Current arithmetic coverage without impersonating the unavailable release."""
+    _, reference = next(iter(MODULE.BASE.CASES.values()))
+    process = reference.replace("-R.spthy", "-P.spthy")
     summary = MODULE.published_summary(
-        (UPSTREAM / "summarized_results.txt").read_text(encoding="utf-8")
+        f"summary of summaries:\nanalyzed: {process}\n"
+        "  UnitFirst (all-traces): verified (1 steps)\n"
+        "  UnitSecond (exists-trace): verified (1 steps)\n"
+        f"summary of summaries:\nanalyzed: {reference}\n"
+        f"  UnitFirst (all-traces): {rewriting_status} (1 steps)\n"
+        "  UnitSecond (exists-trace): verified (1 steps)\n"
     )
     baseline = MODULE.autosm_published_baseline(summary)
-    assert baseline["security_scorable_count"] == 17
-    assert baseline["exact_task_matches"] == 17
-    assert baseline["matched_lemmas"] == baseline["shared_lemmas"] == 97
+    assert baseline["task_count"] == 18
+    assert baseline["security_scorable_count"] == 1
+    assert baseline["exact_task_matches"] == int(matches == 2)
+    assert baseline["matched_lemmas"] == matches
+    assert baseline["shared_lemmas"] == 2
+    assert "not a fresh rerun" in baseline["interpretation_boundary"]
 
 
 def test_repair_schema_is_bound_to_exact_parent_hash() -> None:

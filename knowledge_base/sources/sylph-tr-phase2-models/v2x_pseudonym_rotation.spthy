@@ -1,0 +1,26 @@
+theory Phase2_V2X_Pseudonym_Rotation
+begin
+
+// Independent V2X vehicle credential and pseudonym rotation pattern.
+builtins: hashing, signing
+
+rule V2X_Authority_Issue:
+  [ Fr(~vehicle_key), Fr(~pseudo) ]
+  --[ VehicleCredentialIssued($Authority,$Vehicle,~pseudo) ]->
+  [ VehicleCredential($Vehicle,~vehicle_key,~pseudo), Out(<'credential',~pseudo,pk(~vehicle_key)>) ]
+
+rule V2X_Send_Beacon:
+  [ VehicleCredential($Vehicle,key,pseudo), Fr(~msg) ]
+  --[ VehicularMessage($Vehicle,pseudo,~msg) ]->
+  [ VehicleCredential($Vehicle,key,pseudo), Out(<'v2x',pseudo,~msg,sign(~msg,key)>) ]
+
+rule V2X_Rotate_Pseudonym:
+  [ VehicleCredential($Vehicle,key,old), Fr(~fresh) ]
+  --[ PseudonymRotated($Vehicle,old,~fresh), UnlinkabilityBoundary(~fresh) ]->
+  [ VehicleCredential($Vehicle,key,~fresh) ]
+
+lemma v2x_rotation_executable:
+  exists-trace
+  "Ex V old fresh #i. PseudonymRotated(V,old,fresh)@i"
+
+end

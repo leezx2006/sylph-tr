@@ -1,0 +1,112 @@
+{
+  "schema_version": "1.0",
+  "purpose": "Frozen inputs and evidence for Hybrid RAG and verifier-guided test-time search comparisons.",
+  "success_definition": "A sample succeeds only when generation completes, deterministic gates pass, real Tamarin completes, hidden property oracle matches, and semantic contract matches.",
+  "hybrid_rag_51_pair": {
+    "dataset": "benchmark/upstream/datasets/generation/spthy_datasets_data_eng_100.json",
+    "hash_policy": "UTF-8 text normalized to LF before SHA-256",
+    "dataset_sha256": "1c929782a76cbad62a81009b1af84f0b92552a0171840317d2516cb73686bb3e",
+    "task_count": 51,
+    "conditions": ["baseline", "hybrid_rag"],
+    "historical_evidence": {
+      "generation_manifest": {
+        "path": "benchmark/reproduction/evaluation/current_rag_ab/generation_manifest.json",
+        "sha256": "4b6d080966cfd04e1e876cd370bc798e3fa7fbbb92808db9034403efaa9b1b2d"
+      },
+      "generation_records": {
+        "path": "benchmark/reproduction/evaluation/current_rag_ab/generation_records.jsonl",
+        "sha256": "200fb2718aad68be09eb40eda10ea2bc1290c022d5787124ddeb51e0222c3d7f"
+      },
+      "retrieval": {
+        "path": "benchmark/reproduction/evaluation/current_rag_ab/retrieval.json",
+        "sha256": "5d620aadb9842698e0f0534fb4f4ff6fd9583efc8aa65761c916eed82370fecb"
+      },
+      "verifier_per_file": {
+        "path": "benchmark/reproduction/evaluation/current_rag_ab/verification/per_file.jsonl",
+        "sha256": "9bd84701fba58d72e2c4c836e84e04fdcb1bd8fb8a08b95d3cb181bd4b8f38ef"
+      },
+      "verifier_summary": {
+        "path": "benchmark/reproduction/evaluation/current_rag_ab/verification/summary.json",
+        "sha256": "6d2a5f2204c60098df8ac9a2b97103ad8e496c157c0e717d9de83a9ee486c08e"
+      },
+      "report": {
+        "path": "benchmark/reproduction/evaluation/current_rag_ab/report.json",
+        "sha256": "a36da3aeeb759aeebd810a5688b36ff34300fcb189af75e157bde7e1d4a52a2f"
+      }
+    }
+  },
+  "legacy_generation_cases": [
+    {
+      "case_id": "smoke_executable",
+      "spec_sha256": "d1f54779ce7f3930d01ce7a85e237655866961c2d442b82d07973a63fffe2ccd",
+      "action_interface_sha256": "7060c7104f76510ea2baed34f0063bf5dfc4768998e30cc5a6968d3bf100d928"
+    },
+    {
+      "case_id": "shared_key_message",
+      "spec_sha256": "b8b8be0624136190f867b8120f36a8cf5a5b4d1f9a5aba48acef41ec617b07cf",
+      "action_interface_sha256": "809ebac73d0540bfab7f3f318a9a4d74cea4c02774ac3699868378c3fef045e6"
+    },
+    {
+      "case_id": "public_key_encryption",
+      "spec_sha256": "786db058795c377f1ae058e9ac09b0f64ce5aacb81cf5473e47a987a5ae7c184",
+      "action_interface_sha256": "cd2109068033c1c7c3c889017b3b97db38332de7291d98cde7958a93b933964e"
+    },
+    {
+      "case_id": "signed_identity_binding",
+      "spec_sha256": "754f4d5bf7e45dcf750eeb07e70db0ea23a16f73e7a36d2b70b91e7f97aa2a73",
+      "action_interface_sha256": "6e4dd9195b9ef1e3d7c604a5e6b55a2c560352ba224a179ff5b2490f19934fd4"
+    },
+    {
+      "case_id": "signed_dh_binding",
+      "spec_sha256": "f4867db13c4a78ca8188800b205a317280eaba480fb095d539c424d763c53ad9",
+      "action_interface_sha256": "f26236047b2a284c0face583689176dd229f6dac93c23d2469ad07808046e3cf"
+    }
+  ],
+  "historical_generation_results": {
+    "normalized_evidence": {
+      "path": "benchmarks/effectiveness/historical-small-results.json",
+      "sha256": "d591cfbd0b3813f818cd1d9a8fbd32d5e2d157c1aef77dfe8e8b2c1de5214cd1"
+    },
+    "two_stage": {
+      "cases": ["smoke_executable", "shared_key_message", "public_key_encryption", "signed_identity_binding", "signed_dh_binding"],
+      "successes": 0,
+      "total": 5,
+      "report_path": "artifacts/current-small-eval-20260811/report.json",
+      "report_sha256": "ffeb1b98cb15fc5cb13db4c3a31d03c6ba2e31e50f7afae20ff95721fa729d65"
+    },
+    "vost_cot": {
+      "cases": ["smoke_executable", "public_key_encryption", "signed_dh_binding"],
+      "successes": 0,
+      "total": 3,
+      "report_path": "artifacts/current-small-eval-vost-20260811/report.json",
+      "report_sha256": "c20dad11b016b0c0feccfbfe2927fd61a3def02aba244b3315f08a55b2a5f1f4"
+    }
+  },
+  "planned_verifier_guided_pair": {
+    "cases": ["smoke_executable", "shared_key_message", "public_key_encryption", "signed_identity_binding", "signed_dh_binding"],
+    "conditions": ["two_stage", "verifier_guided_search"],
+    "model": "deepseek-chat",
+    "temperature": 0.0,
+    "repetitions": 1,
+    "search_budget": {
+      "beam_width": 4,
+      "candidates_per_node": 4,
+      "max_depth": 6,
+      "max_model_calls": 40,
+      "max_tamarin_calls": 30,
+      "max_wall_seconds": 600,
+      "per_tamarin_timeout": 60
+    },
+    "maximum_generation_requests": 230,
+    "maximum_output_tokens": 1840000,
+    "completed_result": {
+      "path": "benchmarks/effectiveness/real-results-20260813.json",
+      "sha256": "5ce40653989fb5dc59ad9556b1ec375e6f6e17d0fab22899c3debcfaf9067245",
+      "executed_at": "2026-08-13",
+      "real_tamarin": true,
+      "strict_successes": 0,
+      "total": 5
+    },
+    "note": "The conservative upper bound was five two-stage runs at up to six calls each plus five searches with at most 40 model calls each. The authorized experiment stopped early; its hash-bound result is recorded above."
+  }
+}

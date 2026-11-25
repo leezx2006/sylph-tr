@@ -1,0 +1,268 @@
+{
+  "schema_version": "sylph-tr.diagnostic-controls/1.0",
+  "annotation": "Manual labels for finite signal behaviour; independent semantic-review-pairs.json retains key identity and verification-order review obligations.",
+  "cases": [
+    {
+      "id": "polarity-0",
+      "pair": "polarity",
+      "target": "authentications/A",
+      "row": {
+        "kind": "signature",
+        "producer_role": "Alice"
+      },
+      "text": "Alice signs a challenge.",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "polarity-1",
+      "pair": "polarity",
+      "target": "authentications/A",
+      "row": {
+        "kind": "signature",
+        "producer_role": "Alice"
+      },
+      "text": "Alice does not sign a challenge.",
+      "expected_status": "contradicted"
+    },
+    {
+      "id": "word-boundary-0",
+      "pair": "word-boundary",
+      "target": "authentications/A",
+      "row": {
+        "kind": "signature",
+        "producer_role": "Alice"
+      },
+      "text": "Alice signs a challenge.",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "word-boundary-1",
+      "pair": "word-boundary",
+      "target": "authentications/A",
+      "row": {
+        "kind": "signature",
+        "producer_role": "Alice"
+      },
+      "text": "Alice assigns a task.",
+      "expected_status": "insufficient"
+    },
+    {
+      "id": "condition-0",
+      "pair": "condition",
+      "target": "authentications/A",
+      "row": {
+        "kind": "signature",
+        "producer_role": "Alice"
+      },
+      "text": "Alice signs a challenge.",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "condition-1",
+      "pair": "condition",
+      "target": "authentications/A",
+      "row": {
+        "kind": "signature",
+        "producer_role": "Alice"
+      },
+      "text": "Alice signs a challenge only if Bob accepts.",
+      "expected_status": "scope_requires_review"
+    },
+    {
+      "id": "notation-0",
+      "pair": "notation",
+      "target": "messages/M",
+      "row": {
+        "sender": "Bob",
+        "receiver": "Alice"
+      },
+      "text": "Bob sends challenge to Alice.",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "notation-1",
+      "pair": "notation",
+      "target": "messages/M",
+      "row": {
+        "sender": "Bob",
+        "receiver": "Alice"
+      },
+      "text": "1. Bob --> Alice: <challenge, data>",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "direction-0",
+      "pair": "direction",
+      "target": "messages/M",
+      "row": {
+        "sender": "Bob",
+        "receiver": "Alice"
+      },
+      "text": "Bob -> Alice: challenge",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "direction-1",
+      "pair": "direction",
+      "target": "messages/M",
+      "row": {
+        "sender": "Bob",
+        "receiver": "Alice"
+      },
+      "text": "Alice -> Bob: challenge",
+      "expected_status": "contradicted"
+    },
+    {
+      "id": "send-negation-0",
+      "pair": "send-negation",
+      "target": "messages/M",
+      "row": {
+        "sender": "Bob",
+        "receiver": "Alice"
+      },
+      "text": "Bob sends challenge to Alice.",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "send-negation-1",
+      "pair": "send-negation",
+      "target": "messages/M",
+      "row": {
+        "sender": "Bob",
+        "receiver": "Alice"
+      },
+      "text": "Bob does not send challenge to Alice.",
+      "expected_status": "contradicted"
+    },
+    {
+      "id": "send-condition-0",
+      "pair": "send-condition",
+      "target": "messages/M",
+      "row": {
+        "sender": "Bob",
+        "receiver": "Alice"
+      },
+      "text": "Bob sends challenge to Alice.",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "send-condition-1",
+      "pair": "send-condition",
+      "target": "messages/M",
+      "row": {
+        "sender": "Bob",
+        "receiver": "Alice"
+      },
+      "text": "Bob sends challenge to Alice if Alice accepts.",
+      "expected_status": "scope_requires_review"
+    },
+    {
+      "id": "synonym-0",
+      "pair": "synonym",
+      "target": "messages/M",
+      "row": {
+        "sender": "Bob",
+        "receiver": "Alice"
+      },
+      "text": "Bob sends challenge to Alice.",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "synonym-1",
+      "pair": "synonym",
+      "target": "messages/M",
+      "row": {
+        "sender": "Bob",
+        "receiver": "Alice"
+      },
+      "text": "Bob transmits challenge to Alice.",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "partial-type-0",
+      "pair": "partial-type",
+      "target": "base_values/Opaque",
+      "row": {
+        "kind": "session_id",
+        "source": "fresh",
+        "source_role": "Bob"
+      },
+      "text": "Bob generates a token.",
+      "expected_status": "insufficient"
+    },
+    {
+      "id": "partial-type-1",
+      "pair": "partial-type",
+      "target": "base_values/Opaque",
+      "row": {
+        "kind": "session_id",
+        "source": "fresh",
+        "source_role": "Bob"
+      },
+      "text": "Bob creates a fresh session identifier.",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "tuple-0",
+      "pair": "tuple",
+      "target": "pairs/Opaque",
+      "row": {},
+      "text": "The pair contains the nonce and data.",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "tuple-1",
+      "pair": "tuple",
+      "target": "pairs/Opaque",
+      "row": {},
+      "text": "<nonce, data>",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "narrative-direction-0",
+      "pair": "narrative-direction",
+      "target": "messages/M",
+      "row": {
+        "sender": "Bob",
+        "receiver": "Alice"
+      },
+      "text": "Bob sends challenge to Alice.",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "narrative-direction-1",
+      "pair": "narrative-direction",
+      "target": "messages/M",
+      "row": {
+        "sender": "Bob",
+        "receiver": "Alice"
+      },
+      "text": "Alice sends challenge to Bob.",
+      "expected_status": "contradicted"
+    },
+    {
+      "id": "fresh-negation-0",
+      "pair": "fresh-negation",
+      "target": "base_values/Opaque",
+      "row": {
+        "kind": "nonce",
+        "source": "fresh",
+        "source_role": "Bob"
+      },
+      "text": "Bob generates a fresh nonce.",
+      "expected_status": "lexically_plausible"
+    },
+    {
+      "id": "fresh-negation-1",
+      "pair": "fresh-negation",
+      "target": "base_values/Opaque",
+      "row": {
+        "kind": "nonce",
+        "source": "fresh",
+        "source_role": "Bob"
+      },
+      "text": "Bob does not generate a fresh nonce.",
+      "expected_status": "contradicted"
+    }
+  ]
+}

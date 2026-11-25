@@ -1,0 +1,27 @@
+theory Phase2_State_Compromise_Recovery
+begin
+
+// Independent key/state compromise and post-compromise recovery pattern.
+builtins: hashing
+functions: recovery_pub/1, recovery_dh/2
+
+rule Recovery_Initialize:
+  [ Fr(~state), Fr(~x) ]
+  -->
+  [ RecoveryState($A,$B,~state,~x,'0'), Out(recovery_pub(~x)) ]
+
+rule Recovery_Compromise:
+  [ RecoveryState($A,$B,state,x,epoch) ]
+  --[ StateCompromise($A,state,epoch) ]->
+  [ RecoveryState($A,$B,state,x,epoch), Out(state) ]
+
+rule Recovery_Fresh_DH:
+  [ RecoveryState($A,$B,state,x,epoch), Fr(~fresh), In(peer) ]
+  --[ StateRecovered($A,$B,h(<state,recovery_dh(~fresh,peer)>),h(epoch)) ]->
+  [ RecoveryState($A,$B,h(<state,recovery_dh(~fresh,peer)>),~fresh,h(epoch)), Out(recovery_pub(~fresh)) ]
+
+lemma recovery_executable:
+  exists-trace
+  "Ex A B k epoch #i. StateRecovered(A,B,k,epoch)@i"
+
+end

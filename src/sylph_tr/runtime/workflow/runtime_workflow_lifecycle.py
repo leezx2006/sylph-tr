@@ -218,6 +218,9 @@ def retry_generation_workflow(
     if original is None:
         raise KeyError(workflow_id)
     if original.workflow_kind == "semantic_action":
+        if (isinstance(original.result, Mapping)
+                and original.result.get('legacy_semantics_review', {}).get('status') == 'needs_clarification'):
+            raise ValueError('needs_clarification: legacy requirement semantics require an explicit reviewed new workflow; old proofs cannot be reused')
         if self._workflow_verdict(original.payload).get("modeling_accepted") is True:
             raise ValueError("modeling.already_analyzed: retain the reviewed model and attack; a design revision requires a new authorized contract")
         if original.state in {"queued", "running", "cancelling"}:
@@ -231,6 +234,9 @@ def retry_generation_workflow(
             "fixed_semantic_action_plan": deepcopy(original.fixed_semantic_action_plan),
             "executable_operator_mode": original.executable_operator_mode,
             "text_rag_enabled": original.text_rag_enabled,
+            "retrieval_scope": original.retrieval_scope,
+            "candidate_generation": deepcopy(original.candidate_generation),
+            "candidate_requirement_plan": deepcopy(original.candidate_requirement_plan),
             "synthesis_constraints": deepcopy(original.synthesis_constraints),
             "provider": original.provider,
             "model": original.model,

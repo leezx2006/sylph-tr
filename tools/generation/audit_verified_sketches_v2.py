@@ -348,7 +348,9 @@ def audit(library: Path) -> dict[str, Any]:
                 "openid4vci-holder-binding": "openid4vci-holder-binding",
             }
             path = ROOT / "knowledge_base" / "protocol_census" / "sources" / source_map[artifact["source_id"]] / file_row["path"]
-            if not path.is_file() or _sha256(path) != file_row["sha256"]:
+            if not path.is_file():
+                violations.append({"code": "pinned_source_missing", "target": str(path)})
+            elif _sha256(path) != file_row["sha256"]:
                 violations.append({"code": "pinned_source_hash_mismatch", "target": str(path)})
 
     valid_certified: set[str] = set()

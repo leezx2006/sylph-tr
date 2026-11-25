@@ -22,6 +22,10 @@
 
 Sylph-TR（展示名 **sylphtr**）将文字协议需求整理为可审核的动作计划与 Tamarin 候选模型，结合知识检索、编译检查、形式化分析和受限修复，帮助研究者逐步核对：**需求表达了什么、模型实际做了什么、现有证据支持什么结论。**
 
+**2026-11-25 整合版**提供包含检索数据和 V8 适配器的单文件下载包。使用说明见[整合版安装与运行](docs/integrated-release-20261125.md)，模型入口见[V8 三输入生成](deploy/v8/README.md)。实验报告可分别打开[实验一 · 需求解译与交接](docs/research/results/autosm18-20261124/experiment-1.pdf)和[实验二 · 直接生成与六视图方法](docs/research/results/autosm18-20261124/experiment-2.pdf)。[下载发布包](https://github.com/leezx2006/sylph-tr/releases/tag/v2026.11.25)
+
+当前研究整改的可证伪问题、相关工作、实验分层和开放证明义务见[需求保持检查研究计划](docs/research/requirement-preserving-model-checking.md)。实际模型的表示适配与证明边界见[正规化合同](docs/development/canonical-surface-normalization.md)。文档中的能力说明不替代当前快照的真实实验。
+
 模型负责提出草案，宿主负责校验与编排，形式化工具提供对应范围内的检查和分析证据。每次修改都需要重新核对候选与证据的绑定关系。
 
 | 需求驱动 | 受约束的建模 | 可追溯的结论 |
@@ -176,6 +180,9 @@ Web 控制台用于需求审核、任务进度、检索上下文、模型产物�
 - 发布范围为代码与公开说明；不新增上传隐藏评测答案、私有审核材料、运行缓存、模型权重或本地密钥，并非完整实验 artifact 发布。
 - 第三方知识和模型保留各自条款，使用时需核对来源、许可证与数据切分；公开检索材料不能自动成为可信审核证据。
 - 既有实验只支持其原始版本；当前未宣称完成通用自然语言 → Python → Tamarin 的 refinement，或取得新的顶会级实验结果。
+- 实际 SignedChallenge 的新增原文规则语法证书及未闭合连接见[输入与目标解析保真边界](docs/development/input-surface-soundness.md)；局部 Lean 证明不等于官方 Tamarin 语义或严格接受。
+- 解码规则树的顺序局部绑定、全部事实解释及实际核心分量对应见[规则到核心的连接](docs/development/rule-core-connection.md)。后续[完整目标文本与执行连接](docs/development/full-surface-semantics.md)覆盖项目受限理论语法及投影核心运行；官方语义和严格验收义务仍开放。
+- [固定参考语法与签名等式连接](docs/development/reference-syntax-equations.md)补充完整文本的参考语法嵌入及受限项代数的双向相等对应；官方源码转录、攻击者与执行语义连接仍未验证，不授予严格接受。
 
 </details>
 

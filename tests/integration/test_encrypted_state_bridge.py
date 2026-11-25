@@ -8,6 +8,8 @@ import sys
 from copy import deepcopy
 
 import pytest
+from sylph_tr.verification.lean_kernel_client import LeanKernelClient
+from sylph_tr.verification.lean_development import run_development_lean
 
 from unit.test_semantic_asymmetric_encryption import encrypted_signature_fixture
 from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
@@ -35,9 +37,9 @@ def stateful_encryption_fixture(order):
 
 
 @pytest.mark.parametrize('order', ['sign_then_encrypt', 'encrypt_then_sign'])
+@pytest.mark.real_lean
 def test_encrypted_state_bridge_is_required_and_checks_real_saved_evidence(tmp_path, order):
-    if not Path('D:/Lean4/lean/bin/lean.exe').is_file():
-        pytest.skip('requires local Lean')
+    LeanKernelClient.discover()
     env, plan = stateful_encryption_fixture(order)
     compiled = compile_semantic_action_plan(plan, env)['compiled_protocol']
     exported = export_lean_blocks(env, plan, compiled)
@@ -141,8 +143,8 @@ example : (resumedTarget.bind (runTargetMachine resumePolicy resumeContexts
 '''
     probe = output / '0/EncryptedStateNegatives.lean'
     probe.write_text(export['lean_source'] + suffix, encoding='utf-8')
-    lean = Path('D:/Lean4/lean/bin/lean.exe')
-    checked = subprocess.run([str(lean), str(probe)], cwd=root, timeout=30,
+    lean = Path(LeanKernelClient.discover().lake_path)
+    checked = run_development_lean([str(lean), str(probe)], cwd=root, timeout=30,
                              env={**os.environ, 'LEAN_PATH': str(output / 'build')},
                              capture_output=True, text=True, encoding='utf-8')
     (output / '0/state-negatives.json').write_text(json.dumps({
@@ -166,7 +168,7 @@ example : (resumedTarget.bind (runTargetMachine resumePolicy resumeContexts
             'state_consumer_', 'corrupt_consumer_')
     mutation_probe = output / '0/CorruptConsumerEvent.lean'
     mutation_probe.write_text(export['lean_source'] + '\n' + corrupt_source, encoding='utf-8')
-    mutation = subprocess.run([str(lean), str(mutation_probe)], cwd=root, timeout=30,
+    mutation = run_development_lean([str(lean), str(mutation_probe)], cwd=root, timeout=30,
                               env={**os.environ, 'LEAN_PATH': str(output / 'build')},
                               capture_output=True, text=True, encoding='utf-8')
     (output / '0/consumer-event-negative.json').write_text(json.dumps({

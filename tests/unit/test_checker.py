@@ -88,7 +88,7 @@ class SylphTRCheckerTests(unittest.TestCase):
 
     def test_mixed_discovery_keeps_standalone_theories(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             project = root / "project"
             project.mkdir()
             (project / "modules").mkdir()

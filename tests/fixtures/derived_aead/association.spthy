@@ -1,0 +1,82 @@
+theory SylphTR_DerivedAeadAssociationControl
+begin
+
+builtins: hashing, symmetric-encryption
+
+rule AssocIdentities_9_RuntimeAB:
+  [  ]
+  --[  ]->
+  [ Out(<$assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id>) ]
+
+rule AssocRegister_9_RuntimeAB:
+  [ In(<$assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id>), Fr(~assoc_9_RuntimeAB_15_association_key) ]
+  --[  ]->
+  [ !AssocRole_9_RuntimeAB_5_Alice($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~assoc_9_RuntimeAB_15_association_key), !AssocRole_9_RuntimeAB_3_Bob($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~assoc_9_RuntimeAB_15_association_key), !AssocOwned_9_RuntimeAB($assoc_9_RuntimeAB_8_alice_id, ~assoc_9_RuntimeAB_15_association_key), !AssocOwned_9_RuntimeAB($assoc_9_RuntimeAB_6_bob_id, ~assoc_9_RuntimeAB_15_association_key) ]
+
+rule AssocStart_9_RuntimeAB:
+  [ !AssocRole_9_RuntimeAB_5_Alice($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~assoc_9_RuntimeAB_15_association_key), !AssocRole_9_RuntimeAB_3_Bob($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~assoc_9_RuntimeAB_15_association_key) ]
+  --[  ]->
+  [ AssocState_9_RuntimeAB_10_StartAlice($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~assoc_9_RuntimeAB_15_association_key), AssocState_9_RuntimeAB_8_StartBob($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~assoc_9_RuntimeAB_15_association_key) ]
+
+rule Step_BobChallenge:
+  [ Fr(~nonce_b), AssocState_9_RuntimeAB_8_StartBob($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~assoc_9_RuntimeAB_15_association_key) ]
+  --[ Event_HostStepReached_BobChallenge($assoc_9_RuntimeAB_8_alice_id, ~assoc_9_RuntimeAB_15_association_key, $assoc_9_RuntimeAB_6_bob_id, ~nonce_b) ]->
+  [ Out(~nonce_b), AssocState_9_RuntimeAB_10_AwaitAlice($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~assoc_9_RuntimeAB_15_association_key, ~nonce_b) ]
+
+rule Step_AliceRespond:
+  let
+    ABSent = <'direction_ab', ~nonce_a, nonce_b, $assoc_9_RuntimeAB_6_bob_id>
+    CipherKeyInput = <~assoc_9_RuntimeAB_15_association_key, ~nonce_a, nonce_b>
+    localCipherKey = h(CipherKeyInput)
+    evidenceAB = senc(ABSent, localCipherKey)
+  in
+  [ Fr(~nonce_a), AssocState_9_RuntimeAB_10_StartAlice($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~assoc_9_RuntimeAB_15_association_key), In(nonce_b) ]
+  --[ Event_ABInjectiveRunning($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~nonce_a, nonce_b, ABSent), Event_ABAgreementRunning($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~nonce_a, nonce_b, ABSent), Event_HostStepReached_AliceRespond($assoc_9_RuntimeAB_8_alice_id, ~assoc_9_RuntimeAB_15_association_key, $assoc_9_RuntimeAB_6_bob_id, evidenceAB, ~nonce_a, nonce_b) ]->
+  [ Out(<~nonce_a, evidenceAB>), AssocState_9_RuntimeAB_8_AwaitBob($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~assoc_9_RuntimeAB_15_association_key, ~nonce_a, nonce_b) ]
+
+rule Step_BobAcceptRespond:
+  let
+    ABExpected = <'direction_ab', nonce_a, nonce_b, $assoc_9_RuntimeAB_6_bob_id>
+    CipherKeyInput = <~assoc_9_RuntimeAB_15_association_key, nonce_a, nonce_b>
+    localCipherKey = h(CipherKeyInput)
+    ABRecovered = sdec(evidenceAB, localCipherKey)
+    verifiedAB = 'verified'
+    BASent = <'direction_ba', nonce_b, nonce_a, $assoc_9_RuntimeAB_8_alice_id>
+    evidenceBA = senc(BASent, localCipherKey)
+  in
+  [ AssocState_9_RuntimeAB_10_AwaitAlice($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~assoc_9_RuntimeAB_15_association_key, nonce_b), In(<nonce_a, evidenceAB>) ]
+  --[ Eq(evidenceAB, senc(ABRecovered, localCipherKey)), Eq(ABRecovered, ABExpected), Eq(evidenceAB, senc(ABRecovered, localCipherKey)), Event_ABInjectiveCommit($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, nonce_a, nonce_b, ABRecovered), Event_ABAgreementCommit($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, nonce_a, nonce_b, ABRecovered), Event_BAInjectiveRunning($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, nonce_a, nonce_b, BASent), Event_BAAgreementRunning($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, nonce_a, nonce_b, BASent), Event_HostStepReached_BobAcceptRespond($assoc_9_RuntimeAB_8_alice_id, ~assoc_9_RuntimeAB_15_association_key, $assoc_9_RuntimeAB_6_bob_id, evidenceAB, evidenceBA, nonce_a, nonce_b) ]->
+  [ Out(evidenceBA) ]
+
+rule Step_AliceAccept:
+  let
+    BAExpected = <'direction_ba', nonce_b, nonce_a, $assoc_9_RuntimeAB_8_alice_id>
+    CipherKeyInput = <~assoc_9_RuntimeAB_15_association_key, nonce_a, nonce_b>
+    localCipherKey = h(CipherKeyInput)
+    BARecovered = sdec(evidenceBA, localCipherKey)
+    verifiedBA = 'verified'
+  in
+  [ AssocState_9_RuntimeAB_8_AwaitBob($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, ~assoc_9_RuntimeAB_15_association_key, nonce_a, nonce_b), In(evidenceBA) ]
+  --[ Eq(evidenceBA, senc(BARecovered, localCipherKey)), Eq(BARecovered, BAExpected), Eq(evidenceBA, senc(BARecovered, localCipherKey)), Event_BAInjectiveCommit($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, nonce_a, nonce_b, BARecovered), Event_BAAgreementCommit($assoc_9_RuntimeAB_8_alice_id, $assoc_9_RuntimeAB_6_bob_id, nonce_a, nonce_b, BARecovered), Event_HostStepReached_AliceAccept($assoc_9_RuntimeAB_8_alice_id, ~assoc_9_RuntimeAB_15_association_key, $assoc_9_RuntimeAB_6_bob_id, evidenceBA, nonce_a, nonce_b) ]->
+  [  ]
+
+restriction Equality:
+  "All x y #i. (Eq(x, y) @ #i) ==> (x = y)"
+
+lemma HostDerivedExecutability:
+  exists-trace
+  "Ex assoc_9_RuntimeAB_8_alice_id assoc_9_RuntimeAB_15_association_key assoc_9_RuntimeAB_6_bob_id nonce_b evidenceAB nonce_a evidenceBA #i #j #k #l. (Event_HostStepReached_BobChallenge(assoc_9_RuntimeAB_8_alice_id, assoc_9_RuntimeAB_15_association_key, assoc_9_RuntimeAB_6_bob_id, nonce_b) @ #i & Event_HostStepReached_AliceRespond(assoc_9_RuntimeAB_8_alice_id, assoc_9_RuntimeAB_15_association_key, assoc_9_RuntimeAB_6_bob_id, evidenceAB, nonce_a, nonce_b) @ #j & Event_HostStepReached_BobAcceptRespond(assoc_9_RuntimeAB_8_alice_id, assoc_9_RuntimeAB_15_association_key, assoc_9_RuntimeAB_6_bob_id, evidenceAB, evidenceBA, nonce_a, nonce_b) @ #k & Event_HostStepReached_AliceAccept(assoc_9_RuntimeAB_8_alice_id, assoc_9_RuntimeAB_15_association_key, assoc_9_RuntimeAB_6_bob_id, evidenceBA, nonce_a, nonce_b) @ #l & #i < #j & #j < #k & #k < #l)"
+
+lemma ABInjective:
+  "All agreement_value_0 agreement_value_1 agreement_value_2 agreement_value_3 agreement_value_4 #j. (Event_ABInjectiveCommit(agreement_value_0, agreement_value_1, agreement_value_2, agreement_value_3, agreement_value_4) @ #j) ==> (Ex #i. (Event_ABInjectiveRunning(agreement_value_0, agreement_value_1, agreement_value_2, agreement_value_3, agreement_value_4) @ #i & #i < #j & not (Ex #i2. (Event_ABInjectiveCommit(agreement_value_0, agreement_value_1, agreement_value_2, agreement_value_3, agreement_value_4) @ #i2 & not (#j = #i2)))))"
+
+lemma ABAgreement:
+  "All agreement_value_0 agreement_value_1 agreement_value_2 agreement_value_3 agreement_value_4 #j. (Event_ABAgreementCommit(agreement_value_0, agreement_value_1, agreement_value_2, agreement_value_3, agreement_value_4) @ #j) ==> (Ex #i. (Event_ABAgreementRunning(agreement_value_0, agreement_value_1, agreement_value_2, agreement_value_3, agreement_value_4) @ #i & #i < #j))"
+
+lemma BAInjective:
+  "All agreement_value_0 agreement_value_1 agreement_value_2 agreement_value_3 agreement_value_4 #j. (Event_BAInjectiveCommit(agreement_value_0, agreement_value_1, agreement_value_2, agreement_value_3, agreement_value_4) @ #j) ==> (Ex #i. (Event_BAInjectiveRunning(agreement_value_0, agreement_value_1, agreement_value_2, agreement_value_3, agreement_value_4) @ #i & #i < #j & not (Ex #i2. (Event_BAInjectiveCommit(agreement_value_0, agreement_value_1, agreement_value_2, agreement_value_3, agreement_value_4) @ #i2 & not (#j = #i2)))))"
+
+lemma BAAgreement:
+  "All agreement_value_0 agreement_value_1 agreement_value_2 agreement_value_3 agreement_value_4 #j. (Event_BAAgreementCommit(agreement_value_0, agreement_value_1, agreement_value_2, agreement_value_3, agreement_value_4) @ #j) ==> (Ex #i. (Event_BAAgreementRunning(agreement_value_0, agreement_value_1, agreement_value_2, agreement_value_3, agreement_value_4) @ #i & #i < #j))"
+
+end

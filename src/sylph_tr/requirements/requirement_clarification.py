@@ -20,7 +20,7 @@ from sylph_tr.requirements.protocol_document_contract import validate_document_c
 
 VERSION = "sylph-tr.requirement-clarification/1.0"
 _PUBLIC_ROOTS = {
-    "requirement_environment": frozenset({"roles", "values", "keys", "messages", "states", "events", "semantic_relations"}),
+    "requirement_environment": frozenset({"roles", "values", "keys", "messages", "states", "events", "semantic_relations", "threat_model"}),
     "semantic_action_plan": frozenset({"steps"}),
 }
 
@@ -45,7 +45,7 @@ def _category(target):
         return "message_flow"
     return {"roles": "roles_and_identity", "values": "cryptographic_structure", "keys": "keys_and_trust",
             "messages": "message_flow", "states": "state_lifecycle", "events": "security_goal",
-            "semantic_relations": "transcript_binding"}[path[0]]
+            "semantic_relations": "transcript_binding", "threat_model": "compromise_conditions"}[path[0]]
 
 
 def prepare_clarification(payload: Mapping[str, Any]) -> dict[str, Any]:

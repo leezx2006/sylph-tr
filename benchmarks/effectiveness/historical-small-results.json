@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0",
+  "generated_from": [
+    "artifacts/current-small-eval-20260811/report.json",
+    "artifacts/current-small-eval-vost-20260811/report.json"
+  ],
+  "success_definition": "generation completed AND deterministic gates passed AND real Tamarin/hidden property oracle/semantic contract produced pipeline_pass_rate=1",
+  "conditions": {
+    "two_stage": {
+      "model": "deepseek-chat",
+      "temperature": 0.0,
+      "sample_size": 5,
+      "full_pipeline_successes": 0,
+      "cases": [
+        {
+          "case_id": "smoke_executable",
+          "outcome": "generation_failed",
+          "failure": "two-stage deterministic codegen produced no valid typed candidate"
+        },
+        {
+          "case_id": "shared_key_message",
+          "outcome": "generation_failed",
+          "failure": "two-stage deterministic codegen produced no valid typed candidate"
+        },
+        {
+          "case_id": "public_key_encryption",
+          "outcome": "generation_failed",
+          "failure": "source.rule_variable_binding after three attempts"
+        },
+        {
+          "case_id": "signed_identity_binding",
+          "outcome": "generation_failed",
+          "failure": "Protocol IR validation failed after three attempts"
+        },
+        {
+          "case_id": "signed_dh_binding",
+          "outcome": "generation_failed",
+          "failure": "source.rule_variable_binding after three attempts"
+        }
+      ]
+    },
+    "vost_cot": {
+      "model": "deepseek-chat",
+      "temperature": 0.0,
+      "sample_size": 3,
+      "full_pipeline_successes": 0,
+      "cases": [
+        {
+          "case_id": "smoke_executable",
+          "outcome": "generation_failed",
+          "failure": "VOST-CoT produced no valid typed candidate transition"
+        },
+        {
+          "case_id": "public_key_encryption",
+          "outcome": "generation_failed",
+          "failure": "VOST-CoT produced no valid typed candidate transition"
+        },
+        {
+          "case_id": "signed_dh_binding",
+          "outcome": "generation_failed",
+          "failure": "VOST-CoT produced no valid typed candidate transition"
+        }
+      ]
+    }
+  },
+  "boundary": "These are historical real-backend outcomes, not results of the current code and not fake-verifier successes."
+}

@@ -7,12 +7,58 @@ are explicit immutable host ports. No runtime import of the HTTP facade.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import base64
+import io
 import json
+import subprocess
+import sys
 import time
 import uuid
 from pathlib import Path
 from typing import Any, Mapping, cast
 from urllib.error import HTTPError, URLError
+from urllib.request import urlopen as _stdlib_urlopen
+from sylph_tr.runtime.workflow.task_runtime import TaskCancelledError
+from sylph_tr.runtime.providers.cancellable_process import run_cancellable_process
+
+
+def _read_provider_response(request, *, timeout_seconds, cancelled, transport):
+    """Keep real network I/O terminable, sharing the worker's cancellation.
+
+    The injected transport remains the offline test port. Production urllib
+    executes in one owned child, so cancellation also interrupts DNS, connect,
+    waiting for headers and response reads without abandoning a Python thread.
+    Credentials are sent through its pipe, never its command or artifacts.
+    """
+    if transport is not _stdlib_urlopen:
+        # Tests may supply a deterministic transport; it must finish or observe
+        # the same cancellation token itself when exercising cancellation.
+        with transport(request, timeout=timeout_seconds) as response:
+            result = json.loads(response.read().decode('utf-8'))
+        if cancelled is not None and cancelled():
+            raise TaskCancelledError('provider request cancelled')
+        return result
+    outgoing = {'url': request.full_url, 'headers': dict(request.header_items()),
+        'body': base64.b64encode(request.data or b'').decode('ascii'), 'timeout': timeout_seconds}
+    try:
+        completed = run_cancellable_process(
+            [sys.executable, '-I', str(Path(__file__).with_name('http_transport_worker.py'))],
+            input=json.dumps(outgoing), timeout=timeout_seconds, cancelled=cancelled,
+            text=True, encoding='utf-8', errors='replace', stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise TimeoutError('provider HTTP deadline exceeded') from exc
+    if getattr(completed, 'cancelled', False):
+        raise TaskCancelledError('provider HTTP request cancelled; owned transport process terminated')
+    if completed.returncode != 0:
+        raise URLError('provider HTTP transport process failed')
+    envelope = json.loads(completed.stdout)
+    if envelope.get('transport_error'):
+        raise URLError('provider HTTP transport failed: ' + envelope['transport_error'])
+    raw = base64.b64decode(envelope['body'])
+    if envelope.get('http_status') is not None:
+        raise HTTPError(request.full_url, envelope['http_status'], 'provider HTTP error', None, io.BytesIO(raw))
+    return json.loads(raw.decode('utf-8'))
 
 
 @dataclass(frozen=True)
@@ -47,7 +93,13 @@ def _call_generation_chat(
     """Dispatch structured generation without changing the validation pipeline."""
 
     model_call_context = getattr(self, "_model_call_context", None)
+    cancel_event = self._task_executor.current_cancel_event()
+    cancelled = getattr(model_call_context, "cancelled", None) or (cancel_event.is_set if cancel_event else None)
+    if cancelled is not None and cancelled():
+        raise TaskCancelledError("model call cancelled")
     provider_name = str(getattr(model_call_context, "provider", "deepseek"))
+    if getattr(model_call_context, "candidate_provider", "compiler") == "v7_lora":
+        raise ValueError("lora.structured_input_required: V7 supplies model code, not requirement/action JSON; external fallback is disabled")
     if provider_name != "codex_app_cli":
         return self._call_deepseek_chat(
             messages=messages,
@@ -78,6 +130,7 @@ def _call_generation_chat(
         getattr(self._model_call_context, "workflow_id", "unbound")
     )
     provider._model_call_context.workflow_id = workflow_id
+    provider._model_call_context.cancelled = cancelled
     provider._model_call_context.model_call_budget = int(
         getattr(
             self._model_call_context,
@@ -111,6 +164,8 @@ def _call_generation_chat(
             response_schema=schema,
             timeout_seconds=timeout_seconds,
         )
+    except TaskCancelledError:
+        raise
     except Exception as exc:
         raise _ports.DeepSeekIntegrationError(
             f"Codex App CLI generation failed: {type(exc).__name__}: {exc}"
@@ -274,10 +329,15 @@ def _call_deepseek_chat(
                 source_text=source_text,
             )
         self._model_call_ledgers.setdefault(workflow_id, []).append(record)
+        from sylph_tr.execution.budget import observe_execution_tokens
+        observe_execution_tokens(usage.get("total_tokens") if isinstance(usage, Mapping) else None)
 
     for attempt in range(3):
         request_payload["response_format"] = response_format()
         body = json.dumps(request_payload, ensure_ascii=False).encode("utf-8")
+        if getattr(self._model_call_context, 'purpose', '') == 'correct_requirement_extraction':
+            from sylph_tr.requirements.repair_prompt import enforce_repair_wire_budget
+            enforce_repair_wire_budget(request_payload)
         call_id = uuid.uuid4().hex[:24]
         workflow_id = str(getattr(self._model_call_context, "workflow_id", "unbound"))
         node = str(getattr(self._model_call_context, "node", "legacy_or_diagnostic"))
@@ -330,8 +390,12 @@ def _call_deepseek_chat(
             },
         )
         try:
-            with _ports.urlopen(request, timeout=timeout_seconds) as response:
-                parsed = json.loads(response.read().decode("utf-8"))
+            cancel_event = self._task_executor.current_cancel_event()
+            cancelled = getattr(self._model_call_context, 'cancelled', None) or (cancel_event.is_set if cancel_event else None)
+            from sylph_tr.execution.budget import reserve_execution_call, check_execution_deadline
+            call_timeout = reserve_execution_call("model", timeout_seconds)
+            parsed = _read_provider_response(request, timeout_seconds=call_timeout,
+                cancelled=cancelled, transport=_ports.urlopen)
             usage = parsed.get("usage") if isinstance(parsed, Mapping) else None
             append_evidence(
                 call_id=call_id,
@@ -345,6 +409,7 @@ def _call_deepseek_chat(
                 success=True,
                 usage=usage if isinstance(usage, Mapping) else None,
             )
+            check_execution_deadline()
             if isinstance(parsed, dict):
                 parsed["_sylph_structured_output"] = {
                     "requested": "json_schema" if strict_schema_requested else "json_object",
@@ -354,6 +419,12 @@ def _call_deepseek_chat(
                     "downgrade_reason": structured_output_downgrade,
                 }
             return parsed
+        except TaskCancelledError:
+            append_evidence(call_id=call_id, workflow_id=workflow_id, node=node,
+                purpose=purpose, provider_attempt=attempt + 1, started_at=started_at,
+                started_clock=started_clock, response_payload={'error_type': 'cancelled'},
+                success=False, usage=None, extra={'error_type': 'cancelled', 'cancelled': True})
+            raise
         except HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")[:1_000]
             append_evidence(
@@ -370,7 +441,8 @@ def _call_deepseek_chat(
                 if attempt < 2:
                     continue
             if attempt < 2 and (exc.code == 429 or 500 <= exc.code < 600):
-                time.sleep(2**attempt)
+                from sylph_tr.execution.budget import budgeted_retry_sleep
+                budgeted_retry_sleep(2**attempt)
                 continue
             raise _ports.DeepSeekIntegrationError(
                 f"DeepSeek API returned HTTP {exc.code}: {detail}"
@@ -385,7 +457,8 @@ def _call_deepseek_chat(
                 extra={"error_type": type(exc).__name__},
             )
             if attempt < 2:
-                time.sleep(2**attempt)
+                from sylph_tr.execution.budget import budgeted_retry_sleep
+                budgeted_retry_sleep(2**attempt)
                 continue
             raise _ports.DeepSeekIntegrationError(f"DeepSeek API request failed: {exc}") from exc
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:

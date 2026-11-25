@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 import hashlib
@@ -11,23 +10,26 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 import re
 
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric.ed25519 import (
-    Ed25519PrivateKey,
-    Ed25519PublicKey,
-)
 
 from sylph_tr.hashing import canonical_sha256
+from sylph_tr.acceptance.semantic_fidelity import (
+    SEMANTIC_FIDELITY_REPORT_VERSION, SEMANTIC_FIDELITY_SIGNATURE_ALGORITHM,
+    REQUIRED_SEMANTIC_FIDELITY_CHECKS, semantic_action_fidelity_binding,
+    make_semantic_action_fidelity_evidence, validate_semantic_action_fidelity_evidence,
+    _canonical_bytes, _load_private_key, _load_public_key, _key_id,
+)
+from sylph_tr.verification.candidate_projection import (
+    _bind_executable_operator_provenance, semantic_action_fidelity_binding_for_candidate,
+)
 from sylph_tr.generation.repair.attack_causality import resolve_declared_rule_name
 from sylph_tr.requirements.protocol_document_contract import check_document_obligations
 from sylph_tr.compiler.protocol_dsl import ScopedDerivabilityError
 from sylph_tr.verification.protocol_rule_sealer import RuleSealConfig
 from sylph_tr.verification.protocol_rule_sealer import seal_compiled_protocol_rules
-from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
-from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
-from sylph_tr.generation.planning.semantic_action_plan import compile_semantic_action_plan
-from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
+from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.compiler.semantic_action_compilation import compile_semantic_action_plan
+from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
 from sylph_tr.verification.checker import (
     CheckConfig,
     CheckStatus,
@@ -43,186 +45,12 @@ from sylph_tr.verification.tamarin_surface_parser import (
 
 
 SEMANTIC_ACTION_PIPELINE_RESULT_VERSION = "sylph-tr.semantic-action-pipeline-result/1.0"
-SEMANTIC_FIDELITY_REPORT_VERSION = "sylph-tr.semantic-action-fidelity-evidence/1.0"
-SEMANTIC_FIDELITY_SIGNATURE_ALGORITHM = "ed25519"
-REQUIRED_SEMANTIC_FIDELITY_CHECKS = (
-    "roles_and_trust_preserved",
-    "message_flow_preserved",
-    "cryptographic_bindings_preserved",
-    "state_lifecycle_preserved",
-    "security_intent_preserved",
-    "threat_model_and_abstractions_recorded",
-)
 
 FidelityEvaluator = Callable[
     [RequirementEnvironment, Mapping[str, Any]], Mapping[str, Any] | None
 ]
 
 
-def _bind_executable_operator_provenance(
-    projection: Mapping[str, Any],
-    semantic_action_plan: Mapping[str, Any],
-    operator_composition: Mapping[str, Any] | None,
-) -> dict[str, Any]:
-    """Bind one host-authored origin to every action or reject the candidate.
-
-    Origins are attached after semantic elaboration and checked against host
-    catalogues. This checks consistency, not historical execution authenticity
-    or compiler refinement. Direct plans may omit the composition entirely;
-    an explicitly supplied executable composition must be supported and bound.
-    """
-
-    bound = dict(projection)
-    if operator_composition is None:
-        return bound
-    if operator_composition.get("supported") is not True:
-        raise SemanticActionError("operator.unsupported_composition", "operator_composition.supported",
-                                  "an unsupported composition cannot fall back to direct-plan evaluation")
-    origins = operator_composition.get("action_origins")
-    if not isinstance(origins, list):
-        raise SemanticActionError(
-            "operator.provenance_missing",
-            "operator_composition.action_origins",
-            "a supported executable composition must bind every action origin",
-        )
-    expected: dict[tuple[str, int], str] = {}
-    steps = semantic_action_plan.get("steps")
-    if not isinstance(steps, list):
-        raise SemanticActionError(
-            "operator.plan_shape",
-            "semantic_action_plan.steps",
-            "steps must be an array",
-        )
-    for step in steps:
-        if not isinstance(step, Mapping) or not isinstance(step.get("operations"), list):
-            raise SemanticActionError(
-                "operator.plan_shape",
-                "semantic_action_plan.steps",
-                "every step must contain operations",
-            )
-        step_id = str(step.get("step_id", ""))
-        for operation_index, operation in enumerate(step["operations"]):
-            if not isinstance(operation, Mapping):
-                raise SemanticActionError(
-                    "operator.plan_shape",
-                    f"semantic_action_plan.{step_id}.operations[{operation_index}]",
-                    "operation must be an object",
-                )
-            expected[(step_id, operation_index)] = str(operation.get("kind", ""))
-    actual: dict[tuple[str, int], dict[str, Any]] = {}
-    for row in origins:
-        if not isinstance(row, Mapping):
-            raise SemanticActionError(
-                "operator.provenance_shape",
-                "operator_composition.action_origins",
-                "each action origin must be an object",
-            )
-        key = (str(row.get("step_id", "")), int(row.get("operation_index", -1)))
-        if key in actual:
-            raise SemanticActionError(
-                "operator.provenance_duplicate",
-                "operator_composition.action_origins",
-                f"duplicate origin for {key[0]} operation {key[1]}",
-            )
-        actual[key] = dict(row)
-    if set(actual) != set(expected):
-        raise SemanticActionError(
-            "operator.provenance_incomplete",
-            "operator_composition.action_origins",
-            json.dumps(
-                {
-                    "missing": sorted(set(expected) - set(actual)),
-                    "extra": sorted(set(actual) - set(expected)),
-                },
-                ensure_ascii=False,
-                sort_keys=True,
-            ),
-        )
-    for key, kind in expected.items():
-        row = actual[key]
-        origin = row.get("origin")
-        if row.get("operation_kind") != kind or not isinstance(origin, Mapping):
-            raise SemanticActionError(
-                "operator.provenance_mismatch",
-                f"operator_composition.action_origins.{key[0]}[{key[1]}]",
-                "operation kind and host origin must match the elaborated action",
-            )
-        for field in ("operator_id", "operator_version", "operator_instance_id", "source_hash"):
-            if not isinstance(origin.get(field), str) or not origin.get(field):
-                raise SemanticActionError(
-                    "operator.provenance_field_missing",
-                    f"operator_composition.action_origins.{key[0]}[{key[1]}].origin.{field}",
-                    "operator provenance is incomplete",
-                )
-    from sylph_tr.generation.search.signature_operator_search import SIGNATURE_ATOMIC_OPERATOR_VERSION
-    from sylph_tr.generation.search.signature_operator_search import SIGNATURE_OPERATOR_SEARCH_VERSION
-    from sylph_tr.generation.search.signature_operator_search import SIGNATURE_EXECUTABLE_BINDING_VERSION
-    from sylph_tr.generation.search.signature_operator_search import SIGNATURE_EXECUTABLE_KEY_VERSION
-    from sylph_tr.generation.search.signature_operator_search import SIGNATURE_TYPED_CONTRACT_VERSION
-    from sylph_tr.generation.search.signature_operator_search import validate_signature_atomic_application
-    from sylph_tr.generation.search.signature_operator_search import signature_atomic_operator_catalog
-    from sylph_tr.generation.planning.executable_protocol_operator import EXECUTABLE_COMPOSITION_VERSION
-    from sylph_tr.generation.planning.executable_protocol_operator import EXECUTABLE_OPERATOR_VERSION
-    from sylph_tr.generation.planning.executable_protocol_operator import EXECUTABLE_PROVENANCE_VERSION
-    from sylph_tr.generation.planning.executable_protocol_operator import executable_operator_catalog
-
-    schema = operator_composition.get("schema_version")
-    if schema == SIGNATURE_OPERATOR_SEARCH_VERSION:
-        catalog = signature_atomic_operator_catalog()
-        catalog["operators"] += signature_atomic_operator_catalog(version=SIGNATURE_EXECUTABLE_BINDING_VERSION)["operators"]
-        catalog["operators"] += signature_atomic_operator_catalog(version=SIGNATURE_EXECUTABLE_KEY_VERSION)["operators"]
-        catalog["operators"] += signature_atomic_operator_catalog(version=SIGNATURE_TYPED_CONTRACT_VERSION)["operators"]
-        origin_version = operator_version = SIGNATURE_ATOMIC_OPERATOR_VERSION
-    elif schema == EXECUTABLE_COMPOSITION_VERSION:
-        catalog = executable_operator_catalog()
-        origin_version, operator_version = EXECUTABLE_PROVENANCE_VERSION, EXECUTABLE_OPERATOR_VERSION
-    else:
-        raise SemanticActionError("operator.composition_version", "operator_composition.schema_version",
-                                  "unsupported executable composition schema")
-    body = {key: value for key, value in operator_composition.items() if key != "composition_sha256"}
-    if operator_composition.get("composition_sha256") != canonical_sha256(body):
-        raise SemanticActionError("operator.composition_hash_mismatch", "operator_composition.composition_sha256",
-                                  "composition digest does not match its contents")
-    if operator_composition.get("semantic_action_plan") != semantic_action_plan:
-        raise SemanticActionError("operator.composition_plan_mismatch", "operator_composition.semantic_action_plan",
-                                  "origin envelope and actual input plan differ")
-    if canonical_sha256(operator_composition.get("augmented_requirement_environment")) != bound["typed_action_ir"]["requirement_sha256"]:
-        raise SemanticActionError("operator.composition_requirement_mismatch", "operator_composition.augmented_requirement_environment",
-                                  "origin envelope and elaborated requirements differ")
-    contracts = {(row["schema_version"], row["operator_id"]): row for row in catalog["operators"]}
-    for key, kind in expected.items():
-        origin = actual[key]["origin"]
-        if schema == SIGNATURE_OPERATOR_SEARCH_VERSION:
-            origin_version = operator_version = origin.get("operator_version")
-        contract = contracts.get((operator_version, origin["operator_id"]))
-        valid = (
-            contract is not None and origin.get("schema_version") == origin_version
-            and origin["operator_version"] == operator_version
-            and origin["source_hash"] == contract["source_hash"]
-            and origin.get("proof_authority") == "none"
-        )
-        if valid and schema == SIGNATURE_OPERATOR_SEARCH_VERSION:
-            valid = contract["contract"]["ir_operation"] == kind
-        if not valid:
-            raise SemanticActionError("operator.contract_mismatch",
-                                      f"operator_composition.action_origins.{key[0]}[{key[1]}]",
-                                      "origin must match the host operator contract, version and operation; it has no proof authority")
-        if schema == SIGNATURE_OPERATOR_SEARCH_VERSION and operator_version == SIGNATURE_TYPED_CONTRACT_VERSION:
-            step = next(step for step in semantic_action_plan["steps"] if step["step_id"] == key[0])
-            validate_signature_atomic_application(origin["operator_id"], step["operations"][key[1]], step["role"],
-                                                  operator_composition["augmented_requirement_environment"])
-    typed_ir = deepcopy(dict(bound["typed_action_ir"]))
-    typed_ir.pop("typed_action_ir_sha256", None)
-    typed_ir["operator_action_provenance"] = [actual[key] for key in sorted(actual)]
-    typed_ir["operator_composition_sha256"] = str(
-        operator_composition.get("composition_sha256", "")
-    )
-    typed_ir["typed_action_ir_sha256"] = canonical_sha256(typed_ir)
-    bound["typed_action_ir"] = typed_ir
-    bound["projection_sha256"] = canonical_sha256(
-        {"typed_action_ir": typed_ir, "protocol_dsl": bound["protocol_dsl"]}
-    )
-    return bound
 
 
 @dataclass(frozen=True, slots=True)
@@ -237,6 +65,9 @@ class SemanticActionPipelineConfig:
     proof_store_dir: Path | None = None
     max_output_chars: int = 1_000_000
     max_attempts_per_lemma: int = 2
+    # Privileged in-process dependency injection; never populated from HTTP
+    # candidate data. None discovers the real installed Lean kernel.
+    canonical_kernel: Any | None = None
 
 
 def _verifier_configuration(
@@ -455,80 +286,16 @@ def _repair_scope(
     return {**body, "scope_sha256": canonical_sha256(body)}
 
 
-def _canonical_bytes(value: Any) -> bytes:
-    return json.dumps(
-        value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")
 
 
-def _load_private_key(value: str | bytes) -> Ed25519PrivateKey:
-    raw = value.encode("utf-8") if isinstance(value, str) else value
-    key = serialization.load_pem_private_key(raw, password=None)
-    if not isinstance(key, Ed25519PrivateKey):
-        raise ValueError("semantic-action fidelity signing key must be Ed25519")
-    return key
 
 
-def _load_public_key(value: str | bytes) -> Ed25519PublicKey:
-    raw = value.encode("utf-8") if isinstance(value, str) else value
-    key = serialization.load_pem_public_key(raw)
-    if not isinstance(key, Ed25519PublicKey):
-        raise ValueError("semantic-action fidelity trust key must be Ed25519")
-    return key
 
 
-def _key_id(public_key: Ed25519PublicKey) -> str:
-    raw = public_key.public_bytes(
-        encoding=serialization.Encoding.Raw,
-        format=serialization.PublicFormat.Raw,
-    )
-    return "ed25519:" + hashlib.sha256(raw).hexdigest()
 
 
-def semantic_action_fidelity_binding(projection: Mapping[str, Any]) -> dict[str, str]:
-    typed_ir = projection["typed_action_ir"]
-    compiled = projection["compiled_protocol"]
-    return {
-        "requirement_sha256": str(typed_ir["requirement_sha256"]),
-        "semantic_action_plan_sha256": str(typed_ir["semantic_action_plan_sha256"]),
-        "typed_action_ir_sha256": str(typed_ir["typed_action_ir_sha256"]),
-        "model_sha256": str(compiled["model_sha256"]),
-    }
 
 
-def semantic_action_fidelity_binding_for_candidate(
-    *,
-    requirement_environment: Mapping[str, Any],
-    semantic_action_plan: Mapping[str, Any],
-    operator_composition: Mapping[str, Any] | None = None,
-    document_contract: Mapping[str, Any] | None = None,
-    source_text: str | None = None,
-) -> dict[str, str]:
-    """Derive the exact binding used by the canonical verification pipeline.
-
-    Operator-authored candidates gain host provenance after ordinary semantic
-    elaboration.  Fidelity evaluators must bind that final projection rather
-    than a pre-provenance Typed IR hash.
-    """
-
-    projection = compile_semantic_action_plan(
-        semantic_action_plan, requirement_environment
-    )
-    projection = _bind_executable_operator_provenance(
-        projection,
-        semantic_action_plan,
-        operator_composition,
-    )
-    binding = semantic_action_fidelity_binding(projection)
-    if document_contract is not None:
-        report = check_document_obligations(document_contract, source_text=source_text,
-            artifacts={"requirement_environment": validate_requirement_environment(requirement_environment).normalized,
-                       "semantic_action_plan": semantic_action_plan, "protocol_dsl": projection["protocol_dsl"],
-                       "typed_action_ir": projection["typed_action_ir"]})
-        if document_contract["protocol_id"] != requirement_environment["protocol_id"] or not report["constraints_satisfied"]:
-            raise ValueError("document_contract does not match the candidate")
-        binding.update({name: report[name] for name in ("document_contract_sha256", "source_sha256")})
-    return binding
 
 
 def build_operator_attack_slice(
@@ -634,100 +401,8 @@ def build_operator_attack_slice(
     return {**body, "analysis_sha256": canonical_sha256(body)}
 
 
-def make_semantic_action_fidelity_evidence(
-    binding: Mapping[str, str],
-    *,
-    checks: Mapping[str, bool],
-    evaluator: str,
-    signing_private_key: str | bytes,
-    evaluation_report_sha256: str,
-) -> dict[str, Any]:
-    if not evaluator.strip():
-        raise ValueError("evaluator must be non-empty")
-    if len(evaluation_report_sha256) != 64 or any(ch not in "0123456789abcdef" for ch in evaluation_report_sha256):
-        raise ValueError("evaluation_report_sha256 must be a lowercase SHA-256 digest")
-    private_key = _load_private_key(signing_private_key)
-    body = {
-        "schema_version": SEMANTIC_FIDELITY_REPORT_VERSION,
-        "signature_algorithm": SEMANTIC_FIDELITY_SIGNATURE_ALGORITHM,
-        **{name: str(binding.get(name, "")) for name in (
-            "requirement_sha256",
-            "semantic_action_plan_sha256",
-            "typed_action_ir_sha256",
-            "model_sha256",
-        )},
-        **{name: str(binding[name]) for name in ("document_contract_sha256", "source_sha256") if name in binding},
-        "evaluator": evaluator,
-        "evaluator_key_id": _key_id(private_key.public_key()),
-        "evaluation_report_sha256": evaluation_report_sha256,
-        "checks": {str(name): value is True for name, value in checks.items()},
-    }
-    return {
-        **body,
-        "signature": base64.b64encode(private_key.sign(_canonical_bytes(body))).decode("ascii"),
-        "evidence_sha256": canonical_sha256(body),
-    }
 
 
-def validate_semantic_action_fidelity_evidence(
-    evidence: Mapping[str, Any] | None,
-    *,
-    binding: Mapping[str, str],
-    trusted_evaluators: Mapping[str, str | bytes] | None,
-) -> dict[str, Any]:
-    violations: list[dict[str, Any]] = []
-    if not isinstance(evidence, Mapping):
-        return {
-            "passed": False,
-            "status": "missing",
-            "violations": [{"code": "fidelity.missing", "message": "signed semantic-fidelity evidence is required"}],
-        }
-    body = {key: value for key, value in evidence.items() if key not in {"signature", "evidence_sha256"}}
-    if evidence.get("schema_version") != SEMANTIC_FIDELITY_REPORT_VERSION:
-        violations.append({"code": "fidelity.schema"})
-    if evidence.get("signature_algorithm") != SEMANTIC_FIDELITY_SIGNATURE_ALGORITHM:
-        violations.append({"code": "fidelity.signature_algorithm"})
-    for field, expected in binding.items():
-        if evidence.get(field) != expected:
-            violations.append({"code": "fidelity.binding", "field": field, "expected": expected, "actual": evidence.get(field)})
-    if evidence.get("evidence_sha256") != canonical_sha256(body):
-        violations.append({"code": "fidelity.digest"})
-    evaluator = evidence.get("evaluator")
-    public_key_value = trusted_evaluators.get(evaluator) if isinstance(evaluator, str) and trusted_evaluators else None
-    if public_key_value is None:
-        violations.append({"code": "fidelity.untrusted_evaluator", "evaluator": evaluator})
-    else:
-        try:
-            public_key = _load_public_key(public_key_value)
-            if evidence.get("evaluator_key_id") != _key_id(public_key):
-                violations.append({"code": "fidelity.evaluator_key_binding"})
-            signature = base64.b64decode(str(evidence.get("signature", "")), validate=True)
-            public_key.verify(signature, _canonical_bytes(body))
-        except (InvalidSignature, ValueError, TypeError):
-            violations.append({"code": "fidelity.signature"})
-    report_hash = evidence.get("evaluation_report_sha256")
-    if not isinstance(report_hash, str) or len(report_hash) != 64:
-        violations.append({"code": "fidelity.report_hash", "message": "evaluation report hash is required"})
-    checks = evidence.get("checks")
-    if not isinstance(checks, Mapping):
-        checks = {}
-        violations.append({"code": "fidelity.checks"})
-    missing = sorted(set(REQUIRED_SEMANTIC_FIDELITY_CHECKS) - set(checks))
-    failed = sorted(name for name in REQUIRED_SEMANTIC_FIDELITY_CHECKS if checks.get(name) is not True)
-    extras = sorted(set(checks) - set(REQUIRED_SEMANTIC_FIDELITY_CHECKS))
-    if missing:
-        violations.append({"code": "fidelity.missing_checks", "checks": missing})
-    if failed:
-        violations.append({"code": "fidelity.failed_checks", "checks": failed})
-    if extras:
-        violations.append({"code": "fidelity.extra_checks", "checks": extras})
-    return {
-        "passed": not violations,
-        "status": "passed" if not violations else "failed",
-        "violations": violations,
-        "evidence": dict(evidence),
-        "trust_boundary": "the allowlisted evaluator and its report remain in the semantic-fidelity TCB",
-    }
 
 
 def run_semantic_action_pipeline(
@@ -741,6 +416,8 @@ def run_semantic_action_pipeline(
     document_contract: Mapping[str, Any] | None = None,
     source_text: str | None = None,
     frozen_properties: Sequence[Mapping[str, Any]] | None = None,
+    candidate_model_spthy: str | None = None,
+    source_review: Mapping[str, Any] | None = None,
     cancelled: Callable[[], bool] | None = None,
     on_proof_progress: Callable[[Mapping[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
@@ -757,13 +434,15 @@ def run_semantic_action_pipeline(
 
     def finish(body: Mapping[str, Any]) -> dict[str, Any]:
         material = dict(body)
+        inventory_model = None
         # Check the exact public artifact once more after callbacks and proof
         # execution. The queue's private snapshot is not a license to publish
         # a different file under the same success label.
         if material.get("model_path") and material.get("model_sha256"):
             path = Path(material["model_path"])
             try:
-                valid_model = not path.is_symlink() and hashlib.sha256(path.read_bytes()).hexdigest() == material["model_sha256"]
+                inventory_model = path.read_bytes() if not path.is_symlink() else None
+                valid_model = inventory_model is not None and hashlib.sha256(inventory_model).hexdigest() == material["model_sha256"]
             except OSError:
                 valid_model = False
             if not valid_model or (material.get("proof_queue") and
@@ -771,6 +450,8 @@ def run_semantic_action_pipeline(
                 material.update(status="evidence_binding_rejected", accepted=False,
                     semantic_fidelity_passed=False, executability_proved=False, security_goal_proved=False,
                     diagnostic={"code": "evidence.model_drift", "message": "Current model or queue no longer matches the proved identity."})
+        from sylph_tr.verification.evidence_inventory import attach_candidate_evidence
+        material = attach_candidate_evidence(material, source_text=source_text or '', actual_model=inventory_model)
         terminal = _terminal(material)
         temporary = run_dir / "result.json.tmp"
         temporary.write_text(
@@ -826,6 +507,21 @@ def run_semantic_action_pipeline(
     except ValueError as exc:
         return finish({**base, "status": "deterministic_compilation_rejected", "diagnostic": {"code": "compiler.rejected", "message": str(exc)}})
 
+    if candidate_model_spthy is not None:
+        if (not isinstance(candidate_model_spthy, str) or not candidate_model_spthy.strip()
+                or len(candidate_model_spthy.encode("utf-8")) > 512000):
+            return finish({**base, "status": "compilation_evidence_rejected",
+                           "diagnostic": {"code": "candidate.invalid_model", "message": "Bounded model text required."}})
+        compiled_candidate = projection["compiled_protocol"]
+        base.update(candidate_origin="external_model", compiler_fallback_used=False,
+                    compiler_reference_sha256=compiled_candidate["model_sha256"])
+        # Retain independently compiled source obligations. Only actual model
+        # bytes/hash change; parser, source/target, Lean and Tamarin must all
+        # check this candidate, including its restrictions and properties.
+        projection["compiled_protocol"] = {**compiled_candidate,
+            "model_spthy": candidate_model_spthy,
+            "external_model_candidate": True,
+            "model_sha256": hashlib.sha256(candidate_model_spthy.encode("utf-8")).hexdigest()}
     try:
         surface_check = crosscheck_codegen_surface(projection["compiled_protocol"])
     except TamarinSurfaceError as exc:
@@ -845,6 +541,18 @@ def run_semantic_action_pipeline(
     )
     base["tamarin_surface_check"] = surface_check
     base["tamarin_surface_check_path"] = str(surface_path)
+    if source_review is not None:
+        from sylph_tr.requirements.native_compiler_lineage import trace_native_compilation
+        try:
+            lineage = trace_native_compilation(source_review, source_text=source_text or '',
+                environment=environment.normalized, plan=semantic_action_plan,
+                projection=projection, surface_check=surface_check)
+        except (ValueError, KeyError, TypeError) as exc:
+            return finish({**base, 'status': 'compilation_evidence_rejected',
+                'diagnostic': {'code': 'source_lineage.binding', 'message': str(exc)}})
+        lineage_path = run_dir / 'source-compiler-lineage.json'
+        lineage_path.write_text(json.dumps(lineage, ensure_ascii=False, indent=2), encoding='utf-8')
+        base.update(source_compiler_lineage=lineage, source_compiler_lineage_path=str(lineage_path))
 
     compiled_properties = projection["compiled_protocol"]["property_ast"]["properties"]
     if frozen_properties is not None:
@@ -865,39 +573,12 @@ def run_semantic_action_pipeline(
          "trace_quantifier": "exists-trace" if row["kind"] == "exists_trace" else "all-traces"}
         for row in properties
     ]
-    # New crypto constructs may be exercised by the real verifier while their
-    # concrete source/target refinement remains an open certification duty.
-    experimental_crypto = any(
-        op["kind"] in {"encrypt_registered", "decrypt_owned"}
-        for row in projection["typed_action_ir"]["transitions"]
-        for op in row["operations"]
-    )
-    base["experimental_features"] = ["typed_asymmetric_encryption"] if experimental_crypto else []
-    def explicit_signature_identity(semantic_type: Any) -> bool:
-        return ((semantic_type.kind in {"Signature", "VerificationKey"} and semantic_type.key_ref is not None)
-                or any(explicit_signature_identity(item) for item in semantic_type.items)
-                or (semantic_type.message_type is not None and explicit_signature_identity(semantic_type.message_type)))
-
-    if (any(key["kind"] == "verification_public" and "paired_with" in key for key in environment.keys.values())
-        or any(explicit_signature_identity(value) for value in environment.values.values())):
-        base["experimental_features"].append("typed_signature_key_identity")
-    def contains_pair(semantic_type: Any) -> bool:
-        return (semantic_type.kind == "Pair"
-                or any(contains_pair(item) for item in semantic_type.items)
-                or (semantic_type.message_type is not None and contains_pair(semantic_type.message_type)))
-    if any(contains_pair(value) for value in environment.values.values()):
-        base["experimental_features"].append("typed_pair_fields")
-    if any(key.get("initialization") == "at_most_once" for key in environment.keys.values()):
-        base["experimental_features"].append("key_initialization")
-    if any("argument_correspondence" in goal for goal in environment.security_goals):
-        base["experimental_features"].append("event_argument_correspondence")
-    if any(environment.values[ref].kind == "Verified"
-           for state in environment.states.values() for ref in state["fields"]):
-        base["experimental_features"].append("verified_state_transfer")
-    if any(step.get('evidence_audit', {}).get('transferred_equalities')
-           for step in projection['typed_action_ir']['transitions']):
-        base['experimental_features'].append('state_equality_transfer')
-    base["certification_blockers"] = [f"{feature}.concrete_refinement_unproved" for feature in base["experimental_features"]]
+    # Read actual semantics; finite kernel success cannot discharge a concrete
+    # refinement duty. The final independent acceptance gate applies the same
+    # versioned policy to the current artifacts instead of trusting this list.
+    from sylph_tr.acceptance.refinement_policy import concrete_refinement_features, concrete_refinement_blockers
+    base["experimental_features"] = concrete_refinement_features(environment, projection["typed_action_ir"], semantic_action_plan)
+    base["certification_blockers"] = concrete_refinement_blockers(environment, projection["typed_action_ir"], semantic_action_plan)
     from sylph_tr.verification.event_compilation import CHECKED_OPERATION_KINDS, check_event_compilation
     if (environment.states or "event_argument_correspondence" in base["experimental_features"] or any(
         op["kind"] in CHECKED_OPERATION_KINDS for step in semantic_action_plan["steps"] for op in step["operations"]
@@ -942,6 +623,30 @@ def run_semantic_action_pipeline(
             "diagnostic": {"code": "tamarin.configuration", "message": str(exc)},
         })
     base = {**base, "verifier_configuration": verifier_configuration}
+
+    # This is an execution gate on the actual compiler output, not a side
+    # report. Unsupported profiles retain development analysis but cannot
+    # acquire strict certification. A supported candidate must pass before
+    # any Tamarin process, proof queue, or proof cache is touched.
+    from sylph_tr.verification.canonical_kernel_bridge import check_canonical_kernel
+    kernel_check = check_canonical_kernel(
+        projection, environment.normalized, semantic_action_plan,
+        kernel=config.canonical_kernel, cancelled=cancelled,
+    )
+    kernel_path = run_dir / "canonical-kernel-check.json"
+    kernel_path.write_text(json.dumps(kernel_check, ensure_ascii=False, indent=2), encoding="utf-8")
+    base.update(canonical_kernel_check=kernel_check,
+                canonical_kernel_check_path=str(kernel_path),
+                canonical_kernel_check_sha256=canonical_sha256(kernel_check))
+    if kernel_check.get("status") == "unsupported":
+        base["certification_blockers"].append("canonical_kernel.unsupported_profile")
+    elif kernel_check.get("status") != "passed" or kernel_check.get("passed") is not True:
+        return finish({**base,
+            "status": "cancelled" if kernel_check.get("status") == "cancelled" else "canonical_kernel_rejected",
+            "typed_action_ir": projection["typed_action_ir"],
+            "projection_sha256": projection["projection_sha256"],
+            "diagnostic": {"code": "canonical_kernel." + str(kernel_check.get("status", "invalid_report")),
+                           "message": "The actual canonical candidate did not pass the independent kernel gate."}})
 
     # Resolve the verifier only after deterministic elaboration has succeeded:
     # semantic errors must be rejected without touching the external tool.
@@ -1102,7 +807,7 @@ def run_semantic_action_pipeline(
         "semantic_fidelity": fidelity,
         **({"repair_scope": repair_scope} if repair_scope is not None else {}),
         "success_definition": (
-            "host semantic-action elaboration AND every rule sealed AND static Tamarin passed "
+            "host semantic-action elaboration AND actual canonical kernel gate AND every rule sealed AND static Tamarin passed "
             "AND executability proved AND every security goal proved AND trusted candidate-bound semantic fidelity passed "
             "AND no unproved experimental compiler extension"
         ),

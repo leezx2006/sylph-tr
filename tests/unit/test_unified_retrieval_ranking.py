@@ -137,6 +137,7 @@ def in_memory_hybrid(monkeypatch):
     from types import SimpleNamespace
     from sylph_tr.rag import hybrid
     retriever = hybrid.HybridTamarinRetriever.__new__(hybrid.HybridTamarinRetriever)
+    retriever._initialize_resource_lifecycle()
     retriever.active = Path("nonexistent-test-only")
     retriever.templates = Path("nonexistent-test-only")
     retriever.corpus_hash = "f" * 64

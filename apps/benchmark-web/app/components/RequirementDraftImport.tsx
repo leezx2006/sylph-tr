@@ -12,15 +12,27 @@ type Props = {
   onImported: (record: ClarificationRecord) => void;
 };
 
-export function RequirementDraftImport({api, source, protocolId, disabled, parentId, taskMode, requestGate, onImported}: Props) {
+export function RequirementDraftImport(props: Props) {
   const [identity, setIdentity] = useState('');
   const [text, setText] = useState('');
+  // Preserve the user's import text while replacing the request session when
+  // its binding changes. Unmounting invalidates late responses immediately.
+  return <RequirementDraftImportSession key={JSON.stringify([props.source, props.protocolId, props.taskMode, props.disabled])}
+    {...props} identity={identity} text={text} setIdentity={setIdentity} setText={setText} />;
+}
+
+function RequirementDraftImportSession({api, source, protocolId, disabled, parentId, taskMode, requestGate, onImported,
+  identity, text, setIdentity, setText}: Props & {
+    identity: string; text: string; setIdentity: (value: string) => void; setText: (value: string) => void;
+  }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<ClarificationRecord | null>(null);
   const gate = useRef(new ReviewRequestGate());
-  useEffect(() => {gate.current.invalidate(); setBusy(false); setResult(null); setError('');
-    return () => gate.current.invalidate();}, [source, protocolId, taskMode, disabled]);
+  useEffect(() => {
+    const session = gate.current;
+    return () => session.invalidate();
+  }, []);
 
   async function submit() {
     if (disabled || busy) return;

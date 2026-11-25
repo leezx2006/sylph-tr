@@ -167,10 +167,13 @@ def test_model_unsupported_claim_is_not_a_host_verdict():
 def test_real_host_unsupported_mac_remains_blocking_without_model_issue():
     proposal = semantic_proposal()
     proposal['semantic_plan']['authentications'][0].update(kind='mac', verification_trust_source='certificate')
-    result = confirm(build_review(review_request(), proposal))
-    assert result['status'] == 'unsupported_semantics'
-    assert any(i['authority'] == 'host_diagnostic' for i in result['issues'])
-    assert result['generation_input'] is None
+    for field in ('key_pair_id', 'key_initialization'):
+        proposal['semantic_plan']['authentications'][0].pop(field, None)
+    draft = build_review(review_request(), proposal)
+    assert draft['status'] == 'unsupported_semantics' and draft['ready_to_resolve'] is False
+    assert any(i['authority'] == 'host_diagnostic' for i in draft['issues'])
+    with pytest.raises(ValueError, match='unsupported_semantics'):
+        confirm(draft)
 
 
 def test_model_question_does_not_suppress_independent_host_type_check():
@@ -187,13 +190,17 @@ def test_explicit_dismissal_never_overrides_host_unsupported_rule():
     from sylph_tr.requirements.structured_requirement_review import resolve_review
     proposal = semantic_proposal()
     proposal['semantic_plan']['authentications'][0].update(kind='mac', verification_trust_source='certificate')
+    for field in ('key_pair_id', 'key_initialization'):
+        proposal['semantic_plan']['authentications'][0].pop(field, None)
     proposal['issues']=[{'target':'authentications/AliceAuthentication','kind':'unsupported_semantics',
         'question':'MAC certificate trust unsupported?', 'quotes':[SOURCE]}]
     draft=build_review(review_request(),proposal)
-    result=resolve_review(draft,{'draft_sha256':draft['draft_sha256'],'confirmed':True,'patches':[],
-        'issue_decisions':[{'issue_id':canonical_sha256(proposal['issues'][0]),
-            'decision':'dismiss_as_model_error','reason':'A human opinion is not authority to bypass the compiler.'}]})
-    assert result['status']=='unsupported_semantics' and result['generation_input'] is None
+    assert draft['status']=='unsupported_semantics' and draft['ready_to_resolve'] is False
+    with pytest.raises(ValueError, match='unsupported_semantics'):
+        resolve_review(draft,{'draft_sha256':draft['draft_sha256'],'confirmed':True,'patches':[],
+            'issue_decisions':[{'issue_id':canonical_sha256(proposal['issues'][0]),
+                'decision':'dismiss_as_model_error','reason':'A human opinion is not authority to bypass the compiler.'}]})
+    assert any(i['authority'] == 'host_diagnostic' and i['kind'] == 'unsupported_semantics' for i in draft['issues'])
 
 
 def issue_draft():

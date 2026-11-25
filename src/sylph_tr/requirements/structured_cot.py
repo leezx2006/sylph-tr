@@ -17,7 +17,7 @@ from copy import deepcopy
 from typing import Any, Mapping, Sequence
 
 from sylph_tr.constraints import make_verifier_constraint
-from sylph_tr.generation.search.verifier_search import TAMARIN_FAILURE_TYPES
+from sylph_tr.domain.failure_taxonomy import TAMARIN_FAILURE_TYPES
 
 IDENTIFIER = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 PURPOSES = frozenset(

@@ -20,7 +20,8 @@ from sylph_tr.acceptance.phase4_contract import benchmark_artifact_fingerprints
 from sylph_tr.acceptance.phase4_contract import normalized_artifact_sha256
 
 
-SCHEMA_VERSION = "2.0"
+SCHEMA_VERSION = "3.0"
+BUILD_PROFILES = ("distributed_projection_v1", "raw_source_v1")
 REQUIRED_FIELDS = (
     "document_id", "content_sha256", "normalized_ast_sha256", "semantic_fingerprint", "source_url",
     "source_repository", "source_revision", "source_path", "license",
@@ -304,19 +305,30 @@ def governed_model(
     model: Mapping[str, Any], root: Path, registry: SourceRegistry,
     *, benchmark_exact_hashes: set[str] | None = None,
     benchmark_normalized_hashes: set[str] | None = None, proof_queue=None,
+    build_profile: str = "distributed_projection_v1",
 ) -> dict[str, Any]:
     source = model.get("source", {}) if isinstance(model.get("source"), Mapping) else {}
     source_path = _path(model.get("source_path"))
     source_url = str(source.get("url") or "")
     provenance = registry.provenance(source_path, source_url, str(source.get("license") or ""))
     absolute = (root / source_path).resolve()
-    if absolute.is_file() and root.resolve() in absolute.parents:
+    if build_profile not in BUILD_PROFILES:
+        raise ValueError(f"unsupported governance build profile: {build_profile}")
+    if build_profile == "raw_source_v1":
+        if root.resolve() not in absolute.parents or absolute.name.lower() == "blind-oracle.json":
+            raise ValueError("governance source is outside the allowed repository scope")
+        if not absolute.is_file():
+            raise FileNotFoundError(f"raw governance source is missing: {source_path}")
+        if sha256_file(absolute) != model.get("source_sha256"):
+            raise ValueError(f"raw governance source hash mismatch: {source_path}")
         text = absolute.read_text(encoding="utf-8", errors="replace")
         normalized_sha256 = sha256_text(_normalized_source(text))
         normalized_ast_sha256 = normalized_artifact_sha256(absolute)
     else:
+        # This profile is reproducible from the distributed catalog alone.
+        # A structure projection is not a normalized AST of unavailable bytes.
         normalized_sha256 = sha256_text(canonical_json(model.get("structure", {})))
-        normalized_ast_sha256 = normalized_sha256
+        normalized_ast_sha256 = None
     status, report_sha, tamarin_version = _verification(model, root, proof_queue=proof_queue)
     retrieval = model.get("retrieval", {}) if isinstance(model.get("retrieval"), Mapping) else {}
     variant = model.get("variant", {}) if isinstance(model.get("variant"), Mapping) else {}
@@ -348,6 +360,8 @@ def governed_model(
         "content_sha256": str(model.get("source_sha256") or ""),
         "normalized_sha256": normalized_sha256,
         "normalized_ast_sha256": normalized_ast_sha256,
+        "normalization_basis": build_profile,
+        "raw_source_verified": build_profile == "raw_source_v1",
         "semantic_fingerprint": structural_fingerprint(model),
         **provenance,
         "source_path": source_path,
@@ -390,12 +404,13 @@ def governed_template(template: Mapping[str, Any], root: Path, registry: SourceR
     primary = safe_sources[0] if safe_sources else (sources[0] if sources else {})
     source_path = _path(f"knowledge_base/security_property_templates/{template.get('template_id')}")
     provenance = registry.provenance(source_path, str(primary.get("url") or ""), str(primary.get("license") or ""))
-    validation_path = root / "knowledge_base/security_property_templates/validation_results.jsonl"
-    report_sha = sha256_file(validation_path) if validation_path.is_file() else None
+    # An optional aggregate log is not a declared input or host proof receipt.
+    # Its presence must not alter a deterministic catalog build or grant trust.
+    report_sha = None
     validation = template.get("validation", {}) if isinstance(template.get("validation"), Mapping) else {}
     # A listed binary hash and an existing aggregate report are not an
     # authenticated proof receipt. Preserve the files, not the promotion.
-    status = "needs_revalidation" if report_sha else "verified_fixture_unbound_binary"
+    status = "needs_revalidation" if validation.get("status") == "verified_pair" else "unverified"
     semantic = sha256_text(canonical_json({
         "family": template.get("family"), "property_type": template.get("property_type"),
         "formula_shape": re.sub(r"\{\{[^}]+\}\}", "{{VAR}}", str(template.get("formula_shape", ""))),
@@ -479,12 +494,17 @@ def _clusters(documents: Sequence[Mapping[str, Any]], field: str, prefix: str) -
     ]
 
 
-def build_governance(repository_root: Path, output_dir: Path | None = None) -> dict[str, Any]:
+def build_governance(repository_root: Path, output_dir: Path | None = None,
+                     *, build_profile: str = "distributed_projection_v1") -> dict[str, Any]:
     root = repository_root.resolve()
     active = root / "knowledge_base/active"
     templates_path = root / "knowledge_base/security_property_templates/templates.jsonl"
     registry_path = root / "knowledge_base/source_registry.json"
     output = (output_dir or root / "knowledge_base/governance").resolve()
+    if build_profile not in BUILD_PROFILES:
+        raise ValueError(f"unsupported governance build profile: {build_profile}")
+    if output == root / "knowledge_base/governance" and output.exists():
+        raise ValueError("refusing to overwrite the distributed governance snapshot; select a new --output")
     output.mkdir(parents=True, exist_ok=True)
     registry = SourceRegistry(registry_path)
     benchmark_path = root / "benchmarks/effectiveness/verifier-search-repair-v1.json"
@@ -500,6 +520,7 @@ def build_governance(repository_root: Path, output_dir: Path | None = None) -> d
             model, root, registry,
             benchmark_exact_hashes=benchmark_exact,
             benchmark_normalized_hashes=benchmark_normalized,
+            build_profile=build_profile,
         )
         for model in models
     ]
@@ -546,8 +567,19 @@ def build_governance(repository_root: Path, output_dir: Path | None = None) -> d
     }
     if benchmark_path.is_file():
         input_hashes["phase4_benchmark"] = sha256_file(benchmark_path)
+    census_manifest = root / "knowledge_base/protocol_census/source_manifest.json"
+    if census_manifest.is_file():
+        input_hashes["protocol_census_manifest"] = sha256_file(census_manifest)
     manifest = {
         "schema_version": SCHEMA_VERSION,
+        "build_profile": build_profile,
+        "verification_contract": "host_queue_only_v1_no_ambient_log_promotion",
+        "source_normalization": {
+            "raw_source_document_count": sum(row.get("raw_source_verified", False) for row in documents),
+            "projection_only_document_count": sum(row.get("normalization_basis") == "distributed_projection_v1" for row in documents),
+            "diagnostics": (["raw_source_normalization_not_performed; distributed structure projection only"]
+                            if build_profile == "distributed_projection_v1" else []),
+        },
         "snapshot_at": registry.captured_at,
         "document_count": len(documents),
         "generation_document_count": len(allowed),
@@ -561,6 +593,7 @@ def build_governance(repository_root: Path, output_dir: Path | None = None) -> d
         "duplicate_clusters_sha256": hashlib.sha256(cluster_bytes).hexdigest(),
         "corpus_hash": sha256_text(canonical_json({
             "schema": SCHEMA_VERSION, "inputs": input_hashes,
+            "build_profile": build_profile,
             "documents": hashlib.sha256(documents_bytes).hexdigest(),
             "clusters": hashlib.sha256(cluster_bytes).hexdigest(),
         })),
@@ -590,10 +623,20 @@ def build_governance(repository_root: Path, output_dir: Path | None = None) -> d
     return manifest
 
 
+def governance_input_paths(repository_root: Path):
+    return {
+        "models_jsonl": repository_root / "knowledge_base/active/models.jsonl",
+        "templates_jsonl": repository_root / "knowledge_base/security_property_templates/templates.jsonl",
+        "source_registry": repository_root / "knowledge_base/source_registry.json",
+        "phase4_benchmark": repository_root / "benchmarks/effectiveness/verifier-search-repair-v1.json",
+        "protocol_census_manifest": repository_root / "knowledge_base/protocol_census/source_manifest.json",
+    }
+
+
 class KnowledgeGovernanceIndex:
     """Fail-closed policy lookup used by every production retrieval channel."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, repository_root: Path | None = None) -> None:
         self.root = root.resolve()
         self.manifest = json.loads((self.root / "manifest.json").read_text(encoding="utf-8"))
         contract = self.manifest.get("manifest_contract_sha256")
@@ -610,23 +653,23 @@ class KnowledgeGovernanceIndex:
             if not cluster_path.is_file() or sha256_file(cluster_path) != expected_clusters:
                 raise ValueError("governance duplicate-cluster hash does not match manifest")
         if contract is not None:
-            repository_root = self.root.parent.parent
-            input_paths = {
-                "models_jsonl": repository_root / "knowledge_base/active/models.jsonl",
-                "templates_jsonl": repository_root / "knowledge_base/security_property_templates/templates.jsonl",
-                "source_registry": repository_root / "knowledge_base/source_registry.json",
-                "phase4_benchmark": repository_root / "benchmarks/effectiveness/verifier-search-repair-v1.json",
-            }
+            repository_root = (repository_root or self.root.parent.parent).resolve()
+            input_paths = governance_input_paths(repository_root)
             for name, expected in self.manifest.get("input_sha256", {}).items():
                 path = input_paths.get(str(name))
                 if path is None or not path.is_file() or sha256_file(path) != str(expected):
                     raise ValueError(f"governance input hash mismatch: {name}")
-            expected_corpus = sha256_text(canonical_json({
+            corpus_body = {
                 "schema": self.manifest["schema_version"],
                 "inputs": self.manifest["input_sha256"],
                 "documents": self.manifest["documents_sha256"],
                 "clusters": self.manifest["duplicate_clusters_sha256"],
-            }))
+            }
+            if self.manifest.get("schema_version") == "3.0":
+                if self.manifest.get("build_profile") not in BUILD_PROFILES:
+                    raise ValueError("unsupported governance build profile")
+                corpus_body["build_profile"] = self.manifest["build_profile"]
+            expected_corpus = sha256_text(canonical_json(corpus_body))
             if expected_corpus != self.manifest.get("corpus_hash"):
                 raise ValueError("governance corpus hash does not match bound inputs")
             if self.manifest.get("violations"):

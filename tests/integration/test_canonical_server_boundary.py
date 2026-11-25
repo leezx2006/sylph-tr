@@ -44,8 +44,17 @@ def runtime_factory(tmp_path, monkeypatch):
     for key in ("SYLPH_TR_SEMANTIC_FIDELITY_TRUST_STORE", "SYLPH_TR_PUBLIC_RAG_CATALOG", "SYLPH_TR_ENV_FILE"):
         monkeypatch.setenv(key, "")
 
-    def factory(*, benchmark=False, catalog=None, artifacts=None, explicit_catalog=False):
+    def factory(*, benchmark=False, catalog=None, artifacts=None, explicit_catalog=False, rag=False):
         payload, registry = fixed_fixture()
+        if rag:
+            # A source-registered existing-protocol action-generation task may
+            # consult advisory knowledge. A frozen supplied model must never
+            # enable RAG, so it is not a valid fixture for these retrieval tests.
+            payload.pop('fixed_semantic_action_plan')
+            payload['text_rag_enabled'] = True
+            payload['provider'] = 'deepseek'  # Configured test double; scheduling is suppressed below.
+            registry['tasks']['positive'].update(task_mode=payload['task_mode'],
+                document_contract=deepcopy(payload['document_contract']))
         payload["benchmark_mode"] = benchmark
         registry["tasks"]["positive"]["benchmark_mode"] = benchmark
         safe, excluded = unit(), unit("target-alias-case", "target-alias")
@@ -153,7 +162,7 @@ def test_benchmark_policy_is_derived_even_when_client_omits_real_target(runtime_
 @pytest.mark.parametrize("label,phase", [("design_initial", "initial"), ("action_initial", "initial"),
                                         ("requirement_retry", "retry"), ("local_repair", "repair")])
 def test_service_rag_wrapper_revalidates_each_generation_phase(runtime_factory, label, phase):
-    runtime, payload = runtime_factory(benchmark=True)
+    runtime, payload = runtime_factory(benchmark=True, rag=True)
     payload["excluded_family_ids"] = ["irrelevant-family"]
     job = runtime.start_semantic_action_workflow(payload)
     packet = runtime._build_workflow_retrieval(job, phase=phase,
@@ -184,11 +193,28 @@ def test_service_does_not_allow_previous_context_to_smuggle_a_reference(runtime_
 
 
 def test_explicit_public_catalog_configuration_supports_real_safe_retrieval(runtime_factory):
-    runtime, payload = runtime_factory(benchmark=True, explicit_catalog=True)
+    runtime, payload = runtime_factory(benchmark=True, explicit_catalog=True, rag=True)
     job = runtime.start_semantic_action_workflow(payload)
     packet = runtime._build_workflow_retrieval(job, phase="initial", natural_language="Signature",
         excluded_family_ids=[], atomic_only=False)
     assert packet["retrieved_pilot_ids"] == ["public-safe"]
+
+
+def test_disabled_text_retrieval_stays_empty_with_a_configured_catalog(runtime_factory):
+    runtime, payload = runtime_factory(benchmark=True, explicit_catalog=True, rag=True)
+    payload["text_rag_enabled"] = False
+    job = runtime.start_semantic_action_workflow(payload)
+    packet = runtime._build_workflow_retrieval(job, phase="initial", natural_language="Signature authentication",
+        excluded_family_ids=[], atomic_only=False)
+    assert packet["retrieved_pilot_ids"] == []
+    assert packet["retrieved_units"] == []
+
+
+def test_frozen_model_cannot_turn_advisory_retrieval_on(runtime_factory):
+    runtime, payload = runtime_factory(benchmark=True, explicit_catalog=True)
+    payload['text_rag_enabled'] = True
+    with pytest.raises(ValueError, match='frozen_model.no_search'):
+        runtime.start_semantic_action_workflow(payload)
 
 
 def test_self_reported_success_has_same_rejected_detail_history_and_export(runtime_factory):

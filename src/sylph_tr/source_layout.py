@@ -10,7 +10,7 @@ MODULE_MOVES = {'sylph_tr.benchmark.server': 'sylph_tr.runtime.api.server',
  'sylph_tr.benchmark.runtime_provider': 'sylph_tr.runtime.providers.runtime_provider',
  'sylph_tr.benchmark.codex_cli_provider': 'sylph_tr.runtime.providers.codex_cli_provider',
  'sylph_tr.benchmark.structured_plan_transport': 'sylph_tr.runtime.providers.structured_plan_transport',
- 'sylph_tr.benchmark.call_evidence': 'sylph_tr.runtime.providers.call_evidence',
+ 'sylph_tr.benchmark.call_evidence': 'sylph_tr.verification.model_call_evidence',
  'sylph_tr.benchmark.runtime_recovery': 'sylph_tr.runtime.storage.runtime_recovery',
  'sylph_tr.benchmark.runtime_workflow_store': 'sylph_tr.runtime.storage.runtime_workflow_store',
  'sylph_tr.benchmark.workflow_models': 'sylph_tr.runtime.storage.workflow_models',
@@ -74,12 +74,12 @@ MODULE_MOVES = {'sylph_tr.benchmark.server': 'sylph_tr.runtime.api.server',
  'sylph_tr.generation.structured_cot': 'sylph_tr.requirements.structured_cot',
  'sylph_tr.generation.semantic_action_environment': 'sylph_tr.requirements.semantic_action_environment',
  'sylph_tr.generation.semantic_action_plan': 'sylph_tr.generation.planning.semantic_action_plan',
- 'sylph_tr.generation.semantic_action_types': 'sylph_tr.generation.planning.semantic_action_types',
+ 'sylph_tr.generation.semantic_action_types': 'sylph_tr.domain.semantic_types',
  'sylph_tr.generation.semantic_action_schema': 'sylph_tr.generation.planning.semantic_action_schema',
  'sylph_tr.generation.semantic_action_context': 'sylph_tr.generation.planning.semantic_action_context',
  'sylph_tr.generation.executable_protocol_operator': 'sylph_tr.generation.planning.executable_protocol_operator',
  'sylph_tr.generation.signature_atomic_contract': 'sylph_tr.generation.planning.signature_atomic_contract',
- 'sylph_tr.generation.signature_source_admission': 'sylph_tr.generation.planning.signature_source_admission',
+ 'sylph_tr.generation.signature_source_admission': 'sylph_tr.requirements.signature_source_admission',
  'sylph_tr.generation.generation_constraints': 'sylph_tr.generation.planning.generation_constraints',
  'sylph_tr.generation.knowledge_frontier': 'sylph_tr.generation.search.knowledge_frontier',
  'sylph_tr.generation.knowledge_search_guidance': 'sylph_tr.generation.search.knowledge_search_guidance',
@@ -123,6 +123,8 @@ MODULE_MOVES = {'sylph_tr.benchmark.server': 'sylph_tr.runtime.api.server',
  'sylph_tr.generation.semantic_action_rag': 'sylph_tr.rag.semantic_action_rag',
  'sylph_tr.generation.verifier_conditioned_rag': 'sylph_tr.rag.verifier_conditioned_rag',
  'sylph_tr.generation.benchmark_rag_isolation': 'sylph_tr.rag.benchmark_rag_isolation'}
+MODULE_MOVES.update({'sylph_tr.generation.planning.semantic_action_types': 'sylph_tr.domain.semantic_types', 'sylph_tr.generation.bounded_signature': 'sylph_tr.domain.signature_profile', 'sylph_tr.evaluation.execution_budget': 'sylph_tr.execution.budget'})
+MODULE_MOVES.update({'sylph_tr.generation.direct_tamarin_types': 'sylph_tr.domain.msr_types', 'sylph_tr.generation.direct_tamarin_state': 'sylph_tr.domain.msr_state', 'sylph_tr.generation.stable_certificates': 'sylph_tr.verification.static_certificates', 'sylph_tr.generation.json_schema': 'sylph_tr.domain.json_schema', 'sylph_tr.generation.planning.signature_source_admission': 'sylph_tr.requirements.signature_source_admission', 'sylph_tr.runtime.providers.call_evidence': 'sylph_tr.verification.model_call_evidence'})
 PACKAGE_ROOT = Path(__file__).resolve().parent
 
 def source_path(module):

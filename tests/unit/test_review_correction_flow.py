@@ -10,6 +10,7 @@ import threading
 import pytest
 
 from sylph_tr.hashing import canonical_sha256
+from sylph_tr.runtime.workflow.task_runtime import BoundedTaskExecutor
 from sylph_tr.runtime.api.runtime_clarification import (
     prepare_requirement_clarification, resolve_requirement_clarification,
 )
@@ -38,6 +39,8 @@ def runtime_with_parent(proposal=None):
     store.save_clarification(parent['clarification_id'], 'draft', parent)
     runtime = SimpleNamespace(_contract_store=store, _model_call_context=threading.local(),
         _lock=threading.RLock(), codex_model='fixture', deepseek_model='fixture', deepseek_api_key='fixture',
+        _task_executor=BoundedTaskExecutor(max_workers=1, max_queue=2),
+        _model_ledger_snapshot=lambda _identity: {},
         _codex_app_readiness=lambda: {'ready': True},
         _extract_deepseek_result=lambda result: json.loads(result['choices'][0]['message']['content']))
     return runtime, parent

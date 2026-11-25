@@ -212,6 +212,36 @@ The test modules check concrete positive and negative instances:
 
 ## Explicit non-claims
 
+The later `AuthenticationOriginV6` / `ChallengeUniquenessV6` /
+`AuthenticationFormulaV6` composition proves the **actual public
+SignedChallenge formula in the defined core**, for arbitrary finite runs with
+repeated registration and an active adversary, under checked complete-rule
+profiles. `actualSourceInjectiveAgreement0` uses the existing source simulation
+and formula correspondence. This is a candidate-specific core result; official
+Tamarin semantics, full JSON translation, independent fidelity and final
+acceptance remain open. `AuthenticationInputV6` and `GuardRestrictionV6` add
+limited field-evaluation and core guard/trace equivalences, respectively.
+They do not close those external connections. Nonempty execution is separate.
+
+`VerificationOriginV6` links a checked actual input/verification/public-key site
+to prior signature-bearing knowledge under the unchanged active DY deduction
+and the proved private-key invariant. Input pair projections may be re-output:
+their exposed names already occur in old knowledge, so the invariant proves
+they introduce no new private-key exposure. These results neither associate the
+signature with a Running event nor establish injective authentication, official
+Tamarin equivalence, JSON correctness or final acceptance. Concrete certificates
+must use the actual rule inventory and pass a fresh kernel check.
+
+The 2026-10-25 additions `RepairComparisonV1` and `SourceComparisonV6`
+establish exact insertion of a declared comparison (all remaining encoded
+operations unchanged), and its local interpretation as an equality guard over
+the current bindings with unchanged resources. Actual V6 exports instantiate
+these statements from the whole source-operation prefix and require a closed
+successful-prefix proof. These are correction-footprint and operation-semantics
+results, not parent/child trace equivalence, authentication, or official Tamarin
+soundness. See `docs/development/semantic-repair-study.md` for the paired controls
+and remaining candidate-specific obligations.
+
 This artifact does not establish:
 
 - equivalence of the current Python online generator and the Lean transition

@@ -28,6 +28,9 @@ _BARE_CONSTANTS = {"true", "false"}
 
 def _normalize_term(text: str) -> str:
     """Remove insignificant surface whitespace without changing quoted atoms."""
+    # Parse BEFORE erasing trivia: two adjacent identifiers must not become
+    # one identifier (including whitespace left by comment masking).
+    parse_surface_term(text)
     output: list[str] = []
     quoted = False
     escaped = False
@@ -54,6 +57,7 @@ def parse_surface_term(text: str) -> dict[str, Any]:
     """Parse the constructor term subset used by the canonical generator."""
     tokens: list[tuple[str, str]] = []
     position = 0
+    depth = 0
     while position < len(text):
         match = _TERM_TOKEN.match(text, position)
         if not match:
@@ -62,6 +66,13 @@ def parse_surface_term(text: str) -> dict[str, Any]:
             break
         kind = next(name for name, value in match.groupdict().items() if value is not None)
         tokens.append((kind, match.group(kind)))
+        if kind == 'punctuation':
+            if match.group(kind) in ('(', '<'):
+                depth += 1
+                if depth > 32:
+                    raise TamarinSurfaceError('term nesting limit exceeded')
+            elif match.group(kind) in (')', '>'):
+                depth -= 1
         position = match.end()
     cursor = 0
 
@@ -308,6 +319,8 @@ def _parse_let_bindings(model: str, start: int, rule_end: int) -> tuple[list[dic
     let_line_end = model.find("\n", position, rule_end)
     if let_line_end < 0:
         raise TamarinSurfaceError("unterminated let declaration")
+    if model[position:let_line_end].strip() != 'let':
+        raise TamarinSurfaceError('unsupported trailing syntax on let header')
     in_match = re.search(r"(?m)^[ \t]*in[ \t]*(?:\r?\n|$)", model[let_line_end + 1:rule_end])
     if not in_match:
         raise TamarinSurfaceError("let declaration has no terminating in")
@@ -363,6 +376,14 @@ def parse_tamarin_surface(model: str) -> dict[str, Any]:
     """Parse all rules in a complete generated model, rejecting partial rules."""
     if not isinstance(model, str) or not model.strip():
         raise TamarinSurfaceError("model_spthy must be non-empty text")
+    from sylph_tr.verification.surface_trivia import mask_comments
+    original_model = model
+    try:
+        model = mask_comments(model)
+    except ValueError as exc:
+        raise TamarinSurfaceError(str(exc)) from exc
+    if not re.search(r"(?m)^[ \t]*end[ \t\r\n]*\Z", model):
+        raise TamarinSurfaceError("model must have a terminal end declaration")
     headers = list(_RULE_HEADER.finditer(model))
     rules: list[dict[str, Any]] = []
     for header in headers:
@@ -376,7 +397,7 @@ def parse_tamarin_surface(model: str) -> dict[str, Any]:
         raise TamarinSurfaceError("model contains no rules")
     return {
         "schema_version": "tamarin-surface-v1",
-        "model_sha256": sha256(model.encode("utf-8")).hexdigest(),
+        "model_sha256": sha256(original_model.encode("utf-8")).hexdigest(),
         "rules": rules,
         "boundary": (
             "Independent parser for the finite generated rule surface only; "
@@ -397,6 +418,13 @@ def crosscheck_codegen_surface(compiled_protocol: dict[str, Any]) -> dict[str, A
     """Require the final model rule projection to equal the codegen projection."""
     model = compiled_protocol.get("model_spthy")
     parsed = parse_tamarin_surface(model)
+    if compiled_protocol.get('surface_mapping') is not None:
+        from sylph_tr.verification.canonical_formula_surface import actual_units
+        _, parsed = actual_units(compiled_protocol, '')
+        parsed = {**parsed, 'rules': [
+            {**r, 'let_bindings': [{'name': b['name'], 'term': _normalize_term(b['term'])} for b in r['let_bindings']],
+             **{s: [_codegen_fact(f) for f in r[s]] for s in ('premises','actions','conclusions')}}
+            for r in parsed['rules']]}
     codegen_rules = [unit for unit in compiled_protocol.get("codegen_units", [])
                      if unit.get("kind") == "rule"]
     if [rule["name"] for rule in parsed["rules"]] != [rule.get("name") for rule in codegen_rules]:
@@ -422,7 +450,7 @@ def crosscheck_codegen_surface(compiled_protocol: dict[str, Any]) -> dict[str, A
                         f"{surface['name']}.{section}[{fact_index}] differs from codegen_units"
                     )
     variable_source_audit = _audit_variable_sources(parsed)
-    return {
+    result = {
         "schema_version": "tamarin-surface-crosscheck-v1",
         "model_sha256": parsed["model_sha256"],
         "rule_count": len(parsed["rules"]),
@@ -436,3 +464,6 @@ def crosscheck_codegen_surface(compiled_protocol: dict[str, Any]) -> dict[str, A
             "of Tamarin substitution or equational deduction semantics."
         ),
     }
+    if 'normalization' in parsed:
+        result['normalization'] = parsed['normalization']
+    return result

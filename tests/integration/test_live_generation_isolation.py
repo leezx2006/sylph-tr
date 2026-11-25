@@ -20,7 +20,7 @@ def test_runtime_isolation_reaches_actual_child_command_and_environment(tmp_path
         return subprocess.CompletedProcess(command, 0, '{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}\n', '')
     try:
         runtime._model_call_context.provider = 'codex_app_cli'
-        with patch('sylph_tr.benchmark.codex_cli_provider.subprocess.run', side_effect=child):
+        with patch('sylph_tr.benchmark.codex_cli_provider._run_cancellable_cli', side_effect=child):
             result = runtime._call_generation_chat(messages=[{'role': 'user', 'content': 'Return ok.'}],
                 model='gpt-5.6-sol', temperature=0, max_tokens=10, timeout_seconds=10,
                 response_schema={'type': 'object', 'additionalProperties': False,
@@ -39,7 +39,8 @@ def test_runtime_isolation_reaches_actual_child_command_and_environment(tmp_path
 def test_explicit_empty_host_catalog_supports_atomic_only_rag_without_legacy_load(tmp_path):
     runtime = _runtime(tmp_path)
     runtime.trusted_public_rag_catalog = []
-    job = SimpleNamespace(workflow_id='public-exploration', benchmark_mode=False, text_rag_enabled=True)
+    job = SimpleNamespace(workflow_id='public-exploration', benchmark_mode=False, text_rag_enabled=True,
+        document_contract=None, excluded_family_ids=[], retrieval_scope='public_and_atomic')
     try:
         packet = runtime._build_workflow_retrieval(job, phase='initial', natural_language='Sign an operation request.', atomic_only=False)
         assert packet['retrieval_scope'] == 'atomic_only'

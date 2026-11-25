@@ -1,0 +1,60 @@
+{
+  "schema_version": "sylph-tr.public-trace-pilot/3.0",
+  "visibility": "public_development_only",
+  "hidden_evaluation_eligible": false,
+  "source": "source.txt",
+  "requirement_draft": "requirement-draft.json",
+  "action_plan": "action-plan.json",
+  "result_template": "result-template.json",
+  "user_confirmed": false,
+  "fixture_origin": [
+    "tests/unit/test_structured_requirement_review.py::semantic_proposal",
+    "tests/integration/test_existing_review_handoff.py::model_plan"
+  ],
+  "fixture_changes": [
+    "The proposed requirement explicitly includes Bob's local reconstruction transcript.",
+    "Active Dolev-Yao and an empty compromise list are explicit.",
+    "The public prose spells out repeatable registration, concurrency, equality and injective agreement."
+  ],
+  "cases": [
+    {
+      "case_id": "signed-challenge-positive",
+      "variant": "canonical",
+      "expected_source_target_gate": "passed",
+      "expected_discovery_layer": "none_for_this_offline_check",
+      "expected_real_executability": "conjectured_verified_not_executed",
+      "expected_real_security": "conjectured_verified_not_executed",
+      "expected_final_acceptance": "blocked_until_all_current_obligations_and_authorities_are_satisfied"
+    },
+    {
+      "case_id": "signed-challenge-persistent-target-fault",
+      "variant": "persistent_target_state",
+      "expected_source_target_gate": "rejected",
+      "expected_discovery_layer": "independent_source_target_before_proof_queue",
+      "expected_diagnostic": "source.event_compilation",
+      "fault": "Make both actual PendingChallenge target facts persistent, preserving the source, threat, goals and plan.",
+      "expected_real_executability": "not_submitted_after_source_target_rejection",
+      "expected_real_security": "replay_attack_hypothesis_not_a_tamarin_counterexample",
+      "expected_final_acceptance": "rejected"
+    }
+  ],
+  "future_budget_proposal": {
+    "authorized": false,
+    "model_calls_maximum_per_case": 3,
+    "model_calls_maximum_total": 6,
+    "model_timeout_seconds": 90,
+    "model_output_token_planning_target_per_call": 4500,
+    "token_limit_is_provider_exact": false,
+    "paid_cost_cap": null,
+    "tamarin_calls_maximum_per_case": 2,
+    "tamarin_calls_maximum_total": 4,
+    "tamarin_timeout_seconds": 120,
+    "tamarin_concurrency": 1,
+    "tamarin_hard_memory_mib": 4096,
+    "lean_calls_maximum_per_case": 3,
+    "lean_timeout_seconds": 30,
+    "automatic_retries": 0,
+    "stop_on": ["unknown", "timeout", "cancelled", "unsupported", "identity_mismatch", "authority_missing", "budget_exhausted", "source_target_rejected"]
+  },
+  "real_execution_status": "not_implemented_in_this_preparation_command"
+}

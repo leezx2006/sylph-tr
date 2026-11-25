@@ -260,7 +260,12 @@ def test_pipeline_preserves_legacy_fidelity_diagnostics_without_strict_host_cont
     assert result["proof_diagnostics"]["semantic_fidelity_passed"] is True
     assert result["executability_proved"] is True
     assert result["security_goal_proved"] is True
-    assert result["status"] == "verified"
+    # This legacy fixture has no explicit attacker/initialization contract.
+    # Its old diagnostic proof flags remain available, while the new kernel
+    # profile correctly prevents an execution-level verified label.
+    assert result["status"] == "experimental_refinement_required"
+    assert result["canonical_kernel_check"]["status"] == "unsupported"
+    assert "canonical_kernel.unsupported_profile" in result["certification_blockers"]
     assert result["rule_seal_report"]["passed"] is True
     assert len(result["proofs"]) == 2
     assert all(row["status"] == "verified" for row in result["proofs"])

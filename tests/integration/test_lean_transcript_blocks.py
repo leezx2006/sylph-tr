@@ -6,6 +6,8 @@ import subprocess
 import sys
 
 import pytest
+from sylph_tr.verification.lean_kernel_client import LeanKernelClient
+from sylph_tr.verification.lean_development import run_development_lean
 
 from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
 from sylph_tr.verification.lean_block_export import export_lean_blocks, parse_target_term
@@ -51,10 +53,10 @@ def test_transcript_operations_enter_existing_block_witnesses():
 
 
 @pytest.mark.parametrize("mode", ["flat", "staged"])
+@pytest.mark.real_lean
 def test_real_lean_checks_each_transcript_construction_and_rejects_reordering(tmp_path, mode):
     root = Path(__file__).resolve().parents[2]
-    if not Path("D:/Lean4/lean/bin/lean.exe").is_file():
-        pytest.skip("requires local Lean")
+    LeanKernelClient.discover()
     if mode == "flat":
         env, plan = verified_state_fixture()
     else:

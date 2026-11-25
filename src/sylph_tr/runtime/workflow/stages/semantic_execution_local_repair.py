@@ -6,7 +6,7 @@ acceptance receipts. This extraction does not widen repair authority.
 """
 from __future__ import annotations
 import threading
-from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
+from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
 from sylph_tr.runtime.workflow.runtime_repair_policy import RepairPolicySession
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import EvaluateCandidate
@@ -19,6 +19,7 @@ from sylph_tr.runtime.workflow.stages.semantic_execution_ports import Generation
 from sylph_tr.generation.repair.semantic_repair_authority import (
     build_repair_authority, validate_repair_candidate, RepairAuthorityError,
 )
+from sylph_tr.evaluation.local_repair import repair_levels, record_repair_revalidation
 
 class Dependencies(Protocol):
     SemanticActionError: type[Exception]
@@ -237,6 +238,8 @@ def run_local_repair(host: GenerationHost, *,
             "repair_retrieved_family_ids": repair_retrieval["retrieved_family_ids"],
             "retrieval_authority": repair_retrieval["authority"],
             "accepted": False,
+            "repair_levels": repair_levels(template_applicable=True),
+            "candidate_committed": False,
         }
         try:
             repaired = _ports.apply_semantic_action_plan_patch(
@@ -247,6 +250,8 @@ def run_local_repair(host: GenerationHost, *,
             )
             attempt["patch_authority_check"] = validate_repair_candidate(authority, plan, repaired,
                 environment, diagnostic, job=job, candidate_id=candidate_id, host_contract=host_contract)
+            attempt['repair_levels']['delta_compliant'] = True
+            attempt['actual_delta'] = attempt['patch_authority_check'].get('actual_delta')
         except RepairAuthorityError as exc:
             attempt.update(patch_diagnostic=exc.to_data(), status="patch_not_authorized")
             repair_attempts.append(attempt)
@@ -293,6 +298,7 @@ def run_local_repair(host: GenerationHost, *,
             continue
         prior_result = result
         candidate_result = evaluate(repaired, environment, operator_composition)
+        record_repair_revalidation(attempt, repaired, environment, candidate_result)
         original_failed_lemmas = (
             list(repair_scope.get("failed_lemmas", []))
             if isinstance(repair_scope, Mapping)
@@ -361,9 +367,7 @@ def run_local_repair(host: GenerationHost, *,
             result = prior_result
             continue
         attempt.update(
-            accepted=not provisional_progress,
             candidate_committed=True,
-            strict_acceptance_granted=False,
         )
         if provisional_progress:
             # Keep genuine progress for the next step without

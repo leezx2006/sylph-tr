@@ -27,6 +27,7 @@ def compiled_inputs():
         "inputs": [],
         "agreement_fields": [],
         "trusted_key_source": "registered",
+        "key_initialization": "repeatable",
         "injective": True,
         "freshness_allowed": True,
         "before_challenge": [],

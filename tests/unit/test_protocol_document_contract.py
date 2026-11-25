@@ -3,6 +3,7 @@
 from copy import deepcopy
 import hashlib
 import pytest
+from integration.test_semantic_action_pipeline import _fixture_toolchain_identity  # noqa: F401
 
 
 SOURCE = "Alice signs the challenge. Bob verifies it before committing."
@@ -178,7 +179,58 @@ def test_legacy_fidelity_signature_cannot_authorize_a_different_document(tmp_pat
             trusted_fidelity_evaluators={"test-only": key.public_key().public_bytes(
                 serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)}))
     assert result["document_contract_check"]["constraints_satisfied"] is True
-    assert result["accepted"] is bind_document
+    # This legacy projection signature is a useful diagnostic, but has no
+    # registered task, authenticated host receipt or exact strict review.
+    assert result["accepted"] is False
+    assert result["unified_verdict"]["status"] == "needs_revalidation"
     assert result["semantic_fidelity_passed"] is bind_document
     if not bind_document:
         assert any(row["code"] == "fidelity.binding" for row in result["semantic_fidelity"]["violations"])
+
+
+def test_current_host_context_binds_source_task_and_exact_proof_report(tmp_path):
+    """Real host receipt and Ed25519 binding; queue is an explicit unit seam.
+
+    This is not a real Tamarin execution or a deployable fidelity certificate.
+    Existing fake CLI/legacy signatures above never acquire this authority.
+    """
+    from unit.test_canonical_strict_authority import strict_unit_fixture
+    from sylph_tr.acceptance.host_contracts import HostContractStore
+    from sylph_tr.acceptance.strict_verdict import HostAcceptanceContext, finalize_result_acceptance, strict_review_binding
+    from sylph_tr.hashing import canonical_sha256
+    from sylph_tr.generation.semantic_action_plan import SemanticActionError
+    from current_requirements import current_import_fixture
+    from unit.test_semantic_action_plan import base_environment
+    store, result, context = strict_unit_fixture(tmp_path)
+    host = HostAcceptanceContext(store, "job", context["queue"], context["model_root"], context["trusted_fidelity_evaluators"])
+    receipt = store.execution_receipt("job", result)
+    assert store.validate_receipt("job", result, receipt)
+    review = strict_review_binding(store.load("job"), result)
+    assert review == result["strict_fidelity_review"]
+    assert review["proof_report_sha256"] == canonical_sha256(result["proof_queue"])
+    assert finalize_result_acceptance(result, host_context=host)["accepted"] is True
+
+    original = store.load("job")
+    task = {key: original[key] for key in ("natural_language", "requirement_environment", "threat_model",
+        "property_ast", "review_scope", "interpretation_status")}
+    task["natural_language"] += " A distinct source revision."
+    revised = HostContractStore(tmp_path / "revised-host", {"schema_version": "sylph-tr.host-task-registry/1.0",
+        "tasks": {"task": task}}, source_fingerprint="a" * 64)
+    # Old provenance cannot be reused even when the artifact is unchanged.
+    with pytest.raises(SemanticActionError, match="requirement.source_binding"):
+        revised.freeze("job", "task", task)
+    task["requirement_environment"] = current_import_fixture(base_environment(), task["natural_language"])
+    assert {k: v for k, v in task["requirement_environment"].items() if k != "provenance"} == {
+        k: v for k, v in original["requirement_environment"].items() if k != "provenance"}
+    assert task["requirement_environment"]["threat_model"] == {"network": "active_dolev_yao", "compromises": []}
+    assert next(row for row in task["requirement_environment"]["keys"] if row["id"] == "alice_sk")["initialization"] == "repeatable"
+    assert task["requirement_environment"]["provenance"]["natural_language_sha256"] == canonical_sha256(task["natural_language"])
+    revised = HostContractStore(tmp_path / "revised-host", {"schema_version": "sylph-tr.host-task-registry/1.0",
+        "tasks": {"task": task}}, source_fingerprint="a" * 64)
+    revised.freeze("job", "task", task)
+    other_host = HostAcceptanceContext(revised, "job", context["queue"], context["model_root"], context["trusted_fidelity_evaluators"])
+    assert finalize_result_acceptance(result, host_context=other_host)["accepted"] is False
+    changed = deepcopy(result)
+    changed["proof_queue"]["lemmas"][0]["state"] = "unknown"
+    changed["result_sha256"] = canonical_sha256({k: v for k, v in changed.items() if k != "result_sha256"})
+    assert finalize_result_acceptance(changed, host_context=host)["accepted"] is False

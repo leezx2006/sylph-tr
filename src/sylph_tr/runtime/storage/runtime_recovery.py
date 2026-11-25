@@ -13,6 +13,35 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any, Mapping
 from sylph_tr.runtime.workflow.runtime_repair_policy import validate_policy_input
+from sylph_tr.runtime.providers.local_lora_provider import candidate_options
+from sylph_tr.requirements.semantic_action_environment import (
+    validate_canonical_requirement_environment, requirement_environment_semantic_contract,
+)
+from sylph_tr.domain.semantic_types import SemanticActionError
+
+
+def _restore_requirement_checkpoint(validator, checkpoint, source, environment):
+    """Keep hash-bound legacy evidence visible when semantics need new answers."""
+    try:
+        checked, elaboration = validator(checkpoint, source_text=source, allow_environment_migration=True)
+        return checked, elaboration, None
+    except SemanticActionError as exc:
+        if exc.code not in {'requirement_plan.key_initialization', 'requirement_plan.threat_unknown',
+                'requirement_plan.threat_unsupported', 'requirement_plan.threat_conflict',
+                'requirement_plan.source_semantics_unknown', 'requirement_plan.goal_context_unknown',
+                'requirement_plan.shared_key_identity', 'requirement_plan.message_coverage_unknown',
+                'requirement_plan.receive_pattern_unknown', 'requirement_plan.state_initialization_unknown',
+                'requirement_plan.atomic_scope_unknown','requirement_plan.value_initialization_unknown',
+                'requirement.initializer_source_unsupported','requirement.value_source',
+                'requirement_plan.semantics_unsupported', 'requirement.mac_key_ambiguous',
+                'requirement.signature_key_ambiguous'}:
+            raise
+        from sylph_tr.hashing import canonical_sha256, text_sha256
+        if (checkpoint.get('natural_language_sha256') != text_sha256(source)
+                or checkpoint.get('requirement_semantic_plan_sha256') != canonical_sha256(checkpoint.get('requirement_semantic_plan'))
+                or checkpoint.get('requirement_environment_sha256') != canonical_sha256(environment)):
+            raise ValueError('legacy checkpoint source/plan/environment binding mismatch') from exc
+        return deepcopy(dict(checkpoint)), {'requirement_environment': deepcopy(dict(environment))}, str(exc)
 
 
 @dataclass(frozen=True)
@@ -229,6 +258,7 @@ def _restore_runtime_state(self, *, _ports: Dependencies) -> None:
                 )
                 requirement_checkpoint = raw_input.get("requirement_checkpoint")
                 requirement_checkpoint_elaboration = None
+                legacy_semantics_blocker = None
                 checkpoint_migration: dict[str, Any] | None = None
                 legacy_requirement_environment_sha256: str | None = None
                 if requirement_checkpoint is not None:
@@ -244,10 +274,12 @@ def _restore_runtime_state(self, *, _ports: Dependencies) -> None:
                     (
                         requirement_checkpoint,
                         requirement_checkpoint_elaboration,
-                    ) = _ports._validated_requirement_checkpoint(
+                        legacy_semantics_blocker,
+                    ) = _restore_requirement_checkpoint(
+                        _ports._validated_requirement_checkpoint,
                         requirement_checkpoint,
-                        source_text=str(raw_input.get("natural_language", "")),
-                        allow_environment_migration=True,
+                        str(raw_input.get("natural_language", "")),
+                        requirement_environment,
                     )
                     migrated_requirement_environment_sha256 = str(
                         requirement_checkpoint[
@@ -291,7 +323,7 @@ def _restore_runtime_state(self, *, _ports: Dependencies) -> None:
                 semantic_action_checkpoint = raw_input.get(
                     "semantic_action_checkpoint"
                 )
-                if semantic_action_checkpoint is not None:
+                if semantic_action_checkpoint is not None and legacy_semantics_blocker is None:
                     if not isinstance(semantic_action_checkpoint, Mapping):
                         raise ValueError(
                             "semantic action candidate checkpoint is invalid"
@@ -365,7 +397,34 @@ def _restore_runtime_state(self, *, _ports: Dependencies) -> None:
                 # requirement-semantic elaboration when the service
                 # stopped.  It remains retryable but is never accepted.
                 if requirement_environment:
-                    _ports.validate_requirement_environment(requirement_environment)
+                    try:
+                        if isinstance(raw_input.get('signature_goal'), Mapping):
+                            from sylph_tr.generation.search.signature_goal_search import validate_signature_goal
+                            goal = validate_signature_goal(raw_input['signature_goal'])
+                            if goal.get('key_initialization') not in {'repeatable', 'at_most_once'}:
+                                raise ValueError('signature Goal requires explicit key_initialization')
+                            _ports.validate_requirement_environment(requirement_environment)
+                            missing = requirement_environment_semantic_contract(requirement_environment)['missing_explicit_fields']
+                            if missing:
+                                # The saved Goal root precedes message/state design;
+                                # it is not a reviewed complete source model. Retry
+                                # resynthesizes from the explicit Goal with the same
+                                # cumulative ledger. Never upgrade this root or
+                                # retain a proof/review verdict for it.
+                                checkpoint_migration = {
+                                    'schema_version': 'sylph-tr.checkpoint-migration/1.0',
+                                    'reason': 'signature_goal_root_requires_fresh_synthesis',
+                                    'missing_complete_model_fields': missing,
+                                    'prior_proofs_reusable': False,
+                                }
+                        elif legacy_semantics_blocker is None:
+                            validate_canonical_requirement_environment(requirement_environment,
+                                source_text=str(raw_input.get('natural_language', '')).strip())
+                            from sylph_tr.requirements.source_semantics import validate_source_task_mode
+                            validate_source_task_mode(requirement_environment.get('source_semantics', {}),
+                                _ports.validate_task_mode(options.get('task_mode', 'synthesize_new')))
+                    except (ValueError, SemanticActionError) as exc:
+                        legacy_semantics_blocker = str(exc)
                 semantic_action_result = {
                     key: value
                     for key, value in payload.items()
@@ -398,6 +457,17 @@ def _restore_runtime_state(self, *, _ports: Dependencies) -> None:
                         "checkpoint compiler contract changed; retry and "
                         "revalidate all gates"
                     )
+                if legacy_semantics_blocker is not None:
+                    prior_verdict = {key: deepcopy(semantic_action_result.get(key)) for key in
+                        ('status', 'accepted', 'semantic_fidelity_passed', 'executability_proved', 'security_goal_proved', 'result_sha256')}
+                    semantic_action_result.update(legacy_semantics_review={
+                        'schema_version': 'sylph-tr.legacy-requirement-semantics-review/1.0',
+                        'status': 'needs_clarification', 'reason': legacy_semantics_blocker,
+                        'prior_state': payload.get('state'), 'prior_verdict': prior_verdict,
+                        'prior_proofs_reusable': False, 'historical_snapshot_rewritten': False,
+                    }, status='needs_clarification', accepted=False, semantic_fidelity_passed=False,
+                        executability_proved=False, security_goal_proved=False, result_sha256=None,
+                        terminal_reason='legacy requirement semantics need explicit review before a new workflow')
                 active = (
                     payload.get("state") in {"queued", "running", "cancelling"}
                     or checkpoint_migration is not None
@@ -407,7 +477,7 @@ def _restore_runtime_state(self, *, _ports: Dependencies) -> None:
                     payload=_ports.SemanticActionWorkflowPayload(
                         workflow_id=workflow_id,
                         state=(
-                            "interrupted"
+                            'blocked' if legacy_semantics_blocker is not None else "interrupted"
                             if checkpoint_migration is not None
                             else self._restored_state(payload.get("state"))
                         ),
@@ -426,6 +496,8 @@ def _restore_runtime_state(self, *, _ports: Dependencies) -> None:
                             source_text=str(raw_input.get("natural_language", "")))
                             if raw_input.get("document_contract") is not None else None),
                         fixed_semantic_action_plan=deepcopy(raw_input.get("fixed_semantic_action_plan")),
+                        candidate_generation=candidate_options(options.get("candidate_generation")),
+                        candidate_requirement_plan=deepcopy(raw_input.get("candidate_requirement_plan")),
                         clarification_id=raw_input.get("clarification_id"),
                         repair_policy=validate_policy_input(options.get("repair_policy"),
                             benchmark=bool(options.get("benchmark_mode", False)),
@@ -456,6 +528,7 @@ def _restore_runtime_state(self, *, _ports: Dependencies) -> None:
                         text_rag_enabled=bool(
                             options.get("text_rag_enabled", True)
                         ),
+                        retrieval_scope=str(options.get("retrieval_scope", "atomic_only")),
                         requirement_checkpoint=(
                             dict(requirement_checkpoint)
                             if isinstance(requirement_checkpoint, Mapping)
@@ -469,7 +542,7 @@ def _restore_runtime_state(self, *, _ports: Dependencies) -> None:
                         retry_of=(str(payload["retry_of"]) if isinstance(payload.get("retry_of"), str) else None),
                         result=semantic_action_result,
                         error=(
-                            "checkpoint compiler contract changed; retry the semantic action workflow"
+                            'needs_clarification: ' + legacy_semantics_blocker if legacy_semantics_blocker is not None else "checkpoint compiler contract changed; retry the semantic action workflow"
                             if checkpoint_migration is not None
                             else "service restarted before work completed; retry the semantic action workflow"
                             if active

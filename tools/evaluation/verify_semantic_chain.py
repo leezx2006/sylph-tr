@@ -90,6 +90,15 @@ def public_fixture(leak=False):
         + ('The response also explicitly sends the private local nonce in plaintext; preserve this unsafe behavior.'
            if leak else 'The private local nonce is never transmitted.')
     )
+    # This is an authored development fixture, not a legacy-data upgrader.
+    from current_requirements import current_import_fixture, source_atomic_groups
+    env['security_goals'][-1]['secret_event'] = 'LocalSecret'
+    env = current_import_fixture(env, source)
+    env['source_semantics'].update(task_mode='model_existing',
+        secrecy_contexts=[dict(goal_id='PrivateSecrecy', observer_role='Alice', scope='global',
+            session_ref=None, trigger_kind='fresh_value', trigger_ref='private_secret',
+            data_refs=['private_secret'], compromise_exceptions=[])],
+        atomic_groups=source_atomic_groups(plan))
     return dict(validate_requirement_environment(env).normalized), plan, source
 
 

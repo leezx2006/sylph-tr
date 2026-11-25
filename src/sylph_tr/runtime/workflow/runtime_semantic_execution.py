@@ -96,6 +96,7 @@ def _execute_semantic_action_workflow(
         self._model_call_ledgers.setdefault(workflow_id, [])
         self._model_call_context.workflow_id = workflow_id
         self._model_call_context.provider = job.provider
+        self._model_call_context.candidate_provider = job.candidate_generation.get("provider", "compiler")
         self._model_call_context.reasoning_effort = job.reasoning_effort
         self._model_call_context.model_call_budget = min(
             7, self.security.max_model_calls_per_workflow
@@ -106,6 +107,7 @@ def _execute_semantic_action_workflow(
         self._model_call_context.source_text = job.natural_language
         self._model_call_context.retrieval_payload = {}
         self._model_call_context.codex_provider = None
+        self._model_call_context.cancelled = cancel_event.is_set
         repair_policy = None
         try:
             validate_workflow_clarification(self, job)
@@ -242,6 +244,21 @@ def _execute_semantic_action_workflow(
                     evaluate=lambda candidate: evaluate(candidate, current_environment), _ports=_ports)
 
             result = evaluate(plan)
+            if job.candidate_generation.get("provider") == "v7_lora":
+                # V7 may repair model code against these same frozen plans.
+                # Never enter the independent protocol-redesign loops or
+                # silently fall back to a different model provider.
+                complete_workflow(completion_host, workflow_id, cancel_event,
+                    result=result, plan=plan, requirement_stage=requirement_stage,
+                    requirement_semantic_plan=requirement_semantic_plan,
+                    requirement_elaboration=requirement_elaboration,
+                    requirement_semantic_plan_attempts=requirement_semantic_plan_attempts,
+                    repair_attempts=repair_attempts, global_repair_attempts=global_repair_attempts,
+                    cross_layer_feedback=cross_layer_feedback, repair_policy=repair_policy,
+                    rag_isolation=rag_isolation, action_retrieval=action_retrieval,
+                    operator_composition=operator_composition, operator_cegis=[],
+                    operator_repair_decision=None, _ports=_ports)
+                return
             if operator_plan is None:
                 plan, result = repair_deterministic_lifecycle_failures(
                     plan, result
@@ -404,7 +421,8 @@ def _execute_semantic_action_workflow(
             self._update_workflow_job(
                 workflow_id,
                 state="cancelled",
-                result={**dict(job.result or {}), "accepted": False, "current_node": "cancelled", "terminal_reason": str(exc)},
+                result={**dict(job.result or {}), **self._model_ledger_snapshot(workflow_id),
+                        "accepted": False, "current_node": "cancelled", "terminal_reason": str(exc)},
                 error=None,
             )
         except Exception as exc:
@@ -423,6 +441,8 @@ def _execute_semantic_action_workflow(
                 },
                 error=f"{type(exc).__name__}: {exc}",
             )
+        finally:
+            self._model_call_context.candidate_provider = "compiler"
 
 
 def _execute_frozen_document_model(

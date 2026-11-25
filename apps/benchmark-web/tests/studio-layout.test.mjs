@@ -106,3 +106,12 @@ test("failed calls remain inspectable while no unbound knowledge is claimed as c
   assert.match(html, /调用未成功/);
 });
 
+test("tool results are visible without granting acceptance or a certified model download", () => {
+  const { TaskStudio } = studio();
+  const html = renderToStaticMarkup(h(TaskStudio, { ...props, state: 'awaiting_fidelity', onDownload() {},
+    workflow: {...workflow, canonical_kernel_check: {status:'passed'}, proofs:[{lemma:'DemoAgreement',status:'verified'}]}}));
+  assert.match(html, /工具执行结果/);assert.match(html,/DemoAgreement/);assert.match(html,/已验证/);
+  assert.match(html,/完整协议安全与需求一致性仍以正式验收为准/);
+  assert.doesNotMatch(html,/下载已验收模型/);
+});
+

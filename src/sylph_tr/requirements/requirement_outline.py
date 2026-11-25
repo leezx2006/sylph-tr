@@ -9,7 +9,7 @@ import re
 
 from sylph_tr.hashing import canonical_sha256, text_sha256
 from sylph_tr.requirements.requirement_clarification import VERSION
-from sylph_tr.generation.planning.signature_source_admission import validate_task_mode
+from sylph_tr.requirements.signature_source_admission import validate_task_mode
 
 KIND = 'protocol_requirement_outline'
 SECTIONS = {
@@ -24,11 +24,13 @@ SECTIONS = {
 
 def validate_outline_request(payload):
     allowed = {'intent', 'natural_language', 'protocol_id', 'task_mode', 'provider',
-               'model', 'reasoning_effort', 'confirm_model_calls'}
+               'model', 'reasoning_effort', 'confirm_model_calls', 'generation_path'}
     if set(payload) - allowed or payload.get('intent') != 'extract_protocol_requirements':
         raise ValueError('outline.input: unsupported or frozen-task fields')
     if payload.get('confirm_model_calls') is not True:
         raise ValueError('outline.confirmation: explicitly authorize the extraction call')
+    if payload.get('generation_path', 'direct') not in ('direct', 'skeleton_then_details'):
+        raise ValueError('outline.generation_path: unsupported generation path')
     source = payload.get('natural_language')
     if not isinstance(source, str) or not source.strip() or len(source) > 40000:
         raise ValueError('outline.source: require 1-40000 characters')
@@ -40,7 +42,10 @@ def validate_outline_request(payload):
     validate_task_mode(payload.get('task_mode'))
     if payload.get('provider') not in ('codex_app_cli', 'deepseek'):
         raise ValueError('outline.provider: unsupported')
-    if payload.get('reasoning_effort', 'low') not in ('none', 'minimal', 'low', 'medium', 'high', 'xhigh'):
+    efforts = ('none', 'minimal', 'low', 'medium', 'high', 'xhigh')
+    if payload['provider'] == 'codex_app_cli':
+        efforts += ('max', 'ultra')
+    if payload.get('reasoning_effort', 'low') not in efforts:
         raise ValueError('outline.reasoning: unsupported')
     model = payload.get('model')
     if model is not None and (not isinstance(model, str) or not model.strip() or len(model) > 128):

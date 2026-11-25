@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 async function implementation() {
-  const module = await import("../app/lib/strictVerdict.ts").catch(() => null);
-  assert.ok(module, "a display-only strict verdict transport guard must exist");
-  return module;
+  const sourceModule = await import("../app/lib/strictVerdict.ts").catch(() => null);
+  assert.ok(sourceModule, "a display-only strict verdict transport guard must exist");
+  return sourceModule;
 }
 
 function fixture() {

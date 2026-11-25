@@ -103,7 +103,7 @@ def test_requirement_optional_presence_is_not_rewritten_in_host_contract():
         value = {"authentication_id": "Auth", "kind": "signature", "producer_role": "Alice", "verifier_role": "Bob", "message_ref": "t", "evidence_ref": "s", "verified_ref": "v", "verification_trust_source": "registered"}
         for field in selected:
             value[field] = "AlicePair" if field == "key_pair_id" else "repeatable"
-        assert validate_json_schema(value, authentication)["passed"]
+        assert validate_json_schema(value, authentication)["passed"] is ("key_initialization" in selected)
         for field in selected:
             invalid = deepcopy(value)
             invalid[field] = None

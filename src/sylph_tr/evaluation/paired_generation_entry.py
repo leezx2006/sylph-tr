@@ -15,7 +15,7 @@ import sqlite3
 from typing import Any, Mapping
 
 from sylph_tr.hashing import canonical_sha256
-from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
+from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
 from sylph_tr.generation.planning.semantic_action_plan import semantic_action_plan_contract
 from sylph_tr.generation.search.signature_operator_search import signature_atomic_operator_catalog
 from sylph_tr.generation.search.signature_operator_search import SIGNATURE_TYPED_CONTRACT_VERSION

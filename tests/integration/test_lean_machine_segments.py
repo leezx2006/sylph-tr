@@ -8,8 +8,10 @@ import sys
 from unittest.mock import patch
 
 import pytest
+from sylph_tr.verification.lean_kernel_client import LeanKernelClient
+from sylph_tr.verification.lean_development import run_development_lean
 
-from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
+from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan, SemanticActionError
 from sylph_tr.verification.lean_block_export import export_lean_blocks
 from unit.test_verified_state_provenance import verified_state_fixture
 from unit.test_state_compilation_check import state_only_fixture
@@ -263,10 +265,10 @@ def test_verified_flow_independently_rejects_a_missing_actual_eq_origin():
 
 
 @pytest.mark.parametrize("case", ["signature", "public"])
+@pytest.mark.real_lean
 def test_real_lean_checks_machine_segments_and_rejects_missing_state_action(tmp_path, case):
     root = Path(__file__).resolve().parents[2]
-    if not Path("D:/Lean4/lean/bin/lean.exe").is_file():
-        pytest.skip("requires local Lean")
+    LeanKernelClient.discover()
     path = tmp_path / "input.json"
     path.write_text(json.dumps(evidence(case)), encoding="utf-8")
     run = subprocess.run([sys.executable, str(root / "tools/evaluation/run_lean_block_bridge.py"),
@@ -397,7 +399,7 @@ example : (runTargetMachine (fun _ => []) signatureContexts
   (encodeMachine emptySignatureMachine)).isSome = true := by decide
 """
         probe.write_text(exported["lean_source"] + suffix, encoding="utf-8")
-        checked = subprocess.run(["D:/Lean4/lean/bin/lean.exe", str(probe)], cwd=root,
+        checked = run_development_lean([LeanKernelClient.discover().lake_path, str(probe)], cwd=root,
             env={**os.environ, "LEAN_PATH": str(output / "build")}, capture_output=True,
             text=True, encoding="utf-8", timeout=30)
         assert checked.returncode == 0, checked.stdout + checked.stderr
@@ -478,7 +480,7 @@ example : sourceHonestTrace.map (fun m => m.runtime.events.length) = some {event
 example : targetHonestTrace.map (fun m => m.runtime.events.length) = some {event_count} := by decide
 """
         trace_probe.write_text(exported["lean_source"] + suffix, encoding="utf-8")
-        checked = subprocess.run(["D:/Lean4/lean/bin/lean.exe", str(trace_probe)], cwd=root,
+        checked = run_development_lean([LeanKernelClient.discover().lake_path, str(trace_probe)], cwd=root,
             env={**os.environ, "LEAN_PATH": str(output / "build")}, capture_output=True,
             text=True, encoding="utf-8", timeout=30)
         assert checked.returncode == 0, checked.stdout + checked.stderr
@@ -504,7 +506,7 @@ example : (runTargetMachine (fun _ => [1]) (fun _ => ⟨[], []⟩)
   (target_machine_0 (fun _ => 0) (fun _ => none)) (encodeMachine (publicReadInitial 999999))).isNone = true := by decide
 """
         probe.write_text(prefix + suffix, encoding="utf-8")
-        checked = subprocess.run(["D:/Lean4/lean/bin/lean.exe", str(probe)], cwd=root,
+        checked = run_development_lean([LeanKernelClient.discover().lake_path, str(probe)], cwd=root,
             env={**os.environ, "LEAN_PATH": str(output / "build")}, capture_output=True,
             text=True, encoding="utf-8", timeout=30)
         assert checked.returncode == 0, checked.stdout + checked.stderr
@@ -527,7 +529,7 @@ example : (runTargetMachine (fun _ => [1]) (fun _ => ⟨[], []⟩)
   (fun m => m.pool.map (fun f => f.cells)) = some [[.message (.atom {slot})]] := by decide
 """
         save_probe.write_text(saved["lean_source"] + suffix, encoding="utf-8")
-        checked = subprocess.run(["D:/Lean4/lean/bin/lean.exe", str(save_probe)], cwd=root,
+        checked = run_development_lean([LeanKernelClient.discover().lake_path, str(save_probe)], cwd=root,
             env={**os.environ, "LEAN_PATH": str(output / "build")}, capture_output=True,
             text=True, encoding="utf-8", timeout=30)
         assert checked.returncode == 0, checked.stdout + checked.stderr
@@ -542,30 +544,85 @@ def shared_state_and_network_fixture():
     return env, plan
 
 
-def test_actual_rule_shares_secret_between_state_and_network_premises():
+def test_implicit_shared_state_network_binding_cannot_compile_export_or_claim_refinement(tmp_path):
     env, plan = shared_state_and_network_fixture()
+    for entry in (lambda: compile_semantic_action_plan(plan, env),
+                  # An unrelated, valid compiled artifact cannot authorize the
+                  # ambiguous source plan or produce a refinement export.
+                  lambda: export_lean_blocks(env, plan, evidence()['compiled_protocol'])):
+        with pytest.raises(SemanticActionError) as rejected:
+            entry()
+        assert rejected.value.code == 'capability.ambiguous_state_evidence_binding'
+        assert rejected.value.path == 'steps[1].operations[1]'
+    from sylph_tr.runtime.workflow.semantic_action_pipeline import (
+        run_semantic_action_pipeline, SemanticActionPipelineConfig)
+    result = run_semantic_action_pipeline(run_id='ambiguous-shared-binding',
+        requirement_environment=env, semantic_action_plan=plan,
+        config=SemanticActionPipelineConfig(tamarin='MUST_NOT_RUN', artifact_dir=tmp_path))
+    assert result['status'] == 'semantic_action_rejected'
+    assert result['diagnostic']['code'] == 'capability.ambiguous_state_evidence_binding'
+    assert not result['accepted'] and not result['semantic_fidelity_passed']
+    assert not result.get('certification_unlocked') and not result.get('full_refinement_proved')
+    assert 'proof_queue' not in result and 'rule_seal_report' not in result
+
+
+def explicit_state_network_comparison_fixture():
+    """A new explicit plan, not an upgrade of the rejected implicit fixture.
+
+    Independent state/network observations use different refs. Projection and
+    an actual equality guard express their required correspondence.
+    """
+    env, plan = comparison_fixture()
+    env['values'].extend([
+        {'id': 'secret_frame', 'type': {'kind': 'Pair', 'items': [
+            {'kind': 'Nonce'}, {'kind': 'Agent'}]}, 'creator': None, 'public': False},
+        {'id': 'recovered_secret', 'type': {'kind': 'Nonce'}, 'creator': None, 'public': False},
+    ])
+    env['states'].append({'id': 'PendingSecret', 'owner': 'Alice', 'access_roles': ['Alice', 'Bob'],
+        'persistent': False, 'initial': False, 'fields': ['secret_frame']})
+    plan['steps'][0]['operations'][2:2] = [
+        {'kind': 'build_pair', 'left_ref': 'secret', 'right_ref': 'alice_id', 'output_ref': 'secret_frame'},
+        {'kind': 'create_state', 'state_id': 'PendingSecret'},
+    ]
+    plan['steps'][1]['operations'][1:2] = [
+        {'kind': 'consume_state', 'state_id': 'PendingSecret'},
+        {'kind': 'project_pair', 'pair_ref': 'secret_frame', 'index': 0, 'output_ref': 'recovered_secret'},
+        {'kind': 'compare_bound_field', 'left_ref': 'secret', 'right_ref': 'recovered_secret'},
+    ]
+    return env, plan
+
+
+def test_explicit_projection_and_guard_bind_independent_state_and_network_observations():
+    env, plan = explicit_state_network_comparison_fixture()
     compiled = compile_semantic_action_plan(plan, env)["compiled_protocol"]
     rule = next(r for r in compiled["codegen_units"] if r.get("name") == "Step_RecoverSecret")
     state = next(f for f in rule["premises"] if f["name"] == "State_PendingSecret")
     incoming = next(f for f in rule["premises"] if f["name"] == "In")
-    assert state["arguments"] == ["'Alice'", "secret"]
+    assert state["arguments"] == ["'Alice'", "secret_frame"]
     assert incoming["arguments"] == ["secret"]
-    assert next(s for s in env["states"] if s["id"] == "PendingSecret")["fields"] == ["secret"]
+    assert rule['let_bindings'] == [{'name': 'recovered_secret', 'term': 'fst(secret_frame)'}]
+    assert {'name': 'Eq', 'arguments': ['secret', 'recovered_secret'], 'persistent': False} in rule['actions']
+    producer = next(r for r in compiled['codegen_units'] if r.get('name') == 'Step_SendSecret')
+    assert {'name': 'secret_frame', 'term': '<~secret, \'alice_id\'>'} in producer['let_bindings']
+    assert next(s for s in env["states"] if s["id"] == "PendingSecret")["fields"] == ["secret_frame"]
     assert next(m for m in env["messages"] if m["id"] == "Delivery")["fields"] == ["secret"]
     report = export_lean_blocks(env, plan, compiled)
     assert not report["full_refinement_proved"]
-    assert any(s["step_id"] == "RecoverSecret" and s["source_operation_indices"] == [1]
+    assert not report['certification_unlocked']
+    assert any(s["step_id"] == "RecoverSecret" and s["source_operation_indices"] == [1, 2, 3]
                for s in report["machine_segments"])
     segment = next(s for s in report["machine_segments"] if s["step_id"] == "RecoverSecret")
-    assert [i["kind"] for i in segment["source_items"]] == ["receive", "state"]
+    assert [i["kind"] for i in segment["source_items"]] == ["receive", "state", "block"]
+    block = report['blocks'][segment['source_items'][-1]['block_index']]
+    assert [op['kind'] for op in block['source_instructions']] == ['assign', 'requireEqual']
     assert segment["normalized_input_operation_index"] == 0
 
 
+@pytest.mark.real_lean
 def test_shared_network_input_and_state_value_execute_only_when_equal(tmp_path):
     root = Path(__file__).resolve().parents[2]
-    if not Path("D:/Lean4/lean/bin/lean.exe").is_file():
-        pytest.skip("requires local Lean")
-    env, plan = shared_state_and_network_fixture()
+    LeanKernelClient.discover()
+    env, plan = explicit_state_network_comparison_fixture()
     path = tmp_path / "input.json"
     path.write_text(json.dumps({"requirement_environment": env, "semantic_action_plan": plan,
                                 "compiled_protocol": compile_semantic_action_plan(plan, env)["compiled_protocol"]}), encoding="utf-8")
@@ -598,7 +655,7 @@ example : (runTargetMachine (fun _ => [0, 1]) (fun _ => ⟨[], []⟩)
   ((sharedProgram 20).map compileOp) (encodeMachine startShared)).isNone = true := by decide
 """
     probe.write_text(exported["lean_source"] + suffix, encoding="utf-8")
-    checked = subprocess.run(["D:/Lean4/lean/bin/lean.exe", str(probe)], cwd=root,
+    checked = run_development_lean([LeanKernelClient.discover().lake_path, str(probe)], cwd=root,
         env={**os.environ, "LEAN_PATH": str(output / "build")}, capture_output=True,
         text=True, encoding="utf-8", timeout=30)
     assert checked.returncode == 0, checked.stdout + checked.stderr

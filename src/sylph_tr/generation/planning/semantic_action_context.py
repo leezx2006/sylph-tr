@@ -10,21 +10,50 @@ import json
 from typing import Any, Mapping
 
 from sylph_tr.hashing import canonical_sha256
-from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
-from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
-from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
+from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
 from sylph_tr.generation.planning.semantic_action_plan import elaborate_semantic_action_plan
 from sylph_tr.compiler.semantic_analysis import OPERATION_INPUT_FIELDS as _INPUTS
 from sylph_tr.compiler.semantic_analysis import build_semantic_analysis
 
 PUBLIC_ENV_FIELDS = ("schema_version", "protocol_id", "roles", "values", "keys", "messages", "states",
-                     "events", "semantic_relations", "translation_profile")
+                     "events", "semantic_relations", "translation_profile", "threat_model", "source_semantics",
+                     "shared_associations")
+PUBLIC_OPERATION_REFERENCE_KINDS = {
+    kind: {"role": "role", **{field: "value" for field in fields if field != "components"}}
+    for kind, fields in _INPUTS.items()
+}
+for _kind in ("sign_registered", "derive_public_key", "verify_registered_signature", "verify_received_signature",
+              "compute_mac", "verify_mac", "encrypt_registered", "decrypt_owned"):
+    PUBLIC_OPERATION_REFERENCE_KINDS.setdefault(_kind, {"role": "role"})["key_ref"] = "key"
+for _kind in ("create_state", "consume_state", "read_persistent_state"):
+    PUBLIC_OPERATION_REFERENCE_KINDS.setdefault(_kind, {"role": "role"})["state_id"] = "state"
+PUBLIC_OPERATION_DECLARATION_KINDS = {
+    **{kind: {"event_id": "event"} for kind in ("emit_running", "emit_commit", "emit_secret")},
+    **{kind: {"message_id": "message"} for kind in ("send_message", "receive_message")},
+}
 
 
 def public_requirement_environment(environment):
     """Project only the existing public interface; never copy proof goals."""
     env = environment if isinstance(environment, RequirementEnvironment) else validate_requirement_environment(environment)
-    return {key: deepcopy(env.normalized[key]) for key in PUBLIC_ENV_FIELDS if key in env.normalized}
+    public = {key: deepcopy(env.normalized[key]) for key in PUBLIC_ENV_FIELDS if key in env.normalized}
+    if 'source_semantics' in public:
+        # Action planning needs the independently declared subjects and local
+        # acceptance conditions, but not private proof-goal names. This view is
+        # deliberately not an executable source_semantics import.
+        source = public['source_semantics']
+        commit = {g['id']: g['commit_event'] for g in env.security_goals if g.get('commit_event')}
+        source['scope'] = 'public_action_constraints_not_executable_import'
+        for context in source['goal_contexts']:
+            context['accept_event'] = commit[context.pop('goal_id')]
+        for row in source['behavior_constraints']:
+            if 'goal_id' in row: row['accept_event'] = commit[row.pop('goal_id')]
+            for prefix in ('first', 'then'):
+                if row.get(prefix + '_kind') == 'accept':
+                    row[prefix + '_ref'] = commit[row[prefix + '_ref']]
+    return public
 
 
 def protocol_requirement_brief(dependencies, *, document_constraints, task_mode,
@@ -36,7 +65,7 @@ def protocol_requirement_brief(dependencies, *, document_constraints, task_mode,
     requirements and constraints remain authoritative and are not rewritten.
     No natural-language extraction, property inference, catalog or I/O occurs.
     """
-    from sylph_tr.generation.planning.signature_source_admission import validate_task_mode
+    from sylph_tr.requirements.signature_source_admission import validate_task_mode
 
     mode = validate_task_mode(task_mode)
     view = dependencies or {}
@@ -170,7 +199,14 @@ def _bounded(body, max_chars):
 
 def dependency_context(environment, *, plan=None, candidate_id: str,
                        failed_step_id: str | None = None, max_chars: int = 20000,
+                       include_operation_bindings: bool = False,
+                       include_declaration_bindings: bool = False,
                        public_contract_sha256: str | None = None) -> dict[str, Any]:
+    if type(include_operation_bindings) is not bool:
+        raise ValueError("dependency context operation binding switch must be boolean")
+    if (type(include_declaration_bindings) is not bool
+            or include_declaration_bindings and not include_operation_bindings):
+        raise ValueError("dependency context declaration binding requires boolean operation binding")
     env = environment if isinstance(environment, RequirementEnvironment) else validate_requirement_environment(environment)
     if not isinstance(candidate_id, str) or not candidate_id or len(candidate_id) > 256:
         raise ValueError("candidate identity is required and bounded")
@@ -211,12 +247,28 @@ def dependency_context(environment, *, plan=None, candidate_id: str,
                      for i, op in enumerate(step.get("operations", [])) if canonical_sha256(op) == row["operation_sha256"]]
         used = sum(1 for prior in checked.values() if prior["step_id"] == row["step_id"] and prior["operation_sha256"] == row["operation_sha256"])
         row["model_operation_index"] = positions[used] if used < len(positions) else None
+        if include_operation_bindings and row["model_operation_index"] is not None:
+            operation = next(step for step in original_steps if step["step_id"] == row["step_id"])["operations"][row["model_operation_index"]]
+            bindings = {"kind": operation["kind"], "role": row["role"]}
+            domains = {"value": env.values, "key": env.keys, "state": env.states, "role": env.roles}
+            for field, domain_kind in PUBLIC_OPERATION_REFERENCE_KINDS.get(operation["kind"], {}).items():
+                ref = operation.get(field)
+                if isinstance(ref, str) and ref in domains[domain_kind]:
+                    bindings[field] = ref
+            if include_declaration_bindings:
+                domains = {"event": env.events, "message": env.messages}
+                for field, domain_kind in PUBLIC_OPERATION_DECLARATION_KINDS.get(operation["kind"], {}).items():
+                    ref = operation.get(field)
+                    if isinstance(ref, str) and ref in domains[domain_kind]:
+                        bindings[field] = ref
+            row["public_operation_bindings"] = bindings
         checked[(row["step_id"], row["model_operation_index"])] = row
     relations = {key: [] for key in ("data", "capability", "state", "verification")}
     # Public requirements constrain both first generation and repair. These
     # are declarations, not claims about an actual execution.
     for message_id, message in sorted(env.messages.items()):
         relations["data"].append({"message_id": message_id, "fields": list(message["fields"]),
+            'receive_fields': list(message.get('receive_fields', message['fields'])),
             "sender": message["sender"], "receiver": message["receiver"], "status": "declared_untrusted_network_edge"})
     for output, inputs in sorted((env.semantic_relations or {}).get("transcripts", {}).items()):
         relations["data"].append({"output_ref": output, "ordered_inputs": list(inputs), "status": "declared_transcript_binding"})
@@ -272,7 +324,8 @@ def dependency_context(environment, *, plan=None, candidate_id: str,
             if isinstance(ref, str) and ref in env.values:
                 outputs.append(ref)
             if message:
-                (outputs if kind == "receive_message" else inputs).extend(message["fields"])
+                (outputs if kind == "receive_message" else inputs).extend(
+                    message.get('receive_fields', message['fields']) if kind == 'receive_message' else message['fields'])
             if state:
                 (inputs if kind == "create_state" else outputs).extend(state["fields"])
                 relations["state"].append({**base, "state_id": operation["state_id"], "owner": state["owner"], "fields": list(state["fields"])})
@@ -286,12 +339,12 @@ def dependency_context(environment, *, plan=None, candidate_id: str,
             source = ("freshly_generated" if kind == "fresh_value" else
                       "received_from_untrusted_network_unknown_actual_sender" if kind == "receive_message" else
                       "loaded_from_state" if kind in {"consume_state", "read_persistent_state"} else
-                      "cryptographically_derived" if kind in {"sign_registered", "verify_registered_signature", "compute_mac", "verify_mac", "encrypt_registered", "decrypt_owned", "derive_session_key"} else
+                      "cryptographically_derived" if kind in {"sign_registered", "verify_registered_signature", "compute_mac", "verify_mac", "encrypt_registered", "decrypt_owned", "encrypt_shared", "decrypt_shared", "verify_shared_ciphertext", "derive_session_key"} else
                       "deterministically_derived")
             relations["data"].append({**base, "inputs": inputs, "outputs": outputs, "value_source_kind": source,
                 "content_dependencies": {ref: observation.get("content_dependencies", {}).get(ref, []) for ref in outputs},
                 "dependency_scope": "content_only_not_key_capability_or_authentication"})
-            if kind in {"verify_registered_signature", "verify_mac"}:
+            if kind in {"verify_registered_signature", "verify_mac", "verify_shared_ciphertext"}:
                 relations["verification"].append({**base, "evidence_outputs": outputs, "checked_inputs": inputs,
                     "message_dependencies": observation.get("verification_dependencies", {})})
     # Relevant step rows first, then shared-value producers/consumers. This is a
@@ -307,7 +360,8 @@ def dependency_context(environment, *, plan=None, candidate_id: str,
     for rows in relations.values():
         rows.sort(key=priority)
     observations.sort(key=priority)
-    body = {"schema_version": "sylph-tr.semantic-dependency-context/1.0", "candidate_id": candidate_id,
+    version = "1.2" if include_declaration_bindings else "1.1" if include_operation_bindings else "1.0"
+    body = {"schema_version": "sylph-tr.semantic-dependency-context/" + version, "candidate_id": candidate_id,
         "candidate_sha256": canonical_sha256(plan) if plan is not None else None,
         "public_requirement_sha256": canonical_sha256(public), "public_requirement_version": public["schema_version"],
         "candidate_status": "not_generated" if plan is None else "complete_locally_checked" if ir is not None else "failed_candidate",

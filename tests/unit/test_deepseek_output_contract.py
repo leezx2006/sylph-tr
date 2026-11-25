@@ -19,6 +19,7 @@ from sylph_tr.generation.semantic_action_plan import (
 )
 from unit.test_semantic_action_plan import base_environment, base_plan
 from unit.test_benchmark_rag_isolation import policy, host_manifest
+from current_requirements import current_import_fixture
 
 
 @pytest.fixture
@@ -117,6 +118,7 @@ def test_schema_fallback_preserves_contract_and_accounts_for_both_attempts(runti
 @pytest.mark.parametrize("rag_enabled",[False,True])
 def test_canonical_local_repair_delivers_same_patch_envelope_and_keeps_rag_switch(runtime,monkeypatch,rag_enabled):
     env,correct=base_environment(),base_plan()
+    env=current_import_fixture(env,"Authenticate Alice to Bob.")
     bad=deepcopy(correct)
     del bad["steps"][2]["operations"][2]
     normalized=validate_requirement_environment(env).normalized

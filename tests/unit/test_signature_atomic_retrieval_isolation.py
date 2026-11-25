@@ -47,19 +47,25 @@ def test_atomic_retrieval_rejects_nonboolean_scope(invalid):
 def test_canonical_signature_route_never_loads_full_catalogs(tmp_path, extract_goal, text_rag):
     root = Path(__file__).resolve().parents[2]
     goal = json.loads((root / "configs/signature-goal-v3-positive-20260904.json").read_text(encoding="utf-8"))["cases"][0]["signature_goal"]
+    # This current run supplies an explicit policy; leave the historical
+    # experiment file unchanged rather than inventing a production default.
+    goal["key_initialization"] = "repeatable"
     runtime = _runtime(tmp_path)
     calls = []
 
     def model(**kwargs):
         context = runtime._model_call_context.retrieval_payload
-        assert context["retrieval_scope"] == "atomic_only"
-        assert context["retrieved_units"] == context["retrieved_executable_operators"] == []
+        # Closed Goal extraction receives the source only, with no retrieval
+        # suggestions. Atomic guidance is for the subsequent search stages.
+        assert context == {}
+        assert kwargs["schema_name"] == "signature_goal"
         calls.append(kwargs["schema_name"])
         return deepcopy(goal)
 
     try:
-        payload = {"natural_language": "Reader authenticates Badge with injective agreement, registered uncompromised keys and freshness.",
-                   "executable_operator_mode": True, "text_rag_enabled": text_rag}
+        payload = {"natural_language": "Reader authenticates Badge with injective agreement, registered uncompromised keys and freshness. Signing keys may be registered repeatedly.",
+                   "executable_operator_mode": True, "text_rag_enabled": text_rag,
+                   "retrieval_scope": "atomic_only"}
         payload.update({"signature_goal_mode": True, "protocol_id": goal["protocol_id"]} if extract_goal else {"signature_goal": goal})
         with patch.object(runtime, "_require_capability"), patch.object(runtime._task_executor, "submit"):
             job = runtime.start_semantic_action_workflow(payload)
@@ -78,6 +84,6 @@ def test_canonical_signature_route_never_loads_full_catalogs(tmp_path, extract_g
         assert done.result["rag_isolation"]["retrieval_scope"] == "atomic_only"
         assert done.result["rag_isolation"]["retrieved_family_ids"] == []
         assert done.result["rag_isolation"]["retrieved_operator_ids"] == []
-        assert done.result["rag_isolation"]["retrieved_atomic_operator_ids"]
+        assert bool(done.result["rag_isolation"]["retrieved_atomic_operator_ids"]) is text_rag
     finally:
         runtime.close()

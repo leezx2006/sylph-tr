@@ -176,7 +176,7 @@ def _receive_bindings_pass(
             readable.extend(child_readable)
             hidden.extend(child_hidden)
         return readable, hidden
-    if kind in {"hash", "dh_exponent", "dh_share", "attacker_knowledge"}:
+    if kind in {"hash", "symmetric_key_hash", "dh_exponent", "dh_share", "attacker_knowledge"}:
         return _receive_bindings_pass(
             value.get("term"),
             path=f"{path}.term",
@@ -346,7 +346,9 @@ def elaborate_scoped_protocol_ir(
             for item in transition.get("requires_knowledge", [])
             if isinstance(item, str)
         }
-        for public_role in sorted(role_rows):
+        association_values = {row['id'] for row in dsl.get('terms', [])
+                              if isinstance(row, Mapping) and row.get('source') == 'association'}
+        for public_role in sorted(set(role_rows) - association_values):
             bind(
                 public_role,
                 origin="public",

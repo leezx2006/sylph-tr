@@ -14,6 +14,7 @@ from urllib.request import Request, urlopen
 import pytest
 
 from sylph_tr.benchmark import server as api
+from current_requirements import current_import_fixture
 
 
 @pytest.fixture
@@ -174,7 +175,7 @@ def test_current_semantic_action_http_create_and_retry_still_admit(http_runtime,
     monkeypatch.setattr(runtime, "_codex_app_readiness", lambda: {"ready": True})
     status, body = request("/api/generation-workflows", payload={
         "workflow_kind": "semantic_action", "natural_language": "Authenticate Alice to Bob.",
-        "requirement_environment": base_environment(), "text_rag_enabled": False,
+        "requirement_environment": current_import_fixture(base_environment(), "Authenticate Alice to Bob."), "text_rag_enabled": False,
         "executable_operator_mode": False,
     })
     assert status == 202 and body["workflow_kind"] == "semantic_action"
@@ -223,7 +224,7 @@ def test_current_paused_http_resume_keeps_candidate_contract_and_budget(http_run
     from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan, validate_requirement_environment
 
     runtime, request = http_runtime
-    environment, plan = validate_requirement_environment(base_environment()).normalized, base_plan()
+    environment, plan = validate_requirement_environment(current_import_fixture(base_environment(), "Authenticate Alice to Bob.")).normalized, base_plan()
     properties = compile_semantic_action_plan(plan, environment)["compiled_protocol"]["property_ast"]
     source = "Authenticate Alice to Bob."
     runtime._contract_store.registry["tasks"]["public-resume-test"] = {

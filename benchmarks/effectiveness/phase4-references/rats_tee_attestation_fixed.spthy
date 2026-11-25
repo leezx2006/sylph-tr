@@ -1,0 +1,26 @@
+theory Phase4_RATS_TEE_Attestation_Fixed
+begin
+
+// Benchmark-owned repair of the Phase-2 reference's fresh/input nonce clash.
+builtins: hashing, signing
+
+rule TEE_Provision:
+  [ Fr(~attest_key), Fr(~reference) ]
+  -->
+  [ !TEEKey($Attester,~attest_key), !ReferenceValue($Verifier,~reference), Out(pk(~attest_key)) ]
+
+rule TEE_Evidence:
+  [ !TEEKey($Attester,key), In(<'challenge',nonce>) ]
+  --[ EvidenceCreated($Attester,nonce) ]->
+  [ Out(<'evidence',$Attester,nonce,sign(h(<'measurement',nonce>),key)>) ]
+
+rule TEE_Appraise:
+  [ !ReferenceValue($Verifier,reference), In(<'evidence',attester,nonce,evidence>) ]
+  --[ AttestationAccepted($Verifier,attester,nonce), FreshnessChecked(nonce) ]->
+  [ Out(<'attestation_result',attester,h(<reference,nonce,evidence>)>) ]
+
+lemma attestation_executable:
+  exists-trace
+  "Ex V A n #i. AttestationAccepted(V,A,n)@i"
+
+end

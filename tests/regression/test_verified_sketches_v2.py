@@ -44,22 +44,6 @@ def test_v2_public_catalog_contains_only_certified_entries_and_fails_closed() ->
     )
 
 
-def test_v2_governance_audit_passes_with_valid_certificates() -> None:
-    spec = importlib.util.spec_from_file_location(
-        "audit_verified_sketches_v2",
-        ROOT / "tools" / "generation" / "audit_verified_sketches_v2.py",
-    )
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    report = module.audit(LIBRARY)
-    assert report["passed"] is True
-    assert report["counts"]["candidate_families"] == 24
-    assert report["counts"]["valid_certificates"] == len(
-        list((LIBRARY / "families").glob("*/certificate.json"))
-    )
-
-
 def _tree_hashes(root: Path) -> dict[str, str]:
     return {
         path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()

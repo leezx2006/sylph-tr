@@ -1,0 +1,99 @@
+theory SylphTR_DpopCore_baseline
+begin
+
+builtins: hashing, signing
+
+rule SetupInitial_method:
+  [ Fr(~initial_method) ]
+  --[ Provisioned_method('Client') ]->
+  [ !Initial_method('Client', ~initial_method) ]
+
+rule SetupInitial_uri:
+  [ Fr(~initial_uri) ]
+  --[ Provisioned_uri('Client') ]->
+  [ !Initial_uri('Client', ~initial_uri) ]
+
+rule SetupLtk_ClientKeySigningPrivateKey:
+  [ Fr(~ltk_ClientKeySigningPrivateKey) ]
+  --[ Registered_ClientKeySigningPrivateKey('Client') ]->
+  [ !Ltk_ClientKeySigningPrivateKey('Client', ~ltk_ClientKeySigningPrivateKey), !Pk_ClientKeySigningPrivateKey('Client', pk(~ltk_ClientKeySigningPrivateKey)), Out(pk(~ltk_ClientKeySigningPrivateKey)) ]
+
+rule SetupLtk_IssuerKeySigningPrivateKey:
+  [ Fr(~ltk_IssuerKeySigningPrivateKey) ]
+  --[ Registered_IssuerKeySigningPrivateKey('AuthorizationServer') ]->
+  [ !Ltk_IssuerKeySigningPrivateKey('AuthorizationServer', ~ltk_IssuerKeySigningPrivateKey), !Pk_IssuerKeySigningPrivateKey('AuthorizationServer', pk(~ltk_IssuerKeySigningPrivateKey)), Out(pk(~ltk_IssuerKeySigningPrivateKey)) ]
+
+rule SetupState_ClientReady:
+  [ !Initial_method('Client', method), !Initial_uri('Client', uri) ]
+  --[ Initialized_ClientReady('Client') ]->
+  [ State_ClientReady('Client', method, uri) ]
+
+rule Step_IssueToken:
+  let
+    TokenBodySent = <'token_type', 'issuer_id', 'client_id', 'resource_id', 'scope_label', ~token_nonce>
+    IssuerSig = sign(TokenBodySent, ltk_IssuerKeySigningPrivateKey)
+    TokenWireSent = <TokenBodySent, IssuerSig>
+  in
+  [ Fr(~token_nonce), !Ltk_IssuerKeySigningPrivateKey('AuthorizationServer', ltk_IssuerKeySigningPrivateKey) ]
+  --[ Event_IssuerAuthorizationRunning('issuer_id', 'client_id', 'resource_id', ~token_nonce, TokenBodySent), Event_HostStepReached_IssueToken(IssuerSig, TokenBodySent, TokenWireSent, ~token_nonce) ]->
+  [ Out(<~token_nonce, TokenBodySent, IssuerSig, TokenWireSent>) ]
+
+rule Step_ClientStart:
+  let
+    ClientWireExpected = <TokenBodySent, IssuerSig>
+  in
+  [ !Initial_method('Client', method), !Initial_uri('Client', uri), State_ClientReady('Client', method, uri), In(<token_nonce, TokenBodySent, IssuerSig, TokenWireSent>) ]
+  --[ Eq(ClientWireExpected, TokenWireSent), Event_HostStepReached_ClientStart(IssuerSig, TokenBodySent, TokenWireSent, method, token_nonce, uri) ]->
+  [ Out(<token_nonce, TokenBodySent, IssuerSig, TokenWireSent, method, uri>), State_ClientPending('Client', token_nonce, TokenBodySent, IssuerSig, TokenWireSent, method, uri) ]
+
+rule Step_ResourceChallenge:
+  let
+    TokenExpectedEarly = <'token_type', 'issuer_id', 'client_id', 'resource_id', 'scope_label', token_nonce>
+    TokenVerified = verify(IssuerSig, TokenExpectedEarly, pk_IssuerKeySigningPrivateKey)
+    ResourceWireExpected = <TokenBodySent, IssuerSig>
+  in
+  [ Fr(~server_nonce), !Pk_IssuerKeySigningPrivateKey('AuthorizationServer', pk_IssuerKeySigningPrivateKey), In(<token_nonce, TokenBodySent, IssuerSig, TokenWireSent, method, uri>) ]
+  --[ Eq(TokenExpectedEarly, TokenBodySent), Eq(ResourceWireExpected, TokenWireSent), Event_HostStepReached_ResourceChallenge(IssuerSig, TokenBodySent, TokenWireSent, method, ~server_nonce, token_nonce, uri), Eq(TokenVerified, true) ]->
+  [ Out(<token_nonce, ~server_nonce>), State_ResourceWindow('ResourceServer', token_nonce, TokenBodySent, IssuerSig, TokenWireSent, method, uri, ~server_nonce) ]
+
+rule Step_ClientProof:
+  let
+    SentAth = h(TokenWireSent)
+    CarriedClientKey = pk(ltk_ClientKeySigningPrivateKey)
+    ProofSent = <CarriedClientKey, 'proof_type', 'client_id', 'resource_id', method, uri, ~jti, server_nonce, SentAth>
+    ProofSig = sign(ProofSent, ltk_ClientKeySigningPrivateKey)
+  in
+  [ !Initial_method('Client', method), !Initial_uri('Client', uri), Fr(~jti), !Ltk_ClientKeySigningPrivateKey('Client', ltk_ClientKeySigningPrivateKey), State_ClientPending('Client', token_nonce, TokenBodySent, IssuerSig, TokenWireSent, method, uri), In(<challenge_token_nonce, server_nonce>) ]
+  --[ Eq(token_nonce, challenge_token_nonce), Event_RequestAgreementRunning('client_id', 'resource_id', method, uri, ~jti, server_nonce, TokenWireSent, CarriedClientKey, ProofSent), Event_ProofSingleAcceptanceRunning('client_id', 'resource_id', method, uri, ~jti, server_nonce, TokenWireSent, CarriedClientKey, ProofSent), Event_HostStepReached_ClientProof(CarriedClientKey, IssuerSig, ProofSent, ProofSig, TokenBodySent, TokenWireSent, ~jti, method, server_nonce, token_nonce, uri) ]->
+  [ Out(<~jti, CarriedClientKey, ProofSent, ProofSig>) ]
+
+rule Step_ResourceAccept:
+  let
+    TokenExpectedFinal = <'token_type', 'issuer_id', 'client_id', 'resource_id', 'scope_label', token_nonce>
+    TokenVerified = verify(IssuerSig, TokenExpectedFinal, pk_IssuerKeySigningPrivateKey)
+    ExpectedAth = h(TokenWireSent)
+    ProofExpected = <CarriedClientKey, 'proof_type', 'client_id', 'resource_id', method, uri, jti, server_nonce, ExpectedAth>
+    registered_key_ProofVerified = pk_ClientKeySigningPrivateKey
+    ProofVerified = verify(ProofSig, ProofExpected, CarriedClientKey)
+  in
+  [ !Pk_ClientKeySigningPrivateKey('Client', pk_ClientKeySigningPrivateKey), !Pk_IssuerKeySigningPrivateKey('AuthorizationServer', pk_IssuerKeySigningPrivateKey), State_ResourceWindow('ResourceServer', token_nonce, TokenBodySent, IssuerSig, TokenWireSent, method, uri, server_nonce), In(<jti, CarriedClientKey, ProofSent, ProofSig>) ]
+  --[ Eq(TokenExpectedFinal, TokenBodySent), Eq(ProofExpected, ProofSent), Eq(CarriedClientKey, registered_key_ProofVerified), Event_IssuerAuthorizationCommit('issuer_id', 'client_id', 'resource_id', token_nonce, TokenBodySent), Event_RequestAgreementCommit('client_id', 'resource_id', method, uri, jti, server_nonce, TokenWireSent, CarriedClientKey, ProofSent), Event_ProofSingleAcceptanceCommit('client_id', 'resource_id', method, uri, jti, server_nonce, TokenWireSent, CarriedClientKey, ProofSent), Event_HostStepReached_ResourceAccept(CarriedClientKey, IssuerSig, ProofSent, ProofSig, TokenBodySent, TokenWireSent, jti, method, server_nonce, token_nonce, uri), Eq(TokenVerified, true), Eq(ProofVerified, true) ]->
+  [  ]
+
+restriction Equality:
+  "All x y #i. (Eq(x, y) @ #i) ==> (x = y)"
+
+lemma HostDerivedExecutability:
+  exists-trace
+  "Ex IssuerSig TokenBodySent TokenWireSent token_nonce method uri server_nonce CarriedClientKey ProofSent ProofSig jti #i #j #k #l #m. (Event_HostStepReached_IssueToken(IssuerSig, TokenBodySent, TokenWireSent, token_nonce) @ #i & Event_HostStepReached_ClientStart(IssuerSig, TokenBodySent, TokenWireSent, method, token_nonce, uri) @ #j & Event_HostStepReached_ResourceChallenge(IssuerSig, TokenBodySent, TokenWireSent, method, server_nonce, token_nonce, uri) @ #k & Event_HostStepReached_ClientProof(CarriedClientKey, IssuerSig, ProofSent, ProofSig, TokenBodySent, TokenWireSent, jti, method, server_nonce, token_nonce, uri) @ #l & Event_HostStepReached_ResourceAccept(CarriedClientKey, IssuerSig, ProofSent, ProofSig, TokenBodySent, TokenWireSent, jti, method, server_nonce, token_nonce, uri) @ #m & #i < #j & #j < #k & #k < #l & #l < #m)"
+
+lemma IssuerAuthorization:
+  "All token_nonce TokenBodySent #j. (Event_IssuerAuthorizationCommit('issuer_id', 'client_id', 'resource_id', token_nonce, TokenBodySent) @ #j) ==> (Ex #i. (Event_IssuerAuthorizationRunning('issuer_id', 'client_id', 'resource_id', token_nonce, TokenBodySent) @ #i & #i < #j))"
+
+lemma RequestAgreement:
+  "All method uri jti server_nonce TokenWireSent CarriedClientKey ProofSent #j. (Event_RequestAgreementCommit('client_id', 'resource_id', method, uri, jti, server_nonce, TokenWireSent, CarriedClientKey, ProofSent) @ #j) ==> (Ex #i. (Event_RequestAgreementRunning('client_id', 'resource_id', method, uri, jti, server_nonce, TokenWireSent, CarriedClientKey, ProofSent) @ #i & #i < #j))"
+
+lemma ProofSingleAcceptance:
+  "All method uri jti server_nonce TokenWireSent CarriedClientKey ProofSent #j. (Event_ProofSingleAcceptanceCommit('client_id', 'resource_id', method, uri, jti, server_nonce, TokenWireSent, CarriedClientKey, ProofSent) @ #j) ==> (Ex #i. (Event_ProofSingleAcceptanceRunning('client_id', 'resource_id', method, uri, jti, server_nonce, TokenWireSent, CarriedClientKey, ProofSent) @ #i & #i < #j & not (Ex #i2. (Event_ProofSingleAcceptanceCommit('client_id', 'resource_id', method, uri, jti, server_nonce, TokenWireSent, CarriedClientKey, ProofSent) @ #i2 & not (#j = #i2)))))"
+
+end

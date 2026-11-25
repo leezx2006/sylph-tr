@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from sylph_tr.generation.direct_tamarin_state import DirectTamarinState
-from sylph_tr.generation.direct_tamarin_types import FactKind
-from sylph_tr.generation.direct_tamarin_types import RulePosition
-from sylph_tr.generation.direct_tamarin_types import canonical_sha256
+from sylph_tr.domain.msr_state import DirectTamarinState
+from sylph_tr.domain.msr_types import FactKind
+from sylph_tr.domain.msr_types import RulePosition
+from sylph_tr.domain.msr_types import canonical_sha256
 
 
 @dataclass(frozen=True, slots=True)

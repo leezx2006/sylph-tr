@@ -1,0 +1,89 @@
+theory SylphTR_AuthenticatedDHDerivedEnvelopeControl
+begin
+
+builtins: diffie-hellman, hashing, signing, symmetric-encryption
+
+rule SetupLtk_AuthABSigningPrivateKey:
+  [ Fr(~ltk_AuthABSigningPrivateKey) ]
+  --[ Registered_AuthABSigningPrivateKey('Alice') ]->
+  [ !Ltk_AuthABSigningPrivateKey('Alice', ~ltk_AuthABSigningPrivateKey), !Pk_AuthABSigningPrivateKey('Alice', pk(~ltk_AuthABSigningPrivateKey)), Out(pk(~ltk_AuthABSigningPrivateKey)) ]
+
+rule SetupLtk_AuthBASigningPrivateKey:
+  [ Fr(~ltk_AuthBASigningPrivateKey) ]
+  --[ Registered_AuthBASigningPrivateKey('Bob') ]->
+  [ !Ltk_AuthBASigningPrivateKey('Bob', ~ltk_AuthBASigningPrivateKey), !Pk_AuthBASigningPrivateKey('Bob', pk(~ltk_AuthBASigningPrivateKey)), Out(pk(~ltk_AuthBASigningPrivateKey)) ]
+
+rule Step_AliceInitiate:
+  let
+    alice_share = 'g' ^ ~alice_exponent
+  in
+  [ Fr(~nonce_a), Fr(~alice_exponent) ]
+  --[ Event_HostStepReached_AliceInitiate(~alice_exponent, alice_share, ~nonce_a) ]->
+  [ Out(<~nonce_a, alice_share>), State_AwaitBob('Alice', ~nonce_a, ~alice_exponent, alice_share) ]
+
+rule Step_BobRespond:
+  let
+    bob_share = 'g' ^ ~bob_exponent
+    BASent = <'direction_ba', 'alice_id', 'bob_id', nonce_a, ~nonce_b, alice_share, bob_share>
+    evidenceBA = sign(BASent, ltk_AuthBASigningPrivateKey)
+  in
+  [ Fr(~nonce_b), Fr(~bob_exponent), !Ltk_AuthBASigningPrivateKey('Bob', ltk_AuthBASigningPrivateKey), In(<nonce_a, alice_share>) ]
+  --[ Event_BAInjectiveRunning('alice_id', 'bob_id', nonce_a, ~nonce_b, alice_share, bob_share, BASent), Event_BAAgreementRunning('alice_id', 'bob_id', nonce_a, ~nonce_b, alice_share, bob_share, BASent), Event_HostStepReached_BobRespond(BASent, alice_share, ~bob_exponent, bob_share, evidenceBA, nonce_a, ~nonce_b) ]->
+  [ Out(<~nonce_b, bob_share, BASent, evidenceBA>), State_AwaitAlice('Bob', nonce_a, ~nonce_b, ~bob_exponent, alice_share, bob_share) ]
+
+rule Step_AliceAcceptRespond:
+  let
+    BAExpected = <'direction_ba', 'alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share>
+    verifiedBA = verify(evidenceBA, BAExpected, pk_AuthBASigningPrivateKey)
+    session_key = (bob_share) ^ alice_exponent
+    localCipherKey = h(session_key)
+    ABSent = <'direction_ab', 'alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share>
+    evidenceAB = sign(ABSent, ltk_AuthABSigningPrivateKey)
+    encryptedAB = senc(ABSent, localCipherKey)
+  in
+  [ !Ltk_AuthABSigningPrivateKey('Alice', ltk_AuthABSigningPrivateKey), !Pk_AuthBASigningPrivateKey('Bob', pk_AuthBASigningPrivateKey), State_AwaitBob('Alice', nonce_a, alice_exponent, alice_share), In(<nonce_b, bob_share, BASent, evidenceBA>) ]
+  --[ Eq(BAExpected, BASent), Event_AliceSessionSecrecySecret(nonce_a, nonce_b, session_key), Event_BAInjectiveCommit('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, BASent), Event_BAAgreementCommit('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, BASent), Event_ABInjectiveRunning('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, ABSent), Event_ABAgreementRunning('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, ABSent), Event_EnvelopeAgreementRunning('alice_id', 'bob_id', nonce_a, nonce_b, ABSent), Event_HostStepReached_AliceAcceptRespond(ABSent, BASent, alice_exponent, alice_share, bob_share, encryptedAB, evidenceAB, evidenceBA, nonce_a, nonce_b), Eq(verifiedBA, true) ]->
+  [ Out(<ABSent, evidenceAB, encryptedAB>) ]
+
+rule Step_BobAccept:
+  let
+    ABExpected = <'direction_ab', 'alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share>
+    verifiedAB = verify(evidenceAB, ABExpected, pk_AuthABSigningPrivateKey)
+    session_key = (alice_share) ^ bob_exponent
+    localCipherKey = h(session_key)
+    envelopeRecovered = sdec(encryptedAB, localCipherKey)
+    verifiedEnvelope = 'verified'
+  in
+  [ !Pk_AuthABSigningPrivateKey('Alice', pk_AuthABSigningPrivateKey), State_AwaitAlice('Bob', nonce_a, nonce_b, bob_exponent, alice_share, bob_share), In(<ABSent, evidenceAB, encryptedAB>) ]
+  --[ Eq(ABExpected, ABSent), Event_BobSessionSecrecySecret(nonce_a, nonce_b, session_key), Eq(encryptedAB, senc(envelopeRecovered, localCipherKey)), Eq(envelopeRecovered, ABExpected), Eq(encryptedAB, senc(envelopeRecovered, localCipherKey)), Event_EnvelopeAgreementCommit('alice_id', 'bob_id', nonce_a, nonce_b, envelopeRecovered), Event_ABInjectiveCommit('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, ABSent), Event_ABAgreementCommit('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, ABSent), Event_HostStepReached_BobAccept(ABSent, alice_share, bob_exponent, bob_share, encryptedAB, evidenceAB, nonce_a, nonce_b), Eq(verifiedAB, true) ]->
+  [  ]
+
+restriction Equality:
+  "All x y #i. (Eq(x, y) @ #i) ==> (x = y)"
+
+lemma HostDerivedExecutability:
+  exists-trace
+  "Ex alice_exponent alice_share nonce_a BASent bob_exponent bob_share evidenceBA nonce_b ABSent encryptedAB evidenceAB #i #j #k #l. (Event_HostStepReached_AliceInitiate(alice_exponent, alice_share, nonce_a) @ #i & Event_HostStepReached_BobRespond(BASent, alice_share, bob_exponent, bob_share, evidenceBA, nonce_a, nonce_b) @ #j & Event_HostStepReached_AliceAcceptRespond(ABSent, BASent, alice_exponent, alice_share, bob_share, encryptedAB, evidenceAB, evidenceBA, nonce_a, nonce_b) @ #k & Event_HostStepReached_BobAccept(ABSent, alice_share, bob_exponent, bob_share, encryptedAB, evidenceAB, nonce_a, nonce_b) @ #l & #i < #j & #j < #k & #k < #l)"
+
+lemma BAInjective:
+  "All nonce_a nonce_b alice_share bob_share BASent #j. (Event_BAInjectiveCommit('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, BASent) @ #j) ==> (Ex #i. (Event_BAInjectiveRunning('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, BASent) @ #i & #i < #j & not (Ex #i2. (Event_BAInjectiveCommit('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, BASent) @ #i2 & not (#j = #i2)))))"
+
+lemma BAAgreement:
+  "All nonce_a nonce_b alice_share bob_share BASent #j. (Event_BAAgreementCommit('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, BASent) @ #j) ==> (Ex #i. (Event_BAAgreementRunning('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, BASent) @ #i & #i < #j))"
+
+lemma ABInjective:
+  "All nonce_a nonce_b alice_share bob_share ABSent #j. (Event_ABInjectiveCommit('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, ABSent) @ #j) ==> (Ex #i. (Event_ABInjectiveRunning('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, ABSent) @ #i & #i < #j & not (Ex #i2. (Event_ABInjectiveCommit('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, ABSent) @ #i2 & not (#j = #i2)))))"
+
+lemma ABAgreement:
+  "All nonce_a nonce_b alice_share bob_share ABSent #j. (Event_ABAgreementCommit('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, ABSent) @ #j) ==> (Ex #i. (Event_ABAgreementRunning('alice_id', 'bob_id', nonce_a, nonce_b, alice_share, bob_share, ABSent) @ #i & #i < #j))"
+
+lemma AliceSessionSecrecy:
+  "All nonce_a nonce_b session_key #i. (Event_AliceSessionSecrecySecret(nonce_a, nonce_b, session_key) @ #i) ==> (not (Ex #j. K(session_key) @ #j))"
+
+lemma BobSessionSecrecy:
+  "All nonce_a nonce_b session_key #i. (Event_BobSessionSecrecySecret(nonce_a, nonce_b, session_key) @ #i) ==> (not (Ex #j. K(session_key) @ #j))"
+
+lemma EnvelopeAgreement:
+  "All agreement_value_0 agreement_value_1 agreement_value_2 agreement_value_3 agreement_value_4 #j. (Event_EnvelopeAgreementCommit(agreement_value_0, agreement_value_1, agreement_value_2, agreement_value_3, agreement_value_4) @ #j) ==> (Ex #i. (Event_EnvelopeAgreementRunning(agreement_value_0, agreement_value_1, agreement_value_2, agreement_value_3, agreement_value_4) @ #i & #i < #j))"
+
+end

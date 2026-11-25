@@ -1,0 +1,27 @@
+theory Phase2_MLKEM_Handshake
+begin
+
+// Independent post-quantum ML-KEM pattern derived from FIPS 203 concepts.
+functions: pk/1, encap/2, decap/2, kdf/2
+equations: decap(encap(ss,pk(sk)),sk) = ss
+
+rule PQ_Server_Key:
+  [ Fr(~sk) ]
+  --[ PQKeyCreated($S,pk(~sk)) ]->
+  [ !PQSecret($S,~sk), Out(pk(~sk)) ]
+
+rule PQ_Client_Encap:
+  [ Fr(~ss), In(pkS) ]
+  --[ PQClientSession($C,$S,kdf(~ss,pkS)) ]->
+  [ Out(encap(~ss,pkS)), ClientPQ($C,$S,kdf(~ss,pkS)) ]
+
+rule PQ_Server_Decap:
+  [ !PQSecret($S,sk), In(ciphertext) ]
+  --[ PQServerSession($S,decap(ciphertext,sk)) ]->
+  [ ServerPQ($S,decap(ciphertext,sk)) ]
+
+lemma pq_executable:
+  exists-trace
+  "Ex C S k #i. PQClientSession(C,S,k)@i"
+
+end

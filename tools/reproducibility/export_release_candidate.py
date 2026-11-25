@@ -1,100 +1,54 @@
-#!/usr/bin/env python3
-"""Export the intended clean-checkout contents without touching the Git index."""
-
+"""Export checked current sources, without Git history or machine-local data."""
 from __future__ import annotations
-
 import argparse
-import importlib.util
+import json
 from pathlib import Path
 import shutil
-import subprocess
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from release_support import confined_file, inspect, sha256_file, verify_snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
-AUDIT_SCRIPT = ROOT / "tools" / "reproducibility" / "audit_file_ownership.py"
 
 
-def _audit_module():
-    spec = importlib.util.spec_from_file_location("audit_file_ownership", AUDIT_SCRIPT)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def tracked_paths() -> set[str]:
-    completed = subprocess.run(
-        ["git", "-c", "core.quotePath=false", "ls-files", "-z"],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-    )
-    return {
-        item.decode("utf-8").replace("\\", "/")
-        for item in completed.stdout.split(b"\0")
-        if item
-    }
-
-
-def is_deleted_status(state: str) -> bool:
-    return "D" in state
-
-
-def export(target: Path) -> dict[str, object]:
-    target = target.resolve()
-    if target.exists() and any(target.iterdir()):
-        raise ValueError("target must be absent or empty")
-    target.mkdir(parents=True, exist_ok=True)
-    audit = _audit_module().audit()
-    extra = {
-        str(item["path"])
-        for item in audit["records"]
-        if item["category"] in {"ordinary_git", "git_lfs"}
-    }
-    deleted = {
-        str(item["path"])
-        for item in audit["records"]
-        if is_deleted_status(str(item["git_status"]))
-    }
-    candidates = tracked_paths().union(extra).difference(deleted)
-    copied = 0
-    total_bytes = 0
-    for relative in sorted(candidates):
-        source = ROOT / relative
-        if not source.is_file():
-            continue
-        destination = target / relative
+def export(target: Path, *, root: Path = ROOT) -> dict:
+    root, target = root.resolve(), target.resolve()
+    if target == root or root.is_relative_to(target):
+        raise ValueError("target must not contain or equal the source repository")
+    if target.exists():
+        raise ValueError("target must not exist; exports never overwrite prior results")
+    report = inspect(root)
+    if not report["ok"]:
+        raise ValueError("Release preflight failed: " + json.dumps(report["errors"], ensure_ascii=False))
+    target.mkdir(parents=True)
+    for row in report["files"]:
+        source = confined_file(root, row["path"])
+        destination = target / row["path"]
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination)
-        copied += 1
-        total_bytes += source.stat().st_size
-    forbidden = [
-        ".env",
-        "knowledge_base/sources",
-        "knowledge_base/vector_store/model_cache",
-        "knowledge_base/vector_store/vectors.faiss",
-        "knowledge_base/vector_store/metadata.sqlite3",
-        "benchmark/upstream",
-        "artifacts",
-    ]
-    leaked = [path for path in forbidden if (target / path).exists()]
-    if leaked:
-        raise RuntimeError(f"release export contains forbidden local paths: {leaked}")
-    return {
-        "target": str(target),
-        "files": copied,
-        "bytes": total_bytes,
-        "untracked_release_files": len(extra),
-        "forbidden_paths_absent": True,
-    }
+        if destination.stat().st_size != row["bytes"] or sha256_file(destination) != row["sha256"]:
+            raise RuntimeError("Source changed during export: " + row["path"])
+    (target / "release-snapshot.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    verification = verify_snapshot(target)
+    if not verification["ok"]:
+        raise RuntimeError("Export integrity failed: " + json.dumps(verification["errors"]))
+    return {"target": str(target), "files": report["file_count"], "bytes": report["bytes"],
+            "lfs_files": sum(row["lfs"] for row in report["files"]),
+            "source_tree_sha256": report["source_tree_sha256"], "forbidden_paths_absent": True,
+            "git_index_modified": False, "published": False}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", type=Path)
     args = parser.parse_args()
-    print(export(args.target))
-    return 0
+    try:
+        print(json.dumps(export(args.target), ensure_ascii=False))
+        return 0
+    except (ValueError, OSError, RuntimeError) as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))
+        return 2
 
 
 if __name__ == "__main__":

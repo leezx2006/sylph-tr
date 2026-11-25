@@ -5,6 +5,20 @@ from sylph_tr.hashing import canonical_sha256
 AUTH_STRENGTHS = ('noninjective_agreement', 'injective_agreement')
 
 
+def verification_dependency_sha256(plan, target, selected, provenance=None):
+    """Bind a human relation choice to its transitive semantic inputs."""
+    from sylph_tr.requirements.review_dependencies import dependency_digest
+    bound = deepcopy(plan)
+    goal = next((r for r in bound.get('security_intents', [])
+                 if target == f"security_intents/{r.get('goal_id')}/verified_ref"), None)
+    if goal is None:
+        raise ValueError('review.choice.target: current goal verification field required')
+    # Selection itself has not been patched in the parent yet. Bind the same
+    # selected interpretation before and after that atomic user transaction.
+    goal['verified_ref'] = selected
+    return dependency_digest(bound, target.rsplit('/', 1)[0], provenance)
+
+
 def is_auth_choice(target):
     parts = target.split('/')
     return len(parts) == 3 and parts[0] == 'security_intents' and parts[2] == 'kind'
@@ -50,9 +64,9 @@ def review_items(issues, plan, source_sha256):
 def verification_candidates(plan, target, provenance, context=None):
     """Conservative structural compatibility, not source entailment.
 
-    This plan schema has no independent goal participants/session. Their absence
-    is exposed; a user must state goal context before connecting an existing
-    witness. Never infer intended goal participants backwards from a witness.
+    Goal participants, source session and acceptance policy are declared first.
+    A user must state the same context before connecting a witness; candidate
+    selection never supplies missing goal context or forces a linear policy.
     """
     goal = next((r for r in plan.get('security_intents', []) if target == f"security_intents/{r.get('goal_id')}/verified_ref"), None)
     if not goal: return []
@@ -88,17 +102,29 @@ def verification_candidates(plan, target, provenance, context=None):
         if auth.get('kind') not in ('signature', 'mac'): unknown.append('验证操作种类未明确或不支持')
         if auth.get('producer_role') not in roles or auth.get('verifier_role') not in roles:
             unknown.append('认证参与者未完整声明')
+        if not goal.get('claimant_role') or not goal.get('verifier_role') or not goal.get('session_ref'):
+            unknown.append('安全目标的独立主体或会话范围尚未声明')
+        elif auth.get('producer_role') != goal['claimant_role'] or auth.get('verifier_role') != goal['verifier_role']:
+            incompatible.append('验证依据与独立声明的目标参与方不一致')
         if auth.get('verification_trust_source') not in ('registered', 'certificate', 'initial'):
             unknown.append('密钥信任来源未明确')
         paths = [target.rsplit('/', 1)[0], f"authentications/{auth['authentication_id']}"]
         paths += [f'transcripts/{f}' if f in transcripts else f'base_values/{f}' for f in fields]
         if not all(cited(p) for p in paths): unknown.append('目标、认证关系或数据缺少可定位来源')
-        fresh = {f for f in fields if bases.get(f, {}).get('source') == 'fresh'}
+        acceptance = next((r for r in plan.get('behavior_constraints', [])
+            if r.get('constraint_id') == goal.get('acceptance_id') and r.get('kind') == 'accept'), {})
+        policy = acceptance.get('state_access')
         states = [s for s in plan.get('states', []) if s.get('owner') == auth.get('verifier_role')
-            and s.get('lifecycle') == 'linear' and fresh and fresh <= set(s.get('fields') or [])
+            and s.get('state_id') == acceptance.get('state_id')
+            and policy in ('consume_state', 'read_persistent_state')
+            and s.get('lifecycle') == ('persistent' if policy == 'read_persistent_state' else 'linear')
+            and goal.get('session_ref') in (s.get('fields') or [])
             and auth.get('verifier_role') in s.get('access_roles', [s.get('owner')])
             and cited(f"states/{s.get('state_id')}")]
         if not states: unknown.append('无法确定验证方持有的当前会话状态；需要补充或人工专项审核')
+        if goal.get('session_ref'):
+            states = [s for s in states if goal['session_ref'] in (s.get('fields') or [])]
+            if not states: incompatible.append('验证状态未绑定目标明确声明的会话范围')
         structurally_compatible = not unknown and not incompatible
         expected_keys = {'producer_role', 'verifier_role', 'kind', 'message_ref', 'state_id'}
         if context is None:
@@ -129,6 +155,21 @@ def normalize_unknown_policies(plan):
             if isinstance(row, dict) and (group == 'encryptions' or row.get('kind') == 'signature'):
                 row.setdefault('key_initialization', None)
                 if group == 'authentications': row.setdefault('key_pair_id', None)
+            if isinstance(row, dict) and group == 'authentications' and row.get('kind') == 'mac':
+                row.setdefault('shared_key_id', None)
+                row.setdefault('verification_key_id', None)
+    for row in plan.get('security_intents', []) if isinstance(plan.get('security_intents'), list) else []:
+        if isinstance(row, dict) and row.get('kind') in ('injective_agreement', 'noninjective_agreement', 'session_key_consistency'):
+            for field in ('claimant_role', 'verifier_role', 'session_ref', 'acceptance_id'):
+                row.setdefault(field, None)
+    for row in plan.get('shared_keys', []) if isinstance(plan.get('shared_keys'), list) else []:
+        if isinstance(row, dict) and row.get('kind') == 'initial':
+            for field in ('initialization', 'instance_scope'):
+                row.setdefault(field, None)
+    for row in plan.get('states', []) if isinstance(plan.get('states'), list) else []:
+        if isinstance(row, dict) and row.get('initial') is True:
+            row.setdefault('initialization', None)
+            row.setdefault('initialization_scope', None)
 
 
 def pending_choice_values(target, indexed):

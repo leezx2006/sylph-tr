@@ -1,0 +1,191 @@
+{
+  "status": "sylphtr_interpretation_round_1_closed",
+  "autosm_commit": "c0fd24320cbadea32e97012436395921a67f0516",
+  "crypformbench_commit": "b5540654533dbb7a491ece75e50c8da67defc604",
+  "seeds": [
+    19,
+    43,
+    71
+  ],
+  "shared_model_stage": "natural language to intermediate representation",
+  "sylphtr_codegen": {
+    "model": "Qwen2.5-Coder-7B-Instruct",
+    "adapter": "V8; fixed across general models; disabled only in no-lora"
+  },
+  "experiments": {
+    "system": [
+      "full",
+      "autosm"
+    ],
+    "direct_generation": [
+      "full",
+      "direct"
+    ],
+    "ablation": [
+      "full",
+      "no-lora",
+      "no-rag",
+      "no-plan-input",
+      "no-feedback",
+      "raw-query"
+    ]
+  },
+  "general_model_blocks": [
+    {
+      "conditions": [
+        "full",
+        "autosm",
+        "direct",
+        "no-lora",
+        "no-rag",
+        "no-plan-input",
+        "no-feedback",
+        "raw-query"
+      ],
+      "model_family": "GPT-5.6 Sol",
+      "resolved_deployment": null,
+      "access_verified": true,
+      "verification_scope": "Short CLI connectivity probe succeeded; all 18 structured protocol requests reported connection failure without usage; deployment identity unavailable",
+      "request_model": "gpt-5.6-sol",
+      "role": "primary",
+      "request_parameters": {
+        "reasoning_effort": "ultra"
+      },
+      "transport": "codex_app_cli"
+    },
+    {
+      "conditions": [
+        "full",
+        "autosm",
+        "direct"
+      ],
+      "model_family": "GPT-6 Astra",
+      "resolved_deployment": null,
+      "access_verified": true,
+      "role": "paired_replication",
+      "request_parameters": {
+        "reasoning_effort": "ultra"
+      },
+      "request_model": "gpt-6-astra",
+      "transport": "codex_app_cli",
+      "verification_scope": "CLI request with specified model/effort returned structured output; deployment identity unavailable"
+    }
+  ],
+  "protocols": [
+    {
+      "protocol": "Example",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/Example.txt",
+      "sha256": "529cb713c1ca749d9f052f149cb53ae2a322f22b2ea1eb5e094b0e299a81792e"
+    },
+    {
+      "protocol": "Toy",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/Toy.txt",
+      "sha256": "d73de94083c33e9d4ae4dd8ec9a72ff0fa8904b5a19a3703fd5224a6d4b3c945"
+    },
+    {
+      "protocol": "NSPK",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/NSPK.txt",
+      "sha256": "4307a121842cb96487d1ff4b302b19a5790403561436ca3366221e81383a6dd7"
+    },
+    {
+      "protocol": "NSSK",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/NSSK.txt",
+      "sha256": "ab2816df16c40485f309423c6fe3272bb508b7384c6eae4b728d938a94469886"
+    },
+    {
+      "protocol": "sigfox",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/sigfox.txt",
+      "sha256": "91c2e8f211ce1b2cfed2ff027cfc99bfdd87b6b247af6467b9a6f9ab7014af0e"
+    },
+    {
+      "protocol": "LAK06",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/LAK06.txt",
+      "sha256": "cec658db44c7b25c86b2dc90d0efbbe6adc2ef087f1b592212f0a5633c1b0106"
+    },
+    {
+      "protocol": "Naxos",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/Naxos.txt",
+      "sha256": "1b30205bb1e3f79fd4f62f9ec3d13b9add6b695c0f7e925a54ed5f2e0ae739cb"
+    },
+    {
+      "protocol": "CCITT-X509-1",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/CCITT-X509-1.txt",
+      "sha256": "a1cee530d4fa4079a4c1fa683b83aa94742f77abd7e2d1144b8e934197c73fac"
+    },
+    {
+      "protocol": "SSH",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/SSH.txt",
+      "sha256": "05b46053b7157f58e8fedf413ee40cb4ca228b54a9de39c061f457e8e8ca82f5"
+    },
+    {
+      "protocol": "EDHOC",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/EDHOC.txt",
+      "sha256": "5919c886f8547440e345a6f4969d9ec85f7f8618607a2f0bd169d99cacceec3b"
+    },
+    {
+      "protocol": "KEMTLS",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/KEMTLS.txt",
+      "sha256": "9d41171b924d992472194331f6abf1a2c2e06a307911540a0dfb1c8e4884bd29"
+    },
+    {
+      "protocol": "Yahalom",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/Yahalom.txt",
+      "sha256": "c07ea3490fabc016cab57b8c64803ee9b39cf5dad18b1570b355037e5656fb71"
+    },
+    {
+      "protocol": "Kao-Chow v1",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/Kao-Chow v1.txt",
+      "sha256": "0ffae66ec5a569930037b7a89af153f2479e13877a5eb1e3ded844b84f03c066"
+    },
+    {
+      "protocol": "SPLICE",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/SPLICE.txt",
+      "sha256": "bf6cb92b965226ea6aeb1e0a6ae006cf4c8fbdd50a1234d50f689e220feb7cf3"
+    },
+    {
+      "protocol": "Otway-Rees",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/Otway-Rees.txt",
+      "sha256": "3112acee80bdf1ca2504e190aa0b22aa73dee61aa2a273333a28a4227b450bf9"
+    },
+    {
+      "protocol": "Woo-Lam",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/Woo-Lam.txt",
+      "sha256": "e71d3eccb43eb892ed17ed44ad8e2847c1080e818b3e7ff00e1480c9796c32cc"
+    },
+    {
+      "protocol": "Denning-Sacco",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/Denning-Sacco.txt",
+      "sha256": "b5f05cccf597e1afc8cd9abb87951fa7cd74d9fd83d5a466d4c7806dd21d5690"
+    },
+    {
+      "protocol": "Neuman-Stubblebine",
+      "path": "artifacts/autosm18-20261018-inputs/benchmark/Neuman-Stubblebine.txt",
+      "sha256": "1ebdcf49652c458280ce93ee57e48596b05fe5e01deb9a6da24bd626cff73130"
+    }
+  ],
+  "autosm_paper_models": [
+    "GPT-3.5-turbo",
+    "GPT-4",
+    "GPT-4o",
+    "Google Gemini-pro"
+  ],
+  "autosm_paper": "https://doi.org/10.1109/ICSE55347.2025.00197",
+  "parameter_scope": "per model block: shared by both IR frontends and direct generation",
+  "seed_policy": "replicate IDs; send a seed only when supported",
+  "active_run": "artifacts/autosm18-cli-ultra-20261123",
+  "active_batch": {
+    "status": "closed; 36 submitted, 36 terminal statuses",
+    "summary": "artifacts/autosm18-cli-ultra-20261123/summary.json",
+    "models": [
+      "gpt-5.6-sol",
+      "gpt-6-astra"
+    ],
+    "arm": "sylphtr interpretation shared by experiments 1 and 2",
+    "reasoning_effort": "ultra",
+    "replicates": [
+      19
+    ],
+    "protocols_per_model": 18,
+    "later_replicates": "await usage review and user decision"
+  }
+}

@@ -13,20 +13,66 @@ import pytest
 
 from integration.test_retrieval_search_server import runtime  # noqa: F401
 from unit.test_semantic_action_plan import base_environment, base_plan
+from current_requirements import current_import_fixture
 from sylph_tr.benchmark import server as api
 from sylph_tr.benchmark.candidate_property_binding import bind_property_documents
 from sylph_tr.benchmark.local_repair import previous_patch_feedback
+from sylph_tr.evaluation.local_repair import repair_levels, record_repair_revalidation, repair_statistics
 from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan, SemanticActionError
 from sylph_tr.hashing import canonical_sha256
 
 
 AUTHORITY = "offline_control_flow_fixture_not_a_tamarin_or_llm_result"
+SOURCE = "Public synthetic repair test: Alice authenticates to Bob."
+
+
+@pytest.mark.parametrize('outcome,complete,accepted', [
+    ('all_proved', True, False), ('falsified', True, False), ('unknown', False, False),
+    ('tool_error', False, False), ('stale_model', False, False), ('missing_goal', False, False),
+    ('forged_acceptance', True, False), ('strict_host_result', True, True), ('missing_static', False, False),
+])
+def test_repair_layers_require_complete_bound_results_for_every_target(outcome, complete, accepted):
+    environment, plan = _environment(), base_plan()
+    statuses = {'L2': outcome} if outcome in {'falsified', 'unknown', 'tool_error'} else {}
+    result = _proof_result(environment, plan, statuses)
+    if outcome == 'stale_model': result['model_sha256'] = '0' * 64
+    if outcome == 'missing_goal': result['proofs'].pop()
+    if outcome == 'missing_static': result['static_check'] = None
+    if outcome in {'forged_acceptance', 'strict_host_result'}:
+        result.update(status='verified', accepted=True)
+    if outcome == 'strict_host_result':
+        result.update(semantic_fidelity_passed=True, strict_acceptance={'passed':True}, unified_verdict={'accepted':True})
+    attempt = {'repair_levels': repair_levels(template_applicable=True, delta_compliant=True)}
+    record_repair_revalidation(attempt, plan, environment, result)
+    assert attempt['repair_levels'] == dict(template_applicable=True, delta_compliant=True,
+        full_elaboration_succeeded=True, revalidation_completed=complete, task_accepted=accepted)
+    assert attempt['accepted'] is accepted and attempt['strict_acceptance_granted'] is accepted
+    assert attempt['revalidated_candidate_sha256'] == canonical_sha256(plan)
+    assert repair_statistics([attempt])['task_accepted'] == int(accepted)
+
+
+def test_old_candidate_proofs_do_not_complete_a_new_repair_layer():
+    environment, plan = _environment(), base_plan()
+    result = _proof_result(environment, plan, {})
+    attempt = {'repair_levels': repair_levels(template_applicable=True, delta_compliant=True)}
+    record_repair_revalidation(attempt, _with_guard(plan, 'AliceResponse'), environment, result)
+    assert attempt['repair_levels']['full_elaboration_succeeded'] is True
+    assert attempt['repair_levels']['revalidation_completed'] is False
+    assert attempt['accepted'] is False
 
 
 def _environment():
-    result = base_environment()
+    result = current_import_fixture(base_environment(), SOURCE)
     goal = result["security_goals"][0]
     result["security_goals"] = [{**deepcopy(goal), "id": identifier} for identifier in ("L0", "L1", "L2")]
+    semantics = result['source_semantics']
+    context = semantics['goal_contexts'][0]
+    acceptance = next(c for c in semantics['behavior_constraints'] if c['kind'] == 'accept')
+    semantics['goal_contexts'] = [{**deepcopy(context), 'goal_id': identifier,
+        'acceptance_id': identifier+'Acceptance'} for identifier in ('L0', 'L1', 'L2')]
+    semantics['behavior_constraints'] = [c for c in semantics['behavior_constraints'] if c['kind'] != 'accept'] + [
+        {**deepcopy(acceptance), 'constraint_id': identifier+'Acceptance', 'goal_id': identifier}
+        for identifier in ('L0', 'L1', 'L2')]
     return result
 
 
@@ -35,10 +81,12 @@ def _step(plan, identifier):
 
 
 def _with_guard(plan, identifier):
-    # A legal, identity-changing edit for driver tests; not a security repair.
+    # Reorder independent local operations inside the same declared atomic
+    # group. It changes candidate identity without inventing a source check.
     result = deepcopy(plan)
-    _step(result, identifier)["operations"].insert(1, {
-        "kind": "compare_bound_field", "left_ref": "alice_id", "right_ref": "alice_id"})
+    operations = _step(result, identifier)['operations']
+    left, right = {'AliceResponse': (2, 3), 'BobChallenge': (1, 2), 'BobAccept': (0, 1)}[identifier]
+    operations[left], operations[right] = operations[right], operations[left]
     return result
 
 
@@ -104,12 +152,56 @@ def _proof_result(environment, plan, statuses, *, selected_step="AliceResponse")
 
 def _execute(runtime, environment):
     job = runtime.start_semantic_action_workflow({
-        "natural_language": "Public synthetic repair test: Alice authenticates to Bob.",
+        "natural_language": SOURCE,
         "requirement_environment": environment, "provider": "deepseek",
         "executable_operator_mode": False, "operator_cegis_enabled": False, "text_rag_enabled": False,
     })
     runtime._execute_semantic_action_workflow(job.workflow_id, threading.Event())
     return runtime.get_generation_workflow(job.workflow_id)
+
+
+@pytest.fixture
+def authorized_proof_progress_driver(monkeypatch):
+    """Exercise the driver *after* an explicit synthetic edit authorization.
+
+    Production intentionally rejects arbitrary verifier.proof_rejected edits.
+    These tests isolate the subsequent monotonic-progress policy with one
+    authorized local operation permutation, never counterfeit a host proof receipt or
+    claim that proof failure itself authorizes a real protocol redesign.
+    """
+    from sylph_tr.runtime.workflow.stages import semantic_execution_local_repair as stage
+    real_build, real_validate = stage.build_repair_authority, stage.validate_repair_candidate
+
+    def build(plan, environment, diagnostic, **kwargs):
+        authority = real_build(plan, environment, diagnostic, **kwargs)
+        if diagnostic.get("code") != "verifier.proof_rejected":
+            return authority
+        assert kwargs["result"]["authority"] == AUTHORITY
+        assert authority["decision"] == "unsupported_repair_diagnostic"
+        step_id = plan["steps"][int(diagnostic["path"].split("[", 1)[1].split("]", 1)[0])]["step_id"]
+        body = {**authority, "decision": "allowed", "repair_allowed": True, "complete": True,
+                "editable_step_ids": [step_id], "failed_step_id": step_id,
+                "authority": AUTHORITY}
+        body.pop("scope_sha256")
+        return {**body, "scope_sha256": canonical_sha256(body)}
+
+    def validate(authority, parent, candidate, environment, diagnostic, **kwargs):
+        if authority.get("authority") != AUTHORITY:
+            return real_validate(authority, parent, candidate, environment, diagnostic, **kwargs)
+        assert diagnostic["code"] == "verifier.proof_rejected"
+        assert authority["binding"]["parent_candidate_sha256"] == canonical_sha256(parent)
+        assert authority["scope_sha256"] == canonical_sha256({k: v for k, v in authority.items() if k != "scope_sha256"})
+        if candidate != parent:
+            stripped = deepcopy(candidate)
+            operations = _step(stripped, authority["failed_step_id"])["operations"]
+            left, right = {'AliceResponse': (2, 3), 'BobChallenge': (1, 2), 'BobAccept': (0, 1)}[authority['failed_step_id']]
+            operations[left], operations[right] = operations[right], operations[left]
+            assert stripped == parent, "fixture authorization permits only its local reorder"
+        return {"authority": AUTHORITY, "structural_authority_checked": True,
+                "requires_complete_reverification": True, "semantic_preservation_proved": False}
+
+    monkeypatch.setattr(stage, "build_repair_authority", build)
+    monkeypatch.setattr(stage, "validate_repair_candidate", validate)
 
 
 @pytest.mark.parametrize("extra_characters", [0, 60_000])
@@ -171,7 +263,7 @@ def _replace_status(result, lemma, status):
     "contradictory_stdout", "truncated_output", "stale_model", "stale_projection", "stale_ir",
     "changed_property", "executability_falsified", "prior_executability_falsified", "no_falsified_reduction",
 ])
-def test_inconsistent_or_regressing_proof_result_cannot_commit_progress(runtime, monkeypatch, defect):
+def test_inconsistent_or_regressing_proof_result_cannot_commit_progress(runtime, monkeypatch, defect, authorized_proof_progress_driver):
     """Proof improvement is advisory only and requires all original identities.
 
     L0 was already verified. The nominal next candidate settles both L1/L2;
@@ -207,8 +299,14 @@ def test_inconsistent_or_regressing_proof_result_cannot_commit_progress(runtime,
     elif defect.startswith("stale_"):
         key = {"stale_model": "model_sha256", "stale_projection": "projection_sha256",
                "stale_ir": "typed_action_ir"}[defect]
-        assert before[key] != after[key], "the fixture must distinguish old and new candidate identity"
-        after[key] = deepcopy(before[key])
+        stale = before[key]
+        if defect == 'stale_model':
+            # Reordering independent operations can render identical bytes.
+            # Use an actually different compiled rule name as the stale model.
+            old = deepcopy(original); old['steps'][0]['step_id'] = 'OldBobChallenge'
+            stale = compile_semantic_action_plan(old, environment)['compiled_protocol']['model_sha256']
+        assert stale != after[key], "stale evidence must have a different identity"
+        after[key] = deepcopy(stale)
     elif defect == "changed_property":
         prop = next(row for row in after["property_ast"]["properties"] if row["id"] == "L1")
         prop["kind"] = "noninjective_agreement"
@@ -238,15 +336,21 @@ def test_inconsistent_or_regressing_proof_result_cannot_commit_progress(runtime,
 
     monkeypatch.setattr(api, "run_semantic_action_pipeline", evaluate)
     done = _execute(runtime, environment)
-    assert len(requests) == 3, (defect, done.error, done.result)
-    next_request = _payload(requests[2])
+    # A rejected proof attempt leaves the original candidate authoritative.
+    # The current driver then stops the identical failure before a duplicate
+    # provider request, rather than spending the old fixture's third call.
+    assert len(requests) == 2, (defect, done.error, done.result)
+    next_request = _payload(requests[1])
     assert next_request["failed_step"]["step_id"] == "AliceResponse"
     assert next_request["dependency_context"]["candidate_sha256"] == original_hash
     assert next_request["conservative_repair_scope"]["failed_lemmas"] == ["L1", "L2"]
-    assert evaluated == [original_hash, patched_hash, patched_hash]
+    assert evaluated == [original_hash, patched_hash]
     attempts = done.result["semantic_action_repairs"]
     assert attempts
     assert all(attempt["status"] != "provisional_proof_progress" for attempt in attempts)
+    assert attempts[0]["status"] == "stalled_original_failure_not_eliminated"
+    assert attempts[0]["proof_progress"]["allowed"] is False
+    assert attempts[-1]["status"] == "stalled_identical_local_failure"
     assert not any(attempt.get("candidate_committed", False) for attempt in attempts)
     assert not any(attempt.get("strict_acceptance_granted", False) for attempt in attempts)
     assert canonical_sha256(done.result["semantic_action_plan"]) == original_hash
@@ -254,7 +358,22 @@ def test_inconsistent_or_regressing_proof_result_cannot_commit_progress(runtime,
     assert done.public_dict()["accepted"] is False
 
 
-def test_verified_partial_progress_advances_to_new_step_with_new_candidate_evidence(runtime, monkeypatch):
+def test_unapproved_proof_failure_cannot_authorize_a_model_repair(runtime, monkeypatch):
+    """No synthetic authorization fixture here: production policy stays closed."""
+    environment, original = _environment(), _with_guard(base_plan(), "BobChallenge")
+    requests = []
+    monkeypatch.setattr(api, "urlopen", _transport([original], requests))
+    monkeypatch.setattr(api, "run_semantic_action_pipeline", lambda **kwargs:
+        _proof_result(kwargs["requirement_environment"], kwargs["semantic_action_plan"], {"L1": "falsified"}))
+    done = _execute(runtime, environment)
+    assert len(requests) == 1
+    assert done.result["repair_disposition"] == "unsupported_repair_diagnostic"
+    assert done.result["repair_authority"]["repair_allowed"] is False
+    assert done.result["semantic_action_plan"] == original
+    assert done.public_dict()["accepted"] is False
+
+
+def test_verified_partial_progress_advances_to_new_step_with_new_candidate_evidence(runtime, monkeypatch, authorized_proof_progress_driver):
     environment, original = _environment(), _with_guard(base_plan(), "BobChallenge")
     partial = _with_guard(original, "AliceResponse")
     complete = _with_guard(partial, "BobAccept")
@@ -308,7 +427,7 @@ def test_previous_patch_feedback_is_not_reused_after_candidate_commit():
     assert previous_patch_feedback([rejected, committed], partial, "BobAccept") is None
 
 
-def test_budget_exhaustion_keeps_provisional_checkpoint_but_not_strict_acceptance(runtime, monkeypatch):
+def test_budget_exhaustion_keeps_provisional_checkpoint_but_not_strict_acceptance(runtime, monkeypatch, authorized_proof_progress_driver):
     environment, original = _environment(), _with_guard(base_plan(), "BobChallenge")
     partial = _with_guard(original, "AliceResponse")
     _assert_fixed_property_contract(environment, original, partial)

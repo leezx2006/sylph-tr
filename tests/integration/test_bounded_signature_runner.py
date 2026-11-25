@@ -67,7 +67,7 @@ def test_real_pipeline_results_are_recorded_without_manufacturing_acceptance(tmp
     assert [path.read_bytes() for path in (requirement, plan)] == original
     assert json.loads((output / "inputs/requirement.json").read_text(encoding="utf-8")) == json.loads(original[0])
     assert report["source_stable"] is True
-    assert "src/sylph_tr/benchmark/semantic_action_pipeline.py" in report["source_sha256_before"]
+    assert "src/sylph_tr/runtime/workflow/semantic_action_pipeline.py" in report["source_sha256_before"]
     assert report["toolchain_stable"] is True
     records = json.loads((output / "tool-evidence/index.json").read_text(encoding="utf-8"))
     assert any(any(arg.startswith("--prove=PeerAgreement") for arg in row["command"]) for row in records)
@@ -140,7 +140,15 @@ def test_unresolved_security_never_matches_either_expectation(state):
 def test_process_audit_hook_blocks_indirect_oracle_open(tmp_path):
     runner()
     oracle = tmp_path / "blind-oracle.json"
-    oracle.write_text("must not be read", encoding="utf-8")
+    # Other service/clarification modules install permanent audit hooks in
+    # pytest's process. Create this synthetic sentinel in an isolated fixture
+    # process; the runner's own child read must still fail under its guard.
+    created = subprocess.run([
+        sys.executable, "-I", "-c",
+        "from pathlib import Path; import sys; Path(sys.argv[1]).write_text('must not be read', encoding='utf-8')",
+        str(oracle),
+    ], capture_output=True, text=True, timeout=10)
+    assert created.returncode == 0, created.stderr
     source = (
         "import importlib.util, pathlib, sys; "
         "spec = importlib.util.spec_from_file_location('runner', sys.argv[1]); "

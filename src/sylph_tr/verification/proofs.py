@@ -14,6 +14,8 @@ from typing import Any, Callable
 
 from ..constraints import make_verifier_constraint
 from .bounded_process import DEFAULT_MAX_MEMORY_BYTES, run_bounded
+from .source_snapshot import bound_source_snapshot, validate_bound_arguments
+from ..evaluation.execution_budget import check_execution_deadline, reserve_execution_call
 
 
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
@@ -55,8 +57,17 @@ class ProofResult:
     attack_trace: dict[str, Any] | None = None
     execution_command: list[str] = field(default_factory=list)
     runtime_identity: dict[str, Any] | None = None
+    source_sha256: str = ""
+    execution_snapshot_path: str = ""
+    execution_timeout_seconds: float | None = None
+    source_bundle_sha256: str = ""
+    source_bundle_manifest: dict[str, str] = field(default_factory=dict)
+    attack_evidence_status: str | None = None
 
     def __post_init__(self) -> None:
+        if self.status == ProofStatus.FALSIFIED.value and self.attack_evidence_status is None:
+            self.attack_evidence_status = ('extracted' if self.attack_trace is not None
+                else 'unavailable_ambiguous_or_incomplete')
         if self.constraints or self.status == ProofStatus.VERIFIED.value:
             return
         code = {
@@ -127,9 +138,8 @@ def classify_proof_output(
     # summary. Neither a fake verdict nor an example diagnostic in an echoed
     # comment is a verifier result. Keep streams separate while stripping so
     # a candidate's unfinished comment cannot hide a real stderr diagnostic.
-    def verifier_text(text: str) -> str:
-        return re.sub(r"/\*.*?(?:\*/|\Z)|//[^\n]*", "", text, flags=re.DOTALL)
-    combined = f"{verifier_text(stdout)}\n{verifier_text(stderr)}".strip()
+    from .output_lexing import verifier_views
+    combined = f"{verifier_views(stdout)[1]}\n{verifier_views(stderr)[1]}".strip()
     if return_code != 0:
         excerpt = "\n".join(line for line in combined.splitlines()[-12:] if line.strip())
         return (
@@ -185,6 +195,7 @@ def extract_attack_trace(
     lemma: str,
     stdout: str,
     stderr: str = "",
+    *, output_truncated: bool = False,
 ) -> dict[str, Any] | None:
     """Extract stable counterexample evidence from Tamarin's textual proof.
 
@@ -194,33 +205,40 @@ def extract_attack_trace(
     that they are a fully reconstructed multiset-rewriting execution.
     """
 
-    combined = _clean_output(f"{stdout}\n{stderr}")
-    summary = re.search(
-        rf"(?im)^[ \t]*{re.escape(lemma)}[ \t]+\([^\r\n]+\)[ \t]*:[ \t]*"
-        rf"falsified(?P<rest>[^\r\n]*)",
-        combined,
-    )
-    if summary is None:
+    from .output_lexing import verifier_views
+    streams = [verifier_views(_clean_output(stream)) for stream in (stdout, stderr)]
+    combined = '\n'.join(row[0] for row in streams)
+    structure = '\n'.join(row[1] for row in streams)
+    if output_truncated or classify_proof_output(lemma, 'all-traces', 0, stdout, stderr)[0] != ProofStatus.FALSIFIED:
         return None
-    block_match = re.search(
+    summaries = list(re.finditer(
+        rf"(?im)^[ \t]*{re.escape(lemma)}[ \t]+\(all-traces\)[ \t]*:[ \t]*falsified(?P<rest>[^\r\n]*)",
+        structure))
+    blocks = list(re.finditer(
         rf"(?ims)^[ \t]*lemma[ \t]+{re.escape(lemma)}\b(?P<block>.*?)"
         rf"(?=^[ \t]*(?:lemma\s+[A-Za-z]|end\s*$)|\Z)",
-        combined,
-    )
-    proof_block = block_match.group("block") if block_match else combined
-    formula_match = re.search(
-        r'(?is)guarded formula characterizing all counter-examples:\s*"(?P<formula>.*?)"',
-        proof_block,
-    )
-    witness_match = re.search(
-        r'(?is)guarded formula characterizing all satisfying traces:\s*"(?P<formula>.*?)"',
-        proof_block,
-    )
+        structure))
+    if len(summaries) != 1 or len(blocks) != 1 or blocks[0].start() > summaries[0].start():
+        return None
+    summary, block_match = summaries[0], blocks[0]
+    # A lemma body cannot be assembled across output streams.
+    boundary = len(streams[0][0])
+    end = min(block_match.end('block'), summary.start())
+    if block_match.start() < boundary < end:
+        return None
+    proof_block = combined[block_match.start('block'):end]
+    proof_structure = structure[block_match.start('block'):end]
+    def guarded_formula(label):
+        labels = list(re.finditer(r'(?im)^[ \t]*guarded formula characterizing all '+label+r':', proof_structure))
+        if len(labels) != 1: return None
+        return re.match(r'\s*"(?P<formula>(?:\\.|[^"\\])*)"', proof_block[labels[0].end():], re.DOTALL)
+    formula_match = guarded_formula('counter-examples')
+    witness_match = guarded_formula('satisfying traces')
     rule_case_sequence = [
         match.group(1)
         for match in re.finditer(
             r"(?im)^[ \t]*case[ \t]+([A-Za-z][A-Za-z0-9_]*)\b",
-            proof_block,
+            proof_structure,
         )
     ]
     # Keep the original unique sequence for schema compatibility while also
@@ -228,18 +246,22 @@ def extract_attack_trace(
     rule_sequence = list(dict.fromkeys(rule_case_sequence))
     solved_lines = [
         line.strip()
-        for line in proof_block.splitlines()
+        for line in proof_structure.splitlines()
         if re.search(r"\b(?:SOLVED|trace found)\b", line, re.IGNORECASE)
     ]
     step_match = re.search(r"\(([0-9]+)[ \t]+steps?\)", summary.group("rest"))
     evidence_lines = [
         line.rstrip()
-        for line in proof_block.splitlines()
+        for line in proof_structure.splitlines()
         if re.match(r"^[ \t]*(?:solve\(|case\s+|SOLVED\b)", line)
     ]
+    if not evidence_lines and formula_match is None and witness_match is None:
+        return None
     excerpt, truncated = _clip_output("\n".join(evidence_lines), 20_000)
     return {
         "schema_version": "sylph-tr.tamarin-attack-evidence/1.0",
+        "evidence_status": "extracted",
+        "formula_scope": "uncommented tool text only; comment-only guarded formulas are omitted",
         "lemma": lemma,
         "verdict": "falsified",
         "evidence_kind": (
@@ -281,10 +303,23 @@ def run_proof(
         *config.extra_args,
     ]
     start = time.perf_counter()
+    source_hash = ""
+    execution_snapshot_path = ""
+    timeout = None
+    bundle_hash, bundle_manifest = "", {}
     try:
-        execution = run_bounded(command, cwd=source.parent, timeout_seconds=config.timeout_seconds,
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", lemma) or trace_quantifier not in {"exists-trace", "all-traces"}:
+            raise ValueError("unsupported proof target or trace quantifier")
+        validate_bound_arguments(config.extra_args, proof=True)
+        with bound_source_snapshot(source) as snapshot:
+            source_hash = snapshot.sha256
+            execution_snapshot_path = str(snapshot.path)
+            bundle_hash, bundle_manifest = snapshot.bundle_sha256, snapshot.manifest
+            timeout = reserve_execution_call("tamarin", config.timeout_seconds)
+            execution = run_bounded(command, cwd=snapshot.path.parent, timeout_seconds=timeout,
                                 max_output_bytes=config.max_output_chars, cancelled=config.cancelled,
                                 max_memory_bytes=config.max_memory_bytes)
+            check_execution_deadline()
     except (OSError, ValueError) as exc:
         return ProofResult(
             lemma=lemma,
@@ -298,6 +333,10 @@ def run_proof(
             stdout="",
             stderr="",
             output_truncated=False,
+            source_sha256=source_hash,
+            execution_snapshot_path=execution_snapshot_path,
+            execution_timeout_seconds=timeout,
+            source_bundle_sha256=bundle_hash, source_bundle_manifest=bundle_manifest,
         )
 
     stdout, stderr = _clean_output(execution.stdout), _clean_output(execution.stderr)
@@ -322,6 +361,12 @@ def run_proof(
         return_code=execution.return_code, duration_seconds=execution.duration_seconds,
         steps=steps, command=command, diagnostic=diagnostic, stdout=stdout, stderr=stderr,
         output_truncated=execution.stop_reason in {"output_limit", "output_read_error", "termination_failed"},
-        attack_trace=extract_attack_trace(lemma, stdout, stderr) if status is ProofStatus.FALSIFIED else None,
+        attack_trace=extract_attack_trace(lemma, stdout, stderr,
+            output_truncated=execution.stop_reason in {"output_limit", "output_read_error", "termination_failed"})
+            if status is ProofStatus.FALSIFIED else None,
         execution_command=list(execution.execution_command), runtime_identity=execution.runtime_identity,
+        source_sha256=source_hash,
+        execution_snapshot_path=execution_snapshot_path,
+        execution_timeout_seconds=timeout,
+        source_bundle_sha256=bundle_hash, source_bundle_manifest=bundle_manifest,
     )

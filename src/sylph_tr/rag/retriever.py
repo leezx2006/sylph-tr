@@ -409,7 +409,9 @@ class ObligationAwareRetriever:
         )
 
     @classmethod
-    def from_repository(cls, repository_root: Path) -> "ObligationAwareRetriever":
+    def from_repository(cls, repository_root: Path, *, capability: str = "generation", data_root: Path | None = None) -> "ObligationAwareRetriever":
+        if capability not in {"generation", "interpretation", "completion"}:
+            raise ValueError("unsupported obligation retrieval capability")
         root = repository_root.resolve()
         chunks: list[RagChunk] = []
         manifest_declared_bytes = 0
@@ -428,6 +430,10 @@ class ObligationAwareRetriever:
             if root not in (resolved, *resolved.parents):
                 return
             relative = resolved.relative_to(root).as_posix()
+            # An acquisition checkout cannot grant book content capabilities.
+            # Only the release-bound governed projection below is admitted.
+            if relative.startswith("third_party/tamarin-book/"):
+                return
             source = forced_text if forced_text is not None else _read_text_file(resolved)
             if not source:
                 return
@@ -478,15 +484,41 @@ class ObligationAwareRetriever:
                     )
 
         book = root / "third_party" / "tamarin-book"
-        if book.is_dir():
-            for path in sorted(book.rglob("*")):
-                if path.is_file() and path.suffix.lower() in {".spthy", ".oracle", ".md", ".txt"}:
-                    add_source(
-                        path,
-                        source_tier="teaching_example",
-                        source_family="tamarin_book",
-                        default_kind="example",
-                    )
+        distributed_book_count = 0
+        # The released projection remains authoritative even if an acquisition
+        # checkout is present or modified. It does not configure canonical RAG.
+        data = (data_root or root).resolve()
+        source = data / "knowledge_base/active/chunks.jsonl"
+        release = data / "knowledge_base/distribution-manifest.json"
+        governance_root = data / "knowledge_base/governance"
+        if source.is_file() and release.is_file() and (governance_root / "manifest.json").is_file():
+            from .governance import KnowledgeGovernanceIndex, sha256_file
+            manifest = json.loads(release.read_text(encoding="utf-8"))
+            expected = next((row["sha256"] for row in manifest["git_lfs"]["artifacts"]
+                             if row["path"] == "knowledge_base/active/chunks.jsonl"), None)
+            if not expected or sha256_file(source) != expected:
+                raise ValueError("distributed obligation corpus hash does not match release")
+            governance = KnowledgeGovernanceIndex(governance_root)
+            with source.open(encoding="utf-8") as stream:
+                for line in stream:
+                    item = json.loads(line)
+                    relative = str(item.get("source_path", ""))
+                    if (item.get("source_family") != "tamarin_book" or capability not in item.get("capabilities", [])
+                            or "buggy_" in relative or not relative.startswith("third_party/tamarin-book/")):
+                        continue
+                    document = governance.document_for_hit(item)
+                    if (document is None or capability not in document.get("allowed_capabilities", [])
+                            or document.get("content_sha256") != item.get("source_sha256")):
+                        continue
+                    kind, title, text = item["kind"], item["title"], item["text"]
+                    tags = tuple(sorted({*item.get("tags", []), *_infer_tags(relative, kind, title, text)}))
+                    token_text = f"{relative} teaching_example tamarin_book {kind} {title} {' '.join(tags)} {text}"
+                    chunks.append(RagChunk(chunk_id=item["chunk_id"], source_path=relative,
+                        source_sha256=item["source_sha256"], kind=kind, title=title, text=text,
+                        token_frequencies=Counter(_tokens(token_text)), source_tier="teaching_example",
+                        source_family="tamarin_book", source_url=document.get("source_url"),
+                        tags=tags, categories=_infer_categories(tags)))
+                    distributed_book_count += 1
 
         kb = root / "knowledge_base"
         official = kb / "sources" / "tamarin-prover-official"
@@ -556,6 +588,11 @@ class ObligationAwareRetriever:
         return cls(
             chunks,
             metadata={
+                "source_contract": "local_sources_and_release_bound_book_projection_v1",
+                "requested_capability": capability,
+                "distributed_book_chunks": distributed_book_count,
+                "missing_raw_source_roots": [relative for relative in ("third_party/tamarin-book", "knowledge_base/sources/tamarin-prover-official")
+                                             if not (root / relative).is_dir()],
                 "knowledge_base_disk_bytes": directory_size(kb),
                 "cold_archive_disk_bytes": directory_size(kb / "cold_archive"),
                 "manifest_declared_bytes": manifest_declared_bytes,
@@ -575,6 +612,10 @@ class ObligationAwareRetriever:
             "schema_version": "2.0",
             "retriever": "obligation-aware-bm25",
             "corpus_hash": self.corpus_hash,
+            "source_contract": self.metadata.get("source_contract", "explicit_chunks"),
+            "requested_capability": self.metadata.get("requested_capability", "generation"),
+            "distributed_book_chunks": self.metadata.get("distributed_book_chunks", 0),
+            "missing_raw_source_roots": self.metadata.get("missing_raw_source_roots", []),
             "chunk_count": len(self.chunks),
             "source_count": len(sources),
             "kinds": dict(sorted(kinds.items())),

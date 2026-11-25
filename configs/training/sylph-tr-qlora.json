@@ -13,6 +13,8 @@
   "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
   "learning_rate": 0.0002,
   "epochs": 3,
-  "status": "full_training_blocked_until_model_revision_and_gpu_are_available",
+  "status": "legacy_1_5b_planning_config_not_the_v7_experiment",
+  "separate_v7_release_config": "configs/training/v7-release.json",
+  "smoke_scope": "dependency_free_low_rank_task_classifier_training_set_self_check",
   "smoke_command": "python tools/training/run_adapter_smoke.py"
 }

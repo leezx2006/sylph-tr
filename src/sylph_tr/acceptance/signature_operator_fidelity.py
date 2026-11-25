@@ -11,12 +11,12 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from sylph_tr.hashing import canonical_sha256
-from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
-from sylph_tr.generation.planning.semantic_action_plan import compile_semantic_action_plan
-from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.compiler.semantic_action_compilation import compile_semantic_action_plan
+from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
 
-from sylph_tr.runtime.workflow.semantic_action_pipeline import REQUIRED_SEMANTIC_FIDELITY_CHECKS
-from sylph_tr.runtime.workflow.semantic_action_pipeline import semantic_action_fidelity_binding_for_candidate
+from sylph_tr.acceptance.semantic_fidelity import REQUIRED_SEMANTIC_FIDELITY_CHECKS
+from sylph_tr.verification.candidate_projection import semantic_action_fidelity_binding_for_candidate
 from sylph_tr.acceptance.signature_knowledge_review import review_signature_knowledge_witness
 from sylph_tr.acceptance.signature_knowledge_review import review_signature_state_carry
 from sylph_tr.acceptance.signature_knowledge_review import reviewed_signature_components
@@ -119,6 +119,10 @@ def review_signature_goal_fidelity(
     violations: list[dict[str, Any]] = []
     try:
         goal = validate_signature_goal(signature_goal)
+        if canonical_sha256({key: value for key, value in operator_composition.items()
+                if key != 'composition_sha256'}) != operator_composition.get('composition_sha256'):
+            raise SemanticActionError('fidelity.composition_hash_invalid', 'composition_sha256',
+                'composition digest must bind the complete artifact including audit metadata')
         # Independent admission boundary: never trust the generator's refusal
         # or a recomputed composition hash to enforce negative requirements.
         if (goal.get("commit_order", "after_verification") != "after_verification"
@@ -150,7 +154,7 @@ def review_signature_goal_fidelity(
             augmented.normalized, operator_composition["semantic_action_plan"]
         )
         signed_components = reviewed_signature_components(goal, augmented.normalized)
-    except (KeyError, TypeError, SemanticActionError) as exc:
+    except (KeyError, TypeError, ValueError, AttributeError, RecursionError, SemanticActionError) as exc:
         return {
             "schema_version": SIGNATURE_GOAL_FIDELITY_REVIEW_VERSION,
             "evaluator": evaluator, "passed": False, "checks": checks, "evidence": evidence,

@@ -23,6 +23,7 @@ def test_current_host_analysis_and_contract_reach_actual_http_request(runtime, m
     bad = deepcopy(correct)
     bad["steps"][2]["operations"][3]["key_ref"] = "alice_sk"
     job = SimpleNamespace(workflow_id="delivery-check", document_contract=doc, task_mode="synthesize_new",
+        retrieval_scope="atomic_only",
         benchmark_mode=False, excluded_family_ids=[], text_rag_enabled=rag_enabled)
     requests = []
     def transport(request, **kwargs):

@@ -111,6 +111,33 @@ def test_six_sections_reach_actual_codex_prompt_construction(runtime, monkeypatc
     from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
 
     env, plan = public_fixture()
+    source = "Bob challenges Alice; Alice signs; Bob checks."
+    # Explicit choices for this PublicChallenge fixture; do not use the
+    # SignedChallenge helper or make these production defaults.
+    env['threat_model'] = {'network': 'active_dolev_yao', 'compromises': []}
+    next(key for key in env['keys'] if key['id'] == 'alice_sk')['initialization'] = 'repeatable'
+    env['events'][0]['emitter_roles'] = ['Alice']
+    env['events'][1]['emitter_roles'] = ['Bob']
+    env['semantic_relations'] = {'transcripts': {'transcript': ['alice', 'bob', 'nonce']},
+        'hash_bindings': {}, 'dh_exchanges': {}, 'authentications': {'verified': dict(
+            kind='signature', producer_role='Alice', verifier_role='Bob', message_ref='transcript', evidence_ref='sig')}}
+    from current_requirements import source_message_occurrences, source_atomic_groups
+    for value in env['values']:
+        value['source'] = 'public' if value['public'] else 'fresh' if value['id'] == 'nonce' else 'derived'
+    for message in env['messages']:
+        message['receive_fields'] = list(message['fields'])
+    env['source_semantics'] = {'schema_version': 'sylph-tr.source-semantics/3.0', 'secrecy_contexts': [],
+        'atomic_groups': source_atomic_groups(plan),
+        'goal_contexts': [dict(goal_id='PRIVATE_GOAL_SENTINEL', claimant_role='Alice', verifier_role='Bob',
+                               session_ref='nonce', acceptance_id='PublicAcceptance')],
+        'behavior_constraints': [dict(constraint_id='PublicAcceptance', kind='accept', role='Bob',
+            goal_id='PRIVATE_GOAL_SENTINEL', state_id='Pending', state_access='consume_state', verified_refs=['verified'], condition='all_verified'),
+            *source_message_occurrences(env['messages'])]}
+    env['provenance'] = {'schema_version': 'sylph-tr.requirement-provenance/1.0',
+        'source_kind': 'trusted_import', 'natural_language_sha256': canonical_sha256(source),
+        'requirement_semantic_plan_sha256': canonical_sha256({'public_handwritten_fixture': env}),
+        'threat_assumptions': ['Dolev-Yao; all private keys are never compromised.'],
+        'modeling_abstractions': ['Repeatable Alice signing-key registration is a test modeling assumption, not inferred from source.']}
     _, captures = capture_external(tmp_path, monkeypatch, [{"result": plan}])
     runtime.codex_cli_path = sys.executable
 
@@ -121,7 +148,7 @@ def test_six_sections_reach_actual_codex_prompt_construction(runtime, monkeypatc
             "security_goal_proved": False, "proofs": []}
 
     monkeypatch.setattr(api, "run_semantic_action_pipeline", verify)
-    job = runtime.start_semantic_action_workflow({"natural_language": "Bob challenges Alice; Alice signs; Bob checks.",
+    job = runtime.start_semantic_action_workflow({"natural_language": source,
         "requirement_environment": env, "provider": "codex_app_cli", "text_rag_enabled": False,
         "executable_operator_mode": False})
     runtime._execute_semantic_action_workflow(job.workflow_id, threading.Event())

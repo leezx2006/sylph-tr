@@ -33,6 +33,27 @@ def test_import_recovers_empty_failed_parent_without_confirmation_or_overwrite()
     assert runtime._contract_store.load_clarification(child['clarification_id'], 'draft') == child
 
 
+def test_anchored_import_resolves_against_bound_parent_source_without_confirmation():
+    runtime, parent = runtime_with_parent()
+    wire = inline_proposal()
+    for value in wire['semantic_plan'].values():
+        if isinstance(value, list):
+            for row in value:
+                if isinstance(row, dict) and 'source_quotes' in row:
+                    row.pop('source_quotes')
+                    row['source_citation_ids'] = ['source_0001']
+    wire['assumption_citation_ids'] = {key: ['source_0001'] for key in wire.pop('assumption_quotes')}
+    child = prepare_requirement_clarification(runtime, request(parent, wire))
+    assert child['source_interpretation']['mappings']
+    spans = child['provenance']['roles/Alice']['source_spans']
+    assert spans[0]['citation_id'] == 'source_0001'
+    assert parent['input']['natural_language'][spans[0]['start']:spans[0]['end']] == spans[0]['quote']
+    assert not child['accepted'] and not child.get('generation_input')
+    for bad in ({**wire, 'assumption_quotes': {}}, {**wire, 'accepted': True}):
+        with pytest.raises(ValueError, match='source_anchor.invalid_response_shape'):
+            prepare_requirement_clarification(runtime, request(parent, bad))
+
+
 @pytest.mark.parametrize('bad', ['stale', 'source', 'confirmed', 'confirmed_revision', 'supplement', 'extra', 'authority', 'protocol', 'version'])
 def test_import_rejects_invalid_identity_or_trust_escalation(bad):
     runtime, parent = runtime_with_parent()

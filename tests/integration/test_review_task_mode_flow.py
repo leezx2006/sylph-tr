@@ -25,7 +25,11 @@ def test_mode_survives_extract_correct_read_and_confirm(host, mode):
     result=runtime.resolve_requirement_clarification(child['clarification_id'],
         dict(draft_sha256=child['draft_sha256'],confirmed=True,patches=[]))
     assert result['input']['task_mode']==mode
-    assert (result['generation_input'] is None)==(mode=='model_existing')
+    assert result['generation_input']['task_mode'] == mode
+    assert bool(result['generation_input']['document_contract']) == (mode == 'model_existing')
+    if mode == 'model_existing':
+        assert result['generation_input']['executable_operator_mode'] is False
+        assert result['generation_input']['operator_cegis_enabled'] is False
     revision=runtime.prepare_requirement_clarification(dict(intent='revise_structured_review',clarification_id=child['clarification_id']))
     assert revision['input']['task_mode']==mode
     assert runtime.history_payload()['items']==[]

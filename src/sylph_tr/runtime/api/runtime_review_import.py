@@ -6,7 +6,7 @@ import uuid
 
 from sylph_tr.hashing import canonical_sha256, text_sha256
 from sylph_tr.requirements.structured_requirement_review import (
-    REVIEW_VERSION, build_review, decode_review_model_response, inherit_name_resolutions,
+    REVIEW_VERSION, HOST_QUESTION_LIMIT, build_review, decode_review_model_response, inherit_name_resolutions,
 )
 from sylph_tr.requirements.requirement_review_correction import correction_fields
 
@@ -27,13 +27,14 @@ def import_structured_review(runtime, payload):
     # Use the same lock as confirmation. Import has no external calls and cannot
     # publish an editable child after its parent has become confirmed.
     with runtime._lock:
-        parent = runtime._contract_store.load_clarification(payload['clarification_id'], 'draft')
+        from sylph_tr.runtime.api.runtime_requirement_repair import guard_manual_edit
+        parent = guard_manual_edit(runtime, payload['clarification_id'])
         if parent is None:
             raise ValueError('review.import.parent: parent not found')
         if (parent.get('review_version') != REVIEW_VERSION
                 or parent.get('status') not in ('extraction_invalid', 'provider_error', 'needs_outline_confirmation')
                 or any(parent.get(k) for k in ('resolution_sha256', 'parent_resolution_sha256',
-                    'correction_failed', 'inherited_user_targets', 'supplement_proposals', 'issue_decisions'))
+                    'correction_failed', 'inherited_user_targets', 'supplement_proposals', 'issue_decisions', 'source_gap_reviews'))
                 or runtime._contract_store.load_clarification(payload['clarification_id'], 'resolution') is not None):
             raise ValueError('review.import.protected_parent: use targeted edits/revision for confirmed or supplemented requirements')
         body = {k: v for k, v in parent.items() if k not in ('clarification_id', 'draft_sha256', 'extraction')}
@@ -43,7 +44,7 @@ def import_structured_review(runtime, payload):
                 or payload['source_sha256'] != parent.get('source_sha256')
                 or text_sha256(source) != payload['source_sha256']):
             raise ValueError('review.import.binding: stale parent or mismatched source')
-        proposal = decode_review_model_response(wire, parent['input']['protocol_id'])
+        proposal = decode_review_model_response(wire, parent['input']['protocol_id'], source_text=source)
         # Untrusted imports cannot dismiss the questions raised against the old
         # draft. Changed/deleted addresses will be diagnosed by the same checker.
         issues = proposal['issues']
@@ -52,8 +53,15 @@ def import_structured_review(runtime, payload):
             if canonical_sha256(row) not in seen:
                 issues.append(deepcopy(row))
                 seen.add(canonical_sha256(row))
-        draft = build_review(parent['input'], proposal)
-        inherit_name_resolutions(parent, draft)
+        if len(issues) > HOST_QUESTION_LIMIT:
+            from sylph_tr.runtime.api.runtime_clarification import _review_failure
+            draft = _review_failure(parent['input'], 'request_error',
+                'Host question ledger capacity reached; return to the parent and explicitly resolve a batch before importing.',
+                parent=parent, failed_patch=wire, reason_code='review.question_ledger_capacity')
+        else:
+            draft = build_review(parent['input'], proposal)
+        if not draft.get('correction_failed'):
+            inherit_name_resolutions(parent, draft)
         draft.update(parent_clarification_id=parent['clarification_id'], parent_draft_sha256=parent['draft_sha256'],
             import_audit={'schema_version': 'sylph-tr.review-import/1.0',
                 'authority': 'untrusted_import_not_confirmation', 'wire_sha256': canonical_sha256(wire),

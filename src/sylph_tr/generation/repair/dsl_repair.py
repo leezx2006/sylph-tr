@@ -5,7 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Mapping, Sequence
 
-from sylph_tr.generation.json_schema import validate_json_schema
+from sylph_tr.domain.json_schema import validate_json_schema
 from sylph_tr.compiler.protocol_dsl import compile_protocol_dsl
 from sylph_tr.compiler.protocol_dsl import protocol_dsl_contract
 from sylph_tr.compiler.protocol_dsl import validate_protocol_dsl

@@ -14,7 +14,7 @@ from typing import Any, Mapping, Sequence
 
 from sylph_tr.hashing import canonical_sha256
 
-from sylph_tr.generation.json_schema import validate_json_schema
+from sylph_tr.domain.json_schema import validate_json_schema
 from sylph_tr.generation.protocol_sketch import ProtocolSketchError
 from sylph_tr.generation.protocol_sketch import compile_protocol_sketch
 from sylph_tr.generation.protocol_sketch import protocol_sketch_completion_contract

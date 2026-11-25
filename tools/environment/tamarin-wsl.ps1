@@ -4,6 +4,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$taskDistribution = if ($null -ne $env:SYLPH_TR_WSL_DISTRIBUTION) { $env:SYLPH_TR_WSL_DISTRIBUTION } else { 'Ubuntu-24.04' }
+if ($taskDistribution -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$') { throw 'Invalid SYLPH_TR_WSL_DISTRIBUTION.' }
 
 function Convert-ToWslPath {
     param([Parameter(Mandatory = $true)][string]$WindowsPath)
@@ -22,7 +24,7 @@ function Convert-ToWslPath {
 
 $wslWorkingDirectory = Convert-ToWslPath -WindowsPath (Get-Location).Path
 $commandArguments = @(
-    '-d', 'Ubuntu-24.04',
+    '-d', $taskDistribution,
     '--cd', $wslWorkingDirectory,
     '--', '/usr/local/bin/tamarin-prover'
 ) + $TamarinArguments

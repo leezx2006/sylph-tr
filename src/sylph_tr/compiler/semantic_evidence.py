@@ -35,10 +35,18 @@ class EvidenceScope:
         return self.bindings.get(ref, ('unavailable', self.step_id, ref))
 
     def root(self, token):
-        parent = self.parents.setdefault(token, token)
-        if parent != token:
-            self.parents[token] = self.root(parent)
-        return self.parents[token]
+        # Iterative compression preserves the existing representative policy;
+        # a long, valid comparison chain must not exhaust Python's call stack.
+        if self.parents.setdefault(token, token) == token:
+            return token
+        path = []
+        current = token
+        while (parent := self.parents.setdefault(current, current)) != current:
+            path.append(current)
+            current = parent
+        for member in path:
+            self.parents[member] = current
+        return current
 
     def representative(self, ref):
         return self.root(self.token(ref))
@@ -51,17 +59,24 @@ class EvidenceScope:
     def dependencies(self, ref):
         # Only locally established equality may expose a local constructor's
         # inputs. A received opaque transcript has no sender-side recipe.
-        reached = {self.token(ref)}
-        while True:
-            roots = {self.root(t) for t in reached}
-            more = set(reached)
-            for token in set(self.bindings.values()) | set(self.inputs):
-                if self.root(token) in roots:
-                    more.add(token)
-                    more.update(self.inputs.get(token, ()))
-            if more == reached:
-                return reached
-            reached = more
+        return self._dependency_tokens({self.token(ref)})
+
+    def _dependency_tokens(self, seeds):
+        # Build once per query: no stale cache across bind/equal/restore. Visit
+        # each equivalence class and its actual constructor edges only once.
+        members = {}
+        for token in set(self.bindings.values()) | set(self.inputs):
+            members.setdefault(self.root(token), set()).add(token)
+        reached, expanded, pending = set(seeds), set(), set(seeds)
+        while pending:
+            roots = {self.root(token) for token in pending} - expanded
+            if not roots:
+                break
+            expanded.update(roots)
+            layer = set().union(*(members.get(root, ()) for root in roots))
+            pending = set().union(*(self.inputs.get(member, ()) for member in layer))
+            reached.update(layer, pending)
+        return reached
 
     def construct(self, ref, refs):
         self.inputs[self.token(ref)] = set().union(*(self.dependencies(r) for r in refs))
@@ -78,13 +93,41 @@ class EvidenceScope:
     def verification(self, ref):
         return self.verifications.get(self.token(ref))
 
-    def authenticates(self, evidence_ref, peer_token, peer):
+    def verification_binding_failure(self, ref):
+        """Controlled host diagnostic; never serialize a token as a fact."""
+        proof = self.verification(ref)
+        if proof is None:
+            return 'missing_current_verification'
+        if proof['message_token'] is None:
+            return 'message_not_co_carried'
+        if self.bindings.get(proof['message_ref']) != proof['message_token']:
+            return 'message_binding_replaced_or_missing'
+        return None
+
+    def authentication_failure(self, evidence_ref, peer_token, peer):
+        failure = self.verification_binding_failure(evidence_ref)
+        if failure:
+            return failure
         proof = self.verification(evidence_ref)
-        return bool(proof and peer_token is not None
-            and proof['kind'] == 'verify_registered_signature'
-            and proof['subject'] == peer and proof['subject'] != self.role
-            and proof['trust_source'] in {'initial', 'registered', 'certificate'}
-            and any(self.root(t) == self.root(peer_token) for t in proof['covered']))
+        if peer_token is None:
+            return 'peer_share_not_co_carried'
+        if proof['kind'] != 'verify_registered_signature':
+            return 'registered_signature_required'
+        if proof['subject'] != peer or proof['subject'] == self.role:
+            return 'signature_subject_mismatch'
+        if proof['trust_source'] not in {'initial', 'registered', 'certificate'}:
+            return 'untrusted_key_source'
+        # Equality checked after verification can expose a constructor at the
+        # later use site. Start from frozen tokens, never look up old coverage
+        # by variable name. Projection through a frame has already removed
+        # non-carried tokens/recipes, and cannot be undone by this closure.
+        if not any(self.root(t) == self.root(peer_token)
+                   for t in self._dependency_tokens(proof['covered'])):
+            return 'missing_local_comparison_or_covered_share'
+        return None
+
+    def authenticates(self, evidence_ref, peer_token, peer):
+        return self.authentication_failure(evidence_ref, peer_token, peer) is None
 
     def save(self, fields):
         # Keep a host snapshot, not a model-provided witness or a global map.
@@ -111,7 +154,10 @@ class EvidenceScope:
             self.inputs[target] = {mapping[t] for t in old.inputs.get(source, ()) if t in mapping}
             if source in old.verifications:
                 proof = deepcopy(old.verifications[source])
-                proof['covered'] = {mapping[t] for t in proof['covered'] if t in mapping}
+                # Include equations established AFTER verification but BEFORE
+                # this saved fact. Project before discarding uncarried helpers;
+                # later reads of another fact cannot fill those missing links.
+                proof['covered'] = {mapping[t] for t in old._dependency_tokens(proof['covered']) if t in mapping}
                 proof['message_token'] = mapping.get(proof['message_token'])
                 self.verifications[target] = proof
             if source in old.dh_keys:

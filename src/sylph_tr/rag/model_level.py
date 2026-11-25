@@ -20,6 +20,21 @@ from .governance import KnowledgeGovernanceIndex, canonical_json, sha256_file, s
 
 
 SCHEMA_VERSION = "1.0"
+
+
+def logical_index_sha256(path: Path) -> str:
+    """Bind logical records independently of SQLite's versioned file layout."""
+    digest = hashlib.sha256()
+    connection = sqlite3.connect(path)
+    try:
+        for table, order in (("models", "model_id"), ("model_chunks", "model_id,chunk_id"), ("models_fts", "model_id")):
+            columns = connection.execute(f"PRAGMA table_info({table})").fetchall()
+            digest.update((canonical_json([table, columns]) + "\n").encode("utf-8"))
+            for row in connection.execute(f"SELECT * FROM {table} ORDER BY {order}"):
+                digest.update((canonical_json(row) + "\n").encode("utf-8"))
+    finally:
+        connection.close()
+    return digest.hexdigest()
 TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z0-9_.-]*|[\u3400-\u9fff]+")
 
 FAMILY_TERMS: dict[str, tuple[str, ...]] = {
@@ -199,6 +214,9 @@ def build_model_level_index(repository_root: Path, output_path: Path | None = No
     index_sha = sha256_file(output)
     manifest = {
         "schema_version": SCHEMA_VERSION,
+        "build_contract": "sylph-tr.model-level-index/2.0",
+        "sqlite_runtime": sqlite3.sqlite_version,
+        "logical_content_sha256": logical_index_sha256(output),
         "method": "governed_model_candidate_then_structural_rerank_then_section_and_chunk_selection",
         "model_count": authorized,
         "model_chunk_link_count": chunk_links,
@@ -243,8 +261,8 @@ def _overlap(query: set[str], values: Iterable[Any]) -> float:
 class ModelLevelIndex:
     """Runtime model-first index with deterministic counterfactual controls."""
 
-    def __init__(self, repository_root: Path) -> None:
-        self.root = repository_root.resolve()
+    def __init__(self, repository_root: Path, *, data_root: Path | None = None) -> None:
+        self.root = (data_root or repository_root).resolve()
         self.governance = KnowledgeGovernanceIndex(self.root / "knowledge_base/governance")
         self.path = self.root / "knowledge_base/governance/model_level.sqlite3"
         manifest_path = self.root / "knowledge_base/governance/model_level_manifest.json"
@@ -287,6 +305,7 @@ class ModelLevelIndex:
             return {"enabled": False, "model_candidates": [], "hits": [], "context_tokens": 0}
         features = _query_features(query)
         match = _fts_query(query)
+        query_normalization = {"strategy": "original", "original_query_sha256": sha256_text(query)}
         with sqlite3.connect(self.path) as connection:
             connection.row_factory = sqlite3.Row
             if match:
@@ -297,6 +316,21 @@ class ModelLevelIndex:
                 ).fetchall()
             else:
                 rows = connection.execute("SELECT m.*, 0.0 AS lexical FROM models m LIMIT 400").fetchall()
+            if not rows and re.search(r"[\u3400-\u9fff]", query):
+                # Preserve the original route. A controlled bilingual lexicon
+                # supplies a fallback only when the raw FTS query is empty;
+                # a selected property template never controls this channel.
+                from .crypto_lexical import analyzer_identity, tokens
+                translated = " ".join(dict.fromkeys(term for term in tokens(query) if term.isascii()))
+                fallback = _fts_query(translated)
+                if fallback:
+                    rows = connection.execute(
+                        """SELECT m.*, bm25(models_fts,0.0,1.0) AS lexical
+                           FROM models_fts JOIN models m USING(model_id)
+                           WHERE models_fts MATCH ? ORDER BY lexical LIMIT 400""", (fallback,),
+                    ).fetchall()
+                    query_normalization.update(strategy="empty_raw_then_bilingual_lexicon",
+                        fallback_query_sha256=sha256_text(translated), analyzer=analyzer_identity())
             scored: list[tuple[float, dict[str, Any]]] = []
             for row in rows:
                 model = json.loads(row["metadata_json"])
@@ -393,6 +427,7 @@ class ModelLevelIndex:
             "schema_version": SCHEMA_VERSION,
             "enabled": True,
             "query_sha256": sha256_text(query),
+            "query_normalization": query_normalization,
             "model_candidates": [
                 {
                     "model_id": model["model_id"], "source_path": model["source_path"],

@@ -3,10 +3,20 @@ from copy import deepcopy
 
 import pytest
 
-from sylph_tr.requirements.requirement_outline import build_outline, resolve_outline
+from sylph_tr.requirements.requirement_outline import build_outline, resolve_outline, validate_outline_request
 
 SOURCE = 'Alice sends a fresh nonce to Bob. Bob signs it. Alice verifies.'
 KEYS = ('participants', 'cryptography', 'initial_trust', 'interaction', 'state_and_threat', 'goals')
+
+
+@pytest.mark.parametrize('effort', ['max', 'ultra'])
+def test_codex_extended_effort_survives_outline_admission(effort):
+    request = dict(intent='extract_protocol_requirements', natural_language=SOURCE,
+                   protocol_id='Test', task_mode='model_existing', confirm_model_calls=True,
+                   provider='codex_app_cli', reasoning_effort=effort)
+    validate_outline_request(request)
+    with pytest.raises(ValueError, match='outline.reasoning'):
+        validate_outline_request({**request, 'provider': 'deepseek'})
 
 
 def draft_and_response():

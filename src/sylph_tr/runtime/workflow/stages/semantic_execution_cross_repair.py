@@ -5,11 +5,13 @@ Callbacks must revalidate the current candidate; returned candidates are not
 acceptance receipts. This extraction does not widen repair authority.
 """
 from __future__ import annotations
+from sylph_tr.evaluation.local_repair import repair_levels, actual_repair_delta, record_repair_revalidation
 import threading
-from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
+from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import EvaluateCandidate
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import RepairCandidate
+from sylph_tr.compiler.semantic_failure import diagnostic_identity
 from copy import deepcopy
 from dataclasses import dataclass
 import json
@@ -89,7 +91,7 @@ def run_cross_repair(host: GenerationHost, *,
     ):
         cross_layer_fingerprint = _ports.canonical_sha256(
             {
-                "diagnostic": dict(action_diagnostic),
+                "diagnostic": diagnostic_identity(action_diagnostic),
                 "requirement_environment_sha256": _ports.canonical_sha256(
                     environment.normalized
                 ),
@@ -283,11 +285,14 @@ def run_cross_repair(host: GenerationHost, *,
                 "bounded_cross_layer_repair_subject_to_full_host_revalidation"
             ),
             "accepted": False,
+            "repair_levels": repair_levels(template_applicable=True),
+            "candidate_committed": False,
         }
         try:
             cross_attempt["patch_authority_check"] = validate_continuation_requirement_repair(
                 authority, plan, prior_plan, repaired_requirement_plan, environment, action_diagnostic,
                 job=job, candidate_id=candidate_id, host_contract=host_contract)
+            cross_attempt['requirement_delta'] = actual_repair_delta(prior_plan, repaired_requirement_plan)
             repaired_requirement_elaboration = (
                 _ports.elaborate_requirement_semantic_plan(
                     repaired_requirement_plan,
@@ -335,7 +340,7 @@ def run_cross_repair(host: GenerationHost, *,
                 ]
             )
             cross_attempt.update(
-                accepted=True,
+                requirement_elaboration_succeeded=True,
                 requirement_plan_sha256_after=(
                     repaired_requirement_elaboration[
                         "requirement_semantic_plan_sha256"
@@ -511,7 +516,10 @@ def run_cross_repair(host: GenerationHost, *,
                 cross_attempt["regenerated_action_authority_check"] = validate_continuation_action_repair(
                     prior_actions, regenerated_plan,
                     repaired_requirement_plan["states"][len(prior_plan.get("states", [])):],
-                    json.loads(action_diagnostic["message"]))
+                    cross_attempt['patch_authority_check']['failure_evidence']['details'])
+                cross_attempt['repair_levels']['delta_compliant'] = True
+                cross_attempt['actual_delta'] = actual_repair_delta(prior_actions, regenerated_plan)
+                cross_attempt['plan_sha256_after'] = _ports.canonical_sha256(regenerated_plan)
             except RepairAuthorityError as exc:
                 cross_attempt.update(accepted=False, status="regenerated_actions_not_authorized", diagnostic=exc.to_data())
                 result = {**result, "repair_disposition": "needs_authorized_revision",
@@ -529,6 +537,8 @@ def run_cross_repair(host: GenerationHost, *,
                 ),
             )
             result = evaluate(plan, environment, operator_composition)
+            cross_attempt['candidate_committed'] = True
+            record_repair_revalidation(cross_attempt, plan, environment, result)
             plan, result = repair_deterministic_lifecycle_failures(
                 plan, result, environment
             )

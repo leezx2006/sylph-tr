@@ -5,6 +5,10 @@ export type TaskState =
   | "submitting"
   | "queued"
   | "running"
+  | "pausing"
+  | "paused"
+  | "completed"
+  | "needs_revalidation"
   | "cancelling"
   | "cancelled"
   | "succeeded"
@@ -23,6 +27,16 @@ export type BackendBlocker = {
   remediation?: string;
 };
 
+export type PublicRagReadiness = {
+  configured: boolean;
+  ready: boolean;
+  document_count: number;
+  blockers?: string[];
+  compatibility?: string;
+  delivery_status?: string;
+  proof_authority?: string;
+};
+
 export type BackendCheck = {
   ok: boolean;
   installed?: boolean;
@@ -39,6 +53,7 @@ export type BackendCheck = {
   chunks?: number;
   vectors?: number;
   blockers?: BackendBlocker[];
+  canonical_public?: PublicRagReadiness;
 };
 
 export type CapabilityReadiness = {
@@ -75,10 +90,11 @@ export type CapabilitySmoke = {
   typed_verifier_search: Record<string, unknown> & { functionally_verified: boolean };
   finite_dsl_cegis: Record<string, unknown> & { functionally_verified: boolean };
   protocol_semantic_graphrag: Record<string, unknown> & { functionally_verified: boolean };
-  local_adapter_generation: Record<string, unknown> & { supported: false; functionally_verified: false };
+  local_adapter_generation: Record<string, unknown> & { supported: boolean; functionally_verified: false };
 };
 
 export type BackendHealth = {
+  execution_mode?: "offline_inspection";
   schema_version: string;
   status: "ok" | "degraded";
   checked_at: string;
@@ -178,6 +194,7 @@ export type RagStats = {
   graphrag?: RagGraphSummary;
   governance?: RagGovernanceSummary;
   probe?: { passed: boolean; hit_count: number };
+  canonical_public?: PublicRagReadiness;
 };
 
 export type RagGovernanceSummary = {
@@ -721,6 +738,7 @@ export type SemanticActionWorkflow = StrictVerdictCarrier & {
     document_contract?: Record<string, unknown> | null;
     clarification_id?: string | null;
     fixed_semantic_action_plan?: Record<string, unknown> | null;
+    candidate_requirement_plan?: Record<string, unknown> | null;
   };
   options: {
     provider: "codex_app_cli" | "deepseek";
@@ -736,8 +754,10 @@ export type SemanticActionWorkflow = StrictVerdictCarrier & {
     operator_cegis_enabled?: boolean;
     signature_goal_mode?: boolean;
     text_rag_enabled: boolean;
+    retrieval_scope?: "public_and_atomic" | "atomic_only";
     task_mode?: "model_existing" | "synthesize_new";
     model_output_authority: "semantic_actions_only" | "closed_signature_goal_only" | "none_frozen_model";
+    candidate_generation?: import("./lib/loraCandidate").CandidateGeneration;
   };
   current_node?: string;
   accepted?: boolean;
@@ -748,8 +768,12 @@ export type SemanticActionWorkflow = StrictVerdictCarrier & {
   requirement_semantic_plan?: Record<string, unknown> | null;
   requirement_elaboration?: Record<string, unknown> | null;
   requirement_stage?: Record<string, unknown> | null;
+  lora_generation?: import("./lib/loraCandidate").LoraGeneration | null;
   semantic_action_plan?: Record<string, unknown> | null;
   semantic_action_repairs?: Array<Record<string, unknown>>;
+  semantic_action_global_repairs?: Array<Record<string, unknown>>;
+  cross_layer_feedback?: Array<Record<string, unknown>>;
+  repair_statistics?: Partial<Record<keyof typeof import("./lib/workflowContract").repairLevelLabels | "attempts" | "candidate_committed", number>>;
   typed_action_ir?: Record<string, unknown> | null;
   rule_seal_report?: Record<string, unknown> | null;
   static_check?: Record<string, unknown> | null;
@@ -765,7 +789,25 @@ export type SemanticActionWorkflow = StrictVerdictCarrier & {
   unresolved_lemmas?: string[];
   experimental_features?: string[];
   certification_blockers?: string[];
+  source_compiler_lineage?: Record<string, unknown> | null;
+  canonical_kernel_check?: {
+    schema_version: string;
+    profile: string;
+    status: "passed" | "rejected" | "unsupported" | "dependency_unavailable" | "cancelled";
+    passed: boolean;
+    applicable: boolean;
+    full_refinement_proved: boolean;
+    protocol_security_proved: boolean;
+    natural_language_fidelity_proved: boolean;
+    [key: string]: unknown;
+  } | null;
   rag_isolation?: Record<string, unknown> | null;
+  retrieval_delivery?: Array<{phase: string; availability: {requested_scope: string; effective_scope: string;
+    public_knowledge_status: string; diagnostics: string[]};
+    channels: Record<string, {enabled: boolean; candidate_count: number; hit_count: number}>;
+    preparation: Record<string, unknown>; prepared_prompt_context: Record<string, unknown>;
+    delivery_state: "sent_to_provider" | "request_attempted" | "not_sent" | "binding_mismatch";
+    model_calls: RetrievalDeliveryCall[]; unbound_model_calls?: RetrievalDeliveryCall[]}>;
   retrieval?: Record<string, unknown> | null;
   operator_composition?: Record<string, unknown> | null;
   operator_cegis?: Array<Record<string, unknown>>;
@@ -775,6 +817,15 @@ export type SemanticActionWorkflow = StrictVerdictCarrier & {
   model_usage_summary?: GenerationWorkflow["model_usage_summary"];
   terminal_reason?: string;
   error?: string | null;
+};
+
+export type RetrievalDeliveryCall = {
+  model_call_id: string; provider_called: boolean; status: string;
+  binding_status: "verified" | "mismatch";
+  phase: string; candidate_id: string; retrieval_packet_sha256: string;
+  prepared_context_sha256: string; actual_context_sha256: string;
+  prepared_context_matches_actual: boolean; retrieval_context_bound: boolean;
+  delivered_ids: string[]; prompt_context: Record<string, unknown>; proof_authority: "none";
 };
 
 export type SketchWorkflow = StrictVerdictCarrier & {

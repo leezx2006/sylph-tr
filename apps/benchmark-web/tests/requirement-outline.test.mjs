@@ -30,8 +30,8 @@ test('historical text outline remains readable but cannot submit a new generatio
 });
 
 test('rendered known facts retain six editable categories, provenance and review boundary', () => {
-  const module = loadSource(fileURLToPath(new URL('../app/components/ProtocolRequirementReview.tsx', import.meta.url)));
-  const html = renderToStaticMarkup(createElement(module.OutlineFields, {draft: draft(), answers: {}, disabled: false, onChange(){}}));
+  const sourceModule = loadSource(fileURLToPath(new URL('../app/components/ProtocolRequirementReview.tsx', import.meta.url)));
+  const html = renderToStaticMarkup(createElement(sourceModule.OutlineFields, {draft: draft(), answers: {}, disabled: false, onChange(){}}));
   for (const label of ['参与方', '密码技术', '初始信任', '消息交互', '状态与威胁', '功能与安全目标']) assert.ok(html.includes(label));
   assert.equal((html.match(/<textarea/g) ?? []).length, 6);
   assert.match(html, /保留未知/);
@@ -40,10 +40,10 @@ test('rendered known facts retain six editable categories, provenance and review
 });
 
 test('question editor lists concrete gaps separately, with optional answers and no mandatory checkbox', () => {
-  const module = loadSource(fileURLToPath(new URL('../app/components/ProtocolRequirementReview.tsx', import.meta.url)));
+  const sourceModule = loadSource(fileURLToPath(new URL('../app/components/ProtocolRequirementReview.tsx', import.meta.url)));
   const value = draft();
   value.sections.participants = {text: 'Alice and Bob', question: '', status: 'proposed', source_spans: []};
-  const html = renderToStaticMarkup(createElement(module.OutlineQuestions, {draft: value, answers: {}, disabled: false, onChange(){}}));
+  const html = renderToStaticMarkup(createElement(sourceModule.OutlineQuestions, {draft: value, answers: {}, disabled: false, onChange(){}}));
   assert.equal((html.match(/<textarea/g) ?? []).length, 5);
   assert.doesNotMatch(html, /type="checkbox"/);
   assert.match(html, /Please clarify/);
@@ -84,8 +84,8 @@ test('editing known text does not resolve a question; only a separate answer is 
 });
 
 test('known fact editor no longer labels every category with an unknown checkbox', () => {
-  const module = loadSource(fileURLToPath(new URL('../app/components/ProtocolRequirementReview.tsx', import.meta.url)));
-  const html = renderToStaticMarkup(createElement(module.OutlineFields, {draft: draft(), answers: {}, disabled: false, onChange(){}}));
+  const sourceModule = loadSource(fileURLToPath(new URL('../app/components/ProtocolRequirementReview.tsx', import.meta.url)));
+  const html = renderToStaticMarkup(createElement(sourceModule.OutlineFields, {draft: draft(), answers: {}, disabled: false, onChange(){}}));
   assert.doesNotMatch(html, /type="checkbox"/);
   assert.match(html, /已知/);
 });

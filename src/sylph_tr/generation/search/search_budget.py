@@ -107,6 +107,12 @@ class SearchBudget:
             if self._elapsed_now() >= self.limits.timeout_seconds:
                 self._stop("timeout", "timeout_seconds")
 
+    def remaining_seconds(self):
+        """Clamp nested kernel work to the same cumulative search deadline."""
+        with self._lock:
+            self.check()
+            return self.limits.timeout_seconds - self._elapsed_now()
+
     @contextmanager
     def run(self):
         with self._lock:

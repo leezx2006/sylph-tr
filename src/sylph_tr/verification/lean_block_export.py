@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
+from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
 from sylph_tr.generation.planning.semantic_action_plan import elaborate_semantic_action_plan
 from sylph_tr.hashing import canonical_sha256, text_sha256
 from sylph_tr.verification.surface_state_bridge_export import (
@@ -35,7 +35,27 @@ def write_lean_witness(path: Path, source: str) -> None:
     path.write_text(source, encoding="utf-8", newline="\n")
 
 
-def parse_target_term(text: str, slots: dict, public: dict, keys: dict) -> dict:
+def _key_variables(env, rule, keys):
+    """Read key identities from actual owned facts, independently of spelling."""
+    result = {}
+    for kid, identity in keys.items():
+        owner = "'" + env.keys[kid]['owner'] + "'"
+        for prefix, kind in (('Ltk_', 'privateKey'), ('Pk_', 'registeredPublic')):
+            rows = [f for f in rule['premises'] if f['name'] == prefix + kid]
+            if not rows:
+                continue
+            if len(rows) != 1 or len(rows[0]['arguments']) != 2:
+                raise ValueError('ambiguous actual key premise')
+            name = rows[0]['arguments'][-1]
+            if (rows[0] != {'name': prefix + kid, 'arguments': [owner, name], 'persistent': True}
+                    or re.fullmatch('[A-Za-z][A-Za-z0-9_]*', name) is None
+                    or name in env.values or name in result):
+                raise ValueError('invalid or capturing actual key binder')
+            result[name] = {'kind': kind, 'key': identity}
+    return result
+
+
+def parse_target_term(text: str, slots: dict, public: dict, keys: dict, key_variables=None) -> dict:
     """Parse a closed canonical term fragment; never interpolate input as Lean."""
     tokens, pos = [], 0
     while pos < len(text):
@@ -90,11 +110,17 @@ def parse_target_term(text: str, slots: dict, public: dict, keys: dict) -> dict:
         if name.startswith("'") and name[1:-1] in public:
             return {"kind": "atom", "slot": public[name[1:-1]]}
         choices = []
-        if name.lstrip("~") in slots:
+        if name.lstrip("~") in slots and name.lstrip('~') not in public:
             choices.append({"kind": "ref", "slot": slots[name.lstrip("~")]})
-        for prefix, kind in (("ltk_", "privateKey"), ("pk_", "registeredPublic")):
-            if name.startswith(prefix) and name[len(prefix):] in keys:
-                choices.append({"kind": kind, "key": keys[name[len(prefix):]]})
+        if key_variables is not None:
+            if name in key_variables:
+                choices.append(key_variables[name])
+        else:
+            # Standalone parser compatibility only. Actual exports always pass
+            # identities extracted from this rule's persistent key premises.
+            for prefix, kind in (("ltk_", "privateKey"), ("pk_", "registeredPublic")):
+                if name.startswith(prefix) and name[len(prefix):] in keys:
+                    choices.append({"kind": kind, "key": keys[name[len(prefix):]]})
         if len(choices) != 1:
             raise ValueError("unsupported or ambiguous target identifier")
         return choices[0]
@@ -385,7 +411,7 @@ def _build_surface_shared_trace(rules: list[dict], message_routes: list[dict],
 
 
 def _build_surface_crypto_guard_bridge(trace, term_slots, variable_slots, public_slots,
-                                       key_slots, fresh_declarations):
+                                       key_slots, fresh_declarations, key_variables=None):
     """Automatic finite guard witness; not a protocol or source-state refinement."""
     def unsupported(reason):
         return {'status': 'unsupported', 'diagnostics': [reason], 'refinement_proved': False}
@@ -397,8 +423,11 @@ def _build_surface_crypto_guard_bridge(trace, term_slots, variable_slots, public
     pair = term_slots.get('function:pair')
     if pair is None:
         return unsupported('requires an explicit pair symbol')
-    key_projection = [{'surface_atom': 1000000 + variable_slots['ltk_' + name], 'key': list(key)}
-                      for name, key in key_slots.items() if 'ltk_' + name in variable_slots]
+    key_variables = key_variables if key_variables is not None else {
+        'ltk_' + name: {'kind': 'privateKey', 'key': key} for name, key in key_slots.items()}
+    key_projection = [{'surface_atom': 1000000 + variable_slots[name], 'key': list(row['key'])}
+                      for name, row in key_variables.items()
+                      if row['kind'] == 'privateKey' and name in variable_slots]
     atoms = [(term_slots["atom:'" + name + "'"], atom) for name, atom in public_slots.items()
              if "atom:'" + name + "'" in term_slots]
     atoms += [(1000000 + variable_slots[d['value_ref']], d['finite_witness_atom'])
@@ -460,7 +489,7 @@ def _build_surface_signature_bridge(trace: dict, term_slots: dict[str, int],
                                     public_slots: dict[str, int],
                                     key_slots: dict[str, list[int]],
                                     fresh_declarations: list[dict],
-                                    blocks: list[dict]) -> dict:
+                                    blocks: list[dict], key_variables=None) -> dict:
     """Expose the finite renaming from an actual signature term to typed Target.
 
     The bridge is intentionally available only for one canonical signature
@@ -495,12 +524,11 @@ def _build_surface_signature_bridge(trace: dict, term_slots: dict[str, int],
     if raw_key.get("kind") != "atom":
         return unsupported("finite signature bridge requires a ground private-key atom")
     key_atom = raw_key["slot"]
-    key_candidates = [
-        list(key)
-        for name, key in key_slots.items()
-        if ("ltk_" + name) in variable_slots
-        and 1000000 + variable_slots["ltk_" + name] == key_atom
-    ]
+    key_variables = key_variables if key_variables is not None else {
+        'ltk_' + name: {'kind': 'privateKey', 'key': key} for name, key in key_slots.items()}
+    key_candidates = [list(row['key']) for name, row in key_variables.items()
+                      if row['kind'] == 'privateKey' and name in variable_slots
+                      and 1000000 + variable_slots[name] == key_atom]
     if len(key_candidates) != 1:
         return unsupported("finite signature key atom has no unique typed key identity")
 
@@ -1401,10 +1429,10 @@ def _extract_receive_declarations(env, plan: dict, compiled: dict, slots: dict,
         if fact.get("persistent", False) or len(fact["arguments"]) != 1:
             raise ValueError("actual In fact must be linear with exactly one packed argument")
         message = env.messages[operation["message_id"]]
-        fields = list(message["fields"])
+        fields = list(message.get('receive_fields', message['fields']))
         source_pattern = pack([value(ref) for ref in fields], target=False)
         source_encoding = pack([value(ref) for ref in fields], target=True)
-        actual_pattern = parse_target_term(fact["arguments"][0], slots, public, keys)
+        actual_pattern = parse_target_term(fact["arguments"][0], slots, public, keys, _key_variables(env, rule, keys))
         receives.append({
             "step_id": step["step_id"], "operation_index": operation_index,
             "message_id": operation["message_id"], "source_fields": fields,
@@ -1458,7 +1486,7 @@ def _extract_fresh_declarations(env, plan: dict, compiled: dict, slots: dict) ->
 
 def _extract_message_routes(env, plan: dict, compiled: dict, slots: dict,
                             public: dict, keys: dict,
-                            surface_crosscheck: dict) -> list[dict]:
+                            surface_crosscheck: dict, *, route_limits=None) -> list[dict]:
     """Independently join each complete declared route to actual Out/In facts.
 
     Partial development fixtures may intentionally contain only one endpoint;
@@ -1502,6 +1530,16 @@ def _extract_message_routes(env, plan: dict, compiled: dict, slots: dict,
         if send_count > 1 or receive_count > 1:
             raise ValueError("finite message route requires exactly one sender and receiver operation")
         if send_count != 1 or receive_count != 1:
+            continue
+        receiver_fields = message.get('receive_fields', message['fields'])
+        if receiver_fields != message['fields']:
+            limit = {'message_id': message_id, 'sender_fields': list(message['fields']),
+                     'receiver_fields': list(receiver_fields), 'status': 'unsupported',
+                     'reason': 'this development honest-route equality has no receiver-local substitution theorem; the input pattern is retained separately',
+                     'proof_authority': 'none'}
+            if route_limits is None:
+                raise ValueError('unsupported receiver-local honest route: ' + message_id)
+            route_limits.append(limit)
             continue
         sender, sender_operation_index = sends[message_id][0]
         receiver, receiver_operation_index = receives[message_id][0]
@@ -1550,8 +1588,10 @@ def _extract_message_routes(env, plan: dict, compiled: dict, slots: dict,
             "sender_step_id": sender["step_id"], "sender_operation_index": sender_operation_index,
             "receiver_step_id": receiver["step_id"], "receiver_operation_index": receiver_operation_index,
             "source_pattern": source_pattern, "target_pattern_source_encoding": source_encoding,
-            "target_send_pattern_actual": parse_target_term(raw_out_fact["arguments"][0], slots, public, keys),
-            "target_receive_pattern_actual": parse_target_term(raw_in_fact["arguments"][0], slots, public, keys),
+            "target_send_pattern_actual": parse_target_term(raw_out_fact["arguments"][0], slots, public, keys,
+                _key_variables(env, actual_rules[sender['step_id']][0][1], keys)),
+            "target_receive_pattern_actual": parse_target_term(raw_in_fact["arguments"][0], slots, public, keys,
+                _key_variables(env, actual_rules[receiver['step_id']][0][1], keys)),
             "route_references": [{"kind": "publicAtom" if ref in public else "local", "slot": slots[ref]}
                                  for ref in fields],
             "actual_out_fact_path": out_path, "actual_out_arguments": list(out_fact["arguments"]),
@@ -1784,6 +1824,7 @@ def export_lean_blocks(requirement: dict, plan: dict, compiled: dict) -> dict[st
     event_slots = {name: i for i, name in enumerate(env.events)}
     event_arities = {name: len(row["arguments"]) for name, row in env.events.items()}
     blocks, boundaries, event_guard_links, transcript_bindings = [], [], [], []
+    surface_key_variables = {}
     count = 0
 
     def value(ref):
@@ -1808,6 +1849,11 @@ def export_lean_blocks(requirement: dict, plan: dict, compiled: dict) -> dict[st
         if len(rules) != 1:
             raise ValueError("compilation evidence has missing or ambiguous step rule")
         unit_index, rule = rules[0]
+        key_variables = _key_variables(env, rule, keys)
+        for name, identity in key_variables.items():
+            if name in surface_key_variables and surface_key_variables[name] != identity:
+                raise ValueError('key variable has different identities across finite surface rules')
+            surface_key_variables[name] = identity
         # Order is a serialization check, NOT a claim of distinct Tamarin times:
         # all action facts in a single MSR rule share its trace position.
         actual_event_positions = [(action_index, action)
@@ -1897,7 +1943,7 @@ def export_lean_blocks(requirement: dict, plan: dict, compiled: dict) -> dict[st
                 source = {"kind": "emit", "label": event_slots[event_id],
                     "expression": pack([value(ref) for ref in arguments])}
                 target = {"kind": "emit", "label": event_slots[event_id],
-                    "expression": pack([parse_target_term(term, slots, public, keys) for term in action["arguments"]], True)}
+                    "expression": pack([parse_target_term(term, slots, public, keys, key_variables) for term in action["arguments"]], True)}
                 pending_source.append(source); pending_target.append(target); indices.append(index)
                 continue
             if kind == "compare_bound_field":
@@ -1909,8 +1955,8 @@ def export_lean_blocks(requirement: dict, plan: dict, compiled: dict) -> dict[st
                 # simultaneous MSR actions is not a sequential guard proof.
                 pending_source.append({"kind": "requireEqual", "left": value(op["left_ref"]), "right": value(op["right_ref"])})
                 pending_target.append({"kind": "requireEqual",
-                    "left": parse_target_term(guards[0]["arguments"][0], slots, public, keys),
-                    "right": parse_target_term(guards[0]["arguments"][1], slots, public, keys)})
+                    "left": parse_target_term(guards[0]["arguments"][0], slots, public, keys, key_variables),
+                    "right": parse_target_term(guards[0]["arguments"][1], slots, public, keys, key_variables)})
                 indices.append(index)
                 continue
             if kind == "verify_registered_signature":
@@ -1931,7 +1977,7 @@ def export_lean_blocks(requirement: dict, plan: dict, compiled: dict) -> dict[st
                 if len(bindings) != 1:
                     raise ValueError("compilation evidence has ambiguous verification binding")
                 try:
-                    actual = parse_target_term(bindings[0]["term"], slots, public, keys)
+                    actual = parse_target_term(bindings[0]["term"], slots, public, keys, key_variables)
                 except ValueError as exc:
                     flush()
                     boundaries.append({"step_id": step["step_id"], "operation_index": index, "kind": kind, "reason": str(exc)})
@@ -1964,7 +2010,7 @@ def export_lean_blocks(requirement: dict, plan: dict, compiled: dict) -> dict[st
             if len(bindings) != 1:
                 raise ValueError("compilation evidence has ambiguous binding")
             try:
-                target = parse_target_term(bindings[0]["term"], slots, public, keys)
+                target = parse_target_term(bindings[0]["term"], slots, public, keys, key_variables)
             except ValueError as exc:
                 flush()
                 boundaries.append({"step_id": step["step_id"], "operation_index": index, "kind": kind, "reason": str(exc)})
@@ -1981,8 +2027,9 @@ def export_lean_blocks(requirement: dict, plan: dict, compiled: dict) -> dict[st
         flush()
     receive_declarations = _extract_receive_declarations(env, plan, compiled, slots, public, keys)
     fresh_declarations = _extract_fresh_declarations(env, plan, compiled, slots)
+    message_route_limits = []
     message_routes = _extract_message_routes(
-        env, plan, compiled, slots, public, keys, surface_crosscheck
+        env, plan, compiled, slots, public, keys, surface_crosscheck, route_limits=message_route_limits
     )
     state_declarations = _extract_state_declarations(env, plan, compiled, slots, owners)
     _link_state_guard_routes(event_guard_links, state_declarations)
@@ -2118,12 +2165,12 @@ def export_lean_blocks(requirement: dict, plan: dict, compiled: dict) -> dict[st
         surface_fact_symbol_slots, surface_term_symbol_slots)
     surface_signature_bridge = _build_surface_signature_bridge(
         surface_shared_trace, surface_term_symbol_slots, surface_variable_slots,
-        public, keys, fresh_declarations, blocks)
+        public, keys, fresh_declarations, blocks, surface_key_variables)
     surface_state_bridge = build_state_fact_schemas(
         state_declarations, surface_rule_execution_rules, blocks, surface_shared_trace)
     surface_crypto_guard_bridge = _build_surface_crypto_guard_bridge(
         surface_shared_trace, surface_term_symbol_slots, surface_variable_slots,
-        public, keys, fresh_declarations)
+        public, keys, fresh_declarations, surface_key_variables)
     surface_state_bridge['guard_bridge'] = _state_guard_bridge_name(
         surface_signature_bridge, surface_crypto_guard_bridge)
     state_consumer_bridge = build_state_consumers(
@@ -2136,7 +2183,7 @@ def export_lean_blocks(requirement: dict, plan: dict, compiled: dict) -> dict[st
         surface_shared_trace, surface_signature_bridge, include_state_bridge=True,
         surface_crypto_guard_bridge=surface_crypto_guard_bridge,
         state_consumer_bridge=state_consumer_bridge)
-    report = {"schema_version": "sylph-tr.lean-block-export/1.15", "status": "exported_unchecked" if blocks or state_declarations or receive_declarations or message_routes or fresh_declarations else "unsupported",
+    report = {"schema_version": "sylph-tr.lean-block-export/1.16", "status": "exported_unchecked" if blocks or state_declarations or receive_declarations or message_routes or fresh_declarations else "unsupported",
         "lean_executed": False, "full_refinement_proved": False, "certification_unlocked": False,
         "source_operation_count": count, "covered_operation_count": sum(len(b["source_operation_indices"]) for b in blocks),
         "exported_instruction_count": sum(len(b["source_instructions"]) for b in blocks),
@@ -2149,6 +2196,7 @@ def export_lean_blocks(requirement: dict, plan: dict, compiled: dict) -> dict[st
         "receive_declarations": receive_declarations, "receive_declaration_count": len(receive_declarations),
         "fresh_declarations": fresh_declarations, "fresh_declaration_count": len(fresh_declarations),
         "message_routes": message_routes, "message_route_count": len(message_routes),
+        'message_route_limits': message_route_limits,
         "tamarin_surface_crosscheck": surface_crosscheck,
         "tamarin_surface_crosschecked": surface_crosscheck["crosschecked"],
         "surface_variable_slots": surface_variable_slots,

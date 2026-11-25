@@ -4,9 +4,9 @@ import test from "node:test";
 // Dynamic import makes the missing production capability an explicit failing
 // assertion in the initial red run, rather than silently omitting the tests.
 async function implementation() {
-  const module = await import("../app/lib/frozenDocumentModel.ts").catch(() => null);
-  assert.ok(module, "frozen-model request preparation must exist");
-  return module;
+  const sourceModule = await import("../app/lib/frozenDocumentModel.ts").catch(() => null);
+  assert.ok(sourceModule, "frozen-model request preparation must exist");
+  return sourceModule;
 }
 
 function fixture() {

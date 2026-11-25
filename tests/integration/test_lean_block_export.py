@@ -1,5 +1,7 @@
 """A development bridge must use real target terms and disclose its omissions."""
 import pytest
+from sylph_tr.verification.lean_kernel_client import LeanKernelClient
+from sylph_tr.verification.lean_development import run_development_lean
 from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
 from unit.test_event_argument_correspondence import field_agreement_fixture
 from unit.test_event_compilation_check import rerender
@@ -63,7 +65,7 @@ def test_generated_claims_do_not_mark_lean_run_or_full_protocol_proved():
     assert result["compiled_evidence_sha256"]
     assert result["lean_source_sha256"] == text_sha256(result["lean_source"])
     assert result["surface_shared_trace"]["status"] == "unsupported"
-    assert "cannot be grounded" in result["surface_shared_trace"]["diagnostics"][0]
+    assert result["surface_shared_trace"]["diagnostics"] == ["finite shared trace lacks required signature events"]
     assert result["surface_shared_trace_refinement_proved"] is False
 
 
@@ -139,6 +141,7 @@ def test_event_field_vector_is_packed_in_declared_order_with_arity():
     ("verification", ["emit", "verifyBind", "assign"]),
     ("guarded", ["emit", "emit"]),
 ])
+@pytest.mark.real_lean
 def test_real_lean_rejects_each_supported_instruction_corruption(tmp_path, case, expected_kinds):
     import json
     import os
@@ -146,9 +149,7 @@ def test_real_lean_rejects_each_supported_instruction_corruption(tmp_path, case,
     import subprocess
     import sys
     from unit.test_mac_comparison_compilation import comparison_fixture
-    lean = Path("D:/Lean4/lean/bin/lean.exe")
-    if not lean.is_file():
-        pytest.skip("requires the locally installed Lean kernel")
+    lean = Path(LeanKernelClient.discover().lake_path)
     if case == "comparison":
         env, plan = comparison_fixture(False)
     else:
@@ -163,7 +164,7 @@ def test_real_lean_rejects_each_supported_instruction_corruption(tmp_path, case,
         "compiled_protocol": compile_semantic_action_plan(plan, env)["compiled_protocol"]}), encoding="utf-8")
     root = Path(__file__).resolve().parents[2]
     run = subprocess.run([sys.executable, str(root / "tools/evaluation/run_lean_block_bridge.py"),
-        "--evidence", str(evidence), "--lean", str(lean), "--negative-control"], cwd=root,
+        "--evidence", str(evidence), "--lake", str(lean), "--negative-control"], cwd=root,
         env={**os.environ, "PYTHONPATH": str(root / "src"), "PYTHONIOENCODING": "utf-8"},
         capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert run.returncode == 0, run.stdout + run.stderr

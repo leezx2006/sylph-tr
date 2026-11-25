@@ -14,14 +14,17 @@ import re
 from typing import Any, Mapping, Sequence
 
 from sylph_tr.hashing import canonical_sha256
+from sylph_tr.requirements.threat_model import threat_model_contract, elaborate_threat_model
 
-from sylph_tr.generation.planning.semantic_action_plan import IDENTIFIER
-from sylph_tr.generation.planning.semantic_action_plan import REQUIREMENT_ENVIRONMENT_VERSION
-from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
-from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
+from sylph_tr.domain.semantic_types import IDENTIFIER
+from sylph_tr.domain.semantic_types import REQUIREMENT_ENVIRONMENT_VERSION
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
 
 
-REQUIREMENT_SEMANTIC_PLAN_VERSION = "sylph-tr.requirement-semantic-plan/1.0"
+REQUIREMENT_SEMANTIC_PLAN_VERSION = "sylph-tr.requirement-semantic-plan/3.0"
+PREVIOUS_REQUIREMENT_SEMANTIC_PLAN_VERSION = "sylph-tr.requirement-semantic-plan/2.0"
+LEGACY_REQUIREMENT_SEMANTIC_PLAN_VERSION = "sylph-tr.requirement-semantic-plan/1.0"
 REQUIREMENT_ELABORATION_VERSION = "sylph-tr.requirement-elaboration/1.0"
 REQUIREMENT_PROVENANCE_VERSION = "sylph-tr.requirement-provenance/1.0"
 
@@ -36,9 +39,9 @@ BASE_TYPE_NAMES = {
     "request": "Request",
     "payload": "Payload",
 }
-BASE_SOURCES = frozenset({"public", "fresh", "initial"})
-AUTHENTICATION_KINDS = frozenset({"signature", "mac"})
-TRUSTED_VERIFICATION_SOURCES = frozenset({"registered", "certificate", "initial"})
+BASE_SOURCES = frozenset({"public", "fresh", "initial", "received"})
+AUTHENTICATION_KINDS = frozenset({"signature", "mac", "aead"})
+TRUSTED_VERIFICATION_SOURCES = frozenset({"registered", "certificate", "initial", "derived"})
 SECURITY_INTENT_KINDS = frozenset(
     {"exists_trace", "secrecy", "injective_agreement", "noninjective_agreement", "session_key_consistency"}
 )
@@ -75,7 +78,7 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
                 "enum": sorted(BASE_SOURCES),
                 "description": (
                     "public means globally known and requires source_role=null; initial means an "
-                    "exogenous role input; fresh is restricted to session_id, nonce, or challenge"
+                    "exogenous role input; fresh is restricted to session_id, nonce, or challenge; received names an untrusted receiver-local variable and confers no initial knowledge or literal match"
                 ),
             },
             "source_role": {
@@ -118,7 +121,7 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
     )
     authentication["properties"]["evidence_ref"] = {
         **identifier,
-        "description": "Fresh host-derived signature/MAC output ID; do not repeat it in base_values.",
+        "description": "Fresh host-derived signature, MAC or authenticated ciphertext output ID; do not repeat it in base_values.",
     }
     authentication["properties"]["verified_ref"] = {
         **identifier,
@@ -126,18 +129,27 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
     }
     authentication["properties"]["key_pair_id"] = {
         **identifier,
-        "description": "Signature key identity from the requirements: equal IDs explicitly reuse a pair; different IDs select distinct pairs. Required on every signature relation when one role signs more than once; do not invent a split or alias.",
+        "description": "Signature key declaration identity: equal IDs share a declaration, and different IDs select distinct declarations. Actual fixed-instance reuse requires at_most_once registration; repeatable creates fresh instances and permits per-rule selection. Required when one role signs more than once; never invent a split, alias or uniqueness policy.",
     }
     key_initialization = {"type": "string", "enum": ["repeatable", "at_most_once"],
         "description": "Explicit asymmetric key-pair registration policy from the requirements. Missing or null is unknown in a partial review and cannot enter executable elaboration. at_most_once is an experimental trace restriction, not existence, rotation, or a security conclusion; never add it merely to eliminate an attack."}
     authentication["properties"]["key_initialization"] = key_initialization
     signature_authentication = deepcopy(authentication)
     signature_authentication["properties"]["kind"] = {"const": "signature"}
+    # Preserve the explicitly typed source vocabulary for review/transport.
+    # Executable elaboration below rejects unsupported kind/trust pairs rather
+    # than dropping the source assumption or misclassifying it as extraction.
     signature_authentication["required"].append("key_initialization")
     mac_authentication = deepcopy(authentication)
     mac_authentication["properties"]["kind"] = {"const": "mac"}
     del mac_authentication["properties"]["key_initialization"]
-    authentication = {"anyOf": [signature_authentication, mac_authentication]}
+    aead_authentication = deepcopy(mac_authentication)
+    aead_authentication["properties"]["kind"] = {"const": "aead"}
+    aead_authentication["properties"].pop("key_pair_id", None)
+    aead_authentication["properties"]["decrypted_ref"] = {
+        **identifier, "description": "Explicit receiver-local recovered plaintext ID. It may reuse message_ref; the host never infers identity with the sender's plaintext from a type or decryption alone."}
+    aead_authentication["required"].append("decrypted_ref")
+    authentication = {"anyOf": [signature_authentication, mac_authentication, aead_authentication]}
     dh_exchange = _closed_object(
         {
             "exchange_id": identifier,
@@ -181,7 +193,7 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
     encryption = _closed_object(
         {
             **{field: identifier for field in ("encryption_id", "key_pair_id", "producer_role", "recipient_role", "message_ref", "ciphertext_ref", "decrypted_ref")},
-            "encryption_trust_source": {"type": "string", "enum": sorted(TRUSTED_VERIFICATION_SOURCES)},
+            "encryption_trust_source": {"type": "string", "enum": ["registered","certificate","initial"]},
         },
         ["encryption_id", "key_pair_id", "producer_role", "recipient_role", "message_ref", "ciphertext_ref", "decrypted_ref", "encryption_trust_source"],
     )
@@ -205,7 +217,7 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
         {
             "state_id": identifier,
             "owner": identifier,
-            "access_roles": {**identifier_array, "minItems": 1},
+            "access_roles": {**identifier_array, "description": "Exact operation permissions; ownership grants no implicit access. An empty list grants nobody access."},
             "lifecycle": {"type": "string", "enum": ["linear", "persistent"]},
             "initial": {"type": "boolean"},
             "fields": {**identifier_array, "minItems": 1},
@@ -245,7 +257,7 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
     )
     intent = {"anyOf": [exists_intent, secrecy_intent, agreement_intent]}
     string_array = {"type": "array", "items": {"type": "string", "minLength": 1}}
-    return {
+    schema = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "x-sylph-tr-structured-output": "required",
         "type": "object",
@@ -271,6 +283,7 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
             "security_intents": {"type": "array", "minItems": 1, "items": intent},
             "threat_assumptions": string_array,
             "modeling_abstractions": string_array,
+            "threat_model": threat_model_contract(),
         },
         "required": [
             "schema_version", "protocol_id", "roles", "base_values", "transcripts",
@@ -278,6 +291,15 @@ def requirement_semantic_plan_contract(protocol_id: str) -> dict[str, Any]:
             "security_intents", "threat_assumptions", "modeling_abstractions",
         ],
     }
+    from sylph_tr.requirements.source_semantics import extend_plan_schema
+    schema = extend_plan_schema(schema)
+    from sylph_tr.requirements.shared_associations import association_schema
+    schema['properties']['shared_associations'] = association_schema()
+    schema['properties']['states']['items']['properties']['initialization_scope']['enum'].append('association')
+    schema['properties']['public_key_values'] = {'type': 'array', 'items': _closed_object(
+        {'key_pair_id': identifier, 'output_ref': identifier}, ['key_pair_id', 'output_ref']),
+        'description': 'Explicit public counterparts of declared signing key pairs. Outputs are derived, not globally trusted inputs. derive_public_key requires the private-key owner; a received output still needs the declared verification trust and checks.'}
+    return schema
 
 
 def _object(raw: Any, path: str) -> Mapping[str, Any]:
@@ -321,8 +343,23 @@ def elaborate_requirement_semantic_plan(
         "authentications", "dh_exchanges", "hash_bindings", "messages", "states",
         "security_intents", "threat_assumptions", "modeling_abstractions",
     }
-    _exact(plan, top_fields | ({"encryptions", "pairs", "pair_projections"} & set(plan)), "requirement_semantic_plan")
-    if plan.get("schema_version") != REQUIREMENT_SEMANTIC_PLAN_VERSION:
+    current = plan.get('schema_version') in {REQUIREMENT_SEMANTIC_PLAN_VERSION,PREVIOUS_REQUIREMENT_SEMANTIC_PLAN_VERSION}
+    if 'public_key_values' in plan:
+        if plan.get('schema_version') != REQUIREMENT_SEMANTIC_PLAN_VERSION:
+            raise SemanticActionError('requirement_plan.public_key_version', 'public_key_values', 'explicit public-key values require the current v3 source contract')
+        top_fields.add('public_key_values')
+    if current:
+        if not {'shared_keys', 'behavior_constraints'} <= set(plan):
+            raise SemanticActionError('requirement_plan.source_semantics_unknown', 'requirement_semantic_plan', 'current plans require explicit shared-key declarations and behavior constraints; re-review legacy input')
+        top_fields |= {'shared_keys', 'behavior_constraints'}
+        if plan['schema_version'] == REQUIREMENT_SEMANTIC_PLAN_VERSION:
+            if 'atomic_groups' not in plan:
+                raise SemanticActionError('requirement_plan.atomic_scope_unknown','atomic_groups','source atomic boundaries require review')
+            top_fields.add('atomic_groups')
+            if 'shared_associations' in plan:
+                top_fields.add('shared_associations')
+    _exact(plan, top_fields | ({"encryptions", "pairs", "pair_projections", "threat_model"} & set(plan)), "requirement_semantic_plan")
+    if plan.get("schema_version") not in {REQUIREMENT_SEMANTIC_PLAN_VERSION, PREVIOUS_REQUIREMENT_SEMANTIC_PLAN_VERSION, LEGACY_REQUIREMENT_SEMANTIC_PLAN_VERSION}:
         raise SemanticActionError("requirement_plan.version", "schema_version", "unsupported version")
     protocol_id = _identifier(plan.get("protocol_id"), "protocol_id")
     if not isinstance(source_text, str) or not source_text.strip():
@@ -340,12 +377,17 @@ def elaborate_requirement_semantic_plan(
         raise SemanticActionError("requirement_plan.roles", "roles", "at least two roles are required")
     role_set = set(role_ids)
 
+    association_component = {'associations': []}
+    if 'shared_associations' in plan:
+        from sylph_tr.requirements.shared_associations import validate_shared_associations
+        association_component = validate_shared_associations(plan)
+
     values: list[dict[str, Any]] = []
     value_types: dict[str, dict[str, Any]] = {}
     value_creators: dict[str, str | None] = {}
     initial_values: dict[str, list[str]] = {role: [] for role in role_ids}
 
-    def add_value(value_id: str, semantic_type: Mapping[str, Any], creator: str | None, public: bool, path: str) -> None:
+    def add_value(value_id: str, semantic_type: Mapping[str, Any], creator: str | None, public: bool, path: str, *, source=None) -> None:
         if value_id in value_types:
             raise SemanticActionError("requirement_plan.duplicate_value", path, value_id)
         value_types[value_id] = deepcopy(dict(semantic_type))
@@ -355,19 +397,30 @@ def elaborate_requirement_semantic_plan(
             "type": deepcopy(dict(semantic_type)),
             "creator": creator,
             "public": public,
+            **({'source': source if source is not None else 'derived'} if current else {}),
         })
+
+    from sylph_tr.requirements.association_instances import association_values, association_key
+    for item in association_component['associations']:
+        for value in association_values(item['declaration']):
+            add_value(value['id'], value['type'], None, False, 'shared_associations', source='association')
+            values[-1]['association_id'] = value['association_id']
 
     base_fields = {"value_id", "kind", "source", "source_role"}
     for index, raw_value in enumerate(_array(plan.get("base_values"), "base_values")):
         path = f"base_values[{index}]"
         row = _object(raw_value, path)
-        _exact(row, base_fields, path)
+        _exact(row, base_fields | ({'initialization'} & set(row)), path)
         value_id = _identifier(row.get("value_id"), f"{path}.value_id")
         kind = str(row.get("kind"))
         source = str(row.get("source"))
         if kind not in BASE_VALUE_KINDS or source not in BASE_SOURCES:
             raise SemanticActionError("requirement_plan.base_value", path, "unsupported base kind or source")
         source_role = row.get("source_role")
+        if (plan['schema_version'] == REQUIREMENT_SEMANTIC_PLAN_VERSION and source == 'initial'
+                and 'initialization' not in row):
+            raise SemanticActionError('requirement_plan.value_initialization_unknown',path,
+                'initial values require explicit provisioning policy, instance scope and holders')
         if source == "public":
             if source_role is not None:
                 raise SemanticActionError("requirement_plan.public_owner", path, "public values have no source_role")
@@ -383,7 +436,18 @@ def elaborate_requirement_semantic_plan(
                 raise SemanticActionError("requirement_plan.invalid_fresh_kind", path, kind)
             if source == "initial":
                 initial_values[source_role].append(value_id)
-        add_value(value_id, {"kind": BASE_TYPE_NAMES[kind]}, creator, public, path)
+        add_value(value_id, {"kind": BASE_TYPE_NAMES[kind]}, creator, public, path, source=source if current else None)
+        if 'initialization' in row:
+            if source != 'initial':
+                raise SemanticActionError('requirement_plan.value_initialization',path,'provisioning applies only to initial values')
+            initialization = deepcopy(row['initialization'])
+            if not isinstance(initialization,dict) or not isinstance(initialization.get('holders'),list):
+                raise SemanticActionError('requirement_plan.value_initialization',path,'explicit holder distribution required')
+            for holder in initialization['holders']:
+                if holder not in role_set:
+                    raise SemanticActionError('requirement_plan.unknown_role',path,str(holder))
+                if value_id not in initial_values[holder]: initial_values[holder].append(value_id)
+            values[-1]['initialization'] = initialization
 
     # Reserve every derived output before elaboration.  This makes the value
     # namespace single-assignment even when relation dependencies are resolved
@@ -421,8 +485,8 @@ def elaborate_requirement_semantic_plan(
         session_key = _identifier(row.get("session_key_ref"), f"{path}.session_key_ref")
         for output_ref in (exponent_a, exponent_b, share_a, share_b, session_key):
             reserve_output(output_ref, path)
-        add_value(exponent_a, {"kind": "DhExponent", "owner": role_a}, role_a, False, path)
-        add_value(exponent_b, {"kind": "DhExponent", "owner": role_b}, role_b, False, path)
+        add_value(exponent_a, {"kind": "DhExponent", "owner": role_a}, role_a, False, path, source='fresh')
+        add_value(exponent_b, {"kind": "DhExponent", "owner": role_b}, role_b, False, path, source='fresh')
         add_value(share_a, {"kind": "DhShare", "owner": role_a}, None, False, path)
         add_value(share_b, {"kind": "DhShare", "owner": role_b}, None, False, path)
         add_value(session_key, {"kind": "SessionKey", "owners": sorted([role_a, role_b])}, None, False, path)
@@ -477,7 +541,9 @@ def elaborate_requirement_semantic_plan(
             "dependencies": [input_ref],
         })
 
-    keys: list[dict[str, Any]] = []
+    from sylph_tr.requirements.source_semantics import declared_shared_keys
+    keys: list[dict[str, Any]] = declared_shared_keys(plan, role_set) if current else []
+    keys.extend(association_key(item['declaration']) for item in association_component['associations'])
     authentication_ids: set[str] = set()
     signature_owners: dict[str, bool] = {}
     signature_pairs: dict[str, tuple[str, str]] = {}
@@ -490,7 +556,7 @@ def elaborate_requirement_semantic_plan(
             "authentication_id", "kind", "producer_role", "verifier_role", "message_ref",
             "evidence_ref", "verified_ref", "verification_trust_source",
         }
-        _exact(row, fields | ({"key_pair_id", "key_initialization"} & set(row)), path)
+        _exact(row, fields | ({"key_pair_id", "key_initialization", "shared_key_id", "verification_key_id", "decrypted_ref"} & set(row)), path)
         auth_id = _identifier(row.get("authentication_id"), f"{path}.authentication_id")
         kind = str(row.get("kind"))
         initialization = row.get("key_initialization")
@@ -508,6 +574,8 @@ def elaborate_requirement_semantic_plan(
             raise SemanticActionError("requirement_plan.authentication_roles", path, "authentication roles must be distinct and declared")
         if trust_source not in TRUSTED_VERIFICATION_SOURCES:
             raise SemanticActionError("requirement_plan.untrusted_verification", path, trust_source)
+        if trust_source=='derived' and kind not in {'mac','aead'}:
+            raise SemanticActionError('requirement_plan.semantics_unsupported',path,'derived shared-key trust requires an explicit MAC or AEAD relation')
         authentication_ids.add(auth_id)
         explicit_pair = "key_pair_id" in row
         pair_id = _identifier(row["key_pair_id"], f"{path}.key_pair_id") if explicit_pair else auth_id
@@ -524,15 +592,39 @@ def elaborate_requirement_semantic_plan(
             signature_pairs[pair_id] = identity
         elif explicit_pair:
             raise SemanticActionError("requirement_plan.signing_key_identity", path, "key_pair_id is currently supported only for signature relations")
+        if kind == 'aead' and plan['schema_version'] != REQUIREMENT_SEMANTIC_PLAN_VERSION:
+            raise SemanticActionError('requirement_plan.aead_version', path, 'shared AEAD requires current v3 source declarations')
+        if kind in {'mac', 'aead'} and current:
+            if trust_source not in {'initial','derived'}:
+                raise SemanticActionError('requirement_plan.semantics_unsupported', path,
+                    'Shared-key authentication trust must explicitly describe the pre-shared key; registration or certificate trust cannot be lowered as initial')
+            for field in ('shared_key_id', 'verification_key_id'):
+                ref = row.get(field)
+                key = next((k for k in keys if k['id'] == ref), None)
+                if not key or key['owners'] != sorted([producer, verifier]):
+                    raise SemanticActionError('requirement_plan.shared_key_identity', path + '.' + field,
+                        'Shared-key authentication must name an explicitly declared same-participant key; missing identity is unknown')
+                if key['trust_source']!=trust_source:
+                    raise SemanticActionError('requirement_plan.shared_key_trust',path,'authentication trust must match initial/derived source key origin')
+        elif kind not in {'mac', 'aead'} and ('shared_key_id' in row or 'verification_key_id' in row):
+            raise SemanticActionError('requirement_plan.shared_key_identity', path, 'only MAC and AEAD relations reference shared keys')
         reserve_output(evidence_ref, path)
         reserve_output(verified_ref, path)
+        if kind == 'aead':
+            recovered = _identifier(row.get('decrypted_ref'), path + '.decrypted_ref')
+            if row['shared_key_id'] != row['verification_key_id']:
+                raise SemanticActionError('requirement_plan.aead_key_identity', path, 'AEAD decryption and verification require the exact declared encryption key')
+            if recovered != message_ref:
+                reserve_output(recovered, path)
+        elif 'decrypted_ref' in row:
+            raise SemanticActionError('requirement_plan.aead_relation', path, 'decrypted_ref is only valid for an AEAD relation')
         verified_ref_participants[verified_ref] = (producer, verifier)
         derived_specs.append({
             "kind": "authentication",
             "path": path,
             "output_ref": evidence_ref,
             "verified_ref": verified_ref,
-            "dependencies": [message_ref],
+            "dependencies": [message_ref]+[k['derivation_ref'] for k in keys if k.get('derivation_ref') and k['id'] in {row.get('shared_key_id'),row.get('verification_key_id')}],
             "authentication_id": auth_id,
             "authentication_kind": kind,
             "key_pair_id": pair_id,
@@ -541,6 +633,8 @@ def elaborate_requirement_semantic_plan(
             "producer": producer,
             "verifier": verifier,
             "trust_source": trust_source,
+            **({"shared_key_id": row['shared_key_id'], "verification_key_id": row['verification_key_id']} if kind in {'mac', 'aead'} and current else {}),
+            **({'decrypted_ref': recovered} if kind == 'aead' else {}),
         })
 
     encryption_ids: set[str] = set()
@@ -587,6 +681,22 @@ def elaborate_requirement_semantic_plan(
             "public_key_ref": pair_id + "EncryptionPublicKey",
         }
 
+    for index, raw_public in enumerate(_array(plan.get('public_key_values', []), 'public_key_values')):
+        path = f'public_key_values[{index}]'
+        row = _object(raw_public, path)
+        _exact(row, {'key_pair_id', 'output_ref'}, path)
+        pair_id = _identifier(row.get('key_pair_id'), path + '.key_pair_id')
+        output = _identifier(row.get('output_ref'), path + '.output_ref')
+        if pair_id not in signature_pairs:
+            raise SemanticActionError('requirement_plan.public_key_identity', path, 'public-key values must name an explicitly declared signing key pair')
+        reserve_output(output, path)
+        producer, _ = signature_pairs[pair_id]
+        # Pair ownership is resolved from the declaration before the data
+        # dependency fixpoint, so a transcript may itself contain this value.
+        # This does not distribute the value or make network keys trusted.
+        add_value(output, {'kind': 'VerificationKey', 'owner': producer,
+            'key_ref': pair_id + 'SigningPrivateKey'}, None, False, path)
+
     # Resolve transcript/hash/authentication/encryption dependencies as a stable fixpoint.
     # This permits, for example, a possession transcript to bind a previously
     # generated authorization signature without allowing cycles or implicit
@@ -620,9 +730,11 @@ def elaborate_requirement_semantic_plan(
                 add_value(output_ref, source_type["items"][spec["index"]], None, False, path)
             elif spec["kind"] == "hash":
                 input_ref = dependencies[0]
+                from sylph_tr.requirements.derived_shared_keys import key_type_for_output
+                derived_key_type=key_type_for_output(keys,output_ref)
                 add_value(
                     output_ref,
-                    {"kind": "Hash", "message_type": deepcopy(value_types[input_ref])},
+                    derived_key_type.to_data() if derived_key_type else {"kind": "Hash", "message_type": deepcopy(value_types[input_ref])},
                     None,
                     False,
                     path,
@@ -681,21 +793,25 @@ def elaborate_requirement_semantic_plan(
                     add_value(
                         output_ref,
                         {
-                            "kind": "Mac",
+                            "kind": "AeadCiphertext" if auth_kind == 'aead' else "Mac",
                             "owners": sorted([producer, verifier]),
                             "message_type": message_type,
+                            **({'key_ref': spec['shared_key_id']} if 'shared_key_id' in spec else {}),
                         },
                         None,
                         False,
                         path,
                     )
-                    keys.append({
-                        "id": f"{auth_id}SharedKey",
-                        "kind": "shared",
-                        "owner": None,
-                        "owners": sorted([producer, verifier]),
-                        "trust_source": "initial",
-                    })
+                    if not current:
+                        keys.append({
+                            "id": f"{auth_id}SharedKey",
+                            "kind": "shared",
+                            "owner": None,
+                            "owners": sorted([producer, verifier]),
+                            "trust_source": "initial",
+                        })
+                    if auth_kind == 'aead' and spec['decrypted_ref'] != message_ref:
+                        add_value(spec['decrypted_ref'], message_type, None, False, path)
                 add_value(
                     str(spec["verified_ref"]),
                     {"kind": "Verified", "message_type": message_type},
@@ -757,20 +873,36 @@ def elaborate_requirement_semantic_plan(
         if any(value_types[ref].get("kind") == "Verified" for ref in fields):
             raise SemanticActionError("requirement_plan.local_evidence_on_wire", f"{path}.fields", "Verified evidence is local and cannot be sent")
         message_ids.add(message_id)
-        messages.append({"id": message_id, "sender": sender, "receiver": receiver, "fields": fields})
+        message = {"id": message_id, "sender": sender, "receiver": receiver, "fields": fields}
+        if current:
+            occurrence = next((r for r in plan['behavior_constraints'] if r.get('kind') == 'message_occurrence'
+                               and r.get('message_id') == message_id and r.get('direction') == 'receive_message'), None)
+            if occurrence is not None and not isinstance(occurrence.get('receive_fields'), list):
+                raise SemanticActionError('requirement_plan.receive_pattern_unknown', path, 'explicit receiver field bindings are required')
+            message['receive_fields'] = deepcopy(occurrence['receive_fields']) if occurrence else []
+        messages.append(message)
 
     states: list[dict[str, Any]] = []
     state_ids: set[str] = set()
     for index, raw_state in enumerate(_array(plan.get("states"), "states")):
         path = f"states[{index}]"
         row = _object(raw_state, path)
-        _exact(row, {"state_id", "owner", "access_roles", "lifecycle", "initial", "fields"}, path)
+        optional_initial = {'initialization', 'initialization_scope', 'session_ref'} & set(row)
+        _exact(row, {"state_id", "owner", "access_roles", "lifecycle", "initial", "fields"} | optional_initial, path)
         state_id = _identifier(row.get("state_id"), f"{path}.state_id")
         owner = _identifier(row.get("owner"), f"{path}.owner")
         access = [_identifier(item, f"{path}.access_roles") for item in _array(row.get("access_roles"), f"{path}.access_roles")]
         fields = [_identifier(item, f"{path}.fields") for item in _array(row.get("fields"), f"{path}.fields")]
         lifecycle = str(row.get("lifecycle"))
         initial = row.get("initial")
+        if current and initial is True and row.get('initialization') not in {'repeatable', 'at_most_once'}:
+            raise SemanticActionError('requirement_plan.state_initialization_unknown', path, 'initial states require an explicit initialization/reset policy; linearity supplies no default')
+        if current and initial is True and not {'initialization_scope', 'session_ref'} <= set(row):
+            raise SemanticActionError('requirement_plan.state_initialization_unknown', path, 'initialization scope and session must be explicit')
+        if optional_initial and initial is not True:
+            raise SemanticActionError('requirement_plan.state_initialization', path, 'initialization metadata applies only to an initial state')
+        if 'initialization' in row and (initial is not True or row['initialization'] not in {'repeatable', 'at_most_once'}):
+            raise SemanticActionError('requirement_plan.state_initialization', path, 'initialization policy applies only to an initial state')
         if state_id in state_ids or owner not in role_set or any(role not in role_set for role in access):
             raise SemanticActionError("requirement_plan.state", path, "duplicate state or unknown role")
         if lifecycle not in {"linear", "persistent"} or not isinstance(initial, bool):
@@ -779,8 +911,11 @@ def elaborate_requirement_semantic_plan(
             raise SemanticActionError("requirement_plan.state_fields", path, "state fields must be unique known values")
         state_ids.add(state_id)
         states.append({
-            "id": state_id, "owner": owner, "access_roles": sorted(set(access) | {owner}),
+            "id": state_id, "owner": owner, "access_roles": sorted(set(access)),
             "persistent": lifecycle == "persistent", "initial": initial, "fields": fields,
+            **({'initialization': row['initialization']} if 'initialization' in row else {}),
+            **({'initialization_scope': row['initialization_scope']} if 'initialization_scope' in row else {}),
+            **({'session_ref': row['session_ref']} if 'session_ref' in row else {}),
         })
 
     events: list[dict[str, Any]] = []
@@ -805,7 +940,14 @@ def elaborate_requirement_semantic_plan(
                 "claimant_role",
                 "verifier_role",
                 "received_agreement_fields",
+                "session_ref", "acceptance_id",
             }
+            if plan['schema_version'] == REQUIREMENT_SEMANTIC_PLAN_VERSION:
+                allowed_intent_fields.add('authentication_exceptions')
+            if current:
+                if any(row.get(field) is None for field in ('claimant_role', 'verifier_role', 'session_ref', 'acceptance_id')):
+                    raise SemanticActionError('requirement_plan.goal_context_unknown', path, 'independent goal participants, session and acceptance are required')
+                required_intent_fields |= {'claimant_role', 'verifier_role', 'session_ref', 'acceptance_id'}
             actual_intent_fields = set(row)
             if (
                 not required_intent_fields.issubset(actual_intent_fields)
@@ -870,8 +1012,11 @@ def elaborate_requirement_semantic_plan(
                         f"{(supplied_claimant, supplied_verifier)!r}"
                     ),
                 )
-            claimant = evidence_claimant
-            verifier = str(evidence_verifier)
+            if current and (supplied_claimant is None or supplied_verifier is None):
+                raise SemanticActionError('requirement_plan.goal_context_unknown', path,
+                    'declare goal participants independently; verification is not goal authority')
+            claimant = supplied_claimant if current else evidence_claimant
+            verifier = str(supplied_verifier if current else evidence_verifier)
             if (
                 claimant not in role_set
                 or verifier not in role_set
@@ -884,6 +1029,13 @@ def elaborate_requirement_semantic_plan(
                 )
             running = f"{goal_id}Running"
             commit = f"{goal_id}Commit"
+            guards = [verified_ref]
+            if current:
+                acceptance = next((r for r in plan['behavior_constraints'] if r.get('constraint_id') == row['acceptance_id']), {})
+                guards = acceptance.get('verified_refs', [])
+                if (verified_ref not in guards or any(ref not in value_types or value_types[ref].get('kind') != 'Verified' for ref in guards)):
+                    raise SemanticActionError('requirement_plan.behavior_conflict', path,
+                        'acceptance must explicitly include its selected verification and only declared verification results')
             events.extend([
                 {
                     "id": running,
@@ -896,25 +1048,33 @@ def elaborate_requirement_semantic_plan(
                     "id": commit,
                     "kind": "commit",
                     "arguments": received_fields,
-                    "guard_verified": [verified_ref],
+                    "guard_verified": list(guards),
                     "emitter_roles": [verifier],
                 },
             ])
             goals.append({
                 "id": goal_id, "kind": kind, "running_event": running,
                 "commit_event": commit, "secret_ref": None,
+                **({'authentication_exceptions': deepcopy(row['authentication_exceptions'])} if 'authentication_exceptions' in row else {}),
                 **({"argument_correspondence": [{"running_ref": left, "commit_ref": right} for left, right in zip(agreement_fields, received_fields)]} if "received_agreement_fields" in row else {}),
             })
         elif kind == "secrecy":
-            _exact(row, {"goal_id", "kind", "secret_ref"}, path)
+            context_fields = {'observer_role', 'scope', 'session_ref', 'trigger_kind', 'trigger_ref', 'data_refs', 'compromise_exceptions'} if current else set()
+            if set(row) - ({'goal_id', 'kind', 'secret_ref'} | context_fields):
+                raise SemanticActionError('requirement_plan.fields', path, 'unexpected cross-kind secrecy fields')
+            if current and not context_fields <= set(row):
+                raise SemanticActionError('requirement_plan.goal_context_unknown', path, 'secrecy requires an independent observer, trigger, scope, data and exception policy')
+            _exact(row, {"goal_id", "kind", "secret_ref"} | context_fields, path)
             secret_ref = _identifier(row.get("secret_ref"), f"{path}.secret_ref")
             if secret_ref not in value_types:
                 raise SemanticActionError("requirement_plan.unknown_value", f"{path}.secret_ref", secret_ref)
             secret_event = f"{goal_id}Secret"
-            events.append({"id": secret_event, "kind": "secret", "arguments": [secret_ref], "guard_verified": []})
+            events.append({"id": secret_event, "kind": "secret", "arguments": deepcopy(row['data_refs']) if current else [secret_ref], "guard_verified": [],
+                           **({'emitter_roles': [row['observer_role']]} if current else {})})
             goals.append({
                 "id": goal_id, "kind": kind, "running_event": None,
                 "commit_event": None, "secret_ref": secret_ref,
+                "secret_event": secret_event,
             })
         else:
             _exact(row, {"goal_id", "kind"}, path)
@@ -936,10 +1096,12 @@ def elaborate_requirement_semantic_plan(
         "roles": [{"id": role, "initial_values": initial_values[role]} for role in role_ids],
         "values": values,
         "keys": keys,
+        **({'shared_associations': deepcopy(plan['shared_associations'])} if 'shared_associations' in plan else {}),
         "messages": messages,
         "states": states,
         "events": events,
         "security_goals": goals,
+        "threat_model": elaborate_threat_model(plan, keys, goals),
         "semantic_relations": {
             **({"pairs": {str(row["output_ref"]): [str(row["left_ref"]), str(row["right_ref"])] for row in plan["pairs"]}} if "pairs" in plan else {}),
             **({"pair_projections": {str(row["output_ref"]): {"pair_ref": str(row["pair_ref"]), "index": row["index"]} for row in plan["pair_projections"]}} if "pair_projections" in plan else {}),
@@ -958,6 +1120,9 @@ def elaborate_requirement_semantic_plan(
                     "verifier_role": str(row["verifier_role"]),
                     "message_ref": str(row["message_ref"]),
                     "evidence_ref": str(row["evidence_ref"]),
+                    **({'key_ref': row['shared_key_id'], 'verification_key_ref': row['verification_key_id']}
+                       if row['kind'] in {'mac', 'aead'} and current else {}),
+                    **({'decrypted_ref': row['decrypted_ref']} if row['kind'] == 'aead' else {}),
                 }
                 for row in plan["authentications"]
             },
@@ -987,7 +1152,13 @@ def elaborate_requirement_semantic_plan(
     }
     if "encryptions" in plan:
         environment["semantic_relations"]["encryptions"] = encryption_relations
+    if current:
+        from sylph_tr.requirements.source_semantics import build_source_semantics
+        environment['source_semantics'] = build_source_semantics(plan, environment)
     validated = validate_requirement_environment(environment)
+    from sylph_tr.requirements.threat_model import check_source_adversary_declarations
+    check_source_adversary_declarations(source_text, validated.normalized['threat_model'],
+        role_names=[r['id'] for r in validated.normalized['roles']])
     artifact_body = {
         "schema_version": REQUIREMENT_ELABORATION_VERSION,
         "requirement_semantic_plan": semantic_plan_body,

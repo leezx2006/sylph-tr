@@ -10,19 +10,44 @@ import json
 import re
 from typing import Any, Mapping
 
-from sylph_tr.generation.planning.semantic_action_types import SEMANTIC_ACTION_PLAN_PATCH_VERSION
-from sylph_tr.generation.planning.semantic_action_types import SemanticActionError
-from sylph_tr.generation.planning.semantic_action_types import TRANSCRIPT_CONSTRUCTION_KINDS
-from sylph_tr.generation.planning.semantic_action_types import _exact_keys
-from sylph_tr.generation.planning.semantic_action_types import _identifier
-from sylph_tr.generation.planning.semantic_action_types import _list
-from sylph_tr.generation.planning.semantic_action_types import _object
-from sylph_tr.generation.planning.semantic_action_types import _transcript_input_refs
+from sylph_tr.domain.semantic_types import SEMANTIC_ACTION_PLAN_PATCH_VERSION
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.domain.semantic_types import TRANSCRIPT_CONSTRUCTION_KINDS
+from sylph_tr.domain.semantic_types import _exact_keys
+from sylph_tr.domain.semantic_types import _identifier
+from sylph_tr.domain.semantic_types import _list
+from sylph_tr.domain.semantic_types import _object
+from sylph_tr.domain.semantic_types import _transcript_input_refs
 
 from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
 from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
 
 from sylph_tr.compiler.semantic_action_elaboration import elaborate_semantic_action_plan
+
+
+def restore_declared_continuation_repair(raw_plan, environment, *, state_id, producer_step_id, consumer_step_id):
+    """Restore an existing linear declaration; never invent a new protocol state.
+
+    This constructs a proposal only. Host contract checks and complete
+    elaboration in semantic_repair_contract must run before executing it.
+    """
+    env = environment if isinstance(environment, RequirementEnvironment) else validate_requirement_environment(environment)
+    state = env.states.get(state_id)
+    if (not state or state.get('persistent') or state.get('initial') or not state.get('fields')
+            or state.get('access_roles') != [state.get('owner')]):
+        raise SemanticActionError('repair.continuation_precondition', 'state_id', 'a declared private linear continuation is required')
+    candidate = json.loads(json.dumps(raw_plan, allow_nan=False))
+    by_id = {step['step_id']: step for step in candidate['steps']}
+    if (producer_step_id == consumer_step_id or producer_step_id not in by_id or consumer_step_id not in by_id
+            or any(by_id[key]['role'] != state['owner'] for key in (producer_step_id, consumer_step_id))):
+        raise SemanticActionError('repair.continuation_precondition', 'steps', 'distinct owner-local producer and consumer required')
+    if any(op.get('state_id') == state_id for step in candidate['steps'] for op in step['operations']):
+        raise SemanticActionError('repair.continuation_precondition', 'state_id', 'template restores an omitted complete flow only')
+    producer = by_id[producer_step_id]['operations']
+    position = next((i for i, op in enumerate(producer) if op.get('kind') == 'terminate'), len(producer))
+    producer.insert(position, {'kind': 'create_state', 'state_id': state_id})
+    by_id[consumer_step_id]['operations'].insert(0, {'kind': 'consume_state', 'state_id': state_id})
+    return candidate
 
 
 def apply_semantic_action_plan_patch(
@@ -90,6 +115,9 @@ def enforce_requirement_transcript_components_repair(
             "diagnostic.code",
             str(diagnostic.get("code", "")),
         )
+    env = environment if isinstance(environment, RequirementEnvironment) else validate_requirement_environment(environment)
+    from sylph_tr.generation.repair.failure_evidence import replay_failure
+    diagnostic = replay_failure(raw_plan, env, diagnostic)
     match = re.fullmatch(
         r"steps\[(\d+)\]\.operations\[(\d+)\]",
         str(diagnostic.get("path", "")),
@@ -100,40 +128,28 @@ def enforce_requirement_transcript_components_repair(
             "diagnostic.path",
             str(diagnostic.get("path", "")),
         )
-    try:
-        evidence = json.loads(str(diagnostic.get("message", "")))
-    except json.JSONDecodeError as exc:
-        raise SemanticActionError(
-            "repair.invalid_diagnostic_evidence",
-            "diagnostic.message",
-            "transcript relation evidence is not canonical JSON",
-        ) from exc
+    evidence = (diagnostic.get('evidence') or {}).get('details')
     if not isinstance(evidence, Mapping):
         raise SemanticActionError(
             "repair.invalid_diagnostic_evidence",
-            "diagnostic.message",
+            "diagnostic.evidence.details",
             "transcript relation evidence must be an object",
         )
     output_ref = _identifier(
-        evidence.get("output_ref"), path="diagnostic.message.output_ref"
+        evidence.get("output_ref"), path="diagnostic.evidence.details.output_ref"
     )
     required_components = [
-        _identifier(row, path="diagnostic.message.required_components")
+        _identifier(row, path="diagnostic.evidence.details.required_components")
         for row in _list(
             evidence.get("required_components"),
-            path="diagnostic.message.required_components",
+            path="diagnostic.evidence.details.required_components",
         )
     ]
-    env = (
-        environment
-        if isinstance(environment, RequirementEnvironment)
-        else validate_requirement_environment(environment)
-    )
     authoritative = env.semantic_relations.get("transcripts", {}).get(output_ref)
     if authoritative is None or list(authoritative) != required_components:
         raise SemanticActionError(
             "repair.requirement_relation_drift",
-            "diagnostic.message.required_components",
+            "diagnostic.evidence.details.required_components",
             output_ref,
         )
     candidate = json.loads(
@@ -187,6 +203,9 @@ def reorder_local_value_producers_repair(
             "diagnostic.code",
             str(diagnostic.get("code", "")),
         )
+    env = environment if isinstance(environment, RequirementEnvironment) else validate_requirement_environment(environment)
+    from sylph_tr.generation.repair.failure_evidence import replay_failure
+    diagnostic = replay_failure(raw_plan, env, diagnostic)
     match = re.fullmatch(
         r"steps\[(\d+)\]\.operations\[(\d+)\]",
         str(diagnostic.get("path", "")),
@@ -197,26 +216,20 @@ def reorder_local_value_producers_repair(
             "diagnostic.path",
             str(diagnostic.get("path", "")),
         )
-    message = str(diagnostic.get("message", ""))
-    suffix = " is not derivable in this transition"
-    if not message.endswith(suffix):
+    missing = (diagnostic.get('evidence') or {}).get('details', {}).get('missing_value_refs', [])
+    if len(missing) != 1:
         raise SemanticActionError(
             "repair.invalid_diagnostic_evidence",
-            "diagnostic.message",
-            message,
+            "diagnostic.evidence.details",
+            "one actual unbound value required",
         )
     missing_ref = _identifier(
-        message[: -len(suffix)], path="diagnostic.message"
-    )
-    env = (
-        environment
-        if isinstance(environment, RequirementEnvironment)
-        else validate_requirement_environment(environment)
+        missing[0], path="diagnostic.evidence.details.missing_value_refs"
     )
     if missing_ref not in env.values:
         raise SemanticActionError(
             "repair.invalid_diagnostic_evidence",
-            "diagnostic.message",
+            "diagnostic.evidence.details.missing_value_refs",
             missing_ref,
         )
     candidate = json.loads(
@@ -308,7 +321,7 @@ def reorder_local_value_producers_repair(
         if output in producers:
             raise SemanticActionError(
                 "repair.ambiguous_local_producer",
-                "diagnostic.message",
+                "diagnostic.evidence.details.missing_value_refs",
                 output,
             )
         producers[output] = index
@@ -333,21 +346,21 @@ def reorder_local_value_producers_repair(
         if ref in visiting:
             raise SemanticActionError(
                 "repair.local_dependency_cycle",
-                "diagnostic.message",
+                "diagnostic.evidence.details.missing_value_refs",
                 ref,
             )
         producer_index = producers.get(ref)
         if producer_index is None or producer_index <= consumer_index:
             raise SemanticActionError(
                 "repair.no_later_pure_producer",
-                "diagnostic.message",
+                "diagnostic.evidence.details.missing_value_refs",
                 ref,
             )
         producer = operations[producer_index]
         if not isinstance(producer, Mapping):
             raise SemanticActionError(
                 "repair.no_later_pure_producer",
-                "diagnostic.message",
+                "diagnostic.evidence.details.missing_value_refs",
                 ref,
             )
         visiting.add(ref)

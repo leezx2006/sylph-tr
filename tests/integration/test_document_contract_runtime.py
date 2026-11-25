@@ -9,7 +9,8 @@ import pytest
 from integration.test_semantic_action_server_adapter import _runtime
 from unit.test_semantic_action_plan import base_environment, base_plan
 from unit.test_protocol_document_contract import document_contract, SOURCE
-from integration.test_semantic_action_pipeline import adapter
+from integration.test_semantic_action_pipeline import adapter, _fixture_toolchain_identity  # noqa: F401
+from current_requirements import current_import_fixture
 
 
 def queue(runtime, doc, **overrides):
@@ -17,7 +18,7 @@ def queue(runtime, doc, **overrides):
         runtime, "_codex_app_readiness", return_value={"ready": True}
     ), patch.object(runtime._task_executor, "submit"):
         return runtime.start_semantic_action_workflow({
-            "natural_language": SOURCE, "requirement_environment": base_environment(),
+            "natural_language": SOURCE, "requirement_environment": current_import_fixture(base_environment(), SOURCE),
             "executable_operator_mode": False, "text_rag_enabled": False,
             "document_contract": doc, "task_mode": "synthesize_new", **overrides,
         })
@@ -81,9 +82,12 @@ def test_runtime_fidelity_recheck_does_not_drop_document_obligations(tmp_path):
         assert done.state == "awaiting_fidelity"
         assert done.public_dict()["document_contract_check"]["constraints_satisfied"] is True
         runtime._semantic_fidelity_trust = {"test-only": "invalid-key"}
-        reviewed = runtime.submit_semantic_action_fidelity(job.workflow_id, {})
-        assert reviewed.result["document_contract_check"]["constraints_satisfied"] is True
-        assert reviewed.result["accepted"] is False
+        prior = deepcopy(done.result)
+        with pytest.raises(ValueError, match='legacy/unregistered'):
+            runtime.submit_semantic_action_fidelity(job.workflow_id, {})
+        assert runtime.get_generation_workflow(job.workflow_id).result == prior
+        assert prior["document_contract_check"]["constraints_satisfied"] is True
+        assert prior["accepted"] is False
     finally:
         runtime.close()
 
@@ -99,8 +103,8 @@ def test_candidate_signing_binding_includes_document_and_source():
 
 
 @pytest.mark.parametrize("existing_model", [False, True])
-def test_repeated_fidelity_reviews_preserve_prior_proof_files_and_lineage(tmp_path, existing_model):
-    """A second review must not overwrite the first proof or lose its parent."""
+def test_repeated_rejected_reviews_preserve_prior_proof_files_and_lineage(tmp_path, existing_model):
+    """Invalid legacy reviews must not rerun proofs or replace their lineage."""
     from integration.test_frozen_document_model_workflow import frozen_payload, start, execute as execute_fixed
     from sylph_tr.hashing import canonical_sha256
 
@@ -113,33 +117,26 @@ def test_repeated_fidelity_reviews_preserve_prior_proof_files_and_lineage(tmp_pa
             initial = execute(runtime, queue(runtime, document_contract()))
         assert initial.state == "awaiting_fidelity"
         parent = deepcopy(initial.result)
-        previous_ids = {parent["run_id"]}
-        reviews = []
         root = runtime.artifacts_root / "semantic-action-workflows"
         for attempt in range(2):
             files_before = {path: path.read_bytes() for path in root.rglob("*") if path.is_file()}
-            # Deliberately invalid review: exercising evidence storage is not
-            # an independent source-fidelity review or cryptographic proof.
+            # An invalid/unregistered review cannot acquire a new proof run or
+            # host authority. Current successful bound reviews have separate
+            # coverage in test_canonical_offline_chain and frozen-model tests.
             runtime._semantic_fidelity_trust = {"test-only": "invalid-key"}
-            reviewed = runtime.submit_semantic_action_fidelity(initial.workflow_id, {"test_attempt": attempt})
-            result = deepcopy(reviewed.result)
-            assert result["run_id"] not in previous_ids, "review reused an existing proof run"
+            with patch.object(runtime, '_run_bound_semantic_pipeline', side_effect=AssertionError('invalid review reran proof')):
+                with pytest.raises(ValueError, match='legacy/unregistered'):
+                    runtime.submit_semantic_action_fidelity(initial.workflow_id, {"test_attempt": attempt})
+            result = deepcopy(runtime.get_generation_workflow(initial.workflow_id).result)
+            assert result["run_id"] == parent["run_id"]
             assert result["accepted"] is False
             assert all(path.read_bytes() == content for path, content in files_before.items()), "review overwrote prior evidence"
-            reviews.append((result, parent, attempt))
-            previous_ids.add(result["run_id"])
-            parent = result
-        for result, parent, attempt in reviews:
+            assert {path for path in root.rglob('*') if path.is_file()} == set(files_before), 'invalid review created proof artifacts'
+            assert canonical_sha256(result) == canonical_sha256(parent), 'invalid review changed the prior result or its lineage'
             assert result["evaluation_run_id"] == result["run_id"]
-            review_dir = root / result["run_id"]
-            assert json.loads((review_dir / "parent-workflow-result.json").read_text(encoding="utf-8")) == parent
-            link = result["fidelity_review_lineage"]
-            assert link["parent_run_id"] == parent["run_id"]
-            assert link["parent_result_sha256"] == canonical_sha256(parent)
-            assert link["submitted_evidence_sha256"] == canonical_sha256({"test_attempt": attempt})
         public = runtime.get_generation_workflow(initial.workflow_id).public_dict()
         assert public["evaluation_run_id"] == result["run_id"]
-        assert public["fidelity_review_lineage"] == result["fidelity_review_lineage"]
+        assert public.get("fidelity_review_lineage") == parent.get("fidelity_review_lineage")
     finally:
         runtime.close()
 
@@ -149,7 +146,9 @@ def test_semantic_action_result_survives_restart_without_summary_projection(tmp_
     runtime.tamarin = str(adapter(tmp_path))
     try:
         done = execute(runtime, queue(runtime, document_contract()))
-        expected = deepcopy(done.result)
+        # Persistence is a JSON contract: internal tuple arguments are arrays
+        # on the wire. Preserve every transported field and exact value.
+        expected = json.loads(json.dumps(done.result))
     finally:
         runtime.close()
     restored = _runtime(tmp_path)

@@ -179,6 +179,37 @@ def test_hidden_artifact_obligations_are_never_projected_into_generator_guidance
     assert "ROOT_SECRET" not in json.dumps(api().public_document_constraints(root))
 
 
+def test_public_threat_contract_is_retained_without_exposing_private_goals():
+    contract = document_contract()
+    threat = dict(network='active_dolev_yao', compromises=[])
+    contract['obligations'] += [
+        dict(id='attacker', category='compromise_conditions', source_spans=[],
+             target=dict(artifact='requirement_environment', pointer='/threat_model'), expected=threat),
+        dict(id='hidden-goals', category='security_goal', source_spans=[],
+             target=dict(artifact='requirement_environment', pointer='/security_goals'), expected=['PRIVATE_GOAL_MARKER']),
+    ]
+    guidance = api().public_document_constraints(contract)
+    assert next(row for row in guidance['obligations'] if row['id'] == 'attacker')['expected'] == threat
+    assert 'PRIVATE_GOAL_MARKER' not in json.dumps(guidance)
+
+
+def test_threat_choice_can_be_answered_in_the_existing_source_contract():
+    raw = draft_input()
+    interpretation = raw['interpretations'][0]
+    interpretation.update(category='compromise_conditions',
+                          target=dict(artifact='requirement_environment', pointer='/threat_model'))
+    no_reveal = dict(network='active_dolev_yao', compromises=[])
+    interpretation['options'] = [dict(id='safe', label='Explicitly uncompromised keys', value=no_reveal),
+        dict(id='reveal', label='Declared signing-key reveal', value=dict(network='active_dolev_yao', compromises=[
+            dict(id='RevealAlice', key_id='alice_sk', timing='any_time')]))]
+    draft = api().prepare_clarification(raw)
+    result = api().resolve_clarification(draft, answer(draft, option='safe'))
+    contract = result['generation_input']['document_contract']
+    assert next(row for row in contract['obligations'] if row['id'] == 'coverage')['category'] == 'compromise_conditions'
+    assert next(row for row in api().public_document_constraints(contract)['obligations']
+                if row['id'] == 'coverage')['expected'] == no_reveal
+
+
 def test_finite_hole_is_narrowed_only_after_explicit_confirmation():
     raw = draft_input()
     raw["document_contract"]["ambiguities"] = []

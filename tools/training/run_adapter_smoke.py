@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -33,7 +34,13 @@ def main() -> int:
     for row, probe in zip((row for row in rows if row["split"] == "train"), probes):
         text = json.dumps({"instruction": row["instruction"], "input": row["input"]}, sort_keys=True)
         probe["adapter"] = reloaded.predict(text)
-    report = {"schema_version": "1.0", "status": "smoke_completed_not_production_adapter", "environment": {"runtime": "python-standard-library", "hardware": "cpu", "full_training_blocker": "transformers/peft/torch and production GPU are not installed in this workspace"}, "training": training, "checkpoint": {"path": str(args.output_dir / "adapter-smoke.json"), "sha256": checkpoint["adapter_sha256"], "reloaded": True}, "probes": probes, "base_accuracy": sum(row["base"] == row["expected"] for row in probes) / len(probes), "adapter_accuracy": sum(row["adapter"] == row["expected"] for row in probes) / len(probes)}
+    report = {"schema_version": "1.0", "status": "smoke_completed_not_production_adapter",
+        "evaluation_scope": "training_set_self_check_not_held_out_protocol_generation",
+        "production_adapter_loaded": False,
+        "input_dataset": {"path": str(args.data), "sha256": hashlib.sha256(args.data.read_bytes()).hexdigest()},
+        "environment": {"runtime": "python-standard-library", "hardware": "cpu",
+            "full_training_blocker": "production Transformer QLoRA training and adapter serving are not implemented; isolated licensed datasets and hardware/backend validation are required"},
+        "training": training, "checkpoint": {"path": str(args.output_dir / "adapter-smoke.json"), "sha256": checkpoint["adapter_sha256"], "reloaded": True}, "probes": probes, "base_accuracy": sum(row["base"] == row["expected"] for row in probes) / len(probes), "adapter_accuracy": sum(row["adapter"] == row["expected"] for row in probes) / len(probes)}
     (args.output_dir / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0

@@ -10,6 +10,7 @@ import pytest
 from integration.test_semantic_action_server_adapter import _runtime
 from unit.test_semantic_action_plan import base_environment, base_plan
 from sylph_tr.generation.semantic_action_plan import SEMANTIC_ACTION_PLAN_PATCH_VERSION
+from current_requirements import current_import_fixture
 
 
 @pytest.fixture(autouse=True)
@@ -23,21 +24,31 @@ def isolate(monkeypatch):
 def submit(runtime, mode="linucb", **extra):
     with patch.object(runtime, "_require_capability"), patch.object(runtime, "_codex_app_readiness", return_value={"ready": True}), patch.object(runtime._task_executor, "submit"):
         return runtime.start_semantic_action_workflow({"natural_language": "Authenticate Alice to Bob.",
-            "requirement_environment": base_environment(), "provider": "codex_app_cli", "text_rag_enabled": False,
+            "requirement_environment": current_import_fixture(base_environment(), "Authenticate Alice to Bob."), "provider": "codex_app_cli", "text_rag_enabled": False,
             "repair_policy": {"mode": mode, "alpha": 0, "epsilon": 0}, **extra})
+
+
+def invalid_verification_plan():
+    plan = base_plan()
+    plan['steps'][2]['operations'][3]['key_ref'] = 'alice_sk'
+    return plan
 
 
 def run_noop(runtime, job):
     patch_value = {"schema_version": SEMANTIC_ACTION_PLAN_PATCH_VERSION,
-        "protocol_id": "SignedChallenge", "step_id": "AliceResponse",
-        "operations": base_plan()["steps"][1]["operations"]}
+        "protocol_id": "SignedChallenge", "step_id": "BobAccept",
+        "operations": base_plan()["steps"][2]["operations"]}
     requests = []
-    outputs = [base_plan(), deepcopy(patch_value), deepcopy(patch_value)]
+    # A malformed first patch is a format failure, not a repeated semantic edit.
+    # Its explicit feedback legitimately allows the second bounded attempt;
+    # an identical no-op candidate must still stop under the stagnation guard.
+    invalid_patch = {**deepcopy(patch_value), 'role': 'Bob'}
+    outputs = [invalid_verification_plan(), invalid_patch, deepcopy(patch_value)]
     def chat(**kwargs):
         requests.append(kwargs)
         return outputs.pop(0)
     failure = {"status": "semantic_action_rejected", "accepted": False,
-        "diagnostic": {"code": "scope.fixture", "path": "steps[1].operations[0]", "message": "fixture"}}
+        "diagnostic": {"code": "type.verification_key", "path": "steps[2].operations[3]", "message": "fixture verification key failure"}}
     with patch.object(runtime, "_call_generation_chat", side_effect=chat), patch(
         "sylph_tr.benchmark.server.run_semantic_action_pipeline", return_value=failure):
         runtime._execute_semantic_action_workflow(job.workflow_id, threading.Event())
@@ -56,7 +67,9 @@ def test_policy_is_executed_by_real_local_repair_branch_and_never_awards_success
         assert len(policy["decisions"]) == 2
         assert policy["update_count"] == 2
         assert all(d["executed"] == "local" for d in policy["decisions"])
-        assert all(d["feedback"]["label"] == "no_progress" for d in policy["decisions"])
+        assert [d["feedback"]["label"] for d in policy["decisions"]] == ['regression', 'no_progress']
+        assert policy['decisions'][0]['feedback']['evidence']['outcome'] == 'patch_rejected'
+        assert all(d['feedback']['reward'] <= 0 for d in policy['decisions'])
         assert len(requests) == 3  # existing initial + two repair limit, not extra calls
         assert result.public_dict()["accepted"] is False
         assert result.public_dict()["semantic_fidelity_passed"] is False
@@ -218,9 +231,9 @@ def test_provider_exception_closes_pending_decision_without_training(tmp_path):
     runtime = _runtime(tmp_path)
     try:
         job = submit(runtime)
-        with patch.object(runtime, "_call_generation_chat", side_effect=[base_plan(), RuntimeError("fixture provider unavailable")]), patch(
+        with patch.object(runtime, "_call_generation_chat", side_effect=[invalid_verification_plan(), RuntimeError("fixture provider unavailable")]), patch(
             "sylph_tr.benchmark.server.run_semantic_action_pipeline", return_value={"status": "semantic_action_rejected",
-                "diagnostic": {"code": "scope.fixture", "path": "steps[1].operations[0]"}, "accepted": False}):
+                "diagnostic": {"code": "type.verification_key", "path": "steps[2].operations[3]"}, "accepted": False}):
             runtime._execute_semantic_action_workflow(job.workflow_id, threading.Event())
         result = runtime.get_generation_workflow(job.workflow_id)
         assert result.state == "failed"
@@ -289,9 +302,9 @@ def test_search_budget_stop_closes_pending_without_training(tmp_path):
     runtime = _runtime(tmp_path)
     try:
         job = submit(runtime)
-        with patch.object(runtime, "_call_generation_chat", side_effect=[base_plan(), SearchStopped("budget_exhausted", "fixture")]), patch(
+        with patch.object(runtime, "_call_generation_chat", side_effect=[invalid_verification_plan(), SearchStopped("budget_exhausted", "fixture")]), patch(
             "sylph_tr.benchmark.server.run_semantic_action_pipeline", return_value={"status": "semantic_action_rejected",
-                "diagnostic": {"code": "scope.fixture", "path": "steps[1].operations[0]"}, "accepted": False}):
+                "diagnostic": {"code": "type.verification_key", "path": "steps[2].operations[3]"}, "accepted": False}):
             runtime._execute_semantic_action_workflow(job.workflow_id, threading.Event())
         result = runtime.get_generation_workflow(job.workflow_id)
         assert result.state == "budget_exhausted"
@@ -332,7 +345,7 @@ def test_authenticated_http_admission_execution_and_readback(tmp_path):
         return urlopen(Request(f"http://127.0.0.1:{host.server_port}" + path,
             data=json.dumps(body).encode() if body is not None else None, headers=headers), timeout=10)
     body = {"workflow_kind": "semantic_action", "natural_language": "Authenticate Alice to Bob.",
-        "requirement_environment": base_environment(), "provider": "codex_app_cli", "text_rag_enabled": False,
+        "requirement_environment": current_import_fixture(base_environment(), "Authenticate Alice to Bob."), "provider": "codex_app_cli", "text_rag_enabled": False,
         "repair_policy": {"mode": "shadow"}}
     try:
         with pytest.raises(HTTPError) as unauthenticated:

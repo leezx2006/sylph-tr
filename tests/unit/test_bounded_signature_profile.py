@@ -118,7 +118,7 @@ def test_profile_never_silently_interprets_free_text_compromise_assumptions():
     }
     with pytest.raises(SemanticActionError) as failure:
         compile_semantic_action_plan(plan, env)
-    assert failure.value.code == "profile.unstructured_threat"
+    assert failure.value.code == "requirement_plan.threat_unsupported"
 
 
 def test_focused_trigger_witness_cannot_replace_full_honest_execution():

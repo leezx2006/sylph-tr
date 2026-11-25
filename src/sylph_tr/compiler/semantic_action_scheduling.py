@@ -8,12 +8,12 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping
 
-from sylph_tr.generation.planning.semantic_action_types import SemanticActionError
-from sylph_tr.generation.planning.semantic_action_types import TRANSCRIPT_CONSTRUCTION_KINDS
-from sylph_tr.generation.planning.semantic_action_types import _identifier
-from sylph_tr.generation.planning.semantic_action_types import _list
-from sylph_tr.generation.planning.semantic_action_types import _object
-from sylph_tr.generation.planning.semantic_action_types import _transcript_input_refs
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.domain.semantic_types import TRANSCRIPT_CONSTRUCTION_KINDS
+from sylph_tr.domain.semantic_types import _identifier
+from sylph_tr.domain.semantic_types import _list
+from sylph_tr.domain.semantic_types import _object
+from sylph_tr.domain.semantic_types import _transcript_input_refs
 
 from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
 
@@ -296,7 +296,7 @@ def _continuation_requirement_preflight(
             elif kind == "receive_message":
                 message = env.messages.get(str(raw_op.get("message_id")))
                 if message is not None:
-                    available.update(message["fields"])
+                    available.update(message.get('receive_fields', message['fields']))
             elif kind == "send_message":
                 message = env.messages.get(str(raw_op.get("message_id")))
                 if message is not None:
@@ -344,13 +344,17 @@ def _continuation_requirement_preflight(
             elif kind == "project_pair":
                 need(raw_op.get("pair_ref"))
                 produce(raw_op.get("output_ref"))
-            elif kind in {"sign_registered", "compute_mac", "encrypt_registered"}:
+            elif kind in {"sign_registered", "compute_mac", "encrypt_registered", "encrypt_shared"}:
                 need(raw_op.get("message_ref"))
+                key=env.keys.get(str(raw_op.get('key_ref')), {})
+                if key.get('derivation_ref'):need(key['derivation_ref'])
                 produce(raw_op.get("output_ref"))
-            elif kind == "decrypt_owned":
+            elif kind in {"decrypt_owned", "decrypt_shared"}:
                 need(raw_op.get("ciphertext_ref"))
                 produce(raw_op.get("output_ref"))
-            elif kind in {"verify_registered_signature", "verify_mac"}:
+            elif kind in {"verify_registered_signature", "verify_mac", "verify_shared_ciphertext"}:
+                key=env.keys.get(str(raw_op.get('key_ref')), {})
+                if key.get('derivation_ref'):need(key['derivation_ref'])
                 if kind == "verify_registered_signature":
                     need(raw_op.get("public_key_ref"))
                 need(raw_op.get("message_ref"))
@@ -358,7 +362,7 @@ def _continuation_requirement_preflight(
                     raw_op.get(
                         "signature_ref"
                         if kind == "verify_registered_signature"
-                        else "mac_ref"
+                        else "ciphertext_ref" if kind == 'verify_shared_ciphertext' else "mac_ref"
                     )
                 )
                 produce(raw_op.get("output_ref"))
@@ -421,10 +425,10 @@ def _schedule_semantic_steps(
 ) -> tuple[list[Mapping[str, Any]], dict[str, Any]]:
     """Stable-topologically schedule model steps from host-known dependencies.
 
-    The model still chooses the step bodies.  The host owns the executable
-    ordering implied by message, state, role-local, and authentication-event
-    dependencies.  Cycles are rejected rather than repaired by silently
-    dropping an edge.
+    The model still chooses the step bodies. The host proposes a finite witness
+    ordering using message availability, states and the role-local list order.
+    Goal-order screening belongs to synthesis, not existing-protocol semantics.
+    Failure to construct this schedule proves neither deadlock nor insecurity.
     """
 
     parsed: list[Mapping[str, Any]] = []
@@ -485,6 +489,7 @@ def _schedule_semantic_steps(
         for source, target in zip(positions, positions[1:]):
             add_edge(source, target, kind="same_role_order", reference=role)
 
+    from sylph_tr.compiler.semantic_action_policy import public_network_input
     for message_id in env.messages:
         send_rows = sends.get(message_id, [])
         receive_rows = receives.get(message_id, [])
@@ -492,7 +497,7 @@ def _schedule_semantic_steps(
         # unique producer exists, order every consumer after it; the semantic
         # kernel below retains authority for duplicate receives and related
         # scope/lifecycle diagnostics.
-        if len(send_rows) == 1:
+        if len(send_rows) == 1 and not public_network_input(env, message_id):
             for target in receive_rows:
                 add_edge(
                     send_rows[0],
@@ -513,7 +518,11 @@ def _schedule_semantic_steps(
                     reference=state_id,
                 )
 
-    for goal in env.security_goals:
+    # Analysis preserves a source protocol even if its trace property is false.
+    # Legacy/synthesis plans retain this candidate-screening convention; it is
+    # never a source causal edge or a security proof.
+    analyzing_existing = env.normalized.get('source_semantics', {}).get('task_mode') == 'model_existing'
+    for goal in (() if analyzing_existing else env.security_goals):
         running = goal.get("running_event")
         commit = goal.get("commit_event")
         running_rows = emits.get(str(running), []) if running is not None else []
@@ -539,6 +548,7 @@ def _schedule_semantic_steps(
     if len(scheduled) != len(parsed):
         blocked = [step_ids[index] for index, degree in enumerate(indegree) if degree > 0]
         evidence = {
+            "claim": "finite_witness_schedule_not_constructed_not_protocol_impossibility",
             "blocked_step_ids": blocked,
             "edges": sorted(
                 edge_rows,
@@ -553,6 +563,13 @@ def _schedule_semantic_steps(
     scheduled_ids = [step_ids[index] for index in scheduled]
     report = {
         "algorithm": "stable_kahn_topological_sort",
+        "ordering_authority": "finite_candidate_witness_not_runtime_causality",
+        "goal_order_policy": "preserve_source_behavior" if analyzing_existing else "synthesis_candidate_screen",
+        "network_inputs": [
+            {"message_id": message_id, "source": "public_attacker_input" if public_network_input(env, message_id)
+             else "declared_send_witness_required", "deduction_complete": False}
+            for message_id in receives if message_id in env.messages
+        ],
         "source_step_ids": step_ids,
         "scheduled_step_ids": scheduled_ids,
         "reordered": scheduled != list(range(len(parsed))),

@@ -13,6 +13,7 @@ import shlex
 import shutil
 import subprocess
 import time
+from contextvars import copy_context
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -23,6 +24,8 @@ from typing import Callable, Iterable, Sequence
 from .. import __version__
 from ..constraints import make_verifier_constraint
 from .bounded_process import DEFAULT_MAX_MEMORY_BYTES, run_bounded
+from .source_snapshot import bound_source_snapshot, validate_bound_arguments
+from ..evaluation.execution_budget import check_execution_deadline, reserve_execution_call
 
 
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
@@ -86,6 +89,10 @@ class CheckResult:
     stderr_preview: str = ""
     execution_command: list[str] = field(default_factory=list)
     runtime_identity: dict | None = None
+    execution_snapshot_path: str = ""
+    execution_timeout_seconds: float | None = None
+    source_bundle_sha256: str = ""
+    source_bundle_manifest: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.constraints or self.status == CheckStatus.PASSED.value:
@@ -130,6 +137,7 @@ class Summary:
     wfr_scorable: float | None
     wfr_given_parse: float | None
     ssr: float | None
+    cancelled: int = 0
 
 
 def _clean_output(text: str | bytes | None) -> str:
@@ -205,6 +213,8 @@ def get_tamarin_version(tamarin: str, timeout_seconds: float = 10.0) -> str:
         )
     except (OSError, subprocess.SubprocessError) as exc:
         return f"unknown ({type(exc).__name__}: {exc})"
+    if completed.returncode != 0:
+        return f"unknown (return code {completed.returncode})"
     output = _clean_output((completed.stdout or "") + "\n" + (completed.stderr or "")).strip()
     return output.splitlines()[0] if output else "unknown"
 
@@ -280,13 +290,18 @@ def _terminate_process_tree(process: subprocess.Popen[str]) -> None:
 
 def check_file(path: str | Path, config: CheckConfig) -> CheckResult:
     source = Path(path).resolve()
-    source_sha256 = _sha256_file(source)
+    source_sha256 = ""
     command = [config.tamarin, source.name, "--quit-on-warning", *config.extra_args]
     start = time.perf_counter()
     try:
-        execution = run_bounded(command, cwd=source.parent, timeout_seconds=config.timeout_seconds,
+        validate_bound_arguments(config.extra_args, proof=False)
+        with bound_source_snapshot(source) as snapshot:
+            source_sha256 = snapshot.sha256
+            timeout = reserve_execution_call("tamarin", config.timeout_seconds)
+            execution = run_bounded(command, cwd=snapshot.path.parent, timeout_seconds=timeout,
                                 max_output_bytes=config.max_output_chars, cancelled=config.cancelled,
                                 max_memory_bytes=config.max_memory_bytes)
+            check_execution_deadline()
         stdout = _clean_output(execution.stdout)
         stderr = _clean_output(execution.stderr)
         if execution.stop_reason:
@@ -315,6 +330,8 @@ def check_file(path: str | Path, config: CheckConfig) -> CheckResult:
             stdout_preview=_tail(stdout, config.output_tail_lines),
             stderr_preview=_tail(stderr, config.output_tail_lines),
             execution_command=list(execution.execution_command), runtime_identity=execution.runtime_identity,
+            execution_snapshot_path=str(snapshot.path), execution_timeout_seconds=timeout,
+            source_bundle_sha256=snapshot.bundle_sha256, source_bundle_manifest=snapshot.manifest,
         )
     except (OSError, ValueError) as exc:
         duration = time.perf_counter() - start
@@ -383,7 +400,7 @@ def evaluate(files: Sequence[Path], config: CheckConfig, jobs: int = 1) -> list[
 
     results_by_path: dict[str, CheckResult] = {}
     with ThreadPoolExecutor(max_workers=jobs) as executor:
-        futures = {executor.submit(check_file, path, config): path for path in files}
+        futures = {executor.submit(copy_context().run, check_file, path, config): path for path in files}
         for future in as_completed(futures):
             result = future.result()
             results_by_path[result.path] = result
@@ -404,6 +421,7 @@ def summarize(results: Sequence[CheckResult]) -> Summary:
     parse_errors = counts[CheckStatus.PARSE_ERROR.value]
     timeouts = counts[CheckStatus.TIMEOUT.value]
     tool_errors = counts[CheckStatus.TOOL_ERROR.value]
+    cancelled = counts[CheckStatus.CANCELLED.value]
     parse_passed = passed + wellformed_errors
     scorable = passed + wellformed_errors + parse_errors
     total = len(results)
@@ -411,7 +429,7 @@ def summarize(results: Sequence[CheckResult]) -> Summary:
     return Summary(
         total_files=total,
         scorable_files=scorable,
-        unknown_files=timeouts + tool_errors,
+        unknown_files=timeouts + tool_errors + cancelled,
         parse_passed=parse_passed,
         wellformed_passed=passed,
         parse_errors=parse_errors,
@@ -424,6 +442,7 @@ def summarize(results: Sequence[CheckResult]) -> Summary:
         wfr_scorable=_rate(passed, scorable),
         wfr_given_parse=_rate(passed, parse_passed),
         ssr=_rate(passed, total),
+        cancelled=cancelled,
     )
 
 

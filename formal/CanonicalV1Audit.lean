@@ -1,0 +1,22 @@
+import SylphTRFormal.CanonicalBridgeV1
+import SylphTRFormal.SurfaceAlphaV1
+import SylphTRFormal.RepairCarryV1
+import SylphTRFormal.RepairComparisonV1
+
+#print axioms SylphTRFormal.SurfaceAlphaV1.rename_round_trip
+#print axioms SylphTRFormal.SurfaceAlphaV1.rename_injective
+#print axioms SylphTRFormal.SurfaceAlphaV1.fact_round_trip
+#print axioms SylphTRFormal.SurfaceAlphaV1.fact_headers_unchanged
+#print axioms SylphTRFormal.SurfaceAlphaV1.checked_same_lowering
+
+/-! New-version audit only; does not replace the frozen Paper-B manifest. -/
+#print axioms SylphTRFormal.CanonicalBridgeV1.encode_preserves_variables
+#print axioms SylphTRFormal.CanonicalBridgeV1.encodeFact_preserves_header
+#print axioms SylphTRFormal.CanonicalBridgeV1.checkB_sound
+#print axioms SylphTRFormal.CanonicalBridgeV1.checkB_complete
+#print axioms SylphTRFormal.RepairCarryV1.check_reflects
+#print axioms SylphTRFormal.RepairCarryV1.checked_correction_preserves_original_operations
+#print axioms SylphTRFormal.RepairCarryV1.checked_correction_carries_declared_ordered_payload
+#print axioms SylphTRFormal.RepairComparisonV1.check_reflects
+#print axioms SylphTRFormal.RepairComparisonV1.checked_keeps_other_steps
+#print axioms SylphTRFormal.RepairComparisonV1.checked_restores_exact_operation

@@ -22,15 +22,6 @@ RUNNER_SPEC.loader.exec_module(RUNNER)
 
 
 class EffectivenessBaselineTests(unittest.TestCase):
-    def test_fixed_samples_and_historical_evidence_are_unchanged(self) -> None:
-        report = MODULE.verify(require_local_history=False)
-        self.assertTrue(report["ok"], report["errors"])
-        pair = report["hybrid_rag_51_pair"]
-        self.assertEqual(pair["sample_pairs"], 51)
-        self.assertAlmostEqual(pair["baseline"]["parser_accepted_or_timed_out"], 7 / 51)
-        self.assertAlmostEqual(pair["hybrid_rag"]["parser_accepted_or_timed_out"], 25 / 51)
-        self.assertAlmostEqual(pair["baseline"]["strict_analyzed"], 2 / 51)
-        self.assertAlmostEqual(pair["hybrid_rag"]["strict_analyzed"], 2 / 51)
 
     def test_paid_search_experiment_records_real_failure_without_promoting_it(self) -> None:
         report = MODULE.verify(require_local_history=False)

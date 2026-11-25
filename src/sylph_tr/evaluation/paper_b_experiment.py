@@ -17,12 +17,12 @@ from sylph_tr.generation.direct_tamarin_generator import (
     RequiredActionSpec,
     model_action_schema,
 )
-from sylph_tr.generation.direct_tamarin_state import (
+from sylph_tr.domain.msr_state import (
     DirectTamarinState,
     new_direct_tamarin_state,
 )
-from sylph_tr.generation.direct_tamarin_types import canonical_sha256
-from sylph_tr.generation.direct_tamarin_types import (
+from sylph_tr.domain.msr_types import canonical_sha256
+from sylph_tr.domain.msr_types import (
     BinderDecl,
     FactKind,
     FactOccurrence,
@@ -33,11 +33,11 @@ from sylph_tr.generation.direct_tamarin_types import (
     TamSort,
     VariableTerm,
 )
-from sylph_tr.generation.json_schema import validate_json_schema
+from sylph_tr.domain.json_schema import validate_json_schema
 from sylph_tr.generation.online_constraint_engine import (
     ProofBackedConstraintEngine,
 )
-from sylph_tr.generation.stable_certificates import StableCertificateKind
+from sylph_tr.verification.static_certificates import StableCertificateKind
 
 
 PAPER_B_METHODS = (
@@ -432,6 +432,12 @@ def build_frozen_experiment(
             "token_ceiling_semantics": (
                 "deny the next call once observed cumulative usage reaches the ceiling; "
                 "if one atomic provider call crosses it, the workflow fails"
+            ),
+            "aggregate_execution_budget": (
+                "one monotonic workflow deadline across generation, retries and final verification; "
+                "every host Tamarin invocation counts, including failed attempts; "
+                "global ceilings default to the full matrix times per-workflow caps and persist across resume; "
+                "provider-internal sampling is not a hard-bounded or fully observable host call"
             ),
         },
         "contract_scope": (

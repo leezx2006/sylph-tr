@@ -45,6 +45,9 @@ def normalize_config(raw=None):
 
 
 def eligible_actions(context):
+    classification = context.get('semantic_repair_class')
+    if classification not in {None, 'representation_preserving', 'modeling_correction', 'protocol_redesign'}:
+        raise ValueError('repair_policy.semantic_repair_class: host classification required')
     flags = ("local_allowed", "retrieval_allowed", "checkpoint_allowed", "cancelled",
              "tool_error", "needs_clarification", "operator_owned")
     for key in flags:
@@ -56,6 +59,8 @@ def eligible_actions(context):
         stop = "budget_exhausted"
     if context.get("failure_stage") not in STAGES:
         stop = "unsupported_failure_stage"
+    if classification == 'protocol_redesign':
+        stop = 'needs_authorized_revision'
     allowed = [] if stop else [name for name, permitted in (
         ("local", context.get("local_allowed")),
         ("retrieve_local", context.get("local_allowed") and context.get("retrieval_allowed")),

@@ -1,0 +1,27 @@
+theory Phase2_Signal_Double_Ratchet
+begin
+
+// Independent Signal Double Ratchet state-transition pattern.
+builtins: hashing, symmetric-encryption
+functions: ratchet_pub/1, ratchet_dh/2
+
+rule Ratchet_Initialize:
+  [ Fr(~root), Fr(~x) ]
+  --[ RatchetStarted($A,$B) ]->
+  [ RatchetState($A,$B,h(<~root,ratchet_pub(~x)>),~x,'0'), Out(ratchet_pub(~x)) ]
+
+rule Ratchet_Send:
+  [ RatchetState($A,$B,ck,x,n), Fr(~m) ]
+  --[ RatchetMessage($A,$B,h(<ck,n>)), ForwardSecrecyEpoch(n) ]->
+  [ RatchetState($A,$B,h(<ck,'next'>),x,h(n)), Out(senc(~m,h(<ck,n>))) ]
+
+rule Ratchet_DH_Step:
+  [ RatchetState($A,$B,ck,x,n), Fr(~fresh), In(peer) ]
+  --[ PostCompromiseRecovery($A,$B,h(<ck,ratchet_dh(~fresh,peer)>)) ]->
+  [ RatchetState($A,$B,h(<ck,ratchet_dh(~fresh,peer)>),~fresh,n), Out(ratchet_pub(~fresh)) ]
+
+lemma ratchet_executable:
+  exists-trace
+  "Ex A B k #i. PostCompromiseRecovery(A,B,k)@i"
+
+end

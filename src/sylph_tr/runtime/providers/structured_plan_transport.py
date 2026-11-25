@@ -10,7 +10,7 @@ from copy import deepcopy
 from itertools import combinations
 from typing import Any, Mapping
 
-from sylph_tr.generation.json_schema import validate_json_schema
+from sylph_tr.domain.json_schema import validate_json_schema
 from sylph_tr.hashing import canonical_sha256
 
 
@@ -20,6 +20,8 @@ PLAN_VERSIONS = frozenset({
     'sylph-tr.semantic-action-plan/1.0',
     'sylph-tr.semantic-action-plan-patch/1.0',
     'sylph-tr.requirement-semantic-plan/1.0',
+    'sylph-tr.requirement-semantic-plan/2.0',
+    'sylph-tr.requirement-semantic-plan/3.0',
 })
 PLAN_PREFIXES = tuple(version.rsplit('/', 1)[0] + '/' for version in sorted(PLAN_VERSIONS))
 # Intentionally remains host-only, with explicit response revalidation. The

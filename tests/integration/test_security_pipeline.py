@@ -162,7 +162,7 @@ secret (all-traces): falsified - found trace (3 steps)
     assert attack["steps"] == 3
     assert attack["rule_sequence"] == ["GenerateAndLeak"]
     assert attack["rule_case_sequence"] == ["GenerateAndLeak", "GenerateAndLeak"]
-    assert "K(secret)" in attack["counterexample_formula"]
+    assert attack['counterexample_formula'] is None  # comments carry no extraction authority
     assert attack["verdict"] == "falsified"
 
 

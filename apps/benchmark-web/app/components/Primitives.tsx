@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import {useEffect, useRef, useState, type ReactNode} from "react";
 
 export function StatusPill({ state, children }: { state: string; children?: ReactNode }) {
   const normalized = state.toLowerCase().replace(/[^a-z_]/g, "-");
@@ -41,14 +41,23 @@ export function EmptyState({ title, detail }: { title: string; detail: string })
 }
 
 export function JsonViewer({ value, label = "原始响应" }: { value: unknown; label?: string }) {
+  const [copyResult, setCopyResult] = useState<{json: string; message: string; error: boolean} | null>(null);
   if (value == null) return null;
   const json = JSON.stringify(value, null, 2);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(json);
+      setCopyResult({json, message: '已复制 JSON', error: false});
+    } catch {
+      setCopyResult({json, message: '复制失败，请下载 JSON，或选中下方内容手动复制。', error: true});
+    }
+  }
   return (
     <details className="json-viewer">
       <summary>{label}</summary>
       <div className="json-toolbar">
         <span>{new Blob([json]).size.toLocaleString()} bytes</span>
-        <button type="button" onClick={() => navigator.clipboard.writeText(json)}>复制 JSON</button>
+        <button type="button" onClick={() => void copy()}>复制 JSON</button>
         <button
           type="button"
           onClick={() => {
@@ -56,10 +65,11 @@ export function JsonViewer({ value, label = "原始响应" }: { value: unknown; 
             link.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
             link.download = `${label.replace(/\s+/g, "-")}.json`;
             link.click();
-            URL.revokeObjectURL(link.href);
+            setTimeout(() => URL.revokeObjectURL(link.href), 0);
           }}
         >下载</button>
       </div>
+      {copyResult?.json === json && <p role={copyResult.error ? 'alert' : 'status'}>{copyResult.message}</p>}
       <pre>{json}</pre>
     </details>
   );
@@ -75,9 +85,11 @@ export function Metric({ label, value, note }: { label: string; value: ReactNode
   );
 }
 
-export function ErrorNotice({ message }: { message: string }) {
+export function ErrorNotice({ message, focusOnChange = false }: { message: string; focusOnChange?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {if (message && focusOnChange) ref.current?.focus();}, [message, focusOnChange]);
   if (!message) return null;
-  return <div className="notice notice-error" role="alert">{message}</div>;
+  return <div ref={ref} tabIndex={focusOnChange ? -1 : undefined} className="notice notice-error" role="alert">{message}</div>;
 }
 
 export function Notice({ children }: { children: ReactNode }) {

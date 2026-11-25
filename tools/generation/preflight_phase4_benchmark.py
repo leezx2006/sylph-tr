@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
 import importlib.util
@@ -14,18 +13,20 @@ import re
 import subprocess
 import tempfile
 from typing import Any, Mapping
-import uuid
 
 from sylph_tr.benchmark.semantic import parse_semantic_model
+from sylph_tr.verification.bounded_process import DEFAULT_MAX_MEMORY_BYTES, run_bounded, execution_runtime_identity
+from sylph_tr.verification.source_snapshot import bound_source_snapshot
+from sylph_tr.verification.environment import collect_proof_toolchain_fingerprint
+from sylph_tr.verification.checker import resolve_tamarin_binary, classify_result, CheckStatus
+from sylph_tr.verification.proofs import classify_proof_output
+from sylph_tr.hashing import canonical_sha256
+from sylph_tr.evaluation.execution_budget import ExecutionBudget, execution_budget_scope, reserve_execution_call, check_execution_deadline
 
 
 ROOT = Path(__file__).resolve().parents[2]
 DATASET = ROOT / "benchmarks/effectiveness/verifier-search-repair-v1.json"
 DEFAULT_OUTPUT = ROOT / "artifacts/phase4-benchmark-preflight.json"
-IDENTITY = ROOT / ".vm_tamarin_ed25519"
-REMOTE = "leezx@127.0.0.1"
-PORT = "2222"
-VM_TAMARIN = "/home/leezx/.local/opt/tamarin-1.12.0/tamarin-prover"
 PARSE_FAILURE = re.compile(
     r"parse error|unexpected token|unexpected [`'\"]|unexpected end|unexpected eof|at line .* column",
     re.IGNORECASE,
@@ -46,21 +47,18 @@ def _digest(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
 
-def _completed(command: list[str], timeout: int) -> subprocess.CompletedProcess[bytes]:
-    return subprocess.run(
-        command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        timeout=timeout, check=False,
-    )
 
 
-def _lemma_results(output: str) -> dict[str, str]:
-    return {
-        name: verdict.lower()
-        for name, verdict in re.findall(
-            r"(?m)^\s*([A-Za-z][A-Za-z0-9_]*)\s+.*?:\s*(verified|falsified)\b",
-            output,
-        )
-    }
+def _lemma_results(output: str, return_code: int = 0, stderr: str = "") -> dict[str, str]:
+    if classify_result(return_code, output, stderr)[0] != CheckStatus.PASSED:
+        return {}
+    results = {}
+    for name, quantifier in re.findall(
+            r"(?m)^\s*([A-Za-z][A-Za-z0-9_]*)\s+\((exists-trace|all-traces)\)\s*:", output + "\n" + stderr):
+        verdict = classify_proof_output(name, quantifier, return_code, output, stderr)[0].value
+        if verdict in {"verified", "falsified"}:
+            results[name] = verdict
+    return results
 
 
 def _action_fact_mismatches(source: str) -> list[str]:
@@ -132,7 +130,7 @@ def _evaluate(
     stdout = completed.stdout.decode("utf-8", errors="replace")
     stderr = completed.stderr.decode("utf-8", errors="replace")
     output = stdout + "\n" + stderr
-    results = _lemma_results(output)
+    results = _lemma_results(stdout, completed.returncode, stderr)
     observed_codes, diagnostic = _classify(
         task, source, return_code=completed.returncode, output=output, results=results,
     )
@@ -142,9 +140,11 @@ def _evaluate(
         for row in obligations
     )
     timed_out = completed.returncode == 124
+    stopped = bool(getattr(completed, "bound_evidence", {}).get("stop_reason"))
     diagnostic["timed_out"] = timed_out
+    diagnostic["invocation_stopped"] = stopped
     if variant == "reference":
-        passed = completed.returncode == 0 and obligation_matches and not diagnostic["parse_failed"] and not timed_out
+        passed = completed.returncode == 0 and obligation_matches and not diagnostic["parse_failed"] and not timed_out and not stopped
         reasons = [] if passed else ["reference_verification_contract_failed"]
     else:
         expected_codes = set(str(code) for code in task["expected_failure_codes"])
@@ -161,7 +161,7 @@ def _evaluate(
             or ("action_fact_mismatch" in expected_codes and "action_fact_mismatch" in observed)
             or not requires_oracle_mismatch
         )
-        passed = expected_codes <= observed and not unexpected_parse and verification_contract_broken and not timed_out
+        passed = expected_codes <= observed and not unexpected_parse and verification_contract_broken and not timed_out and not stopped
         reasons = []
         if not expected_codes <= observed:
             reasons.append("expected_failure_code_missing")
@@ -169,12 +169,15 @@ def _evaluate(
             reasons.append("non_syntax_mutant_did_not_parse")
         if timed_out:
             reasons.append("tamarin_timeout")
+        if stopped:
+            reasons.append("bounded_invocation_stopped")
         if not verification_contract_broken:
             reasons.append("mutant_did_not_break_verification_contract")
     return {
         "task_id": task["task_id"], "variant": variant, "passed": passed,
         "source_sha256": _digest(source.encode("utf-8")),
         "return_code": completed.returncode, "command_shape": command_shape,
+        "bound_execution": getattr(completed, "bound_evidence", None),
         "lemma_results": results, "obligation_matches_reference_oracle": obligation_matches,
         "expected_failure_codes": list(task["expected_failure_codes"]) if variant == "mutant" else [],
         "observed_failure_codes": observed_codes, "diagnostic": diagnostic,
@@ -184,48 +187,52 @@ def _evaluate(
     }
 
 
+def _bound_identity(tamarin: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    fingerprint = collect_proof_toolchain_fingerprint(tamarin)
+    if fingerprint.get("verified_identity") is not True:
+        raise ValueError("preflight requires a verified Tamarin/Maude toolchain identity")
+    runtime = execution_runtime_identity(tamarin)
+    if runtime.get("memory_limit_enforced") is not True:
+        raise ValueError("preflight requires a supported hard memory supervisor; raw local execution is forbidden")
+    return fingerprint, runtime
+
+
 def _run_local(
     tamarin: str, workdir: Path, files: list[Path], timeout: int,
+    *, max_memory_bytes: int = DEFAULT_MAX_MEMORY_BYTES, cancelled=None,
 ) -> list[subprocess.CompletedProcess[bytes]]:
-    def run(path: Path) -> subprocess.CompletedProcess[bytes]:
-        return _completed(
-            [tamarin, str(path), "--quit-on-warning", "--prove"], timeout
-        )
-    with ThreadPoolExecutor(max_workers=4) as executor:
-        return list(executor.map(run, files))
+    fingerprint, runtime = _bound_identity(tamarin)
+    identity_hash = canonical_sha256(fingerprint)
+    results = []
+    for path in files:
+        if cancelled and cancelled():
+            raise RuntimeError("preflight cancelled before next proof")
+        if canonical_sha256(_bound_identity(tamarin)[0]) != identity_hash:
+            raise ValueError("preflight toolchain identity changed")
+        command = [tamarin, path.name, "--quit-on-warning", "--prove"]
+        with bound_source_snapshot(path) as snapshot:
+            actual_timeout = reserve_execution_call("tamarin", timeout)
+            execution = run_bounded(command, cwd=snapshot.path.parent,
+                timeout_seconds=actual_timeout, max_output_bytes=1_000_000,
+                max_memory_bytes=max_memory_bytes, cancelled=cancelled)
+            check_execution_deadline()
+        if canonical_sha256(_bound_identity(tamarin)[0]) != identity_hash or execution.runtime_identity != runtime:
+            raise ValueError("preflight execution identity does not match the bound toolchain")
+        code = execution.return_code
+        if execution.stop_reason:
+            code = 124 if execution.stop_reason == "timeout" else 125
+        completed = subprocess.CompletedProcess(command, code,
+            execution.stdout.encode("utf-8"), execution.stderr.encode("utf-8"))
+        completed.bound_evidence = {"source_sha256": snapshot.sha256,
+            "toolchain_sha256": identity_hash, "runtime_identity": runtime,
+            "execution_command": list(execution.execution_command), "stop_reason": execution.stop_reason,
+            "max_memory_bytes": max_memory_bytes, "timeout_seconds": actual_timeout}
+        results.append(completed)
+    return results
 
 
-def _run_vm(
-    workdir: Path, files: list[Path], timeout: int,
-) -> tuple[list[subprocess.CompletedProcess[bytes]], str]:
-    task_id = "phase4-preflight-" + uuid.uuid4().hex[:12]
-    remote_dir = f"/home/leezx/.local/state/sylph-tr/{task_id}"
-    common = ["-i", str(IDENTITY), "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new"]
-    setup = _completed(
-        ["ssh", *common, "-p", PORT, REMOTE, f"mkdir -p {remote_dir} && {VM_TAMARIN} --version | head -n 1"],
-        timeout,
-    )
-    if setup.returncode:
-        raise RuntimeError(setup.stderr.decode("utf-8", errors="replace"))
-    copied = _completed(
-        ["scp", *common, "-P", PORT, *[str(path) for path in files], f"{REMOTE}:{remote_dir}/"],
-        timeout,
-    )
-    if copied.returncode:
-        raise RuntimeError(copied.stderr.decode("utf-8", errors="replace"))
-
-    def run(path: Path) -> subprocess.CompletedProcess[bytes]:
-        return _completed(
-            ["ssh", *common, "-p", PORT, REMOTE,
-             f"timeout {timeout}s {VM_TAMARIN} {remote_dir}/{path.name} --quit-on-warning --prove"],
-            timeout + 15,
-        )
-    try:
-        with ThreadPoolExecutor(max_workers=4) as executor:
-            results = list(executor.map(run, files))
-    finally:
-        _completed(["ssh", *common, "-p", PORT, REMOTE, f"rm -r -- {remote_dir}"], timeout)
-    return results, setup.stdout.decode("utf-8", errors="replace").strip()
+def _run_vm(workdir: Path, files: list[Path], timeout: int):
+    raise ValueError("SSH preflight unsupported: no identity-bound hard-memory/cancellation transport is implemented; configure the supported local supervisor")
 
 
 def main() -> int:
@@ -233,9 +240,13 @@ def main() -> int:
     parser.add_argument("--dataset", type=Path, default=DATASET)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--tamarin-prover", default="tamarin-prover")
-    parser.add_argument("--vm", action="store_true", help="Use the configured Oracle VM Tamarin")
+    parser.add_argument("--vm", action="store_true", help="Unsupported until an identity-bound resource supervisor transport is implemented")
     parser.add_argument("--timeout-seconds", type=int, default=90)
     args = parser.parse_args()
+    if args.vm:
+        parser.error("--vm is unsupported: no bounded SSH transport; no connection was attempted")
+    if args.timeout_seconds <= 0:
+        parser.error("--timeout-seconds must be positive")
     dataset = json.loads(args.dataset.resolve().read_text(encoding="utf-8"))
     runner = _runner()
     cases: list[tuple[Mapping[str, Any], str, str]] = []
@@ -253,18 +264,15 @@ def main() -> int:
                 path.write_text(source, encoding="utf-8", newline="\n")
                 files.append(path)
                 cases.append((task, variant, source))
-        if args.vm:
-            completed, tamarin_version = _run_vm(workdir, files, args.timeout_seconds)
-            command_shape = [VM_TAMARIN, "MODEL", "--quit-on-warning", "--prove"]
-            environment = "Oracle VirtualBox VM linux"
-        else:
-            version = _completed([args.tamarin_prover, "--version"], args.timeout_seconds)
-            if version.returncode:
-                raise RuntimeError(version.stderr.decode("utf-8", errors="replace"))
-            tamarin_version = version.stdout.decode("utf-8", errors="replace").splitlines()[0]
-            completed = _run_local(args.tamarin_prover, workdir, files, args.timeout_seconds)
-            command_shape = [args.tamarin_prover, "MODEL", "--quit-on-warning", "--prove"]
-            environment = "local"
+        tamarin = resolve_tamarin_binary(args.tamarin_prover)
+        fingerprint, _ = _bound_identity(tamarin)
+        tamarin_version = str(fingerprint["runtime"]["tamarin_version"])
+        total_budget = ExecutionBudget("phase4-preflight", max(1, len(files)) * args.timeout_seconds,
+                                       max_model_calls=0, max_tamarin_calls=len(files))
+        with execution_budget_scope(total_budget):
+            completed = _run_local(tamarin, workdir, files, args.timeout_seconds)
+        command_shape = [tamarin, "MODEL", "--quit-on-warning", "--prove"]
+        environment = "local bounded supervisor"
         results = [
             _evaluate(task, variant, source, result, command_shape)
             for (task, variant, source), result in zip(cases, completed, strict=True)

@@ -9,6 +9,7 @@ import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
+from .wsl_config import distribution_name
 
 
 def _command_output(command: list[str], timeout_seconds: float = 15.0) -> str:
@@ -64,7 +65,7 @@ def collect_toolchain_fingerprint(tamarin: str) -> dict[str, Any]:
 # Actual byte hashes (including line endings) are separately identity-bound.
 _WSL_ADAPTER_SHA256 = {
     "tamarin-wsl.cmd": "d68cb40bf525e306e3af0b1a3b60f6be0ec103db0da29697f3c67d110f81fea0",
-    "tamarin-wsl.ps1": "8a61155686a960794f87b7b18682d7478aa7d60ce55ddfd046bc96c52d68a75f",
+    "tamarin-wsl.ps1": "74eb109d88bcf2455bcfb9d6ae7d38b41bbb973f62ba7e04b31af4911a40dafc",
 }
 _NATIVE_MAGIC = {b"\x7fELF", b"\xfe\xed\xfa\xce", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe"}
 _VERSION = r"\d+\.\d+(?:\.\d+)?"
@@ -96,11 +97,17 @@ def _proof_probe(command: list[str]) -> tuple[str, str]:
     return completed.stdout.strip(), completed.stderr.strip()
 
 
+def parse_tamarin_version(stdout: str) -> str:
+    """The same product/version grammar for readiness and proof identity."""
+    versions = re.findall(rf"^tamarin-prover ({_VERSION})(?=\s|,|$)", stdout, re.MULTILINE)
+    if len(versions) != 1:
+        raise ValueError("unknown Tamarin runtime version")
+    return versions[0]
+
+
 def _proof_versions(tamarin_output: tuple[str, str], maude_output: tuple[str, str]) -> tuple[str, str]:
     stdout, stderr = tamarin_output
-    tamarin_versions = re.findall(rf"^tamarin-prover ({_VERSION})(?=\s|,|$)", stdout, re.MULTILINE)
-    if len(tamarin_versions) != 1:
-        raise ValueError("unknown Tamarin runtime version")
+    tamarin_version = parse_tamarin_version(stdout)
     maude_version = maude_output[0].strip()
     if not re.fullmatch(_VERSION, maude_version):
         raise ValueError("unknown Maude runtime version")
@@ -110,7 +117,7 @@ def _proof_versions(tamarin_output: tuple[str, str], maude_output: tuple[str, st
         raise ValueError("Maude runtime version or installation does not match Tamarin's successful check")
     if not re.search(r"maude tool:\s*['\"]maude['\"]", checks):
         raise ValueError("Tamarin's selected Maude executable is unknown")
-    return tamarin_versions[0], maude_version
+    return tamarin_version, maude_version
 
 
 def _local_chain_entry(path: Path) -> dict[str, str]:
@@ -141,7 +148,8 @@ def _wsl_proof_runtime(launcher: Path, fingerprint: dict[str, Any]) -> dict[str,
     if not re.match(r"^[A-Za-z]:[\\/]", current_dir):
         raise ValueError("the audited WSL adapter requires a drive-qualified working directory")
     wsl_dir = "/mnt/" + current_dir[0].lower() + "/" + current_dir[3:].replace("\\", "/")
-    prefix = [str(hosts["wsl.exe"]), "-d", "Ubuntu-24.04", "--cd", wsl_dir, "--"]
+    fingerprint['wsl_distribution'] = distribution_name()
+    prefix = [str(hosts["wsl.exe"]), "-d", fingerprint['wsl_distribution'], "--cd", wsl_dir, "--"]
 
     def probe(*args: str) -> tuple[str, str]:
         return _proof_probe(prefix + list(args))

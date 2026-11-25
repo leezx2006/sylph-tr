@@ -12,12 +12,11 @@ from unit.test_structured_requirement_review import semantic_proposal, review_re
 
 def inline_proposal(proposal=None):
     result = deepcopy(proposal or semantic_proposal())
-    ids = {'roles': 'role_id', 'base_values': 'value_id', 'transcripts': 'transcript_id',
-           'authentications': 'authentication_id', 'messages': 'message_id',
-           'states': 'state_id', 'security_intents': 'goal_id'}
+    from sylph_tr.requirements.structured_requirement_review import IDS
+    ids = IDS
     citations = {r['target']: r['quotes'] for r in result.pop('provenance')}
     for group, identity in ids.items():
-        for row in result['semantic_plan'][group]:
+        for row in result['semantic_plan'].get(group, []):
             row['source_quotes'] = citations[f'{group}/{row[identity]}']
     result['assumption_quotes'] = {group: citations.get(group, []) for group in (
         'threat_assumptions', 'modeling_abstractions')}
@@ -33,7 +32,7 @@ def request(runtime, response, seen):
         return runtime.prepare_requirement_clarification(review_request())
 
 
-def test_actual_request_binds_quotes_inside_each_relation_and_preserves_plan(tmp_path):
+def test_actual_request_binds_source_ids_inside_each_relation_and_preserves_plan(tmp_path):
     runtime = _runtime(tmp_path)
     try:
         seen = []
@@ -42,7 +41,10 @@ def test_actual_request_binds_quotes_inside_each_relation_and_preserves_plan(tmp
         assert draft['semantic_plan'] == semantic_proposal()['semantic_plan']
         assert draft['provenance']['roles/Alice']['source_spans']
         wire = seen[0]['response_schema']
-        assert 'source_quotes' in wire['properties']['semantic_plan']['properties']['roles']['items']['required']
+        assert 'source_citation_ids' in wire['properties']['semantic_plan']['properties']['roles']['items']['required']
+        prompt = json.loads(seen[0]['messages'][1]['content'])
+        assert prompt['source_catalog']['segments'][0]['id'] == 'source_0001'
+        assert prompt['source_catalog']['segments'][0]['text'] in review_request()['natural_language']
         assert 'provenance' not in wire['properties']
         assert len(seen) == 1
         assert not draft['accepted']

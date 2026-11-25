@@ -22,11 +22,12 @@ from sylph_tr.generation.planning.signature_atomic_contract import SIGNATURE_TYP
 from sylph_tr.generation.planning.signature_atomic_contract import typed_atomic_contract
 from sylph_tr.generation.planning.signature_atomic_contract import validate_signature_atomic_application
 
-from sylph_tr.generation.planning.semantic_action_plan import SEMANTIC_ACTION_PLAN_VERSION
-from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
-from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
-from sylph_tr.generation.planning.semantic_action_plan import compile_semantic_action_plan
-from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
+from sylph_tr.domain.semantic_types import SEMANTIC_ACTION_PLAN_VERSION
+from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.generation.planning.compiled_candidate import CompiledCandidate
+from sylph_tr.compiler.semantic_action_compilation import compile_semantic_action_plan
+from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
 
 
 SIGNATURE_OPERATOR_SEARCH_VERSION = "sylph-tr.signature-operator-search/1.0"
@@ -700,6 +701,21 @@ def _materialize_candidate(
     search_budget: SearchBudget,
 ) -> dict[str, Any]:
     augmented = deepcopy(dict(env.normalized))
+    if env.normalized.get('source_semantics',{}).get('schema_version')=='sylph-tr.source-semantics/3.0':
+        from sylph_tr.generation.planning.source_atomic_plan import propose_source_atomic_plan
+        plan=propose_source_atomic_plan(env)
+        projection = compile_semantic_action_plan(plan,env)
+        origins=[]; nodes=[]
+        for step in plan['steps']:
+            for index,op in enumerate(step['operations']):
+                identity=step['step_id']+':'+str(index)
+                operator=next(name for name,kind in _IR_OPERATION_BY_ATOMIC_OPERATOR.items() if kind==op['kind'])
+                origins.append({'step_id':step['step_id'],'operation_index':index,'operator':operator,'operation_kind':op['kind'],
+                    'origin':_atomic_origin(operator,identity),'source_atomic_group':step['step_id']})
+                nodes.append({'node_id':identity,'operator':operator,'role':step['role'],'operation_kind':op['kind']})
+        return CompiledCandidate({'augmented_requirement_environment':augmented,'semantic_action_plan':plan,'action_origins':origins,
+            'operator_graph':{'nodes':nodes,'edges':[]},'operator_scheduler':{'algorithm':'source_atomic_groups',
+                'scope':'bounded proposal; full semantic validation required','scheduled_actions':len(origins)}}, projection)
     messages = {str(row["id"]): row for row in augmented["messages"]}
     challenge_fields = messages[candidate.challenge_message]["fields"]
     response_fields = messages[candidate.response_message]["fields"]
@@ -1238,14 +1254,14 @@ def _materialize_candidate(
         )
     # This is the local conservative type/scope/knowledge/state gate.  It is
     # intentionally not treated as a Tamarin proof.
-    compile_semantic_action_plan(plan, augmented_env)
-    return {
+    projection = compile_semantic_action_plan(plan, augmented_env)
+    return CompiledCandidate({
         "augmented_requirement_environment": augmented_env.normalized,
         "semantic_action_plan": plan,
         "action_origins": origins,
         "operator_graph": {"nodes": graph_nodes, "edges": graph_edges},
         "operator_scheduler": scheduler,
-    }
+    }, projection)
 
 
 def _accepted_search_state(
@@ -1393,6 +1409,7 @@ def synthesize_signature_operator_graph(
     synthesis_constraints: Mapping[str, Any] | None = None,
     operator_priority: Sequence[str] = (),
     search_budget: SearchBudget | None = None,
+    candidate_kernel_checker=None,
 ) -> dict[str, Any]:
     """Search typed graphs while sharing resource consumption with nested searches."""
     if type(max_candidates) is not int or max_candidates < 1:
@@ -1404,7 +1421,8 @@ def synthesize_signature_operator_graph(
             budget.check()
             result = _synthesize_signature_operator_graph(requirement_environment,
                 max_candidates=max_candidates, synthesis_constraints=synthesis_constraints,
-                operator_priority=operator_priority, search_budget=budget, reserved=reserved)
+                operator_priority=operator_priority, search_budget=budget, reserved=reserved,
+                candidate_kernel_checker=candidate_kernel_checker)
             if result.get("decision") not in STOP_STATUSES:
                 budget.check()
     except SearchStopped as stopped:
@@ -1422,6 +1440,7 @@ def _synthesize_signature_operator_graph(
     requirement_environment: Mapping[str, Any], *, max_candidates: int,
     synthesis_constraints: Mapping[str, Any] | None,
     operator_priority: Sequence[str], search_budget: SearchBudget, reserved: list[int],
+    candidate_kernel_checker=None,
 ) -> dict[str, Any]:
     """Search a signed-authentication operator graph without a protocol template."""
 
@@ -1440,6 +1459,7 @@ def _synthesize_signature_operator_graph(
             synthesis_constraints=synthesis_constraints,
             operator_priority=operator_priority,
             search_budget=search_budget,
+            candidate_kernel_checker=candidate_kernel_checker,
         )
     try:
         env = validate_requirement_environment(requirement_environment)
@@ -1533,22 +1553,13 @@ def _synthesize_signature_operator_graph(
             "search.injective_freshness_unsatisfied",
             "the injective-agreement challenge must be generated freshly, not supplied as initial knowledge",
         )
-    signing_keys = [
-        key_id
-        for key_id, row in env.keys.items()
-        if row["kind"] == "signing_private" and row["owner"] == signer
-    ]
-    verification_keys = [
-        key_id
-        for key_id, row in env.keys.items()
-        if row["kind"] == "verification_public"
-        and row["owner"] == signer
-        and row["trust_source"] in {"registered", "certificate", "initial"}
-    ]
-    if len(signing_keys) != 1 or len(verification_keys) != 1:
+    from sylph_tr.generation.planning.signature_key_selection import signature_relation_keys
+    try:
+        signing_key, verification_key = signature_relation_keys(env, authentication)
+    except SemanticActionError as exc:
         return _failure(
             "search.signature_key_contract_unsatisfied",
-            "one signer-owned private key and one trusted verification key are required",
+            exc.code + ': ' + exc.message,
         )
     goals = [
         row
@@ -1571,6 +1582,12 @@ def _synthesize_signature_operator_graph(
         constraints=constraints,
         search_budget=search_budget, reserved=reserved,
     )
+    # A complete source atomic plan has exactly one materialized graph. The
+    # legacy topology enumeration must not relabel that same graph after a
+    # counterexample exclusion and claim a new repair candidate.
+    if env.normalized.get('source_semantics', {}).get('schema_version') == 'sylph-tr.source-semantics/3.0' and candidates:
+        from dataclasses import replace
+        candidates = [replace(candidates[0], candidate_id=canonical_sha256({'source_atomic_environment': env.normalized})[:16])]
     pruned: list[dict[str, Any]] = []
     expanded = 1  # The validated root constraint state.
     search_budget.expand()
@@ -1587,6 +1604,7 @@ def _synthesize_signature_operator_graph(
                     "reason": "search.blocked_by_counterexample",
                     "path": "synthesis_constraints.blocked_candidate_ids",
                     "message": "the exact graph was excluded by prior verifier evidence",
+                    "decision_class": "exact_candidate_exclusion_not_static_error_certificate", "semantic_prune": False,
                 }
             )
             continue
@@ -1601,8 +1619,8 @@ def _synthesize_signature_operator_graph(
                 verified_ref=verified_ref,
                 challenge_ref=challenge_ref,
                 components=components,
-                signing_key=signing_keys[0],
-                verification_key=verification_keys[0],
+                signing_key=signing_key,
+                verification_key=verification_key,
                 running_event=str(goals[0]["running_event"]),
                 commit_event=str(goals[0]["commit_event"]),
                 operator_priority=operator_priority,
@@ -1615,9 +1633,23 @@ def _synthesize_signature_operator_graph(
                     "reason": exc.code,
                     "path": exc.path,
                     "message": exc.message,
+                    "decision_class": "candidate_rejected_not_stable_error", "semantic_prune": False,
                 }
             )
             continue
+        kernel_report = None
+        if candidate_kernel_checker is not None:
+            kernel_report = candidate_kernel_checker(materialized, candidate.candidate_id)
+            search_budget.check()
+            if kernel_report["disposition"] == "stop":
+                return _failure("search.kernel_check_stopped", kernel_report.get("diagnostic", kernel_report.get("stop_reason", "kernel check stopped")),
+                    search={"certificate_search_check": kernel_report, "pruned_candidates": pruned,
+                            "accepted_candidate_id": None, "semantic_prune": False})
+            if kernel_report["disposition"] == "semantic_prune" and kernel_report["branch_prunable"] is True:
+                pruned.append({"candidate_id": candidate.candidate_id, "reason": "search.checked_stable_error",
+                               "decision_class": "checked_stable_error", "semantic_prune": True,
+                               "certificate_search_check": kernel_report})
+                continue
         search = {
             "algorithm": "deterministic_best_first",
             "topology_mode": topology_mode,
@@ -1626,7 +1658,9 @@ def _synthesize_signature_operator_graph(
             "generated_candidates": len(candidates),
             "pruned_candidates": pruned,
             "max_candidates": max_candidates,
+            "completeness": "not_claimed_for_candidate_limit_ranking_or_exact_graph_exclusions",
             "accepted_candidate_id": candidate.candidate_id,
+            "certificate_search_check": kernel_report,
             "accepted_cost": candidate.cost,
             "tie_breaker": "cost_then_lexical_fields_then_candidate_hash",
             "blocked_candidate_ids": blocked_candidate_ids,

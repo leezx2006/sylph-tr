@@ -93,6 +93,12 @@ def test_derived_question_does_not_reappear_during_confirmation():
     # No automatic rewriting of semantic consumers: manually point this fixture
     # at the deterministic fresh name without reserving it as a dangling name.
     proposal['semantic_plan']['messages'][1]['fields'] = ['auth_transcript']
+    for constraint in proposal['semantic_plan']['behavior_constraints']:
+        if constraint.get('constraint_id') == 'AuthenticationMessageReceive':
+            constraint['receive_fields'] = ['auth_transcript']
+    for group in proposal['semantic_plan']['atomic_groups']:
+        for operation in group['operations']:
+            if operation['kind']=='sign_registered': operation['ref']='AliceAuthentication_Evidence'
     draft = build_review(review_request(), proposal)
     result = resolve_review(draft, dict(draft_sha256=draft['draft_sha256'], confirmed=True, patches=[]))
     assert not any(i.get('code') == 'review.model_question' for i in result['issues'])
@@ -198,7 +204,8 @@ def test_public_bob_signature_case_retains_every_claim_and_never_infers_goal_lin
         'BobSigningKeyPair initializes at most once. Identities and SessionContext are public. '
         'Require executability and noninjective authentication of Bob to Alice on those four fields. '
         'Assume a Dolev-Yao network without key compromise and symbolic signatures.')
-    plan = dict(schema_version='sylph-tr.requirement-semantic-plan/1.0',protocol_id='BobChallenge',
+    plan = dict(schema_version='sylph-tr.requirement-semantic-plan/3.0',protocol_id='BobChallenge',
+        shared_keys=[],behavior_constraints=[],atomic_groups=[],
         roles=[{'role_id':'Alice'},{'role_id':'Bob'}],
         base_values=[dict(value_id=i,kind='agent' if i.endswith('Id') else 'payload',source='public',source_role=None)
                      for i in ['AliceId','BobId','SessionContext']] + [dict(value_id='nonce',kind='nonce',source='fresh',source_role='Alice')],
@@ -227,7 +234,10 @@ def test_public_bob_signature_case_retains_every_claim_and_never_infers_goal_lin
     assert draft['semantic_plan']['security_intents'][1]['verified_ref'] is None
     # Four concrete choices overlap unresolved questions: the three lifecycle
     # fields of PendingAlice and the explicit key-initialization policy.
-    assert draft['summary'] == dict(objects=13,direct_errors=1,unknowns=5,model_questions=3)
+    assert draft['summary']['objects'] == 13
+    assert draft['summary']['direct_errors'] == 1
+    assert draft['summary']['unknowns'] >= 5  # current contracts also ask for source scope
+    assert draft['summary']['model_questions'] == 3
     assert {i['target'] for i in draft['issues'] if i['code']=='review.unresolved_choice'} == {
         'states/PendingAlice/lifecycle', 'states/PendingAlice/initial', 'states/PendingAlice/access_roles',
         'authentications/BobSignature/key_initialization'}

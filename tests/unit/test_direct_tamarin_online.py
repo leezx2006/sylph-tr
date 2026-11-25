@@ -7,6 +7,7 @@ import stat
 import sys
 import tempfile
 import unittest
+import pytest
 
 from sylph_tr.generation.direct_tamarin_actions import (
     DIRECT_ACTION_SCHEMA,
@@ -330,11 +331,10 @@ class DirectTamarinOnlineTests(unittest.TestCase):
             generate_dynamic_constraints(state).blocking_obligations,
         )
 
-    @unittest.skipUnless(Path(r"D:\Lean4\elan\bin\lake.exe").is_file(), "Lean toolchain is unavailable")
+    @pytest.mark.real_lean
     def test_all_nine_stable_certificates_agree_with_lean(self) -> None:
         kernel = LeanKernelClient.discover(
             formal_root=Path(__file__).resolve().parents[2] / "formal",
-            lake_path=r"D:\Lean4\elan\bin\lake.exe",
         )
 
         def occurrence(
@@ -468,11 +468,10 @@ class DirectTamarinOnlineTests(unittest.TestCase):
                         self.assertFalse(verify_stable_certificate(state, bad))
                         self.assertFalse(kernel.verify_certificate(state, bad))
 
-    @unittest.skipUnless(Path(r"D:\Lean4\elan\bin\lake.exe").is_file(), "Lean toolchain is unavailable")
+    @pytest.mark.real_lean
     def test_real_lean_kernel_guards_seal_and_finish(self) -> None:
         kernel = LeanKernelClient.discover(
             formal_root=Path(__file__).resolve().parents[2] / "formal",
-            lake_path=r"D:\Lean4\elan\bin\lake.exe",
         )
         engine = ProofBackedConstraintEngine(kernel)
         state = new_direct_tamarin_state("LeanGuarded")
@@ -549,11 +548,10 @@ class DirectTamarinOnlineTests(unittest.TestCase):
         self.assertTrue(evidence.accepted)
         self.assertFalse(report["security_goal_proved"])
 
-    @unittest.skipUnless(Path(r"D:\Lean4\elan\bin\lake.exe").is_file(), "Lean toolchain is unavailable")
+    @pytest.mark.real_lean
     def test_content_addressed_workflow_replays_proof_boundaries(self) -> None:
         kernel = LeanKernelClient.discover(
             formal_root=Path(__file__).resolve().parents[2] / "formal",
-            lake_path=r"D:\Lean4\elan\bin\lake.exe",
         )
         engine = ProofBackedConstraintEngine(kernel)
         with tempfile.TemporaryDirectory() as temporary:

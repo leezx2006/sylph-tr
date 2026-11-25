@@ -1,4 +1,6 @@
 import pytest
+from sylph_tr.verification.lean_kernel_client import LeanKernelClient
+from sylph_tr.verification.lean_development import run_development_lean
 import json
 import hashlib
 import os
@@ -41,10 +43,9 @@ def test_actual_encrypted_trace_grounds_registered_public_key_and_preserves_nest
 
 
 @pytest.mark.parametrize('order', ['sign_then_encrypt', 'encrypt_then_sign'])
+@pytest.mark.real_lean
 def test_real_lean_checks_encrypted_shared_trace_and_rejects_wrong_decryption_key(tmp_path, order):
-    lean = Path('D:/Lean4/lean/bin/lean.exe')
-    if not lean.is_file():
-        pytest.skip('requires local Lean')
+    lean = Path(LeanKernelClient.discover().lake_path)
     root = Path(__file__).resolve().parents[2]
     env, plan = encrypted_signature_fixture(order)
     compiled = compile_semantic_action_plan(plan, env)['compiled_protocol']
@@ -84,7 +85,7 @@ example : runProjectedTrace raw_surface_crypto_guard_bridge
 '''
     probe = output / '0/WrongDecryptionKey.lean'
     probe.write_text(exported['lean_source'] + suffix, encoding='utf-8')
-    checked = subprocess.run([str(lean), str(probe)], cwd=root, timeout=30,
+    checked = run_development_lean([str(lean), str(probe)], cwd=root, timeout=30,
                              env={**os.environ, 'LEAN_PATH': str(output / 'build')},
                              capture_output=True, text=True, encoding='utf-8')
     assert checked.returncode == 0, checked.stdout + checked.stderr
@@ -181,7 +182,7 @@ example : verifyTarget {signed_payload} expectedSignature (.publicKey (.privateK
     crypto_probe = output / '0/EncryptedTypedCorrespondence.lean'
     crypto_probe.write_text('import TamarinSurfaceSignatureBridge\n' + exported['lean_source'] + crypto_suffix,
                             encoding='utf-8')
-    crypto_run = subprocess.run([str(lean), str(crypto_probe)], cwd=root, timeout=30,
+    crypto_run = run_development_lean([str(lean), str(crypto_probe)], cwd=root, timeout=30,
                                env={**os.environ, 'LEAN_PATH': str(output / 'build')},
                                capture_output=True, text=True, encoding='utf-8')
     (output / '0/encrypted-typed-check.json').write_text(json.dumps({

@@ -30,6 +30,62 @@ def decision_payload(draft, target, value, *, context=None):
 CONTEXT = dict(producer_role='Alice', verifier_role='Bob', kind='signature',
     message_ref='auth_transcript', state_id='PendingChallenge')
 
+
+def test_changing_key_semantics_invalidates_a_previous_relation_confirmation(host):
+    runtime, http = host
+    wire = inline_proposal()
+    wire['semantic_plan']['security_intents'][0]['verified_ref'] = None
+    http.enqueue(wire)
+    parent = request(runtime)
+    linked = runtime.prepare_requirement_clarification(decision_payload(parent, GOAL + '/verified_ref', 'verified_auth', context=CONTEXT))
+    assert linked['issues'] == []
+    assert len(linked['issue_decisions'][0]['dependency_sha256']) == 64
+    reason = 'The registration policy is now explicitly at most once.'
+    child = runtime.prepare_requirement_clarification(dict(intent='patch_structured_review',
+        clarification_id=linked['clarification_id'], draft_sha256=linked['draft_sha256'], supplement=reason,
+        patches=[dict(target='authentications/AliceAuthentication/key_initialization', value='at_most_once',
+                      source_quotes=[], supplement_quotes=[reason])]))
+    assert not child.get('correction_failed'), child['issues']
+    assert any(i['code'] == 'review.choice_dependency_changed' for i in child['issues'])
+    assert child['semantic_plan']['security_intents'][0]['claimant_role'] == 'Alice'
+    result = runtime.resolve_requirement_clarification(child['clarification_id'],
+        dict(draft_sha256=child['draft_sha256'], confirmed=True, patches=[]))
+    assert result['generation_input'] is None and not result['accepted']
+    assert runtime.get_requirement_clarification(linked['clarification_id']) == linked
+
+
+def test_existing_failure_branch_is_visible_but_cannot_be_confirmed_as_success_only(host):
+    runtime, http = host
+    wire = inline_proposal()
+    wire['semantic_plan']['behavior_constraints'].append(dict(constraint_id='RejectFailure',
+        kind='reject_on_failure', role='Bob', authentication_id='AliceAuthentication', source_quotes=[SOURCE]))
+    http.enqueue(wire)
+    parent = request(runtime)
+    assert parent['status'] == 'unsupported_semantics' and not parent['ready_to_resolve']
+    assert parent['semantic_plan']['behavior_constraints'][-1]['kind'] == 'reject_on_failure'
+    with pytest.raises(ValueError, match='unsupported_semantics'):
+        runtime.resolve_requirement_clarification(parent['clarification_id'],
+            dict(draft_sha256=parent['draft_sha256'], confirmed=True, patches=[]))
+
+
+def test_historical_confirmation_policy_does_not_authorize_a_new_workflow(host):
+    from sylph_tr.runtime.api.runtime_clarification import bind_clarification
+    runtime, http = host
+    http.enqueue(inline_proposal())
+    draft = request(runtime)
+    result = runtime.resolve_requirement_clarification(draft['clarification_id'],
+        dict(draft_sha256=draft['draft_sha256'], confirmed=True, patches=[]))
+    historical = deepcopy(result)
+    historical['diagnostic_policy_version'] = 'sylph-tr.review-diagnostics/7.0'
+    historical['clarification_id'] = 'f' * 24
+    old_draft = {**deepcopy(draft), 'clarification_id': historical['clarification_id'],
+                 'diagnostic_policy_version': historical['diagnostic_policy_version']}
+    runtime._contract_store.save_clarification(historical['clarification_id'], 'draft', old_draft)
+    runtime._contract_store.save_clarification(historical['clarification_id'], 'resolution', historical)
+    with pytest.raises(ValueError, match='needs_revalidation'):
+        bind_clarification(runtime, dict(clarification_id=historical['clarification_id']))
+    assert runtime._contract_store.load_clarification(historical['clarification_id'], 'resolution') == historical
+
 def test_review_three_diagnostics_are_two_items_and_selection_is_atomic(host, tmp_path):
     runtime, http = host
     parent = extract(host)

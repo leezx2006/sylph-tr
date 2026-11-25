@@ -5,6 +5,7 @@ import json
 import pytest
 
 from sylph_tr.hashing import canonical_sha256
+from sylph_tr.requirements.review_semantic_audit import attach_semantic_audit
 from sylph_tr.requirements.structured_requirement_review import (
     IDS, build_review, decode_review_model_response, resolve_review,
 )
@@ -193,6 +194,11 @@ def test_known_canonical_target_and_symbols_are_noop_on_second_review():
 def test_structural_success_never_claims_source_entailment_for_wrong_returned_fields():
     proposal = semantic_proposal()
     proposal['semantic_plan']['messages'][1]['fields'] = ['challenge']
+    # Keep the intentionally wrong source interpretation structurally coherent;
+    # a stale receive pattern would test a different, earlier rejection.
+    for constraint in proposal['semantic_plan']['behavior_constraints']:
+        if constraint.get('constraint_id') == 'AuthenticationMessageReceive':
+            constraint['receive_fields'] = ['challenge']
     draft = build_review(review_request(), proposal)
     result = resolve_review(draft, dict(draft_sha256=draft['draft_sha256'], confirmed=True, patches=[]))
     assert result['status'] == 'resolved_requires_fidelity_review'
@@ -256,6 +262,11 @@ def test_supplemented_new_row_does_not_promote_existing_rows_from_a_group_audit(
     draft['correction_audit'] = [dict(target='transcripts', origin='supplement_proposal',
         evidence_targets=['transcripts/identity_pair'], review_status='proposed')]
     draft['draft_sha256'] = canonical_sha256({k: v for k, v in draft.items() if k != 'draft_sha256'})
+    with pytest.raises(ValueError, match='needs_revalidation'):
+        resolve_review(draft, dict(draft_sha256=draft['draft_sha256'], confirmed=True, patches=[]))
+    # Trusted in-memory host-fixture publication, not a client reauthentication.
+    attach_semantic_audit(draft)
+    draft['draft_sha256'] = canonical_sha256({k: v for k, v in draft.items() if k != 'draft_sha256'})
     result = resolve_review(draft, dict(draft_sha256=draft['draft_sha256'], confirmed=True, patches=[]))
     assert result['status'] == 'resolved_requires_fidelity_review'
     assert result['provenance']['transcripts/auth_transcript']['origin'] == 'model_proposal'
@@ -270,6 +281,11 @@ def test_superseded_supplement_audit_cannot_answer_a_current_question_or_claim_p
     proposal['issues'] = [model_question(target)]
     draft = build_review(review_request(), proposal)  # Current registered value has original-source evidence.
     draft['correction_audit'] = [dict(target=target, value='initial', origin='supplement_proposal', review_status='proposed')]
+    draft['draft_sha256'] = canonical_sha256({k: v for k, v in draft.items() if k != 'draft_sha256'})
+    with pytest.raises(ValueError, match='needs_revalidation'):
+        resolve_review(draft, dict(draft_sha256=draft['draft_sha256'], confirmed=True, patches=[]))
+    # The original assertions below still exercise the current host-bound audit.
+    attach_semantic_audit(draft)
     draft['draft_sha256'] = canonical_sha256({k: v for k, v in draft.items() if k != 'draft_sha256'})
     result = resolve_review(draft, dict(draft_sha256=draft['draft_sha256'], confirmed=True, patches=[]))
     assert result['status'] == 'needs_clarification'

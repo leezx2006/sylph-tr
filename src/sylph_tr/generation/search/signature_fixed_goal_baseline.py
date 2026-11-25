@@ -10,7 +10,8 @@ from typing import Any, Mapping
 
 from sylph_tr.hashing import canonical_sha256
 from sylph_tr.generation.planning.executable_protocol_operator import compose_signed_challenge_vertical_slice
-from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.compiler.semantic_action_compilation import compile_semantic_action_plan
 from sylph_tr.generation.search.signature_goal_search import SIGNATURE_GOAL_VERSION
 from sylph_tr.generation.search.signature_goal_search import _goal_environment
 from sylph_tr.generation.search.signature_goal_search import validate_signature_goal
@@ -25,6 +26,8 @@ def compose_signature_goal_fixed_baseline(raw: Mapping[str, Any]) -> dict[str, A
         goal = validate_signature_goal(raw)
     except (SemanticActionError, TypeError) as exc:
         return reject(str(exc))
+    if goal.get('key_initialization') not in ('repeatable', 'at_most_once'):
+        return reject('needs_clarification: explicit signing-key registration cardinality is required')
     # These are fixed-template applicability conditions, not impossibility
     # theorems. Do not upgrade noninjective goals or provision a missing key.
     if (goal["schema_version"] != SIGNATURE_GOAL_VERSION
@@ -62,6 +65,14 @@ def compose_signature_goal_fixed_baseline(raw: Mapping[str, Any]) -> dict[str, A
     result = compose_signed_challenge_vertical_slice(environment)
     if result.get("supported") is not True:
         return {**result, "decision": "unsupported"}
+    # Composition is not a compiler certificate. In particular, a prior
+    # request may leave overlapping dynamic state/network bindings that this
+    # fixed template cannot relate. Preserve the compiler boundary and report
+    # the applicability limit before exposing a supposedly supported plan.
+    try:
+        compile_semantic_action_plan(result["semantic_action_plan"], result["augmented_requirement_environment"])
+    except SemanticActionError as exc:
+        return reject(f"fixed template does not compile: {exc}")
     body = {key: value for key, value in result.items() if key != "composition_sha256"}
     body.update({
         "signature_goal": deepcopy(goal), "goal_requirement_environment": original,

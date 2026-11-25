@@ -1,0 +1,99 @@
+{
+  "schema_version": "sylph-tr.semantic-action-plan/1.0",
+  "protocol_id": "SignedChallenge",
+  "steps": [
+    {
+      "step_id": "BobChallenge",
+      "role": "Bob",
+      "operations": [
+        {
+          "kind": "fresh_value",
+          "value_ref": "challenge"
+        },
+        {
+          "kind": "create_state",
+          "state_id": "PendingChallenge"
+        },
+        {
+          "kind": "send_message",
+          "message_id": "ChallengeMessage"
+        }
+      ]
+    },
+    {
+      "step_id": "AliceResponse",
+      "role": "Alice",
+      "operations": [
+        {
+          "kind": "receive_message",
+          "message_id": "ChallengeMessage"
+        },
+        {
+          "kind": "build_transcript",
+          "output_ref": "auth_transcript",
+          "components": [
+            "alice_id",
+            "bob_id",
+            "challenge"
+          ]
+        },
+        {
+          "kind": "sign_registered",
+          "key_ref": "AliceAuthenticationSigningPrivateKey",
+          "message_ref": "auth_transcript",
+          "output_ref": "alice_signature"
+        },
+        {
+          "kind": "emit_running",
+          "event_id": "InjectiveAgreementRunning"
+        },
+        {
+          "kind": "send_message",
+          "message_id": "AuthenticationMessage"
+        }
+      ]
+    },
+    {
+      "step_id": "BobAccept",
+      "role": "Bob",
+      "operations": [
+        {
+          "kind": "consume_state",
+          "state_id": "PendingChallenge"
+        },
+        {
+          "kind": "receive_message",
+          "message_id": "AuthenticationMessage"
+        },
+        {
+          "kind": "build_transcript",
+          "output_ref": "auth_transcriptLocalAtBob",
+          "components": [
+            "alice_id",
+            "bob_id",
+            "challenge"
+          ]
+        },
+        {
+          "kind": "compare_bound_field",
+          "left_ref": "auth_transcriptLocalAtBob",
+          "right_ref": "auth_transcript"
+        },
+        {
+          "kind": "verify_registered_signature",
+          "key_ref": "AliceAuthenticationVerificationKey",
+          "message_ref": "auth_transcriptLocalAtBob",
+          "signature_ref": "alice_signature",
+          "output_ref": "verified_auth"
+        },
+        {
+          "kind": "emit_commit",
+          "event_id": "InjectiveAgreementCommit"
+        },
+        {
+          "kind": "terminate"
+        }
+      ]
+    }
+  ]
+}

@@ -14,9 +14,10 @@ from sylph_tr.hashing import canonical_sha256
 from sylph_tr.generation.search.knowledge_frontier import KnowledgeFrontier
 from sylph_tr.generation.search.knowledge_state_memory import ProtocolStateMemory
 from sylph_tr.generation.search.knowledge_transfer_search import KnowledgeDerivation
-from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
+from sylph_tr.domain.semantic_types import SemanticActionError
 from sylph_tr.generation.search.search_budget import SearchBudget
 from sylph_tr.generation.search.search_budget import SearchStopped
+from sylph_tr.generation.search.state_schedule_contract import state_schedule_semantics
 
 
 def _rule_blocks(actions, search_budget):
@@ -104,7 +105,7 @@ def _search_rule_state_schedule(environment, witness, *, state_policy, max_nodes
                     "frontier": frontier.snapshot(), "state_policy": state_policy,
                     "knowledge_witness_sha256": witness["witness_sha256"],
                     "stored_field_count": stored_count, "proof_authority": "none"}
-            digest = canonical_sha256(body)
+            digest = canonical_sha256(state_schedule_semantics(body))
             if digest in excluded_plan_sha256:
                 continue
             return {**body, "found": True, "plan_sha256": digest,

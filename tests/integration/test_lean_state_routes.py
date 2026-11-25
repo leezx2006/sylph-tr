@@ -8,6 +8,8 @@ import sys
 from unittest.mock import patch
 
 import pytest
+from sylph_tr.verification.lean_kernel_client import LeanKernelClient
+from sylph_tr.verification.lean_development import run_development_lean
 
 from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan, validate_requirement_environment
 from sylph_tr.verification.lean_block_export import export_lean_blocks
@@ -76,11 +78,10 @@ def test_raw_surface_crosscheck_rejects_changed_target_even_if_prior_checker_is_
 
 
 @pytest.mark.parametrize("case,route_count", [("signature", 4), ("public", 2), ("initial", 2), ("fresh", 2)])
+@pytest.mark.real_lean
 def test_actual_state_declarations_replay_in_lean_with_per_route_negative_controls(tmp_path, case, route_count):
     root = Path(__file__).resolve().parents[2]
-    lean = Path("D:/Lean4/lean/bin/lean.exe")
-    if not lean.is_file():
-        pytest.skip("requires local Lean")
+    lean = Path(LeanKernelClient.discover().lake_path)
     if case == "signature":
         env, plan, compiled, _ = exported_fixture()
     else:

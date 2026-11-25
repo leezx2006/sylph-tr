@@ -10,20 +10,20 @@ from typing import Any, Iterable, Mapping
 
 from sylph_tr.hashing import canonical_sha256
 
-from sylph_tr.generation.planning.semantic_action_types import SEMANTIC_ACTION_PLAN_VERSION
-from sylph_tr.generation.planning.semantic_action_types import SemanticActionError
-from sylph_tr.generation.planning.semantic_action_types import SemanticType
-from sylph_tr.generation.planning.semantic_action_types import TRANSCRIPT_CONSTRUCTION_KINDS
-from sylph_tr.generation.planning.semantic_action_types import TYPED_ACTION_IR_VERSION
-from sylph_tr.generation.planning.semantic_action_types import _exact_keys
-from sylph_tr.generation.planning.semantic_action_types import _identifier
-from sylph_tr.generation.planning.semantic_action_types import _list
-from sylph_tr.generation.planning.semantic_action_types import _object
-from sylph_tr.generation.planning.semantic_action_types import _require_scope
-from sylph_tr.generation.planning.semantic_action_types import _require_signature_key
-from sylph_tr.generation.planning.semantic_action_types import _require_type
-from sylph_tr.generation.planning.semantic_action_types import _transcript_input_refs
-from sylph_tr.generation.planning.semantic_action_types import _verification_private_pair
+from sylph_tr.domain.semantic_types import SEMANTIC_ACTION_PLAN_VERSION
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.domain.semantic_types import SemanticType
+from sylph_tr.domain.semantic_types import TRANSCRIPT_CONSTRUCTION_KINDS
+from sylph_tr.domain.semantic_types import TYPED_ACTION_IR_VERSION
+from sylph_tr.domain.semantic_types import _exact_keys
+from sylph_tr.domain.semantic_types import _identifier
+from sylph_tr.domain.semantic_types import _list
+from sylph_tr.domain.semantic_types import _object
+from sylph_tr.domain.semantic_types import _require_scope
+from sylph_tr.domain.semantic_types import _require_signature_key
+from sylph_tr.domain.semantic_types import _require_type
+from sylph_tr.domain.semantic_types import _transcript_input_refs
+from sylph_tr.domain.semantic_types import _verification_private_pair
 
 from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
 from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
@@ -34,6 +34,7 @@ from sylph_tr.compiler.semantic_action_scheduling import _continuation_requireme
 from sylph_tr.compiler.semantic_action_scheduling import _schedule_semantic_steps
 from sylph_tr.compiler.semantic_evidence import EvidenceScope
 from sylph_tr.compiler.semantic_analysis import operation_locations
+from sylph_tr.compiler.semantic_action_policy import ACTION_PLANNING_POLICY_VERSION, public_network_input
 
 
 def elaborate_semantic_action_plan(
@@ -42,10 +43,26 @@ def elaborate_semantic_action_plan(
     *,
     _observations: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    """Attach host-derived failure facts without changing exception identity."""
+    env = environment if isinstance(environment, RequirementEnvironment) else validate_requirement_environment(environment)
+    try:
+        return _elaborate_semantic_action_plan(raw_plan, env, _observations=_observations)
+    except SemanticActionError as error:
+        from sylph_tr.compiler.semantic_failure import bind_failure_evidence
+        error.evidence = bind_failure_evidence(raw_plan, env, error)
+        raise
+
+
+def _elaborate_semantic_action_plan(
+    raw_plan: Any,
+    environment: RequirementEnvironment | Mapping[str, Any],
+    *,
+    _observations: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Validate and deterministically elaborate a high-level semantic plan."""
 
     env = environment if isinstance(environment, RequirementEnvironment) else validate_requirement_environment(environment)
-    from sylph_tr.generation.bounded_signature import check_bounded_signature_plan
+    from sylph_tr.domain.signature_profile import check_bounded_signature_plan
     check_bounded_signature_plan(raw_plan, env)
     semantic_relations = env.semantic_relations or {}
     transcript_relations = semantic_relations.get("transcripts", {})
@@ -65,6 +82,7 @@ def elaborate_semantic_action_plan(
     dh_relations = semantic_relations.get("dh_exchanges", {})
     encryption_relations = semantic_relations.get("encryptions", {})
     encryption_coverage: dict[str, set[str]] = {ref: set() for ref in encryption_relations}
+    aead_coverage = {ref: set() for ref, relation in authentication_by_evidence.items() if relation['kind'] == 'aead'}
     plan = _object(raw_plan, path="semantic_action_plan")
     _exact_keys(plan, {"schema_version", "protocol_id", "steps"}, set(), path="semantic_action_plan")
     if plan["schema_version"] != SEMANTIC_ACTION_PLAN_VERSION or plan["protocol_id"] != env.protocol_id:
@@ -79,7 +97,7 @@ def elaborate_semantic_action_plan(
     steps, schedule = _schedule_semantic_steps(ordered_steps, env)
     schedule["phase_expansion"] = phase_expansion
     schedule["state_input_reordering"] = state_input_reordering
-    observation_locations = operation_locations(source_steps, steps, phase_expansion) if _observations is not None else {}
+    observation_locations = operation_locations(source_steps, steps, phase_expansion)
     (
         continuation_requirements,
         message_field_requirements,
@@ -99,6 +117,7 @@ def elaborate_semantic_action_plan(
                 ensure_ascii=False,
                 sort_keys=True,
             ),
+            evidence={'requirements': continuation_requirements},
         )
     schedule["message_field_preflight"] = {
         "passed": not message_field_requirements,
@@ -226,8 +245,15 @@ def elaborate_semantic_action_plan(
         normalized_ops: list[dict[str, Any]] = []
 
         step_operations = _list(step["operations"], path=f"{path}.operations")
+        if env.normalized.get('shared_associations'):
+            from sylph_tr.requirements.association_instances import check_association_step
+            check_association_step(step_operations, role, env.normalized, path=path)
         for op_index, op_raw in enumerate(step_operations):
-            op_path = f"{path}.operations[{op_index}]"
+            location=observation_locations.get((step_index,op_index))
+            # Repairs operate on the source candidate, never a stale scheduled
+            # array offset which could designate a different operation.
+            op_path=(f"steps[{location['source_step_index']}].operations[{location['source_operation_index']}]"
+                     if location else f"scheduled_steps[{step_index}].operations[{op_index}]")
             op = _object(op_raw, path=op_path)
             kind = str(op.get("kind"))
             # Optional host-only observation. Never enters the IR/hash, accepts
@@ -308,7 +334,7 @@ def elaborate_semantic_action_plan(
                     elif future_kind == "receive_message":
                         message = env.messages.get(str(future_raw.get("message_id")))
                         if message is not None:
-                            available.update(message["fields"])
+                            available.update(message.get('receive_fields', message['fields']))
                     elif future_kind == "send_message":
                         message = env.messages.get(str(future_raw.get("message_id")))
                         if message is not None:
@@ -336,15 +362,16 @@ def elaborate_semantic_action_plan(
                     elif future_kind == "project_pair":
                         need(future_raw.get("pair_ref"))
                         produce(future_raw.get("output_ref"))
-                    elif future_kind in {"sign_registered", "compute_mac", "encrypt_registered"}:
+                    elif future_kind in {"sign_registered", "compute_mac", "encrypt_registered", "encrypt_shared"}:
                         need(future_raw.get("message_ref"))
                         produce(future_raw.get("output_ref"))
-                    elif future_kind == "decrypt_owned":
+                    elif future_kind in {"decrypt_owned", "decrypt_shared"}:
                         need(future_raw.get("ciphertext_ref"))
                         produce(future_raw.get("output_ref"))
                     elif future_kind in {
                         "verify_registered_signature",
                         "verify_mac",
+                        "verify_shared_ciphertext",
                     }:
                         if future_kind == "verify_registered_signature":
                             need(future_raw.get("public_key_ref"))
@@ -353,7 +380,7 @@ def elaborate_semantic_action_plan(
                             future_raw.get(
                                 "signature_ref"
                                 if future_kind == "verify_registered_signature"
-                                else "mac_ref"
+                                else "ciphertext_ref" if future_kind == 'verify_shared_ciphertext' else "mac_ref"
                             )
                         )
                         produce(future_raw.get("output_ref"))
@@ -413,12 +440,24 @@ def elaborate_semantic_action_plan(
                             ensure_ascii=False,
                             sort_keys=True,
                         ),
+                        evidence={'requirements': [{'role': role, 'consumer_step_id': step_id,
+                            'missing_value_refs': missing_refs,
+                            'producer_steps': {item: prior_role_bindings[role][item] for item in missing_refs}}],
+                            'location': observation_locations.get((step_index, op_index))},
                     )
-                _require_scope(ref, scope, path=op_path)
+                try:
+                    _require_scope(ref, scope, path=op_path)
+                except SemanticActionError as error:
+                    error.evidence = {**(error.evidence or {}),
+                        'location': observation_locations.get((step_index, op_index))}
+                    raise
 
             if kind == "fresh_value":
                 _exact_keys(op, {"kind", "value_ref"}, set(), path=op_path)
                 ref = known_value("value_ref")
+                declared_source = next(v.get('source') for v in env.normalized['values'] if v['id'] == ref)
+                if declared_source is not None and declared_source != 'fresh':
+                    raise SemanticActionError('capability.fresh_source', op_path, 'received/initial values cannot be silently replaced with fresh generation')
                 if env.value_creators[ref] != role:
                     raise SemanticActionError("capability.fresh_owner", op_path, f"{role} cannot create {ref}")
                 if env.values[ref].kind not in {"SessionId", "Nonce", "Challenge", "DhExponent"}:
@@ -431,9 +470,10 @@ def elaborate_semantic_action_plan(
                     raise SemanticActionError("plan.unknown_message", op_path, message_id)
                 message = env.messages[message_id]
                 if kind == "receive_message":
+                    message = {**message, 'fields': message.get('receive_fields', message['fields'])}
                     if message["receiver"] != role:
                         raise SemanticActionError("capability.message_receiver", op_path, role)
-                    if message_id not in sent_messages:
+                    if message_id not in sent_messages and not public_network_input(env, message_id):
                         raise SemanticActionError("knowledge.message_not_sent", op_path, message_id)
                     conflict = bound_here & set(message["fields"])
                     if conflict:
@@ -553,6 +593,9 @@ def elaborate_semantic_action_plan(
                             ensure_ascii=False,
                             sort_keys=True,
                         ),
+                        evidence={'output_ref': output, 'required_components': list(expected_components),
+                            'observed_components': components,
+                            'location': observation_locations.get((step_index, op_index))},
                     )
                 _require_type(env.values[output], SemanticType("Transcript"), path=op_path)
                 bind_output(output)
@@ -645,6 +688,57 @@ def elaborate_semantic_action_plan(
                 if kind == "encrypt_registered":
                     record_dependencies(output, [source], path=op_path)
                 locally_derived_here.add(output)
+            elif kind in {'encrypt_shared', 'decrypt_shared', 'verify_shared_ciphertext'}:
+                fields = {'kind', 'key_ref', 'output_ref'} | (
+                    {'message_ref'} if kind == 'encrypt_shared' else
+                    {'ciphertext_ref'} if kind == 'decrypt_shared' else {'message_ref', 'ciphertext_ref'})
+                _exact_keys(op, fields, set(), path=op_path)
+                key_id = _identifier(op.get('key_ref'), path=f'{op_path}.key_ref')
+                key = env.keys.get(key_id, {})
+                if key.get('kind') != 'shared' or role not in key.get('owners', []):
+                    raise SemanticActionError('capability.shared_key_owner', op_path, key_id)
+                if key.get('derivation_ref'):
+                    require_scope(key['derivation_ref'])
+                output = known_value('output_ref')
+                cipher = output if kind == 'encrypt_shared' else known_value('ciphertext_ref')
+                relation = authentication_by_evidence.get(cipher)
+                if relation is None or relation['kind'] != 'aead':
+                    raise SemanticActionError('requirement.aead_relation', op_path, 'explicit AEAD relation required')
+                expected_role = relation['producer_role'] if kind == 'encrypt_shared' else relation['verifier_role']
+                if role != expected_role or key_id != relation['key_ref'] or key_id != relation['verification_key_ref']:
+                    raise SemanticActionError('requirement.aead_key_identity', op_path, 'exact source role and shared key required')
+                message_type = env.values[relation['message_ref']]
+                _require_type(env.values[cipher], SemanticType('AeadCiphertext', owners=tuple(key['owners']),
+                    message_type=message_type, key_ref=key_id), path=op_path)
+                if kind == 'encrypt_shared':
+                    message = known_value('message_ref'); require_scope(message)
+                    if message != relation['message_ref']:
+                        raise SemanticActionError('requirement.aead_relation', op_path, 'source plaintext reference changed')
+                    bind_output(output)
+                    record_dependencies(output, [message]+([key['derivation_ref']] if key.get('derivation_ref') else []), path=op_path)
+                elif kind == 'decrypt_shared':
+                    require_scope(cipher)
+                    if output != relation['decrypted_ref']:
+                        raise SemanticActionError('requirement.aead_relation', op_path, 'receiver-local recovered reference changed')
+                    _require_type(env.values[output], message_type, path=op_path)
+                    # No sender-side construction recipe is attached to this
+                    # newly observed plaintext. Equality needs actual checks.
+                    bind_output(output)
+                else:
+                    message = known_value('message_ref'); require_scope(message); require_scope(cipher)
+                    if message != relation['decrypted_ref'] or output != relation['verified_ref']:
+                        raise SemanticActionError('requirement.aead_relation', op_path, 'verification must use the declared local plaintext and witness')
+                    _require_type(env.values[message], message_type, path=op_path)
+                    _require_type(env.values[output], SemanticType('Verified', message_type=message_type), path=op_path)
+                    bind_output(output)
+                    verified.add(output)
+                    message_dependencies = dependencies(message)
+                    if output in verification_dependencies and verification_dependencies[output] != message_dependencies:
+                        raise SemanticActionError('type.verification_dependency_drift', op_path, output)
+                    verification_dependencies[output] = message_dependencies
+                    local_evidence.verify(output, message, key_id, key, kind, op_index)
+                aead_coverage[cipher].add(kind)
+                locally_derived_here.add(output)
             elif kind in {"sign_registered", "compute_mac"}:
                 _exact_keys(op, {"kind", "key_ref", "message_ref", "output_ref"}, set(), path=op_path)
                 key_id = _identifier(op.get("key_ref"), path=f"{op_path}.key_ref")
@@ -684,9 +778,13 @@ def elaborate_semantic_action_plan(
                 else:
                     if key["kind"] != "shared" or role not in key["owners"]:
                         raise SemanticActionError("capability.shared_key_owner", op_path, f"{role} cannot MAC with {key_id}")
-                    _require_type(env.values[output], SemanticType("Mac", owners=tuple(key["owners"]), message_type=env.values[message]), path=op_path)
+                    if key.get('derivation_ref'):require_scope(key['derivation_ref'])
+                    if (env.values[output].key_ref is not None and env.values[output].key_ref != key_id
+                            or relation is not None and relation.get('key_ref', key_id) != key_id):
+                        raise SemanticActionError('type.mac_key_identity', op_path, 'MAC generation must use the exact source key identity')
+                    _require_type(env.values[output], SemanticType("Mac", owners=tuple(key["owners"]), message_type=env.values[message], key_ref=env.values[output].key_ref), path=op_path)
                 bind_output(output)
-                record_dependencies(output, [message], path=op_path)
+                record_dependencies(output, [message]+([key['derivation_ref']] if key.get('derivation_ref') else []), path=op_path)
                 locally_derived_here.add(output)
             elif kind in {"verify_registered_signature", "verify_mac"}:
                 expected_fields = {"kind", "key_ref", "message_ref", "output_ref", "signature_ref" if kind == "verify_registered_signature" else "mac_ref"}
@@ -745,7 +843,12 @@ def elaborate_semantic_action_plan(
                 else:
                     if key["kind"] != "shared" or role not in key["owners"]:
                         raise SemanticActionError("capability.shared_key_owner", op_path, key_id)
-                    expected_evidence = SemanticType("Mac", owners=tuple(key["owners"]), message_type=env.values[message])
+                    if key.get('derivation_ref'):require_scope(key['derivation_ref'])
+                    source_key = env.values[evidence].key_ref
+                    required_key = relation.get('verification_key_ref') if relation is not None else source_key
+                    if required_key is not None and required_key != key_id:
+                        raise SemanticActionError('type.mac_key_identity', op_path, 'verification cannot substitute another same-owner key')
+                    expected_evidence = SemanticType("Mac", owners=tuple(key["owners"]), message_type=env.values[message], key_ref=source_key)
                 _require_type(env.values[evidence], expected_evidence, path=op_path)
                 _require_type(env.values[output], SemanticType("Verified", message_type=env.values[message]), path=op_path)
                 bind_output(output)
@@ -853,7 +956,11 @@ def elaborate_semantic_action_plan(
                 input_ref = known_value("input_ref")
                 output = known_value("output_ref")
                 require_scope(input_ref)
-                _require_type(env.values[output], SemanticType("Hash", message_type=env.values[input_ref]), path=op_path)
+                from sylph_tr.requirements.derived_shared_keys import key_type_for_output
+                key_type=key_type_for_output(env.keys.values(),output)
+                if key_type and role not in key_type.owners:
+                    raise SemanticActionError('capability.shared_key_owner',op_path,output)
+                _require_type(env.values[output], key_type or SemanticType("Hash", message_type=env.values[input_ref]), path=op_path)
                 expected_input = hash_relations.get(output)
                 if expected_input is not None and input_ref != expected_input:
                     raise SemanticActionError(
@@ -914,7 +1021,7 @@ def elaborate_semantic_action_plan(
                     )
                 for ref in event["arguments"]:
                     require_scope(ref)
-                if kind == "emit_secret":
+                if kind == "emit_secret" and env.normalized.get('source_semantics', {}).get('task_mode') != 'model_existing':
                     unconfirmed_session_keys = sorted(
                         ref
                         for ref in event["arguments"]
@@ -962,6 +1069,11 @@ def elaborate_semantic_action_plan(
                                 {
                                     "key_ref": key_ref,
                                     "peer_share_ref": peer_share,
+                                    "local_evidence_failures": [
+                                        {"evidence_ref": ref, "reason": local_evidence.authentication_failure(
+                                            ref, peer_token, expected_peer)}
+                                        for ref in sorted(verified)
+                                    ],
                                 }
                             )
                     if unauthenticated_peer_shares:
@@ -998,11 +1110,12 @@ def elaborate_semantic_action_plan(
                 if missing_guards:
                     raise SemanticActionError("event.commit_before_verification", op_path, str(sorted(missing_guards)))
                 for guard in event['guard_verified']:
-                    proof = local_evidence.verification(guard)
-                    if (proof is None or proof['message_token'] is None
-                            or local_evidence.token(proof['message_ref']) != proof['message_token']):
+                    failure = local_evidence.verification_binding_failure(guard)
+                    if failure is not None:
                         raise SemanticActionError('event.verification_binding_lost', op_path,
-                            'verification evidence and its local message must survive the same state boundary')
+                            json.dumps({'evidence_ref': guard, 'reason': failure,
+                                'required': 'verification evidence and its local message must survive the same state boundary',
+                                'claim': 'local_admission_failure_not_protocol_runtime_fact'}, sort_keys=True))
                 emitted_events.append(event_id)
                 emitted_event_roles.append((event_id, role))
             elif kind == "terminate":
@@ -1048,6 +1161,10 @@ def elaborate_semantic_action_plan(
     for cipher_ref, observed in encryption_coverage.items():
         if observed != {"encrypt_registered", "decrypt_owned"}:
             raise SemanticActionError("requirement.encryption_coverage", f"semantic_relations.encryptions.{cipher_ref}", "both declared encryption and decryption must occur")
+    for cipher_ref, observed in aead_coverage.items():
+        if observed != {'encrypt_shared', 'decrypt_shared', 'verify_shared_ciphertext'}:
+            raise SemanticActionError('requirement.aead_coverage', f'semantic_relations.authentications.{cipher_ref}',
+                'declared AEAD encryption, local decryption and verification must all occur')
     for state_id, state in env.states.items():
         if not state["persistent"] and state_available[state_id]:
             raise SemanticActionError("lifecycle.unconsumed_linear_state", f"states.{state_id}", state_id)
@@ -1089,7 +1206,7 @@ def elaborate_semantic_action_plan(
                     f"no emitted Secret event carries {secret_ref}",
                 )
             missing_owner_roles = sorted(derived_owner_roles - actual_roles)
-            if missing_owner_roles:
+            if missing_owner_roles and not env.normalized.get('source_semantics', {}).get('secrecy_contexts'):
                 raise SemanticActionError(
                     "property.secrecy_owner_event_coverage",
                     f"security_goals.{goal['id']}",
@@ -1112,10 +1229,13 @@ def elaborate_semantic_action_plan(
         "protocol_id": env.protocol_id,
         "steps": [{"step_id": row["step_id"], "role": row["role"], "operations": row["operations"]} for row in normalized_steps],
     }
+    from sylph_tr.requirements.source_semantics import check_source_behavior
+    behavior_report = check_source_behavior(normalized_steps, env)
     requirement_sha256 = canonical_sha256(env.normalized)
     plan_sha256 = canonical_sha256(plan_body)
     ir_body = {
         "schema_version": TYPED_ACTION_IR_VERSION,
+        "planning_policy_version": ACTION_PLANNING_POLICY_VERSION,
         "protocol_id": env.protocol_id,
         "requirement_sha256": requirement_sha256,
         "semantic_action_plan_sha256": plan_sha256,
@@ -1129,6 +1249,8 @@ def elaborate_semantic_action_plan(
                 "create_count": state_create_count[state_id],
                 "consume_count": state_consume_count[state_id],
                 "available_at_end": state_available[state_id],
+                **({'initialization': row['initialization'], 'runtime_replenishable': row['initialization'] == 'repeatable'} if 'initialization' in row else {}),
+                **({key: row[key] for key in ('initialization_scope', 'session_ref') if key in row}),
             }
             for state_id, row in sorted(env.states.items())
         },
@@ -1138,6 +1260,7 @@ def elaborate_semantic_action_plan(
             for event_id, event in sorted(env.events.items())
         },
         "security_goals": list(env.security_goals),
+        'source_behavior': behavior_report,
         "deterministic": True,
         "llm_supplied_low_level_representation": False,
     }

@@ -11,7 +11,7 @@ export type Knowledge = { id: string; title: string; kind: string; source: strin
 const definitions: Array<{ id: StepId; title: string; description: string }> = [
   { id: "input", title: "协议输入", description: "保存需求、环境和本次运行的约束。" },
   { id: "requirements", title: "需求理解", description: "提取需求计划，再由主机展开与检查。" },
-  { id: "retrieval", title: "查找参考知识", description: "查看检索到的知识、来源，以及哪些知识实际送入了模型。" },
+  { id: "retrieval", title: "查找参考知识", description: "查看检索到的知识、来源，以及哪些知识已随请求发送。" },
   { id: "sketch", title: "草图与动作计划", description: "查看角色、消息步骤、算子组合和填充结果。" },
   { id: "compile", title: "构建验证模型", description: "系统检查协议结构，将方案转换为可验证的模型。" },
   { id: "verification", title: "验证协议", description: "使用 Tamarin 检查协议能否执行、是否满足安全目标；有反例时尝试修复。" },
@@ -53,10 +53,11 @@ export function buildWorkspace(value: unknown) {
   add("trace", "动作提案与处理轨迹", "sketch", "模型提案 / 主机检查");
   for (const [key, title] of [["typed_action_ir", "类型化动作"], ["scoped_ir", "作用域与来源"], ["knowledge_flow", "知识流"], ["state_lifecycle", "状态生命周期"], ["compiler_report", "编译报告"]]) add(key, title, "compile", "主机确定性检查 / 编译");
   add("model_spthy", "当前候选 Tamarin 模型", "compile", "后端模型产物", workflow.model_spthy ?? record(workflow.rendered).source);
-  for (const [key, title] of [["rule_seal_report", "逐规则检查"], ["static_check", "静态检查"], ["proofs", "性质证明与反例"], ["verification", "Tamarin 验证结果"], ["security_endpoint", "安全性质端点"], ["semantic_action_repairs", "动作修复记录"], ["semantic_action_global_repairs", "整体方案修复"], ["operator_cegis", "反例驱动修复"], ["repair_history", "修复历史"]]) add(key, title, "verification", "检查器 / 验证器");
+  add("canonical_kernel_check", "形式内核检查（不代替协议证明与保真审核）", "verification", "独立静态检查器 / Lean");
+  for (const [key, title] of [["rule_seal_report", "逐规则检查"], ["static_check", "静态检查"], ["proofs", "性质证明与反例"], ["verification", "Tamarin 验证结果"], ["security_endpoint", "安全性质端点"], ["semantic_action_repairs", "动作修复记录"], ["semantic_action_global_repairs", "整体方案修复"], ["cross_layer_feedback", "跨阶段修复记录"], ["repair_statistics", "分层修复统计"], ["operator_cegis", "反例驱动修复"], ["repair_history", "修复历史"]]) add(key, title, "verification", "检查器 / 验证器");
   for (const [key, title] of [["unified_verdict", "后端严格判定"], ["semantic_fidelity", "语义保真证据"], ["certificate_semantics", "证书边界"], ["certification_blockers", "未完成的认证要求"]]) add(key, title, "result", "后端判定");
   const repairRounds = rows(workflow.operator_cegis);
-  const repairs = artifacts.filter(item => ["semantic_action_repairs", "semantic_action_global_repairs", "repair_history"].includes(item.key) || item.key === "operator_cegis" && (repairRounds.length > 1 || repairRounds.some(round => Object.keys(record(round.blocking_constraint)).length > 0)));
+  const repairs = artifacts.filter(item => ["semantic_action_repairs", "semantic_action_global_repairs", "cross_layer_feedback", "repair_statistics", "repair_history"].includes(item.key) || item.key === "operator_cegis" && (repairRounds.length > 1 || repairRounds.some(round => Object.keys(record(round.blocking_constraint)).length > 0)));
   const calls = rows(workflow.model_call_records);
   const knowledge: Knowledge[] = [];
   const packets = [record(workflow.retrieval), ...rows(workflow.retrieval_history), ...rows(workflow.trace).map(row => record(row.retrieval))];
@@ -69,12 +70,19 @@ export function buildWorkspace(value: unknown) {
         const sourceHash = text(row.source_sha256 ?? row.source_hash);
         if (knowledge.some(item => item.id === id && item.sourceHash === sourceHash)) continue;
         const bound = calls.filter(call => call.success === true && call.provider_called !== false && call.retrieval_context_bound === true && call.specific_retrieval_in_prompt === true && strings(call.selected_retrieval_ids).some(selected => identities.includes(selected)));
-        knowledge.push({ id, title: text(row.title) || id, kind, source: text(row.source_path ?? row.source_document ?? row.document_id) || "后端未返回来源路径", sourceHash, calls: bound.map(call => text(call.call_id ?? call.model_call_id)), value: row });
+        const delivered = rows(workflow.retrieval_delivery).flatMap(delivery => delivery.delivery_state === "sent_to_provider" ? rows(delivery.model_calls).filter(call =>
+          call.binding_status === "verified" && call.phase === delivery.phase && call.provider_called === true && call.status === "sent_to_provider"
+          && call.retrieval_context_bound === true && call.prepared_context_matches_actual === true
+          && typeof retrieval.retrieval_sha256 === "string" && call.retrieval_packet_sha256 === retrieval.retrieval_sha256
+          && strings(call.delivered_ids).some(selected => identities.includes(selected))) : []);
+        // A current public receipt takes precedence over legacy call flags, including negative receipts.
+        const bindings = Array.isArray(workflow.retrieval_delivery) ? delivered : bound;
+        knowledge.push({ id, title: text(row.title) || id, kind, source: text(row.source_path ?? row.source_document ?? row.document_id) || "后端未返回来源路径", sourceHash, calls: [...new Set(bindings.map(call => text(call.call_id ?? call.model_call_id)).filter(Boolean))], value: row });
       }
     }
   }
   const state = text(workflow.execution_state ?? workflow.state) || "idle";
-  const running = ["running", "submitting", "cancelling"].includes(state);
+  const running = ["queued", "running", "submitting", "pausing", "cancelling"].includes(state);
   const stopped = ["failed", "rejected", "cancelled", "interrupted", "timeout", "budget_exhausted"].includes(state);
   const node = text(workflow.current_node ?? record(workflow.pipeline).current_stage);
   const current = nodeStep(node) ?? (running ? undefined : workflow.workflow_id && !["idle", "queued"].includes(state) ? "result" : "input");
@@ -83,6 +91,6 @@ export function buildWorkspace(value: unknown) {
     step.id === "retrieval" && noRag ? "skipped" : step.id === current && stopped ? "stopped" : step.id === current && running ? "active" : artifacts.some(a => a.step === step.id) ? "available" : "pending" }));
   return { workflow, state, node, current, steps, artifacts, repairs, calls, knowledge,
     modelNote: frozen ? "冻结已有协议：使用原始动作计划，不调用大模型改写。" : sketch ? "确定性草图：主机填充和编译，不调用大模型。" : calls.length ? `后端已记录 ${calls.length} 次模型调用；生成内容仍需主机检查与验证。` : "尚无模型调用记录；配置的模型不代表已经调用。",
-    ragNote: noRag ? "此路径关闭 RAG；如有历史检索记录，仅作为历史证据显示。" : "检索命中不等于已用于生成；只有调用记录绑定的条目才标记为已送入模型。",
+    ragNote: noRag ? "此路径关闭 RAG；如有历史检索记录，仅作为历史证据显示。" : "检索命中不等于模型采用；只有请求绑定的条目才标记为已携带知识。",
   };
 }

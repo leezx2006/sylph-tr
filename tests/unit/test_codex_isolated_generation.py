@@ -11,7 +11,7 @@ def test_isolated_provider_exposes_non_promotional_identity(tmp_path, monkeypatc
         final = Path(command[command.index("--output-last-message") + 1])
         final.write_text('{"result":{"ok":true}}', encoding="utf-8")
         return SimpleNamespace(returncode=0, stdout=json.dumps({"type": "turn.completed", "usage": {"input_tokens": 10, "output_tokens": 5}}), stderr="")
-    monkeypatch.setattr("sylph_tr.benchmark.codex_cli_provider.subprocess.run", external)
+    monkeypatch.setattr("sylph_tr.benchmark.codex_cli_provider._run_cancellable_cli", external)
     provider = CodexCliProvider(Path(__file__), tmp_path)
     provider.call_json(messages=[{"role": "user", "content": "probe"}], response_schema={"type": "object", "additionalProperties": False,
         "required": ["ok"], "properties": {"ok": {"type": "boolean"}}}, timeout_seconds=2)
@@ -30,7 +30,7 @@ def test_isolated_command_disables_tools_and_scrubs_api_environment(tmp_path, mo
         final = Path(command[command.index("--output-last-message") + 1])
         final.write_text('{"result":{"ok":true}}', encoding="utf-8")
         return SimpleNamespace(returncode=0, stdout='{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":5}}', stderr="")
-    monkeypatch.setattr("sylph_tr.benchmark.codex_cli_provider.subprocess.run", external)
+    monkeypatch.setattr("sylph_tr.benchmark.codex_cli_provider._run_cancellable_cli", external)
     provider = CodexCliProvider(Path(__file__), tmp_path, isolated_generation=True)
     assert provider.call_once(messages=[{"role": "user", "content": "probe"}], response_schema={"type": "object", "additionalProperties": False,
         "required": ["ok"], "properties": {"ok": {"type": "boolean"}}}, timeout_seconds=2) == {"ok": True}
@@ -49,7 +49,7 @@ def test_adapter_records_internal_retries_separately_from_cli_calls(tmp_path, mo
         final.write_text('{"result":{"ok":true}}', encoding="utf-8")
         return SimpleNamespace(returncode=0, stdout='{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":5}}',
             stderr='stream disconnected - retrying sampling request (1/5 in 213ms)\nstream disconnected - retrying sampling request (2/5 in 394ms)\n')
-    monkeypatch.setattr("sylph_tr.benchmark.codex_cli_provider.subprocess.run", external)
+    monkeypatch.setattr("sylph_tr.benchmark.codex_cli_provider._run_cancellable_cli", external)
     provider = CodexCliProvider(Path(__file__), tmp_path)
     provider.call_json(messages=[{"role": "user", "content": "probe"}], response_schema={"type": "object", "additionalProperties": False,
         "required": ["ok"], "properties": {"ok": {"type": "boolean"}}}, timeout_seconds=2)

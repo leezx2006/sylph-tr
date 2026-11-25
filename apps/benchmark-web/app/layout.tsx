@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import "./globals.css";
 import "./appearance.css";
 import "./studio.css";
+import "./workbench.css";
+import "./workbench-flow.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();

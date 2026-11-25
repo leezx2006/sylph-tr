@@ -25,6 +25,11 @@ from sylph_tr.runtime.providers.structured_plan_transport import StructuredPlanR
 from sylph_tr.runtime.providers.structured_plan_transport import compile_structured_plan_schema
 from sylph_tr.runtime.providers.structured_plan_transport import requires_structured_plan
 from sylph_tr.runtime.providers.structured_plan_transport import validate_structured_plan_response
+from sylph_tr.runtime.workflow.task_runtime import TaskCancelledError
+
+
+from sylph_tr.runtime.providers.cancellable_process import run_cancellable_process as _run_cancellable_cli
+from sylph_tr.verification.model_call_evidence import canonical_guidance_delivery
 
 
 # The Responses Structured Outputs transport accepts only a JSON Schema
@@ -449,8 +454,14 @@ class CodexCliProvider:
         started_at = _utc_now()
         started = time.perf_counter()
         timed_out = False
+        was_cancelled = False
+        from sylph_tr.execution.budget import reserve_execution_call, check_execution_deadline
+        if getattr(self._model_call_context, 'purpose', '') == 'correct_requirement_extraction':
+            from sylph_tr.requirements.repair_prompt import enforce_repair_wire_budget
+            enforce_repair_wire_budget(dict(prompt=prompt, response_schema=schema))
+        timeout_seconds = reserve_execution_call("model", timeout_seconds)
         try:
-            completed = subprocess.run(
+            completed = _run_cancellable_cli(
                 command,
                 input=prompt,
                 text=True,
@@ -458,10 +469,12 @@ class CodexCliProvider:
                 errors="replace",
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                timeout=max(1, timeout_seconds),
+                timeout=timeout_seconds,
                 check=False,
+                cancelled=getattr(self._model_call_context, "cancelled", None),
                 **child_options,
             )
+            was_cancelled = getattr(completed, "cancelled", False)
             return_code = completed.returncode
             stdout = completed.stdout
             stderr = completed.stderr
@@ -538,6 +551,7 @@ class CodexCliProvider:
             "duration_seconds": round(time.perf_counter() - started, 6),
             "return_code": return_code,
             "timed_out": timed_out,
+            "cancelled": was_cancelled,
             "tool_call_count": len(tool_items),
             "tool_calls": tool_items,
             "prompt_sha256": _canonical_sha256(prompt_payload),
@@ -554,12 +568,21 @@ class CodexCliProvider:
             **({"format_retry_of": format_retry_of} if format_retry_of else {}),
             **(usage or {}),
         }
+        delivery = canonical_guidance_delivery(messages, retrieval_snapshot,
+            provider_called=True, transport_completed=return_code == 0 and not timed_out and not was_cancelled)
+        if delivery is not None:
+            record['canonical_guidance_delivery'] = delivery
         record["record_sha256"] = _canonical_sha256(record)
         (call_dir / "call-record.json").write_text(
             json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         ledger.append(record)
+        from sylph_tr.execution.budget import observe_execution_tokens
+        observe_execution_tokens(usage.get("total_tokens") if usage else None)
+        check_execution_deadline()
 
+        if was_cancelled:
+            raise TaskCancelledError("model call cancelled; owned CLI process tree terminated")
         if timed_out:
             raise TimeoutError(f"Codex CLI timed out after {timeout_seconds}s")
         if return_code != 0:

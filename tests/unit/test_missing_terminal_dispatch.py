@@ -2,14 +2,18 @@ from copy import deepcopy
 import threading
 from unittest.mock import patch
 import pytest
-from unit.test_sketch_guidance import public_fixture
+from unit.test_semantic_action_plan import base_environment, base_plan
+from current_requirements import current_import_fixture
 from integration.test_semantic_action_server_adapter import _runtime
 from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan, SemanticActionError
 
 
 @pytest.mark.parametrize('delete_commit', [False, True])
 def test_missing_terminal_is_repaired_but_cannot_delete_existing_behavior(tmp_path, delete_commit):
-    env, correct = public_fixture()
+    # Generic compiler orchestration, not the archived bounded-v1 profile.
+    # Source-bound import semantics are explicit for this current fixture.
+    env, correct = base_environment(), base_plan()
+    env = current_import_fixture(env, 'Design a signed challenge handshake.')
     bad = deepcopy(correct)
     for step in bad['steps']:
         step['operations'] = [op for op in step['operations'] if op['kind'] != 'terminate']

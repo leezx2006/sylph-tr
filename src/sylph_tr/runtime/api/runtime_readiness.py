@@ -55,6 +55,7 @@ class Dependencies:
     capability_smoke_intent: Any
     compile_protocol_dsl: Any
     expand_case_variants: Any
+    execution_runtime_identity: Any
     falsified_property_dsl: Any
     get_tamarin_version: Any
     load_cases: Any
@@ -76,7 +77,33 @@ def _tamarin_readiness(self, *, _ports: Dependencies) -> dict[str, Any]:
         return {"ok": False, "installed": False, "configured": bool(configured_value), "ready": False, "disabled": False, "version": None, "binary_sha256": None, "message": f"Tamarin unavailable: {type(exc).__name__}"}
     try:
         version = _ports.get_tamarin_version(str(binary))
-        return {"ok": True, "installed": True, "configured": True, "ready": True, "disabled": False, "version": version, "binary_sha256": _ports._sha256_file(binary), "message": version}
+        from sylph_tr.verification.environment import parse_tamarin_version
+        try:
+            parsed_version = parse_tamarin_version(version)
+        except ValueError:
+            return {"ok": False, "installed": True, "configured": True, "ready": False, "disabled": False,
+                    "version": None, "binary_sha256": _ports._sha256_file(binary),
+                    "version_probe": {"identity_matched": False, "status": "invalid_version_or_failed_probe"},
+                    "blockers": [{"code": "tamarin.runtime.identity_unverified"}],
+                    "message": "Tamarin version probe did not establish a recognized successful response"}
+        if binary.name.lower() == "tamarin-wsl.cmd":
+            try:
+                runtime = _ports.execution_runtime_identity(str(binary))
+                bounded_ready = runtime.get("memory_limit_enforced") is True
+                guard_message = "hard memory guard was not verified"
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+                runtime, bounded_ready = None, False
+                guard_message = str(exc)
+            if not bounded_ready:
+                return {"ok": False, "installed": True, "configured": True, "ready": False, "disabled": False,
+                        "version": version, "binary_sha256": _ports._sha256_file(binary),
+                        "memory_limit_enforced": False, "execution_runtime": runtime,
+                        "blockers": [{"code": "tamarin.runtime.memory_limit_unsupported", "message": guard_message}],
+                        "message": "Tamarin is installed; bounded proof execution is unsupported: " + guard_message}
+        return {"ok": True, "installed": True, "configured": True, "ready": True, "disabled": False, "version": version,
+                "version_probe": {"identity_matched": True, "version": parsed_version, "status": "passed",
+                                  "scope": "version probe; final proof toolchain identity is checked independently"},
+                "binary_sha256": _ports._sha256_file(binary), "message": version}
     except (OSError, subprocess.SubprocessError) as exc:
         return {"ok": False, "installed": True, "configured": True, "ready": False, "disabled": False, "version": None, "binary_sha256": None, "message": f"Tamarin version probe failed: {type(exc).__name__}"}
 
@@ -88,11 +115,12 @@ def _rag_readiness(self, *, _ports: Dependencies) -> dict[str, Any]:
             persisted = _ports._persisted_rag_stats(self.repository_root)
         except (OSError, ValueError, KeyError, json.JSONDecodeError):
             persisted = {}
-        probe = self.rag.retrieve(query="Tamarin executable trace", obligation_ids=["O_proof"], top_k_per_obligation=1, max_total_hits=2)
+        from sylph_tr.rag.readiness import cached_retrieval_probe
+        probe = cached_retrieval_probe(self)
         hit_count = len(probe.get("hits", [])) if isinstance(probe.get("hits"), list) else 0
         if hit_count < 1:
             raise RuntimeError("RAG probe returned no results")
-        return {"ok": True, "installed": True, "configured": True, "ready": True, "disabled": False, "retriever": stats.get("retriever"), "property_templates": stats.get("property_template_count", 0), "models": stats.get("model_count", 0), "chunks": stats.get("chunk_count", 0), "vectors": stats.get("channels", {}).get("neural_vector", {}).get("documents", 0), "corpus_hash": stats.get("corpus_hash"), "index_version": persisted.get("corpus_hash") or stats.get("corpus_hash"), "governance_corpus_hash": persisted.get("governance_corpus_hash") or (stats.get("governance", {}).get("corpus_hash") if isinstance(stats.get("governance"), Mapping) else None), "model_level_index_sha256": persisted.get("model_level_index_sha256"), "graphrag": dict(stats.get("graphrag", {})) if isinstance(stats.get("graphrag"), Mapping) else {}, "probe": {"passed": True, "hit_count": hit_count}, "message": "RAG runtime probe passed"}
+        return {"ok": True, "installed": True, "configured": True, "ready": True, "disabled": False, "retriever": stats.get("retriever"), "property_templates": stats.get("property_template_count", 0), "models": stats.get("model_count", 0), "chunks": stats.get("chunk_count", 0), "vectors": stats.get("channels", {}).get("neural_vector", {}).get("vectors", stats.get("channels", {}).get("neural_vector", {}).get("documents", 0)), "corpus_hash": stats.get("corpus_hash"), "index_version": persisted.get("corpus_hash") or stats.get("corpus_hash"), "governance_corpus_hash": persisted.get("governance_corpus_hash") or (stats.get("governance", {}).get("corpus_hash") if isinstance(stats.get("governance"), Mapping) else None), "model_level_index_sha256": persisted.get("model_level_index_sha256"), "graphrag": dict(stats.get("graphrag", {})) if isinstance(stats.get("graphrag"), Mapping) else {}, "probe": {"passed": True, "hit_count": hit_count}, "message": "RAG runtime probe passed"}
     except _ports.RAG_RUNTIME_ERRORS as exc:
         persisted: dict[str, Any] = {}
         try:
@@ -100,7 +128,7 @@ def _rag_readiness(self, *, _ports: Dependencies) -> dict[str, Any]:
         except (OSError, ValueError, KeyError, json.JSONDecodeError):
             pass
         blocker = _ports._rag_blocker(exc)
-        return {"ok": False, "installed": bool(persisted), "configured": bool(os.environ.get("SYLPH_TR_VECTOR_MODEL_CACHE") or (self.repository_root / "knowledge_base" / "vector_store" / "model_cache").is_dir()), "ready": False, "disabled": False, "retriever": persisted.get("retriever", "unavailable"), "property_templates": persisted.get("property_template_count", 0), "models": persisted.get("model_count", 0), "chunks": persisted.get("chunk_count", 0), "vectors": persisted.get("neural_documents", 0), "corpus_hash": persisted.get("corpus_hash"), "index_version": persisted.get("corpus_hash"), "governance_corpus_hash": persisted.get("governance_corpus_hash"), "model_level_index_sha256": persisted.get("model_level_index_sha256"), "probe": {"passed": False, "hit_count": 0}, "blockers": [blocker], "message": blocker["code"]}
+        return {"ok": False, "installed": bool(persisted), "configured": bool(os.environ.get("SYLPH_TR_VECTOR_MODEL_CACHE") or (self.repository_root / "knowledge_base" / "vector_store" / "model_cache").is_dir()), "ready": False, "disabled": False, "retriever": persisted.get("retriever", "unavailable"), "property_templates": persisted.get("property_template_count", 0), "models": persisted.get("model_count", 0), "chunks": persisted.get("chunk_count", 0), "vectors": persisted.get("neural_vectors", persisted.get("neural_documents", 0)), "corpus_hash": persisted.get("corpus_hash"), "index_version": persisted.get("corpus_hash"), "governance_corpus_hash": persisted.get("governance_corpus_hash"), "model_level_index_sha256": persisted.get("model_level_index_sha256"), "probe": {"passed": False, "hit_count": 0}, "blockers": [blocker], "message": blocker["code"]}
 
 
 def _codex_app_readiness(self, *, _ports: Dependencies) -> dict[str, Any]:
@@ -190,7 +218,7 @@ def _legacy_health(self, *, _ports: Dependencies) -> tuple[HTTPStatus, dict[str,
         "property_templates": rag_stats.get("property_template_count", 0),
         "models": rag_stats.get("model_count", 0),
         "chunks": rag_stats.get("chunk_count", 0),
-        "vectors": rag_stats.get("neural_documents", 0),
+        "vectors": rag_stats.get("neural_vectors", rag_stats.get("neural_documents", 0)),
         "vector_model": rag_stats.get("neural_model"),
         "corpus_hash": rag_stats.get("corpus_hash"),
         "message": (
@@ -284,6 +312,18 @@ def _legacy_health(self, *, _ports: Dependencies) -> tuple[HTTPStatus, dict[str,
 def health(self, *, _ports: Dependencies) -> tuple[HTTPStatus, dict[str, Any]]:
     """Return runtime readiness, not merely persisted artifact presence."""
 
+    # The outer health TTL must not bypass the retrieval probe's version check.
+    # This only stats bound files/listings; it never initializes the encoder.
+    from sylph_tr.rag.deployment import assert_release_unchanged
+    try:
+        assert_release_unchanged(getattr(self, "repository_root", None), getattr(self, "_rag_release", None))
+    except (OSError, ValueError) as exc:
+        self._readiness_cache = None
+        return HTTPStatus.SERVICE_UNAVAILABLE, {
+            "schema_version": "2.5", "status": "degraded", "error": "rag_release_changed",
+            "checks": {"rag": {"ok": False, "ready": False, "message": str(exc),
+                "canonical_public": {"ready": False, "blockers": ["loaded_release_requires_revalidation"]}}},
+            "capabilities": {}, "accepted": False}
     now = time.monotonic()
     if self._readiness_cache and now - self._readiness_cache[0] < 15:
         payload = deepcopy(self._readiness_cache[1])
@@ -295,6 +335,9 @@ def health(self, *, _ports: Dependencies) -> tuple[HTTPStatus, dict[str, Any]]:
         return (HTTPStatus.OK if payload["status"] == "ok" else HTTPStatus.SERVICE_UNAVAILABLE), payload
     tamarin = self._tamarin_readiness()
     rag = self._rag_readiness()
+    from sylph_tr.rag.readiness import public_snapshot_readiness
+    rag["canonical_public"] = public_snapshot_readiness(self.trusted_public_rag_catalog, self.public_rag_manifest)
+    rag["delivery_scope"] = "probe confirms retrieval only; actual delivery is recorded per provider call"
     codex_app = self._codex_app_readiness()
     try:
         definitions = _ports.load_cases([self.cases_path])
@@ -509,7 +552,7 @@ def health(self, *, _ports: Dependencies) -> tuple[HTTPStatus, dict[str, Any]]:
         "verifier_guided_test_time_search": dimension(supported=True, configured=direct_provider_ready, dependency_ready=direct_provider_ready and tamarin_ready and rag_ready, evidence=search_evidence, blockers=[] if search_evidence else ["real_search_evidence.missing"]),
         "finite_dsl_cegis": dimension(supported=True, configured=True, dependency_ready=tamarin_ready, evidence=cegis_evidence, blockers=[] if cegis_evidence else ["real_cegis_closure_evidence.missing"], details={"supported_failure_classes": sorted({row["failure_code"] for row in _ports.REPAIR_REGISTRY.values()}), "unsupported_failure_classes": sorted(set(_ports.FAILURE_TAXONOMY) - {row["failure_code"] for row in _ports.REPAIR_REGISTRY.values()}), "safe_repair_template_count": len(_ports.REPAIR_REGISTRY)}),
         "protocol_semantic_graphrag": dimension(supported=True, configured=rag_ready, dependency_ready=rag_ready, evidence=graph_evidence, blockers=[] if graph_evidence else ["repair_rerank_evidence.missing"]),
-        "local_adapter_generation": dimension(supported=False, configured=False, dependency_ready=False, evidence=None, blockers=["production_adapter_runtime.not_implemented"], details={"claim_status": "not_a_production_capability", "effect_experiment": "not_run", "reason": "no production adapter inference runtime or controlled effect experiment exists"}),
+        "local_adapter_generation": dimension(supported=False, configured=False, dependency_ready=False, evidence=None, blockers=["production_adapter_runtime.not_implemented"], details={"claim_status": "not_a_production_capability", "effect_experiment": "not_run_for_current_code", "historical_release": "v7-qlora-experiment-20261012", "historical_results_endpoint": "/api/lora/v7", "candidate_prepare_endpoint": "/api/lora/v7/prepare", "reason": "the production workflow has no enabled local adapter provider; the separately archived V7 experiment does not establish current runtime readiness"}),
         "generation_agent_callback": dimension(supported=True, configured=bool(self.agent_token), dependency_ready=bool(self.agent_token), evidence=None, blockers=[] if self.agent_token else ["callback_token.not_configured"], details={"contract_available": True, "callback_enabled": bool(self.agent_token)}),
     }
     detail = {
@@ -563,6 +606,16 @@ def health(self, *, _ports: Dependencies) -> tuple[HTTPStatus, dict[str, Any]]:
         ),
     }
     payload = {"schema_version": "2.5", "status": "ok" if ok else "degraded", "checked_at": _ports._utc_now(), "checks": checks, "capabilities": capabilities, "security_mode": security["mode"], "security": security, "release": self._release.public_dict(), "generation_contract": generation_contract, "task_runtime": {**self._task_executor.stats(), "execution_policy": "serialized_tamarin_and_generation", "restart_policy": "persist_as_interrupted_then_explicit_retry"}, "generation_provider": {"active": "codex_app_cli" if codex_ready else "deepseek" if deepseek_ready else "disabled", "available": [provider for provider, ready in (("codex_app_cli", codex_ready), ("deepseek", deepseek_ready)) if ready], "codex_app_cli_configured": codex_ready, "codex_app_model": self.codex_model, "codex_app_reasoning_effort": self.codex_reasoning_effort, "deepseek_configured": deepseek_ready, "local_adapter": "unsupported", "adapter_loaded": False, "base_local_model": "disabled", "checkpoint_verified": False, "base_revision_verified": False, "tokenizer_verified": False, "inference_runtime_verified": False, "adapter_claim_status": "not_a_production_capability"}, "recovery": {"diagnostic_count": len(self._recovery_diagnostics), "diagnostics": list(self._recovery_diagnostics)}}
+    from sylph_tr.runtime.providers.local_lora_provider import runtime_status
+    local_lora = runtime_status(self.repository_root)
+    capabilities["status_matrix"]["local_adapter_generation"] = dimension(
+        supported=True, configured=local_lora["configured"], dependency_ready=local_lora["available_for_attempt"],
+        evidence=None, blockers=local_lora["blockers"], details={"claim_status": "integrated_candidate_provider_not_protocol_acceptance",
+            "reason": "V7 proposes actual model code after frozen plans; all independent acceptance gates remain required",
+            "runtime": local_lora, "historical_results_endpoint": "/api/lora/v7"})
+    payload["generation_provider"].update(local_adapter="v7_lora_candidate",
+        local_adapter_available=local_lora["available_for_attempt"],
+        adapter_claim_status="integrated_candidate_provider_not_protocol_acceptance")
     self._readiness_cache = (now, deepcopy(payload))
     return (HTTPStatus.OK if ok else HTTPStatus.SERVICE_UNAVAILABLE), payload
 
@@ -584,12 +637,17 @@ def _require_capability(self, name: str, *, _ports: Dependencies) -> None:
         # Admission must remain cheap.  A full ``health()`` call executes
         # version and corpus/RAG probes and can take longer than the HTTP
         # request timeout on a cold WSL installation.  Resolve the binary
-        # here; the queued pipeline still performs real fail-closed
+        # here; WSL also needs its independent hard-memory capability probe.
+        # The queued pipeline still performs real fail-closed
         # wellformedness and proof checks and will report any runtime/tool
         # failure as a terminal verifier error.
         try:
-            _ports.resolve_tamarin_binary(self.tamarin)
-        except (FileNotFoundError, OSError, ValueError) as exc:
+            binary = _ports.resolve_tamarin_binary(self.tamarin)
+            if Path(str(binary)).name.lower() == "tamarin-wsl.cmd":
+                runtime = _ports.execution_runtime_identity(str(binary))
+                if runtime.get("memory_limit_enforced") is not True:
+                    raise ValueError("unsupported memory enforcement")
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
             raise RuntimeError(f"generic_check is not ready: {exc}") from exc
         return
     _status, payload = self.health()
@@ -961,10 +1019,10 @@ def run_capability_smoke(self, *, _ports: Dependencies) -> dict[str, Any]:
                 "online_repair_rerank": online_rerank_evidence,
             },
             "local_adapter_generation": {
-                "supported": False,
+                "supported": True,
                 "functionally_verified": False,
-                "claim_status": "not_a_production_capability",
-                "reason": "no production adapter inference runtime or controlled effect experiment exists",
+                "claim_status": "integrated_candidate_provider_not_exercised_by_this_smoke",
+                "reason": "this finite offline smoke does not load the 7B base or establish an adapter effect experiment",
             },
         }
         directory = self._capability_smoke_dir(smoke_id)

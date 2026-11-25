@@ -79,6 +79,8 @@ class DirectGenerationResult:
                 "accepted_proposals": self.accepted_proposals,
                 "rejected_proposals": self.rejected_proposals,
                 "lean_checks": self.lean_checks,
+                "kernel_process_calls": sum(int(row.get("proof_boundary", {}).get("kernel_process_calls", 0))
+                                            + int(row.get("execution", {}).get("kernel_process_calls", 0)) for row in self.trace),
                 "retrieval_calls": len(retrieval_events),
                 "retrieval_units": sum(
                     int(row.get("selected_unit_count", 0)) for row in retrieval_events
@@ -339,6 +341,9 @@ def run_direct_generation(
     calls = accepted = rejected = lean_checks = 0
     last_feedback: Mapping[str, Any] | None = None
     scope = RetrievalScope.from_value(retrieval_scope)
+    contract_sha256 = canonical_sha256({"natural_language_requirement": requirement,
+                                      "required_actions": [row.to_data() for row in contract]})
+    branch_id = theory_name
 
     def finish(status: str, error: str = "", rendered: dict[str, Any] | None = None) -> DirectGenerationResult:
         return DirectGenerationResult(
@@ -372,8 +377,25 @@ def run_direct_generation(
             })
 
     while calls < max_model_calls:
+        from sylph_tr.execution.budget import check_execution_deadline
+        check_execution_deadline()
         if cancelled is not None and cancelled():
             return finish("cancelled", "generation was cancelled")
+        inspect_prefix = getattr(engine, "check_candidate_states", None)
+        prefix = None
+        if callable(inspect_prefix):
+            prefix = inspect_prefix([state], contract_sha256=contract_sha256, branch_id=branch_id, cancelled=cancelled)
+            if prefix["disposition"] != "continue":
+                trace.append({"event": "prefix_certificate_check", "status": prefix["disposition"],
+                              "state_before_sha256": state.state_sha256, "state_after_sha256": state.state_sha256,
+                              "proof_boundary": {"lean_checked": prefix["kernel_invocations"] > 0,
+                                                 "kernel_process_calls": prefix["kernel_process_calls"]},
+                              "certificate_search_check": prefix})
+            if prefix["disposition"] == "semantic_prune" and prefix["branch_prunable"] is True:
+                return finish("failed", "independently checked stable error excludes this committed branch")
+            if prefix["disposition"] == "stop":
+                return finish("cancelled" if prefix.get("stop_reason") == "cancelled" else "failed",
+                              "search stopped without semantic pruning: " + prefix.get("stop_reason", "kernel error"))
         schema = model_action_schema(state, contract)
         if not schema["oneOf"]:
             return finish("failed", "no model-visible action is legal in the current state")
@@ -423,7 +445,16 @@ def run_direct_generation(
                 "proof_boundary": {"lean_checked": False, "formal_theorems": {}},
             }
         else:
-            decision = engine.check(state, proposal)
+            try:
+                decision = engine.check(state, proposal, **({"contract_sha256": contract_sha256, "branch_id": branch_id,
+                    "cancelled": cancelled} if isinstance(engine, ProofBackedConstraintEngine) else {}))
+            except Exception as exc:
+                from sylph_tr.runtime.workflow.task_runtime import TaskCancelledError
+                trace.append({"event": "kernel_stop", "status": "stop", "branch_prunable": False,
+                              "stop_reason": getattr(exc, "status", type(exc).__name__), "diagnostic": str(exc),
+                              "execution": getattr(exc, "execution", None) or {}})
+                return finish("cancelled" if isinstance(exc, TaskCancelledError) else "failed", f"kernel check stopped without semantic pruning: {exc}")
+        check_execution_deadline()
         lean_checked = bool(decision.get("proof_boundary", {}).get("lean_checked"))
         lean_checks += int(lean_checked)
         status = str(decision["status"])
@@ -440,6 +471,7 @@ def run_direct_generation(
             "proof_boundary": decision.get("proof_boundary", {}),
             "constraints": decision.get("constraints", {}),
             "retrieval": retrieval,
+            "prefix_certificate_check": prefix,
         }
         trace.append(event)
         if status == DecisionStatus.BRANCH_REJECTED.value:

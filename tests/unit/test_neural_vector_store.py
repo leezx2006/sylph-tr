@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import sqlite3
 import unittest
@@ -10,7 +11,7 @@ from sylph_tr.rag.neural_vector import NeuralVectorStore
 
 
 ROOT = Path(__file__).resolve().parents[2]
-STORE = ROOT / "knowledge_base" / "vector_store"
+STORE = (ROOT / Path(os.environ.get("SYLPH_TR_VECTOR_STORE_ROOT", "knowledge_base/vector_store"))).resolve()
 
 
 def sha256_file(path: Path) -> str:
@@ -35,7 +36,7 @@ class NeuralVectorStoreTests(unittest.TestCase):
         self.assertEqual(self.manifest["fastembed_version"], "0.8.0")
         self.assertEqual(self.manifest["pooling"], "MEAN")
         self.assertEqual(len(self.manifest["model_file_sha256"]), 64)
-        self.assertEqual(self.store.index.ntotal, self.manifest["document_count"])
+        self.assertEqual(self.store.index.ntotal, self.manifest.get("vector_count", self.manifest["document_count"]))
         self.assertEqual(
             sum(self.manifest["document_types"].values()),
             self.manifest["document_count"],

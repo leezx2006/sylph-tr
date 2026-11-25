@@ -5,6 +5,7 @@ import json
 from integration.test_review_provider_boundary_recovery import (
     host, request, inline_proposal, correction_request, patch_content)
 from sylph_tr.hashing import canonical_sha256
+from current_requirements import current_import_fixture
 from pathlib import Path
 import pytest
 import threading
@@ -64,6 +65,11 @@ def test_generation_and_candidate_repair_use_current_host_analysis_at_provider_w
     runtime, http = host
     env, good = base_environment(), base_plan()
     env['security_goals'][0]['id'] = 'PRIVATE_HOST_GOAL_SENTINEL'
+    source = 'Alice signs identities and the challenge. Bob verifies once.'
+    env = current_import_fixture(env, source)
+    # Rename the explicit source-goal references together with the goal itself.
+    env['source_semantics']['goal_contexts'][0]['goal_id'] = 'PRIVATE_HOST_GOAL_SENTINEL'
+    env['source_semantics']['behavior_constraints'][0]['goal_id'] = 'PRIVATE_HOST_GOAL_SENTINEL'
     bad = deepcopy(good)
     bad['steps'][-1]['operations'][3]['key_ref'] = 'alice_sk'
     http.enqueue(good)
@@ -79,7 +85,7 @@ def test_generation_and_candidate_repair_use_current_host_analysis_at_provider_w
         compiled.append(deepcopy(kwargs['semantic_action_plan']))
         return {'status': 'semantic_fidelity_required', 'accepted': False, 'semantic_fidelity_passed': False,
             'executability_proved': False, 'security_goal_proved': False, 'proofs': []}
-    payload = {'natural_language': 'Alice signs identities and the challenge. Bob verifies once.',
+    payload = {'natural_language': source,
             'requirement_environment': env, 'provider': 'deepseek', 'model': 'public-fixture-model',
             'model_timeout_seconds': 90, 'task_mode': 'synthesize_new', 'text_rag_enabled': False,
             'executable_operator_mode': False, 'signature_goal_mode': False, 'confirm_model_calls': True}

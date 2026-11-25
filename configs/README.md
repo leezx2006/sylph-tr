@@ -23,6 +23,7 @@ configs/
 
 - `model/qwen2.5-coder-1.5b-instruct.json`：固定模型与 tokenizer revision；
 - `training/sylph-tr-qlora.json`：QLoRA 目标参数、数据 manifest、随机种子与烟雾测试入口；
+- `training/v7-release.json`：独立 V7 7B/rank-16 实验的实际配置、四份 Adapter 与证据身份；
 - `generation/typed-dsl-eval.json`：Typed DSL 评测的采样参数与预算。
 
-这些配置支持本地数据管线和适配器烟雾测试，但不代表完整 GPU 训练已经完成。正式训练仍需下载固定 revision、准备 manifest 指向的数据集，并记录硬件与产物哈希。
+1.5B 规划配置用于本地数据管线和微型烟雾测试。另有已完成并独立发布的 V7 7B QLoRA 实验，来源、实际结果及当前候选入口见 [V7 并入说明](../docs/development/lora-v7-integration.md)。该历史实验未记录基座 revision，尚未完成当前生产工作流部署验证；不能把两个配置混为同一模型或实验。

@@ -14,15 +14,16 @@ import pytest
 
 from sylph_tr.benchmark import server as api
 from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan, SemanticActionError
-from sylph_tr.hashing import canonical_sha256
+from sylph_tr.hashing import canonical_sha256, text_sha256
 from unit.test_sketch_guidance import public_fixture
 from unit.test_signature_goal_search import signature_goal
+from current_requirements import current_import_fixture
 
 
 @pytest.fixture
 def runtime(tmp_path, monkeypatch):
     monkeypatch.setattr(api, "_load_env_file", lambda _: None)
-    for name in ("SYLPH_TR_ENV_FILE", "SYLPH_TR_SEMANTIC_FIDELITY_TRUST_STORE"):
+    for name in ("SYLPH_TR_ENV_FILE", "SYLPH_TR_RAG_RELEASE", "SYLPH_TR_SEMANTIC_FIDELITY_TRUST_STORE"):
         monkeypatch.setenv(name, "")
     isolated_root = tmp_path / "repo"
     isolated_root.mkdir()
@@ -45,6 +46,7 @@ def runtime(tmp_path, monkeypatch):
 @pytest.mark.parametrize("enabled", [False, True])
 def test_generation_repair_and_retry_use_one_bound_context_at_provider_boundary(runtime, monkeypatch, tmp_path, enabled):
     environment, correct = public_fixture()
+    environment = current_import_fixture(environment, 'Authenticate Alice to Bob.')
     bad = deepcopy(correct)
     failed = next(s for s in bad["steps"] if any(o["kind"] == "sign_registered" for o in s["operations"]))
     next(o for o in failed["operations"] if o["kind"] == "sign_registered")["key_ref"] = next(
@@ -139,23 +141,66 @@ def test_host_search_receives_guidance_but_timeout_never_becomes_attack_or_accep
     assert done.public_dict()["accepted"] is False
 
 
-def test_bound_counterexample_refreshes_context_before_searching_next_graph(runtime, monkeypatch):
+def _two_candidate_design_contract(goal, source):
+    """Finite public authorization, declared before either verification call."""
+    from sylph_tr.generation.search.signature_operator_search import synthesize_signature_operator_graph
+    from sylph_tr.generation.search.retrieval_search import prepare_retrieval_search_context
+    seed = synthesize_signature_operator_graph(goal)
+    context = prepare_retrieval_search_context(natural_language=source, candidate_id='declared-public-fixture',
+        phase='initial', rag_enabled=True, requirement_environment=seed['goal_requirement_environment'], trusted_catalog=[])
+    first = synthesize_signature_operator_graph(goal, operator_priority=context['operator_priority'])
+    first_id = first['search']['accepted_candidate_id']
+    second = synthesize_signature_operator_graph(goal, operator_priority=context['operator_priority'],
+        synthesis_constraints={'blocked_candidate_ids': [first_id]})
+    assert first['supported'] and second['supported']
+    spans = [{'start': 0, 'end': len(source), 'quote': source}]
+    holes = []
+    for artifact, field in (('requirement_environment', 'augmented_requirement_environment'),
+                            ('semantic_action_plan', 'semantic_action_plan')):
+        before, after = first[field], second[field]
+        assert set(before) == set(after)
+        for key in sorted(before):
+            if before[key] != after[key]:
+                holes.append({'id': artifact + '-' + key, 'source_spans': deepcopy(spans),
+                    'target': {'artifact': artifact, 'pointer': '/' + key},
+                    'allowed_values': [deepcopy(before[key]), deepcopy(after[key])]})
+    return ({'schema_version': 'sylph-tr.protocol-document-contract/1.0',
+        'protocol_id': goal['protocol_id'], 'task_mode': 'synthesize_new',
+        'source': {'id': 'explicit-two-candidate-public-fixture', 'revision': '1', 'sha256': text_sha256(source)},
+        'obligations': [{'id': 'frozen-protocol-id', 'category': 'roles_and_identity', 'source_spans': spans,
+            'target': {'artifact': 'requirement_environment', 'pointer': '/protocol_id'}, 'expected': goal['protocol_id']}],
+        'holes': holes, 'ambiguities': [], 'unsupported_requirements': [], 'assumptions': []},
+        [first_id, second['search']['accepted_candidate_id']])
+
+
+@pytest.mark.parametrize('authorized', [False, True])
+def test_bound_counterexample_refreshes_context_before_searching_next_graph(runtime, monkeypatch, authorized):
     from integration.test_semantic_action_server_adapter import _synthetic_bound_counterexample
     candidates = []
     def verify(**kwargs):
         candidates.append(kwargs["operator_composition"]["search"]["accepted_candidate_id"])
         if len(candidates) == 1:
-            return _synthetic_bound_counterexample(kwargs, "HostInjectiveAgreement")
+            evidence = _synthetic_bound_counterexample(kwargs, "HostInjectiveAgreement")
+            evidence['proofs'][0]['trace_quantifier'] = 'all-traces'
+            return evidence
         return {"status": "semantic_fidelity_required", "accepted": False, "semantic_fidelity_passed": False,
                 "executability_proved": True, "security_goal_proved": True, "proofs": []}
     monkeypatch.setattr(api, "run_semantic_action_pipeline", verify)
     monkeypatch.setattr(runtime, "_call_generation_chat", lambda **_: pytest.fail("host branch called LLM"))
-    job = runtime.start_semantic_action_workflow({"natural_language": "Authenticate Applicant to Authority.",
+    source = 'Authenticate Applicant to Authority.'
+    contract, declared_candidates = _two_candidate_design_contract(signature_goal(), source)
+    job = runtime.start_semantic_action_workflow({"natural_language": source,
         "signature_goal": signature_goal(), "executable_operator_mode": True, "text_rag_enabled": True,
-        "provider": "deepseek"})
+        "provider": "deepseek", **({'document_contract': contract} if authorized else {})})
     runtime._execute_semantic_action_workflow(job.workflow_id, threading.Event())
     done = runtime.get_generation_workflow(job.workflow_id)
-    assert len(candidates) == 2 and candidates[0] != candidates[1], (done.error, done.result)
+    if not authorized:
+        assert candidates == declared_candidates[:1]
+        assert done.result['repair_disposition'] == 'needs_authorized_revision'
+        assert done.result['operator_cegis'][0]['terminal_reason'] == 'needs_authorized_revision'
+        assert done.public_dict()['accepted'] is False
+        return
+    assert candidates == declared_candidates and candidates[0] != candidates[1], (done.error, done.result)
     audit = done.result["retrieval_search_audit"]
     receipts = [r for r in audit if r.get("schema_version") == "sylph-tr.retrieval-guided-search-receipt/1.0"]
     assert len(receipts) == 2, "counterexample search bypasses the shared retrieval/search boundary"
@@ -170,6 +215,7 @@ def test_bound_counterexample_refreshes_context_before_searching_next_graph(runt
 
 def test_equal_retrieval_packets_do_not_alias_candidate_contexts(runtime):
     environment, good = public_fixture()
+    environment = current_import_fixture(environment, 'Authenticate Alice to Bob.')
     bad = deepcopy(good)
     next(o for s in bad["steps"] for o in s["operations"] if o["kind"] == "sign_registered")["key_ref"] = next(
         k["id"] for k in environment["keys"] if k["kind"] == "verification_public")
@@ -200,6 +246,7 @@ def test_benchmark_retry_keeps_frozen_policy_across_the_shared_boundary(runtime,
     snapshot = public_test_snapshot()
     environment = dict(validate_requirement_environment(base_environment()).normalized)
     source = "Public test: Alice signs a challenge for Bob."
+    environment = current_import_fixture(environment, source)
     registry = {"schema_version": "sylph-tr.host-task-registry/1.0", "tasks": {"public-test": {
         "natural_language": source, "requirement_environment": environment,
         "threat_model": {"network": "active", "keys": "uncompromised"},
@@ -237,6 +284,7 @@ def test_proof_only_resume_preserves_audit_without_reactivating_old_handles(runt
     environment, plan = public_fixture()
     environment = dict(validate_requirement_environment(environment).normalized)
     source = "Public test: Alice authenticates to Bob."
+    environment = current_import_fixture(environment, source)
     registry = {"schema_version": "sylph-tr.host-task-registry/1.0", "tasks": {"public-test": {
         "natural_language": source, "requirement_environment": environment,
         "threat_model": {"network": "active", "keys": "uncompromised"},

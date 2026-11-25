@@ -14,6 +14,7 @@ from sylph_tr.benchmark.server import BenchmarkApiServer
 from integration.test_semantic_action_server_adapter import _runtime
 from unit.test_requirement_clarification import draft_input, answer, SOURCE
 from unit.test_semantic_action_plan import base_environment, base_plan
+from current_requirements import current_import_fixture
 
 
 @pytest.fixture(autouse=True)
@@ -28,6 +29,8 @@ def isolate_host_configuration(monkeypatch):
     "requirements/structured_requirement_review.py",
     "requirements/requirement_review_correction.py",
     "compiler/semantic_evidence.py",
+    "requirements/source_semantics.py",
+    "requirements/atomic_behavior.py", "requirements/value_initialization.py", "compiler/symbols.py",
 ])
 def test_clarification_implementation_is_bound_to_source_identities(relative, monkeypatch):
     from sylph_tr.benchmark import server as api
@@ -57,7 +60,7 @@ def resolve(runtime, draft):
 def queue(runtime, result, **extra):
     with patch.object(runtime, "_require_capability"), patch.object(runtime, "_codex_app_readiness", return_value={"ready": True}), patch.object(runtime._task_executor, "submit"):
         return runtime.start_semantic_action_workflow({**result["generation_input"],
-            "clarification_id": result["clarification_id"], "requirement_environment": base_environment(),
+            "clarification_id": result["clarification_id"], "requirement_environment": current_import_fixture(base_environment(), result["generation_input"]["natural_language"]),
             "text_rag_enabled": False, "executable_operator_mode": False, **extra})
 
 
@@ -223,7 +226,7 @@ def test_full_provider_wire_retains_confirmed_contract_and_records_request_hash(
             Path(command[command.index("--output-last-message") + 1]).write_text(json.dumps({"result": base_plan()}), encoding="utf-8")
             return subprocess.CompletedProcess(command, 0, '{"type":"turn.completed","usage":{"input_tokens":0,"output_tokens":0}}\n', '')
         with patch("sylph_tr.benchmark.server.urlopen", side_effect=http), patch(
-            "sylph_tr.benchmark.codex_cli_provider.subprocess.run", side_effect=cli
+            "sylph_tr.benchmark.codex_cli_provider._run_cancellable_cli", side_effect=cli
         ), patch("sylph_tr.benchmark.server.run_semantic_action_pipeline", return_value={"status": "semantic_fidelity_required", "accepted": False}):
             runtime._execute_semantic_action_workflow(job.workflow_id, threading.Event())
         assert len(requests) == 1, (job.error, job.result)
@@ -262,16 +265,21 @@ def test_actual_frontend_proxy_to_http_confirmation_and_canonical_submission(tmp
       const {POST, GET} = await import(process.env.CLARIFICATION_PROXY_URI);
       const input = JSON.parse(process.env.CLARIFICATION_INPUT);
       const environment = JSON.parse(process.env.CLARIFICATION_ENVIRONMENT);
-      async function call(parts, body, authenticated=true) {
-        const url='http://127.0.0.1:3000/api/sylph/'+parts.join('/');
+      async function call(parts, body, local=true) {
+        const origin=local?'http://127.0.0.1:3000':'https://untrusted.invalid';
+        const url=origin+'/api/sylph/'+parts.join('/');
         const request=new Request(url,{method:body===undefined?'GET':'POST',headers:{
-          Origin:'http://127.0.0.1:3000','Content-Type':'application/json',
-          ...(authenticated?{Cookie:'sylph_local_session=proxy-session-test-only'}:{})
+          Origin:origin,'Content-Type':'application/json'
         },...(body===undefined?{}:{body:JSON.stringify(body)})});
         const response=await (body===undefined?GET:POST)(request,{params:Promise.resolve({path:parts})});
         return {status:response.status,body:await response.json()};
       }
-      assert.equal((await call(['api','requirement-clarifications'],input,false)).status,401);
+      // Current local mode has no browser login. Remote entry and unauthenticated
+      // direct backend access remain forbidden; neither boundary is mocked.
+      assert.equal((await call(['api','requirement-clarifications'],input,false)).status,403);
+      const direct=await fetch(process.env.SYLPH_TR_BACKEND_URL+'/api/requirement-clarifications',{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
+      assert.equal(direct.status,401);
       const draftResponse=await call(['api','requirement-clarifications'],input);
       assert.equal(draftResponse.status,200);
       const draft=draftResponse.body;
@@ -295,10 +303,14 @@ def test_actual_frontend_proxy_to_http_confirmation_and_canonical_submission(tmp
         draft,resolved,submitted:submitted.body}));
     '''
     try:
-        env = {**os.environ, "SYLPH_TR_BACKEND_URL": f"http://127.0.0.1:{host.server_port}",
+        from sylph_tr.requirements.requirement_clarification import prepare_clarification, resolve_clarification
+        expected_draft = prepare_clarification(draft_input())
+        expected_resolution = resolve_clarification(expected_draft, answer(expected_draft))
+        env = {**os.environ, "SYLPH_TR_BACKEND_URL": f"http://127.0.0.1:{host.server_port}", "SYLPH_TR_PROXY_AUTH_MODE": "local",
             "SYLPH_TR_CONSOLE_TOKEN": "proxy-backend-test-only", "SYLPH_TR_LOCAL_SESSION_TOKEN": "proxy-session-test-only",
             "CLARIFICATION_PROXY_URI": (root / "apps/benchmark-web/app/api/sylph/[...path]/route.ts").as_uri(),
-            "CLARIFICATION_INPUT": json.dumps(draft_input()), "CLARIFICATION_ENVIRONMENT": json.dumps(base_environment())}
+            "CLARIFICATION_INPUT": json.dumps(draft_input()), "CLARIFICATION_ENVIRONMENT": json.dumps(
+                current_import_fixture(base_environment(), expected_resolution['generation_input']['natural_language']))}
         with patch.object(runtime, "_require_capability"), patch.object(runtime, "_codex_app_readiness", return_value={"ready": True}), patch.object(runtime._task_executor, "submit"):
             process = subprocess.run([node, "--experimental-strip-types", "--input-type=module", "-e", script],
                 env=env, capture_output=True, text=True, encoding="utf-8", timeout=30)

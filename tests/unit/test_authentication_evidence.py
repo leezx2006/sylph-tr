@@ -163,6 +163,8 @@ def test_host_contract_rechecks_complete_new_semantics(tmp_path, mutation):
     from sylph_tr.hashing import canonical_sha256
     from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
     raw, plan = semantic_evidence_fixture()
+    from current_requirements import current_import_fixture
+    raw = current_import_fixture(raw, 'Fixed authentication evidence test', agreement_goal=False)
     document = compile_semantic_action_plan(plan, raw)["compiled_protocol"]["property_ast"]
     prop = document["properties"][-1]
     if mutation == "schema": del prop["evidence"]["schema_version"]

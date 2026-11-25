@@ -20,6 +20,7 @@ def signature_goal():
         ],
         "agreement_fields": ["scope", "context"],
         "trusted_key_source": "registered",
+        "key_initialization": "repeatable",
         "injective": True,
         "freshness_allowed": True,
         "before_challenge": [],
@@ -218,12 +219,42 @@ def test_model_facing_goal_contract_cannot_emit_protocol_answers():
         "schema_version", "protocol_id", "signer", "verifier", "inputs",
         "agreement_fields", "trusted_key_source", "injective", "freshness_allowed",
         "before_challenge", "confirmation_required", "max_messages", "threat_model",
-        "signing_key_available",
+        "signing_key_available", "key_initialization",
         "commit_order", "anonymity_required", "unavailable_verifier_fields",
     }
     assert set(schema["properties"]).isdisjoint(
         {"messages", "transcripts", "events", "states", "tamarin", "action_plan"}
     )
+
+
+def test_missing_or_unknown_registration_policy_blocks_goal_lowering():
+    for unknown in ("missing", None):
+        goal = signature_goal()
+        if unknown == "missing":
+            goal.pop("key_initialization")
+        else:
+            goal["key_initialization"] = unknown
+        original = deepcopy(goal)
+        result = synthesize_signature_operator_graph(goal)
+        assert result["supported"] is False
+        assert result["diagnostics"][0]["code"] == "signature_goal.key_initialization_unknown"
+        assert "semantic_action_plan" not in result
+        assert goal == original
+    schema = signature_goal_contract("UnknownRegistration")
+    assert "key_initialization" in schema["required"]
+    assert schema["properties"]["key_initialization"]["enum"] == ["repeatable", "at_most_once", None]
+
+
+def test_explicit_registration_policy_survives_goal_lowering():
+    for policy in ("repeatable", "at_most_once"):
+        goal = signature_goal()
+        goal["key_initialization"] = policy
+        result = synthesize_signature_operator_graph(goal)
+        assert result["supported"] is True, result.get("diagnostics")
+        assert result["signature_goal"]["key_initialization"] == policy
+        keys = result["augmented_requirement_environment"]["keys"]
+        signing_keys = [key for key in keys if key["kind"] == "signing_private"]
+        assert signing_keys and all(key["initialization"] == policy for key in signing_keys)
 
 
 def test_blocked_owner_candidate_searches_other_challenge_origin_without_changing_goals():

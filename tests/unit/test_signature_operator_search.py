@@ -70,6 +70,7 @@ def _renamed_signature_environment() -> dict:
                 "evidence_ref": "applicant_signature",
                 "verified_ref": "applicant_signature_valid",
                 "verification_trust_source": "registered",
+                "key_initialization": "repeatable",
             }
         ],
         "dh_exchanges": [],
@@ -103,7 +104,7 @@ def _renamed_signature_environment() -> dict:
                 "verified_ref": "applicant_signature_valid",
             },
         ],
-        "threat_assumptions": ["The adversary controls the network."],
+        "threat_assumptions": ["The adversary controls the network; the signing key is not compromised."],
         "modeling_abstractions": [
             "The Authority challenge is fresh in each symbolic run."
         ],

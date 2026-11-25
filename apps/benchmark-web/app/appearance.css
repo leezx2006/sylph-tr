@@ -24,9 +24,10 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-body { line-height: 1.5; }
+body { line-height: 1.75; }
 ::selection { background: #0071e326; }
 button, input, select, textarea { font-size: .9375rem; }
+input, select, textarea { font-weight: 400; }
 button { min-height: 40px; border-color: var(--line); border-radius: 10px; padding-inline: 16px; font-weight: 500; transition: background 160ms ease, box-shadow 160ms ease, color 160ms ease; }
 button:hover:not(:disabled) { color: var(--ink); border-color: var(--line-strong); background: #f5f5f7; }
 button:active:not(:disabled) { transform: scale(.985); }
@@ -36,9 +37,9 @@ button.primary:hover:not(:disabled) { color: white; border-color: transparent; b
 :where(button, a, summary, input, select, textarea):focus-visible { outline: 3px solid #0071e366; outline-offset: 3px; }
 input, select, textarea { min-height: 44px; padding: 11px 13px; border-color: var(--line-strong); border-radius: 11px; box-shadow: 0 1px 2px #00000003 inset; }
 input:focus, textarea:focus, select:focus { border-color: var(--accent); }
-label { color: var(--ink); font-size: .875rem; font-weight: 600; }
-label small, .helper { font-size: .8125rem; line-height: 1.65; }
-textarea { line-height: 1.75; }
+label { color: var(--ink); font-size: .875rem; font-weight: 500; line-height: 1.7; }
+label small, .helper { margin-top: 10px; font-size: .8125rem; line-height: 1.85; font-weight: 400; }
+textarea { line-height: 1.85; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 
 .app-shell { grid-template-columns: 232px minmax(0, 1fr); }
@@ -67,15 +68,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .breadcrumb strong { font-weight: 600; }
 .topbar-status { gap: 16px; font-size: .75rem; }
 .topbar-status i { width: 6px; height: 6px; }
-.view { width: min(1510px, 100%); padding: 38px clamp(24px, 3.5vw, 56px) 64px; }
+.view { width: min(1440px, 100%); padding: 44px clamp(24px, 3.5vw, 56px) 80px; }
 .section-title { align-items: center; gap: 24px; margin-bottom: 30px; }
-.section-title h1 { margin: 0 0 12px; font-size: clamp(1.85rem, 2.8vw, 2.7rem); line-height: 1.25; font-weight: 650; letter-spacing: -.035em; text-wrap: balance; }
+.section-title h1 { margin: 0 0 12px; font-size: clamp(1.85rem, 2.6vw, 2.4rem); line-height: 1.3; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
 .section-title p { max-width: 660px; font-size: .9375rem; line-height: 1.8; }
 .section-title .eyebrow { display: none; }
 .section-actions { flex-shrink: 0; max-width: 360px; }
 .section-actions button { border-radius: 999px; padding: 11px 20px; }
 .panel-heading span, .repair-empty > div > span { color: var(--muted); font-size: .75rem; font-weight: 500; letter-spacing: .06em; }
-.panel-heading h2 { margin-top: 5px; font-size: 1.125rem; font-weight: 650; letter-spacing: -.02em; }
+.panel-heading h2 { margin-top: 5px; font-size: 1.125rem; line-height: 1.5; font-weight: 600; letter-spacing: -.01em; }
 .panel-heading { margin-bottom: 22px; }
 .panel, .rag-search, .task-table, .system-banner, .guardrail-strip, .repair-empty { border-color: #e5e5ea99; box-shadow: var(--shadow); }
 .panel { padding: 26px; }
@@ -174,7 +175,7 @@ legend, fieldset label { font-size: .8125rem; }
 .status-succeeded, .status-ready, .status-accepted, .status-accept, .status-finish_ready, .status-proven, .status-verified, .status-completed { color: #247638; background: #ebf6ed; }
 .status-running, .status-submitting, .status-checking, .status-queued, .status-open, .status-active, .status-degraded { color: #8a5b00; background: #fff4dd; }
 .status-failed, .status-rejected, .status-proposal_rejected, .status-branch_rejected, .status-error, .status-conflict, .status-blocked { color: #bc302c; background: #ffefee; }
-.notice { padding: 15px 18px; color: #315578; background: #edf5ff; border: 1px solid #d7e7f9; border-radius: 12px; font-size: .875rem; line-height: 1.7; }
+.notice { margin: 20px 0; padding: 16px 18px; color: #315578; background: #edf5ff; border: 1px solid #d7e7f9; border-radius: 8px; font-size: .875rem; line-height: 1.85; }
 .notice-error { color: #a9312c; border-color: #f5d5d3; background: #fff2f1; }
 .empty-state { min-height: 220px; border: 1px solid var(--line); background: #ffffffa6; }
 .empty-state p { font-size: .875rem; }

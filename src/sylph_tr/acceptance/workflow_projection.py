@@ -9,9 +9,9 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 from sylph_tr.hashing import canonical_sha256, text_sha256
-from sylph_tr.runtime.providers.call_evidence import MODEL_CALL_EVIDENCE_SCHEMA
-from sylph_tr.runtime.providers.call_evidence import model_call_evidence_root
-from sylph_tr.runtime.providers.call_evidence import verify_model_call_record
+from sylph_tr.verification.model_call_evidence import MODEL_CALL_EVIDENCE_SCHEMA
+from sylph_tr.verification.model_call_evidence import model_call_evidence_root
+from sylph_tr.verification.model_call_evidence import verify_model_call_record
 from sylph_tr.obligations.constraint_gates import layered_constraint_summary
 from sylph_tr.acceptance.workflow_evidence import WORKFLOW_ACCEPTANCE_SCHEMA
 from sylph_tr.acceptance.workflow_evidence import validate_workflow_endpoint_evidence

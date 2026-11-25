@@ -1,5 +1,37 @@
 # Windows local console
 
+## Connected demonstration (2026-11-10)
+
+On this configured machine, double-click `D:\sylph-tr\start-demo.cmd`, or run
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/environment/start_demo_console.ps1`.
+Open http://127.0.0.1:3000/. The wrapper verifies the production build, builds it if necessary
+while services are stopped, and starts both services using the existing authenticated launcher.
+If its own services are already running with an unchanged build, it returns the existing URL.
+It never terminates an unknown process or silently restarts an active task. After source edits,
+finish/cancel the current task, use `stop_local_console.ps1`, then start again.
+
+In **协议原文**, expand **演示样例 · 签名挑战响应**, select **载入演示并前往生成设置**,
+then **生成并验证**. The sample contains public, manually authored requirements, not saved
+proof results or model output. It runs the real compiler, Lean checks, rule checks and Tamarin.
+See [demo-runbook.md](../../docs/competition/demo-runbook.md) for the verified demonstration
+and the distinction between tool output and strict acceptance.
+
+The active verifier runs in the dedicated **WSL 2** distribution `Sylph-TR`. `.env.local`
+selects it with `SYLPH_TR_WSL_DISTRIBUTION=Sylph-TR`; the default remains `Ubuntu-24.04`
+for existing installations. Both Tamarin and Lake wrappers honor this selection. The bounded
+proof runner pins the selected distribution in its runtime identity and checks actual denied
+allocation and mapping before starting a prover. Both memory probes passed on this deployment.
+Do not replace the probes with a forced readiness flag.
+
+The shared WSL 1 distribution `Ubuntu-24.04` was **not converted**. It also hosts other
+projects' services: do not export, stop, convert it, or use `wsl --shutdown` for this project.
+The isolated distribution was imported from the official Ubuntu 24.04.5 WSL image with SHA-256
+`bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e`.
+Tools are Tamarin 1.12.0, Maude 3.2.1, and Lean 4.33.0. Current receipts are under
+`artifacts/demo-readiness-20261109/` (the preparation crossed midnight).
+
+For the offline finals profile, production build verification, three public cases and recovery steps, see [offline-finals.md](../../docs/competition/offline-finals.md). Default development behavior below is unchanged. `-Mode production -Offline` is limited to inspection/preparation; it does not enable model or prover execution or attest an OS-level air gap.
+
 Run from `D:\sylph-tr` using Windows PowerShell 5.1 or PowerShell 7. The default `-RuntimeProfile auto` selects `.venv-vector\Scripts\python.exe` when present, otherwise `.venv\Scripts\python.exe`. Select `-RuntimeProfile core` or `vector` explicitly when needed; `-Python` overrides the profile. It does not install dependencies, configure a model account, or create an acceptance trust store.
 
 ```powershell
@@ -42,7 +74,7 @@ Offline launcher regressions run both installed PowerShell versions and mock pro
 .venv\Scripts\python.exe tools/maintenance/check_repository_layout.py -q tests/integration/test_local_console_secrets.py tests/integration/test_local_console_launcher.py
 ```
 
-## Fixed command-line tools through WSL 1
+## Historical WSL 1 deployment (superseded by the isolated WSL 2 runtime above)
 
 This machine has an imported `Ubuntu-24.04` **WSL 1** instance under `D:\sylph-tr\.local\wsl`. This route uses the already enabled Windows Subsystem for Linux component and does not enable Virtual Machine Platform, change BIOS settings, or reboot Windows. Ubuntu supports WSL 1 with a reduced set of Linux system calls and without systemd; this setup runs command-line tools directly. See the [Microsoft import command](https://learn.microsoft.com/windows/wsl/reference#import-a-distribution) and [Ubuntu's WSL version comparison](https://ubuntu.com/wsl/docs/latest/explanation/compare-wsl-versions/).
 
@@ -79,4 +111,7 @@ There is a measured WSL 1 limitation: setting `RLIMIT_AS` to 256 MiB was accepte
 
 The deployment fix now verifies actual denied allocation and anonymous mapping, both during runtime fingerprinting and again immediately before a prover child could start. Unsupported or inconclusive memory enforcement blocks synchronous and resumable execution. On this WSL 1 machine the API reports `tamarin.runtime.memory_limit_unsupported`, keeps Tamarin `installed=true` but `ready=false`, and disables dependent proof capabilities. The original small smoke receipt is retained as raw evidence from before this guard correction; it is not a passing receipt for the final bounded runtime. No second Tamarin proof was run.
 
-Moving this installed distribution to WSL 2 requires enabling `VirtualMachinePlatform`, restarting Windows, then explicitly running `wsl --set-version Ubuntu-24.04 2`. This deployment requested and received permission to enable the component without restarting. The local `.local/enable-wsl2-feature.ps1` never restarts or converts the distribution; `.local/wsl2-feature-result.json` appears only after the enable operation finishes. Windows Update may need to download component payloads, so the administrator process being started is not completion evidence. After reboot and conversion, recheck the actual memory capability before enabling proof tasks; do not substitute a forced `memory_limit_enforced=true` setting.
+The earlier setup prepared the Windows virtualization feature without restarting. The current
+deployment uses a separate WSL 2 import, not conversion of the shared distribution. Historical
+feature and WSL 1 receipts remain for audit; use the current runtime probe and actual execution
+records when assessing readiness.

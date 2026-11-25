@@ -64,7 +64,7 @@ def _is_tracked(relative: str) -> bool:
 
 def _in_git_worktree() -> bool:
     completed = subprocess.run(
-        ["git", "rev-parse", "--is-inside-work-tree"],
+        ["git", "rev-parse", "--show-toplevel"],
         cwd=ROOT,
         check=False,
         capture_output=True,
@@ -72,7 +72,7 @@ def _in_git_worktree() -> bool:
         encoding="utf-8",
         errors="replace",
     )
-    return completed.returncode == 0 and completed.stdout.strip() == "true"
+    return completed.returncode == 0 and Path(completed.stdout.strip()).resolve() == ROOT.resolve()
 
 
 def verify(*, require_tracked: bool, require_model: bool, model_cache: Path | None) -> dict[str, Any]:

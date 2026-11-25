@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Small current-pipeline accuracy evaluation against Sylph-TR hidden oracles."""
+"""Historical five-case compatibility evaluator; not the canonical review chain.
+
+Uses deprecated generation-requests/deepseek-run routes and legacy case oracles.
+Its metrics do not establish structured review, user confirmation, host freezing,
+current verifier-conditioned retrieval or strict independent-fidelity coverage.
+"""
 
 from __future__ import annotations
 
@@ -108,7 +113,7 @@ def case_packet(case_id: str) -> dict[str, Any]:
 
 def wait_for_job(base_url: str, job: dict[str, Any], timeout_seconds: int) -> dict[str, Any]:
     deadline = time.monotonic() + timeout_seconds * 5 + 120
-    while job.get("state") not in {"succeeded", "failed"}:
+    while job.get("state") not in {"succeeded", "failed", "cancelled"}:
         if time.monotonic() > deadline:
             raise TimeoutError(f"benchmark job {job.get('job_id')} timed out")
         time.sleep(0.75)
@@ -275,7 +280,9 @@ def summarize(records: list[dict[str, Any]], total: int) -> dict[str, Any]:
 def markdown_report(report: dict[str, Any]) -> str:
     summary = report["summary"]
     lines = [
-        "# Current deterministic code-generation small evaluation",
+        "# Historical five-case compatibility evaluation",
+        "",
+        "Scope: deprecated generation-requests/deepseek-run workflow; does not evaluate the current canonical structured-review chain.",
         "",
         f"- Sample size: {summary['sample_size']}",
         f"- Generation completion: {summary['generation_successes']}/{summary['sample_size']} ({summary['generation_completion_rate']:.1%})",
@@ -400,6 +407,8 @@ def main() -> int:
         "schema_version": "1.0",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "design": {
+            "workflow_scope": "historical_five_case_compatibility_routes",
+            "canonical_structured_review_chain_evaluated": False,
             "cases": list(args.cases),
             "model": args.model,
             "temperature": 0.0,

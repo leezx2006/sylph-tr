@@ -8,7 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
@@ -742,6 +742,7 @@ def evaluate_paper_b_security_endpoint(
     timeout_seconds: float,
     semantic_fidelity_evidence: Mapping[str, Any] | None = None,
     trusted_semantic_fidelity_evaluators: Mapping[str, str | bytes] | None = None,
+    cancelled: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     bundle = paper_b_property_bundle(task)
     interface_version = str(
@@ -804,9 +805,11 @@ def evaluate_paper_b_security_endpoint(
         str(row["lemma_name"]): str(row["kind"])
         for row in bundle["property_ast"]["properties"]
     }
-    config = ProofConfig(tamarin=tamarin, timeout_seconds=timeout_seconds)
+    config = ProofConfig(tamarin=tamarin, timeout_seconds=timeout_seconds, cancelled=cancelled)
     proofs = []
     for unit in bundle["compiled"]["lemma_units"]:
+        if cancelled and cancelled():
+            break
         result = run_proof(
             output_path,
             str(unit["name"]),
@@ -816,6 +819,8 @@ def evaluate_paper_b_security_endpoint(
         row = asdict(result)
         row["property_kind"] = kind_by_lemma[str(unit["name"])]
         proofs.append(row)
+        if result.status == ProofStatus.CANCELLED.value or (cancelled and cancelled()):
+            break
     executable = [row for row in proofs if row["property_kind"] == "reachability"]
     security = [row for row in proofs if row["property_kind"] != "reachability"]
     executability_proved = bool(executable) and all(
@@ -830,8 +835,11 @@ def evaluate_paper_b_security_endpoint(
         if interface_version == SECURITY_INTERFACE_VERSION
         else True
     )
-    primary = proof_endpoint and semantic_fidelity_passed
-    if primary:
+    was_cancelled = bool((cancelled and cancelled()) or any(row["status"] == ProofStatus.CANCELLED.value for row in proofs))
+    primary = proof_endpoint and semantic_fidelity_passed and not was_cancelled
+    if was_cancelled:
+        status = "cancelled"
+    elif primary:
         status = "verified"
     elif any(row["status"] == ProofStatus.FALSIFIED.value for row in proofs):
         status = "counterexample"

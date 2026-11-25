@@ -93,3 +93,10 @@ def test_surface_parser_rejects_unbalanced_rule_fact_list():
     )
     with pytest.raises(TamarinSurfaceError, match="unbalanced"):
         parse_tamarin_surface(malformed)
+
+
+def test_complete_rule_surface_requires_theory_terminator():
+    model = compiled_signature()['model_spthy']
+    with pytest.raises(TamarinSurfaceError, match='terminal end'):
+        parse_tamarin_surface(model.rsplit('end', 1)[0])
+    assert parse_tamarin_surface(model + ' \t\r\n')['rules']

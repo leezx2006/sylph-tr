@@ -99,8 +99,13 @@ def test_shared_key_registration_policy_is_explicitly_unsupported():
     dsl = compile_semantic_action_plan(base_plan(), base_environment())["protocol_dsl"]
     dsl["shared_keys"] = [{"id": "shared_ab", "owners": ["Alice", "Bob"], "initialization": "at_most_once"}]
     report = validate_protocol_dsl(dsl)
-    assert report["passed"] is False
-    assert any(v["code"] == "dsl.key.initialization" for v in report["violations"])
+    # at_most_once is now a supported direct-DSL policy. Unknown policies must
+    # still fail, and this structural admission grants no refinement proof.
+    assert report["passed"] is True
+    dsl['shared_keys'][0]['initialization'] = 'rotate'
+    report = validate_protocol_dsl(dsl)
+    assert report['passed'] is False
+    assert any(v['code'] == 'dsl.key.initialization' for v in report['violations'])
 
 
 def test_key_initialization_cannot_obtain_pipeline_certification(tmp_path):

@@ -141,7 +141,10 @@ def test_dependency_context_observes_real_compiler_prefix_not_plan_claims():
     # Well-shaped plan with a static capability failure, after a valid receive.
     sign = next(op for op in plan['steps'][1]['operations'] if op['kind'] == 'sign_registered')
     sign['key_ref'] = 'alice_pk'
-    ctx = dependency_context(env, plan=plan, candidate_id='bad-key', failed_step_id='AliceResponse')
+    # This assertion examines a complete compiler prefix; truncation behavior
+    # is tested separately with a deliberately small context budget.
+    ctx = dependency_context(env, plan=plan, candidate_id='bad-key', failed_step_id='AliceResponse', max_chars=100000)
+    assert ctx['omissions']['count'] == 0
     assert ctx['candidate_status'] == 'failed_candidate'
     assert ctx['local_check']['code'] == 'capability.private_key_owner'
     failed = next(row for row in ctx['operation_frontiers'] if row['step_id'] == 'AliceResponse' and row['operation_index'] == 2)

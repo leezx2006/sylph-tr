@@ -20,8 +20,9 @@ from sylph_tr.generation.vost import (
     validate_typed_patch,
 )
 from sylph_tr.generation.vost_store import VostSearchStore
-from tests.test_deterministic_codegen import codegen_units
-from tests.test_structured_cot import GOAL, PACKET, valid_analysis, valid_ir, valid_plan
+from sylph_tr.runtime.workflow.task_runtime import BoundedTaskExecutor
+from unit.test_deterministic_codegen import codegen_units
+from unit.test_structured_cot import GOAL, PACKET, valid_analysis, valid_ir, valid_plan
 
 
 BASE = """theory Demo
@@ -504,6 +505,8 @@ class VostTests(unittest.TestCase):
 
     def test_backend_builds_one_shared_plan_and_a_three_candidate_beam(self) -> None:
         runtime = object.__new__(BenchmarkApiRuntime)
+        runtime._task_executor = BoundedTaskExecutor(max_workers=1, max_queue=0)
+        self.addCleanup(runtime._task_executor.close)
         analysis = valid_analysis()
         ir = valid_ir()
         plan = valid_plan()

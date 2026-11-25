@@ -17,6 +17,7 @@ from sylph_tr.hashing import canonical_sha256
 from integration.test_semantic_action_server_adapter import _runtime
 from unit.test_sketch_guidance import public_fixture
 from unit.test_benchmark_rag_isolation import policy, host_manifest
+from current_requirements import current_import_fixture
 
 
 @pytest.mark.parametrize('rag_enabled', [True, False])
@@ -24,6 +25,7 @@ def test_actual_http_payload_has_atomic_guidance_and_repair_dependencies(tmp_pat
     runtime = _runtime(tmp_path)
     runtime.trusted_public_rag_catalog = []
     environment, correct = public_fixture()
+    environment = current_import_fixture(environment, 'Authenticate Alice to Bob.')
     bad = deepcopy(correct)
     public_key = next(op['key_ref'] for s in correct['steps'] for op in s['operations'] if op['kind'] == 'verify_registered_signature')
     failed = next(s for s in bad['steps'] if any(op['kind'] == 'sign_registered' for op in s['operations']))
@@ -149,7 +151,7 @@ def test_codex_transport_preserves_guidance_schema_and_retrieval_evidence(tmp_pa
         runtime._model_call_context.provider = 'codex_app_cli'
         runtime._model_call_context.workflow_id = 'fixture-guidance'
         runtime._model_call_context.retrieval_payload = retrieval
-        with patch('sylph_tr.benchmark.codex_cli_provider.subprocess.run', side_effect=process):
+        with patch('sylph_tr.benchmark.codex_cli_provider._run_cancellable_cli', side_effect=process):
             runtime._call_generation_chat(messages=[{'role':'user', 'content':json.dumps(payload)}],
                 model='gpt-5.6-sol', temperature=0, max_tokens=1000, timeout_seconds=10,
                 response_schema=semantic_action_plan_contract(environment), schema_name='semantic_action_plan')

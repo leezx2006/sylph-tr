@@ -16,11 +16,12 @@ from typing import Any, Mapping, Sequence
 
 from sylph_tr.hashing import canonical_sha256
 from sylph_tr.requirements.requirement_semantic_plan import elaborate_requirement_semantic_plan
-from sylph_tr.generation.planning.semantic_action_plan import IDENTIFIER
-from sylph_tr.generation.planning.semantic_action_plan import SEMANTIC_ACTION_PLAN_VERSION
-from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
-from sylph_tr.generation.planning.semantic_action_plan import compile_semantic_action_plan
-from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
+from sylph_tr.domain.semantic_types import IDENTIFIER
+from sylph_tr.domain.semantic_types import SEMANTIC_ACTION_PLAN_VERSION
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.generation.planning.compiled_candidate import CompiledCandidate
+from sylph_tr.compiler.semantic_action_compilation import compile_semantic_action_plan
+from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
 from sylph_tr.generation.search.knowledge_transfer_search import KnowledgeDerivation
 from sylph_tr.generation.search.knowledge_transfer_search import DeliveryRequirement
 from sylph_tr.generation.search.knowledge_transfer_search import search_knowledge_transfers
@@ -66,6 +67,8 @@ def signature_goal_contract(protocol_id: str) -> dict[str, Any]:
             "agreement_fields": {"type": "array", "items": identifier, "uniqueItems": True},
             "trusted_key_source": {"type": "string", "enum": ["certificate", "initial", "registered"]},
             "signing_key_available": {"type": "boolean"},
+            "key_initialization": {"type": ["string", "null"], "enum": ["repeatable", "at_most_once", None],
+                "description": "Source-supported registration cardinality. Null means unknown and blocks search; never choose a default to obtain a proof."},
             "commit_order": {"type": "string", "enum": ["after_verification", "before_verification"]},
             "anonymity_required": {"type": "boolean"},
             "unavailable_verifier_fields": {"type": "array", "items": identifier, "uniqueItems": True,
@@ -83,7 +86,7 @@ def signature_goal_contract(protocol_id: str) -> dict[str, Any]:
                 "required": ["network", "signing_keys"],
             },
         },
-        "required": sorted(_FIELDS | {"signing_key_available"} | _NEGATIVE_FIELDS),
+        "required": sorted(_FIELDS | {"signing_key_available", "key_initialization"} | _NEGATIVE_FIELDS),
     }
 
 
@@ -99,9 +102,14 @@ def validate_signature_goal(raw: Mapping[str, Any]) -> dict[str, Any]:
     fields = _FIELDS | ({"signing_key_available"} if version != LEGACY_SIGNATURE_GOAL_VERSION else set())
     if version == SIGNATURE_GOAL_VERSION:
         fields |= _NEGATIVE_FIELDS
+    # Old goals remain inspectable, but missing policy never grants a new
+    # executable registration assumption. New model requests require it.
+    fields |= {'key_initialization'} & set(raw)
     if set(raw) != fields:
         fail("the goal must use the closed requirement-only field set")
     goal = deepcopy(dict(raw))
+    if 'key_initialization' in goal and goal['key_initialization'] not in (None, 'repeatable', 'at_most_once'):
+        fail('key_initialization must be repeatable, at_most_once or an explicit unknown')
     if version != LEGACY_SIGNATURE_GOAL_VERSION and type(goal["signing_key_available"]) is not bool:
         fail("signing_key_available must be boolean")
     for field in ("protocol_id", "signer", "verifier"):
@@ -186,6 +194,9 @@ def _goal_environment(
     goal: Mapping[str, Any], *, challenge_owner: str | None = None,
     additional_signed_fields: tuple[str, ...] = (),
 ) -> dict[str, Any]:
+    if goal.get('key_initialization') not in ('repeatable', 'at_most_once'):
+        raise SemanticActionError('signature_goal.key_initialization_unknown', 'key_initialization',
+            'explicit registration cardinality is required before requirement lowering')
     signer, verifier = goal["signer"], goal["verifier"]
     challenge = "HostSignatureChallenge"
     transcript, evidence, verified = (
@@ -213,6 +224,7 @@ def _goal_environment(
             "producer_role": signer, "verifier_role": verifier, "message_ref": transcript,
             "evidence_ref": evidence, "verified_ref": verified,
             "verification_trust_source": goal["trusted_key_source"],
+            "key_initialization": goal['key_initialization'],
         }],
         "dh_exchanges": [], "messages": [], "states": [],
         "security_intents": [
@@ -221,6 +233,7 @@ def _goal_environment(
              "agreement_fields": components, "verified_ref": verified},
         ],
         "threat_assumptions": ["The adversary controls the public network."],
+        "threat_model": {"network": "active_dolev_yao", "compromises": []},
         "modeling_abstractions": [
             "Two fixed role identities; trusted verification key; uncompromised signing key.",
             "Symbolic ordinary signatures and tuples; no computational or implementation claim.",
@@ -369,15 +382,15 @@ def _lower_knowledge_witness(
         step = indexed_steps[origin["step_id"]]
         validate_signature_atomic_application(origin["origin"]["operator_id"],
             step["operations"][origin["operation_index"]], step["role"], validated)
-    compile_semantic_action_plan(plan, validated)
-    return {
+    projection = compile_semantic_action_plan(plan, validated)
+    return CompiledCandidate({
         "augmented_requirement_environment": validated.normalized,
         "semantic_action_plan": plan, "action_origins": origins,
         "operator_graph": {"nodes": graph_nodes, "edges": graph_edges},
         "operator_scheduler": {"algorithm": "knowledge_witness_direct", "scheduled_action_ids": [row["node_id"] for row in graph_nodes],
                                "expanded_states": witness["expanded_nodes"], "generated_states": witness["generated_nodes"],
                                "goal_satisfied": True},
-    }
+    }, projection)
 
 
 def _attach_search_costs(result: dict[str, Any], attempts: list[dict[str, Any]]) -> dict[str, Any]:
@@ -408,6 +421,7 @@ def synthesize_signature_goal(
     synthesis_constraints: Mapping[str, Any] | None = None,
     operator_priority: Sequence[str] = (),
     search_budget: SearchBudget | None = None,
+    candidate_kernel_checker=None,
 ) -> dict[str, Any]:
     """Search ordered designs with one cumulative cooperative resource budget."""
     if type(max_candidates) is not int or max_candidates < 1:
@@ -419,6 +433,7 @@ def synthesize_signature_goal(
             result = _synthesize_signature_goal(
                 raw, max_candidates=max_candidates, synthesis_constraints=synthesis_constraints,
                 operator_priority=operator_priority, search_budget=budget,
+                candidate_kernel_checker=candidate_kernel_checker,
             )
             if result.get("decision") not in STOP_STATUSES:
                 budget.check()
@@ -454,6 +469,7 @@ def _synthesize_signature_goal(
     raw: Mapping[str, Any], *, max_candidates: int,
     synthesis_constraints: Mapping[str, Any] | None,
     operator_priority: Sequence[str], search_budget: SearchBudget,
+    candidate_kernel_checker=None,
 ) -> dict[str, Any]:
     """Enumerate challenge origins; each candidate still needs actual proof.
 
@@ -490,6 +506,9 @@ def _synthesize_signature_goal(
                         "unsatisfiable in this grammar: the signer has no signing key and key provisioning or delegation is not allowed",
                         {"goal_sha256": canonical_sha256(goal), "missing_capability": "signing_private_key",
                          "proof_authority": "none"})
+    if goal.get('key_initialization') not in ('repeatable', 'at_most_once'):
+        return _failure('signature_goal.key_initialization_unknown',
+                        'needs_clarification: select source-supported repeatable or at_most_once registration before search', goal_binding)
     if not goal["freshness_allowed"] and (goal["injective"] or goal["before_challenge"]):
         return _failure("signature_goal.unsatisfiable", "the requested uniqueness or prechallenge ordering requires protocol freshness in this grammar", goal_binding)
     constraints = dict(synthesis_constraints or {})
@@ -536,6 +555,7 @@ def _synthesize_signature_goal(
                 transcript_construction=construction,
                 operator_priority=operator_priority,
                 search_budget=search_budget,
+                candidate_kernel_checker=candidate_kernel_checker,
             )
         attempts.append({"challenge_owner": owner, "additional_signed_fields": list(fields),
                          "transcript_construction": construction,
@@ -563,7 +583,8 @@ def _synthesize_signature_goal(
             })
             return _attach_search_costs(result, attempts)
         failures.append(result)
-        if result.get("decision") in STOP_STATUSES:
+        if (result.get("decision") in STOP_STATUSES
+                or result.get("goal_search", {}).get("certificate_search_check", {}).get("disposition") == "stop"):
             result.setdefault("goal_search", {}).update({"challenge_owner_order": list(order), "owner_attempts": attempts})
             return _attach_search_costs(result, attempts)
         failed_witness = result.get("goal_search", {}).get("knowledge_plan", {})
@@ -597,6 +618,7 @@ def _synthesize_signature_goal_for_owner(
     transcript_construction: str = "flat",
     operator_priority: Sequence[str] = (),
     search_budget: SearchBudget,
+    candidate_kernel_checker=None,
 ) -> dict[str, Any]:
     search_budget.check()
     try:
@@ -724,20 +746,23 @@ def _synthesize_signature_goal_for_owner(
             status = "timeout" if state_plan.get("status") == "timed_out" else state_plan.get("status")
             if status == "exhausted_finite_space":
                 audit["pruned_candidates"].append({"state_policy": state_policy,
-                                                   "reason": "search.state_schedule_exhausted"})
+                                                   "reason": "search.state_schedule_exhausted",
+                                                   "decision_class": "finite_enumeration_failure_not_stable_error_certificate", "semantic_prune": False})
                 continue
             code = "signature_goal." + (status if status in STOP_STATUSES else "state_search_incomplete")
             return _failure(code, "state scheduling returned without a candidate", audit)
         candidate_id = canonical_sha256({"knowledge_witness": witness["witness_sha256"], "state_policy": state_policy,
                                          "state_plan_sha256": state_plan["plan_sha256"]})[:16]
         if candidate_id in blocked:
-            audit["pruned_candidates"].append({"candidate_id": candidate_id, "reason": "search.blocked_by_counterexample"})
+            audit["pruned_candidates"].append({"candidate_id": candidate_id, "reason": "search.blocked_by_counterexample",
+                "decision_class": "exact_candidate_exclusion_not_static_error_certificate", "semantic_prune": False})
             continue
         try:
             materialized = _lower_knowledge_witness(environment, witness, state_plan=state_plan)
         except SemanticActionError as exc:
             audit["pruned_candidates"].append({"candidate_id": candidate_id, "reason": exc.code,
-                                                  "path": exc.path, "message": exc.message})
+                                                  "path": exc.path, "message": exc.message,
+                                                  "decision_class": "candidate_rejected_not_stable_error", "semantic_prune": False})
             continue
         final_messages = {row["id"]: row for row in materialized["augmented_requirement_environment"]["messages"]}
         actual = [final_messages[op["message_id"]] for step in materialized["semantic_action_plan"]["steps"]
@@ -746,6 +771,17 @@ def _synthesize_signature_goal_for_owner(
         if normalized != witness["messages"]:
             audit["pruned_candidates"].append({"candidate_id": candidate_id, "reason": "signature_goal.lowering_changed_transfers"})
             continue
+        kernel_report = None
+        if candidate_kernel_checker is not None:
+            kernel_report = candidate_kernel_checker(materialized, candidate_id)
+            search_budget.check()
+            if kernel_report["disposition"] == "stop":
+                audit["certificate_search_check"] = kernel_report
+                return _failure("signature_goal.kernel_check_stopped", kernel_report.get("diagnostic", kernel_report.get("stop_reason", "kernel check stopped")), audit)
+            if kernel_report["disposition"] == "semantic_prune" and kernel_report["branch_prunable"] is True:
+                audit["pruned_candidates"].append({"candidate_id": candidate_id, "reason": "search.checked_stable_error",
+                    "decision_class": "checked_stable_error", "semantic_prune": True, "certificate_search_check": kernel_report})
+                continue
         result = {
             "schema_version": "sylph-tr.signature-operator-search/1.0", "supported": True,
             **materialized,
@@ -754,6 +790,7 @@ def _synthesize_signature_goal_for_owner(
                        **({"retrieval_guidance": deepcopy(witness["retrieval_guidance"])} if operator_priority else {}),
                        "topology_mode": "synthesized_from_role_knowledge", "lowering_mode": "knowledge_witness_direct",
                        "accepted_candidate_id": candidate_id, "accepted_state_policy": state_policy,
+                       "certificate_search_check": kernel_report,
                        "expanded_nodes": witness["expanded_nodes"], "generated_candidates": witness["generated_nodes"] + len(policies),
                        "pruned_candidates": deepcopy(audit["pruned_candidates"]), "max_candidates": max_candidates,
                        "blocked_candidate_ids": list(blocked), "counterexample_constraints": deepcopy(counterexamples),

@@ -77,11 +77,12 @@ def test_even_rehashed_retrieval_cannot_smuggle_a_target_answer(fault):
 
 
 @pytest.mark.parametrize("field", ["retrieved_target_family", "forbidden_oracle_material_present"])
-def test_atomic_payload_audit_rejects_numeric_false_with_original_digest(field):
-    # Python equality equates False and 0; JSON and the recorded digest do not.
+def test_atomic_payload_audit_rejects_numeric_replacement_for_unknown_or_false(field):
+    # Family isolation is unknown without a host benchmark policy. Neither
+    # unknown nor False may be relabelled as numeric zero under the old digest.
     q = "Authenticate using a fresh signature challenge."
     r = build_semantic_action_retrieval(natural_language=q, atomic_only=True)
-    assert r[field] is False
+    assert r[field] is (None if field == "retrieved_target_family" else False)
     r[field] = 0
     with pytest.raises(ValueError, match="retrieval"):
         api("audit_atomic_structure_isolation")(

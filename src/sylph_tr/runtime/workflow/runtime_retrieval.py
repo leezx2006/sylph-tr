@@ -158,16 +158,14 @@ def _planned_retrieval_context(
 def rag_payload(self, *, _ports: Dependencies) -> dict[str, Any]:
     try:
         stats = self.rag.stats()
-        probe = self.rag.retrieve(
-            query="Tamarin executable trace",
-            obligation_ids=["O_proof"],
-            top_k_per_obligation=1,
-            max_total_hits=2,
-        )
+        from sylph_tr.rag.readiness import cached_retrieval_probe
+        probe = cached_retrieval_probe(self)
         hit_count = len(probe.get("hits", [])) if isinstance(probe.get("hits"), list) else 0
         if hit_count < 1:
             raise RuntimeError("RAG probe returned no results")
-        return {**stats, "probe": {"passed": True, "hit_count": hit_count}}
+        from sylph_tr.rag.readiness import public_snapshot_readiness
+        return {**stats, "probe": {"passed": True, "hit_count": hit_count},
+                "canonical_public": public_snapshot_readiness(self.trusted_public_rag_catalog, self.public_rag_manifest)}
     except _ports.RAG_RUNTIME_ERRORS as exc:
         blocker = _ports._rag_blocker(exc)
         raise _ports.RagNotReadyError("RAG runtime is not ready", blockers=[blocker]) from exc
@@ -220,13 +218,32 @@ def retrieve_rag(self, payload: Mapping[str, Any], *, _ports: Dependencies) -> d
         minimum=1,
         maximum=30,
     )
-    graph_enabled = payload.get("graph_enabled", True)
-    if not isinstance(graph_enabled, bool):
+    graph_enabled = payload.get("graph_enabled")
+    if "graph_enabled" in payload and not isinstance(graph_enabled, bool):
         raise ValueError("graph_enabled must be a boolean")
     graph_rerank = payload.get("graph_rerank", True)
     if not isinstance(graph_rerank, bool):
         raise ValueError("graph_rerank must be a boolean")
+    channel_mode = payload.get("channel_mode", "hybrid")
+    if type(channel_mode) is not str or channel_mode not in {"hybrid", "bm25_only", "vector_only", "chunk_only"}:
+        raise ValueError("channel_mode must be hybrid, bm25_only, vector_only, or chunk_only")
+    model_first_enabled = payload.get("model_first_enabled", True)
+    if type(model_first_enabled) is not bool:
+        raise ValueError("model_first_enabled must be a boolean")
+    paper_references_enabled = payload.get("paper_references_enabled", True)
+    if type(paper_references_enabled) is not bool:
+        raise ValueError("paper_references_enabled must be a boolean")
+    resource_controls = {}
+    for field, default, maximum in (("context_token_budget", 6000, 120000), ("max_chunks_per_model", 2, 30)):
+        value = payload.get(field, default)
+        # Missing controls keep the historical defaults. Explicit null, bool,
+        # float and numeric strings are invalid rather than silently coerced.
+        if type(value) is not int or not 0 <= value <= maximum:
+            raise ValueError(f"{field} must be an integer between 0 and {maximum}")
+        resource_controls[field] = value
     try:
+        if graph_enabled is None:
+            graph_enabled = getattr(self.rag, "default_graph_enabled", True)
         return self.rag.retrieve(
             query=query.strip(), obligation_ids=obligation_ids,
             categories=categories, property_families=property_families,
@@ -234,6 +251,10 @@ def retrieve_rag(self, payload: Mapping[str, Any], *, _ports: Dependencies) -> d
             max_total_hits=max_total_hits,
             graph_enabled=graph_enabled,
             graph_rerank=graph_rerank,
+            channel_mode=channel_mode,
+            paper_references_enabled=paper_references_enabled,
+            model_first_enabled=model_first_enabled,
+            **resource_controls,
         )
     except _ports.RAG_RUNTIME_ERRORS as exc:
         blocker = _ports._rag_blocker(exc)
@@ -422,7 +443,19 @@ def _workflow_retriever(
     return result
 
 
-def _rag_policy(self, job, *, _ports: Dependencies):
+def _rag_policy(self, job, *, include_paper_references=True, _ports: Dependencies):
+    from sylph_tr.rag.deployment import assert_release_unchanged
+    assert_release_unchanged(getattr(self, "repository_root", None), getattr(self, "_rag_release", None))
+    # The pinned paper collection grants explanatory delivery only. Its family
+    # taxonomy is incomplete, so do not extend frozen benchmarks or a task
+    # with family exclusions. Existing host source/content exclusions remain.
+    if type(include_paper_references) is not bool:
+        raise ValueError("paper reference policy switch must be a host boolean")
+    paper_index = None
+    if (include_paper_references and not job.benchmark_mode and not job.excluded_family_ids
+            and job.text_rag_enabled and job.retrieval_scope == "public_and_atomic"):
+        from sylph_tr.rag.paper_reference_runtime import paper_index_for_host
+        paper_index = paper_index_for_host(self)
     policy = self._rag_policies.get(job.workflow_id)
     if policy is None and job.benchmark_mode:
         contract = self._contract_store.load(job.workflow_id)
@@ -433,8 +466,9 @@ def _rag_policy(self, job, *, _ports: Dependencies):
         policy = _ports.resolve_benchmark_rag_policy(contract["task_id"], host_manifest=contract["benchmark_rag_manifest"],
                                               additional_excluded_family_ids=job.excluded_family_ids)
         self._rag_policies[job.workflow_id] = policy
-    elif policy is None and not job.benchmark_mode and self.public_rag_manifest:
-        policy = resolve_public_rag_policy(host_manifest=self.public_rag_manifest,
+    elif policy is None and not job.benchmark_mode and (self.public_rag_manifest or paper_index is not None):
+        manifest = paper_index.merge_ordinary_manifest(self.public_rag_manifest) if paper_index is not None else self.public_rag_manifest
+        policy = resolve_public_rag_policy(host_manifest=manifest,
             additional_excluded_family_ids=job.excluded_family_ids)
         self._rag_policies[job.workflow_id] = policy
     return policy
@@ -455,19 +489,40 @@ def _validate_workflow_rag(self, job, result, *, _ports: Dependencies):
 
 def _build_workflow_retrieval(self, job, *, phase, _ports: Dependencies, **kwargs):
     from sylph_tr.requirements.requirement_clarification import public_document_constraints
-    policy = self._rag_policy(job)
     suppress = kwargs.pop("suppress_retrieval", False)
     if type(suppress) is not bool:
         raise ValueError("suppress_retrieval must be a host boolean")
+    policy = self._rag_policy(job, include_paper_references=False) if suppress else self._rag_policy(job)
     constraints = public_document_constraints(job.document_contract)
+    catalog = self.trusted_public_rag_catalog
+    paper_recall = {}
+    if (not job.benchmark_mode and not job.excluded_family_ids and job.text_rag_enabled
+            and not suppress and job.retrieval_scope == "public_and_atomic"):
+        from sylph_tr.rag.paper_reference_runtime import paper_index_for_host
+        paper_index = paper_index_for_host(self)
+        if paper_index is not None:
+            catalog = paper_index.select_public_catalog(kwargs["natural_language"], catalog, policy,
+                phase=phase, environment=kwargs.get("requirement_environment"), plan=kwargs.get("plan"),
+                selection_trace=paper_recall)
     context = _ports.prepare_retrieval_search_context(
         **kwargs, phase=phase,
+        retrieval_scope=job.retrieval_scope,
         public_contract_sha256=constraints["document_contract_sha256"] if constraints else None,
         candidate_id=f"{job.workflow_id}:{phase}:{len(self._retrieval_search_audit.get(job.workflow_id, []))}",
         rag_enabled=job.text_rag_enabled and not suppress, benchmark_policy=policy,
-        trusted_catalog=self.trusted_public_rag_catalog,
+        trusted_catalog=catalog,
     )
     packet = context["retrieval"]
+    if paper_recall:
+        if paper_recall.get("context_unit") == "mechanism":
+            paper_recall["context_binding"] = {key: context["binding"][key] for key in
+                ("candidate_id", "candidate_sha256", "phase", "natural_language_sha256", "public_requirement_sha256")}
+            paper_recall["prepared_mechanism_ids"] = [row["document_id"] for row in
+                context["prompt_context"]["retrieved_cross_family_semantics"]
+                if row["document_id"].startswith("paper-mechanism:")]
+            paper_recall["wire_delivery"] = "requires_provider_transport_evidence"
+        context["query_context"]["paper_recall"] = paper_recall
+        context["context_sha256"] = _ports.canonical_sha256({key: value for key, value in context.items() if key != "context_sha256"})
     if policy is not None:
         _ports.validate_retrieval_for_task(packet, policy, phase=phase)
         previous = self._retrieval_packets.get(job.workflow_id, [])
@@ -485,7 +540,9 @@ def _workflow_retrieval_context(self, job, packet, *, _ports: Dependencies):
     # historical audit rows never become a cache or a trust root.
     handle = self._retrieval_search_handles.get(job.workflow_id, {}).get(id(packet))
     if handle is not None and handle[0] is packet and handle[1]["retrieval"] == packet:
-        _ports.validate_retrieval_search_context(handle[1], benchmark_policy=self._rag_policy(job))
+        policy = (self._rag_policy(job) if handle[1]["binding"]["rag_enabled"] else
+                  self._rag_policy(job, include_paper_references=False))
+        _ports.validate_retrieval_search_context(handle[1], benchmark_policy=policy)
         return deepcopy(handle[1])
     raise ValueError("retrieval packet has no current workflow context")
 
@@ -508,6 +565,8 @@ def _workflow_prompt_guidance(self, job, packet, *, _ports: Dependencies):
         "prompt_context_sha256": context["delivery"]["prompt_context_sha256"],
         "phase": context["binding"]["phase"],
         "candidate_id": context["binding"]["candidate_id"],
+        **({"paper_recall_sha256": _ports.canonical_sha256(context["query_context"]["paper_recall"])}
+           if "paper_recall" in context["query_context"] else {}),
         "proof_authority": "none",
     }}
 
@@ -623,7 +682,21 @@ def _run_workflow_search(
                 # A crash after this write cannot restore an old allowance.
                 # Full partial-frontier recovery is intentionally unsupported.
                 self._persist_workflow_search_budget(owner)
-                proposal = _ports.search_with_retrieval_context(search_input, search_budget=budget, **kwargs)
+                contract = self._contract_store.load(owner)
+                # Only the host enables and binds certificate authority. A
+                # development task still has a lineage-bound search contract;
+                # this does not turn it into an authenticated acceptance task.
+                kernel_context = {
+                    "canonical_kernel_check": True,
+                    "canonical_contract_sha256": _ports.canonical_sha256(contract if contract is not None else {
+                        "scope": "development_search_only", "owner_workflow_id": owner,
+                        "search_input": search_input,
+                    }),
+                    "canonical_branch_id": workflow_id,
+                    "canonical_cancelled": budget.cancelled,
+                }
+                proposal = _ports.search_with_retrieval_context(
+                    search_input, search_budget=budget, **{**kwargs, **kernel_context})
                 if audit_retrieval:
                     self._retrieval_search_audit.setdefault(workflow_id, []).append(proposal["search_receipt"])
                 budget.check()

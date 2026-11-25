@@ -9,135 +9,157 @@ import shutil
 import subprocess
 import tempfile
 
+from sylph_tr.verification.lean_development import LeanDevelopmentTool
+from sylph_tr.verification.lean_development_batch import NegativeControlBatch
+from sylph_tr.verification.lean_development_build import restore_build, seal_build
 from sylph_tr.verification.lean_block_export import export_lean_blocks, render_lean_blocks, write_lean_witness
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--evidence", type=Path, action="append", required=True)
-    parser.add_argument("--lean", type=Path, default=Path("D:/Lean4/lean/bin/lean.exe"))
+    parser.add_argument("--evidence", type=Path, action="append", default=[])
+    parser.add_argument("--lake", type=str, help="Host-selected Lake entry; default uses shared discovery")
+    parser.add_argument("--lean", type=Path, help="Legacy native Lean path; requires sibling lake")
     parser.add_argument("--negative-control", action="store_true")
+    parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--output-root", type=Path)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    output = Path(tempfile.mkdtemp(prefix="lean-bridge-", dir=root / "artifacts"))
+    if not args.prepare_only and not args.evidence:
+        raise ValueError("provide evidence or --prepare-only")
+    output = Path(tempfile.mkdtemp(prefix="lean-bridge-", dir=args.output_root))
     build = output / "build"
     build.mkdir()
-    process_env = {**os.environ, "LEAN_PATH": str(build)}
+    selected_lake = args.lake
+    if args.lean is not None:
+        if selected_lake:
+            raise ValueError("provide --lake or legacy --lean, not both")
+        selected_lake = str(args.lean.with_name("lake.exe" if args.lean.suffix == ".exe" else "lake"))
+    tool = LeanDevelopmentTool(lake_path=selected_lake)
 
     def save(path, value):
         path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
 
     def run(*command):
-        result = subprocess.run([str(args.lean), *map(str, command)], cwd=root, env=process_env,
-            capture_output=True, text=True, encoding="utf-8", timeout=60)
-        return {"command": [str(args.lean), *map(str, command)], "return_code": result.returncode,
-                "stdout": result.stdout, "stderr": result.stderr}
+        result = tool.run(command, search_path=build)
+        return {"command": result.args, "return_code": result.returncode,
+                "stdout": result.stdout, "stderr": result.stderr, "execution": result.execution}
 
-    summary = {"development_only": True, "full_refinement_proved": False, "certification_unlocked": False,
-               "model_calls": 0, "tamarin_calls": 0, "builds": [], "cases": [],
-               "lean_binary_sha256": hashlib.sha256(args.lean.read_bytes()).hexdigest(), "source_sha256": {}}
-    summary["lean_version"] = run("--version")
-    for relative in ["src/sylph_tr/verification/lean_block_export.py",
-                     "src/sylph_tr/verification/surface_state_bridge_export.py",
-                     "src/sylph_tr/verification/tamarin_surface_parser.py",
-                     "tools/evaluation/run_lean_block_bridge.py"]:
-        source = root / relative
-        shutil.copyfile(source, build / source.name)
-        summary["source_sha256"][relative] = hashlib.sha256(source.read_bytes()).hexdigest()
-    for module in ["TamarinSurfaceScope", "TamarinSurfaceSubstitution", "TamarinSurfaceRuleExecution", "TamarinSurfaceTrace", "VerifiedStateFlow", "SignatureCryptoTerms", "SignatureBlock", "SignatureStateFrames", "SignatureStateMatching", "SignatureStateMachine", "SignatureHonestRouting", "TamarinSurfaceSignatureBridge", "TamarinSurfaceStateBridge"]:
-        source = root / "formal/experimental" / (module + ".lean")
-        shutil.copyfile(source, build / source.name)
-        summary["source_sha256"][source.name] = hashlib.sha256(source.read_bytes()).hexdigest()
-        check = run("-o", build / (module + ".olean"), build / source.name)
-        summary["builds"].append(check)
+    prepared = os.environ.get("SYLPH_TR_LEAN_DEVELOPMENT_BUILD")
+    if prepared and not args.prepare_only:
+        summary = restore_build(root, prepared, output, tool)
+    else:
+        summary = {"development_only": True, "full_refinement_proved": False, "certification_unlocked": False,
+                   "model_calls": 0, "tamarin_calls": 0, "builds": [], "cases": [],
+                   "lean_transport_sha256": hashlib.sha256(tool.path.read_bytes()).hexdigest(), "source_sha256": {}}
+        summary["lean_version"] = run("--version")
+        for relative in ["src/sylph_tr/verification/lean_block_export.py",
+                         "src/sylph_tr/verification/surface_state_bridge_export.py",
+                         "src/sylph_tr/verification/tamarin_surface_parser.py",
+                         "tools/evaluation/run_lean_block_bridge.py"]:
+            source = root / relative
+            shutil.copyfile(source, build / source.name)
+            summary["source_sha256"][relative] = hashlib.sha256(source.read_bytes()).hexdigest()
+        for module in ["TamarinSurfaceScope", "TamarinSurfaceSubstitution", "TamarinSurfaceRuleExecution", "TamarinSurfaceTrace", "VerifiedStateFlow", "SignatureCryptoTerms", "SignatureBlock", "SignatureStateFrames", "SignatureStateMatching", "SignatureStateMachine", "SignatureHonestRouting", "TamarinSurfaceSignatureBridge", "TamarinSurfaceStateBridge"]:
+            source = root / "formal/experimental" / (module + ".lean")
+            shutil.copyfile(source, build / source.name)
+            summary["source_sha256"][source.name] = hashlib.sha256(source.read_bytes()).hexdigest()
+            check = run("-o", build / (module + ".olean"), build / source.name)
+            summary["builds"].append(check)
+            save(output / "summary.json", summary)
+            if check["return_code"] != 0:
+                raise RuntimeError(f"Lean dependency build failed: {output}")
+        tests = root / "formal/experimental/SignatureBlockTests.lean"
+        shutil.copyfile(tests, build / tests.name)
+        summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
+        summary["formal_tests"] = run(build / tests.name)
         save(output / "summary.json", summary)
-        if check["return_code"] != 0:
-            raise RuntimeError(f"Lean dependency build failed: {output}")
-    tests = root / "formal/experimental/SignatureBlockTests.lean"
-    shutil.copyfile(tests, build / tests.name)
-    summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
-    summary["formal_tests"] = run(build / tests.name)
-    save(output / "summary.json", summary)
-    if summary["formal_tests"]["return_code"] != 0:
-        raise RuntimeError(f"Lean formal regression failed: {output}")
-    tests = root / "formal/experimental/SignatureStateFramesTests.lean"
-    shutil.copyfile(tests, build / tests.name)
-    summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
-    summary["state_frame_tests"] = run(build / tests.name)
-    save(output / "summary.json", summary)
-    if summary["state_frame_tests"]["return_code"] != 0:
-        raise RuntimeError(f"Lean state-frame regression failed: {output}")
-    tests = root / "formal/experimental/SignatureStateMatchingTests.lean"
-    shutil.copyfile(tests, build / tests.name)
-    summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
-    summary["state_matching_tests"] = run(build / tests.name)
-    save(output / "summary.json", summary)
-    if summary["state_matching_tests"]["return_code"] != 0:
-        raise RuntimeError(f"Lean state-matching regression failed: {output}")
-    tests = root / "formal/experimental/SignatureStateMachineTests.lean"
-    shutil.copyfile(tests, build / tests.name)
-    summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
-    summary["state_machine_tests"] = run(build / tests.name)
-    save(output / "summary.json", summary)
-    if summary["state_machine_tests"]["return_code"] != 0:
-        raise RuntimeError(f"Lean state-machine regression failed: {output}")
-    tests = root / "formal/experimental/SignatureHonestRoutingTests.lean"
-    shutil.copyfile(tests, build / tests.name)
-    summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
-    summary["honest_routing_tests"] = run(build / tests.name)
-    save(output / "summary.json", summary)
-    if summary["honest_routing_tests"]["return_code"] != 0:
-        raise RuntimeError(f"Lean honest-routing regression failed: {output}")
-    tests = root / "formal/experimental/VerifiedStateFlowTests.lean"
-    shutil.copyfile(tests, build / tests.name)
-    summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
-    summary["verified_flow_tests"] = run(build / tests.name)
-    save(output / "summary.json", summary)
-    if summary["verified_flow_tests"]["return_code"] != 0:
-        raise RuntimeError(f"Lean verified-flow regression failed: {output}")
-    tests = root / "formal/experimental/TamarinSurfaceScopeTests.lean"
-    shutil.copyfile(tests, build / tests.name)
-    summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
-    summary["surface_scope_tests"] = run(build / tests.name)
-    save(output / "summary.json", summary)
-    if summary["surface_scope_tests"]["return_code"] != 0:
-        raise RuntimeError(f"Lean Tamarin-surface scope regression failed: {output}")
-    tests = root / "formal/experimental/TamarinSurfaceSubstitutionTests.lean"
-    shutil.copyfile(tests, build / tests.name)
-    summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
-    summary["surface_substitution_tests"] = run(build / tests.name)
-    save(output / "summary.json", summary)
-    if summary["surface_substitution_tests"]["return_code"] != 0:
-        raise RuntimeError(f"Lean Tamarin-surface substitution regression failed: {output}")
-    tests = root / "formal/experimental/TamarinSurfaceRuleExecutionTests.lean"
-    shutil.copyfile(tests, build / tests.name)
-    summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
-    summary["surface_rule_execution_tests"] = run(build / tests.name)
-    save(output / "summary.json", summary)
-    if summary["surface_rule_execution_tests"]["return_code"] != 0:
-        raise RuntimeError(f"Lean Tamarin-surface rule execution regression failed: {output}")
-    tests = root / "formal/experimental/TamarinSurfaceTraceTests.lean"
-    shutil.copyfile(tests, build / tests.name)
-    summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
-    summary["surface_trace_tests"] = run(build / tests.name)
-    save(output / "summary.json", summary)
-    if summary["surface_trace_tests"]["return_code"] != 0:
-        raise RuntimeError(f"Lean Tamarin-surface trace regression failed: {output}")
-    tests = root / "formal/experimental/TamarinSurfaceSignatureBridgeTests.lean"
-    shutil.copyfile(tests, build / tests.name)
-    summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
-    summary["surface_signature_bridge_tests"] = run(build / tests.name)
-    save(output / "summary.json", summary)
-    if summary["surface_signature_bridge_tests"]["return_code"] != 0:
-        raise RuntimeError(f"Lean Tamarin-surface signature bridge regression failed: {output}")
-    tests = root / "formal/experimental/TamarinSurfaceStateBridgeTests.lean"
-    shutil.copyfile(tests, build / tests.name)
-    summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
-    summary["surface_state_bridge_tests"] = run(build / tests.name)
-    save(output / "summary.json", summary)
-    if summary["surface_state_bridge_tests"]["return_code"] != 0:
-        raise RuntimeError(f"Lean Tamarin-surface state bridge regression failed: {output}")
+        if summary["formal_tests"]["return_code"] != 0:
+            raise RuntimeError(f"Lean formal regression failed: {output}")
+        tests = root / "formal/experimental/SignatureStateFramesTests.lean"
+        shutil.copyfile(tests, build / tests.name)
+        summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
+        summary["state_frame_tests"] = run(build / tests.name)
+        save(output / "summary.json", summary)
+        if summary["state_frame_tests"]["return_code"] != 0:
+            raise RuntimeError(f"Lean state-frame regression failed: {output}")
+        tests = root / "formal/experimental/SignatureStateMatchingTests.lean"
+        shutil.copyfile(tests, build / tests.name)
+        summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
+        summary["state_matching_tests"] = run(build / tests.name)
+        save(output / "summary.json", summary)
+        if summary["state_matching_tests"]["return_code"] != 0:
+            raise RuntimeError(f"Lean state-matching regression failed: {output}")
+        tests = root / "formal/experimental/SignatureStateMachineTests.lean"
+        shutil.copyfile(tests, build / tests.name)
+        summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
+        summary["state_machine_tests"] = run(build / tests.name)
+        save(output / "summary.json", summary)
+        if summary["state_machine_tests"]["return_code"] != 0:
+            raise RuntimeError(f"Lean state-machine regression failed: {output}")
+        tests = root / "formal/experimental/SignatureHonestRoutingTests.lean"
+        shutil.copyfile(tests, build / tests.name)
+        summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
+        summary["honest_routing_tests"] = run(build / tests.name)
+        save(output / "summary.json", summary)
+        if summary["honest_routing_tests"]["return_code"] != 0:
+            raise RuntimeError(f"Lean honest-routing regression failed: {output}")
+        tests = root / "formal/experimental/VerifiedStateFlowTests.lean"
+        shutil.copyfile(tests, build / tests.name)
+        summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
+        summary["verified_flow_tests"] = run(build / tests.name)
+        save(output / "summary.json", summary)
+        if summary["verified_flow_tests"]["return_code"] != 0:
+            raise RuntimeError(f"Lean verified-flow regression failed: {output}")
+        tests = root / "formal/experimental/TamarinSurfaceScopeTests.lean"
+        shutil.copyfile(tests, build / tests.name)
+        summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
+        summary["surface_scope_tests"] = run(build / tests.name)
+        save(output / "summary.json", summary)
+        if summary["surface_scope_tests"]["return_code"] != 0:
+            raise RuntimeError(f"Lean Tamarin-surface scope regression failed: {output}")
+        tests = root / "formal/experimental/TamarinSurfaceSubstitutionTests.lean"
+        shutil.copyfile(tests, build / tests.name)
+        summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
+        summary["surface_substitution_tests"] = run(build / tests.name)
+        save(output / "summary.json", summary)
+        if summary["surface_substitution_tests"]["return_code"] != 0:
+            raise RuntimeError(f"Lean Tamarin-surface substitution regression failed: {output}")
+        tests = root / "formal/experimental/TamarinSurfaceRuleExecutionTests.lean"
+        shutil.copyfile(tests, build / tests.name)
+        summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
+        summary["surface_rule_execution_tests"] = run(build / tests.name)
+        save(output / "summary.json", summary)
+        if summary["surface_rule_execution_tests"]["return_code"] != 0:
+            raise RuntimeError(f"Lean Tamarin-surface rule execution regression failed: {output}")
+        tests = root / "formal/experimental/TamarinSurfaceTraceTests.lean"
+        shutil.copyfile(tests, build / tests.name)
+        summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
+        summary["surface_trace_tests"] = run(build / tests.name)
+        save(output / "summary.json", summary)
+        if summary["surface_trace_tests"]["return_code"] != 0:
+            raise RuntimeError(f"Lean Tamarin-surface trace regression failed: {output}")
+        tests = root / "formal/experimental/TamarinSurfaceSignatureBridgeTests.lean"
+        shutil.copyfile(tests, build / tests.name)
+        summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
+        summary["surface_signature_bridge_tests"] = run(build / tests.name)
+        save(output / "summary.json", summary)
+        if summary["surface_signature_bridge_tests"]["return_code"] != 0:
+            raise RuntimeError(f"Lean Tamarin-surface signature bridge regression failed: {output}")
+        tests = root / "formal/experimental/TamarinSurfaceStateBridgeTests.lean"
+        shutil.copyfile(tests, build / tests.name)
+        summary["source_sha256"][tests.name] = hashlib.sha256(tests.read_bytes()).hexdigest()
+        summary["surface_state_bridge_tests"] = run(build / tests.name)
+        save(output / "summary.json", summary)
+        if summary["surface_state_bridge_tests"]["return_code"] != 0:
+            raise RuntimeError(f"Lean Tamarin-surface state bridge regression failed: {output}")
+    if args.prepare_only:
+        save(output / "summary.json", summary)
+        seal_build(root, output, summary, tool)
+        print(output, flush=True)
+        return
     for index, path in enumerate(args.evidence):
+        negatives = NegativeControlBatch(tool, build)
         folder = output / str(index)
         folder.mkdir()
         evidence = json.loads(path.read_text(encoding="utf-8"))
@@ -290,12 +312,12 @@ def main():
                 instruction[field] = {"kind": "atom", "slot": 987654321}
                 negative = folder / f"Negative-{block_index}.lean"
                 write_lean_witness(negative, render_lean_blocks(changed, exported["state_declarations"], exported["machine_segments"], exported["receive_declarations"], exported["message_routes"], exported["fresh_declarations"]))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["negative_controls"].append({"block_index": block_index,
                     "instruction_kind": instruction["kind"], "changed_field": field,
                     "changed": "last actual target instruction operand replaced by a public atom",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(), "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0 and "Tactic `rfl` failed" in failure["stdout"]})
+                    "mismatch_rejected": negatives.expect(failure, "Tactic `rfl` failed")})
         if args.negative_control:
             for scope_index in range(surface_scope_count):
                 changed = deepcopy(exported["surface_scope_rules"])
@@ -306,13 +328,13 @@ def main():
                     exported["machine_segments"], exported["receive_declarations"],
                     exported["message_routes"], exported["fresh_declarations"],
                     exported["verified_flow_projection"], changed))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["surface_scope_negative_controls"].append({
                     "surface_scope_index": scope_index,
                     "changed": "append an unavailable variable slot to conclusion uses",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(),
                     "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0,
+                    "mismatch_rejected": negatives.expect(failure),
                 })
             for substitution_index in range(surface_substitution_count):
                 changed = deepcopy(exported["surface_substitution_rules"])
@@ -325,13 +347,13 @@ def main():
                     exported["message_routes"], exported["fresh_declarations"],
                     exported["verified_flow_projection"], exported["surface_scope_rules"],
                     changed))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["surface_substitution_negative_controls"].append({
                     "surface_substitution_index": substitution_index,
                     "changed": "append an unbound raw conclusion term",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(),
                     "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0,
+                    "mismatch_rejected": negatives.expect(failure),
                 })
             for execution_index in range(surface_rule_execution_count):
                 changed = deepcopy(exported["surface_rule_execution_rules"])
@@ -348,13 +370,13 @@ def main():
                     exported["message_routes"], exported["fresh_declarations"],
                     exported["verified_flow_projection"], exported["surface_scope_rules"],
                     exported["surface_substitution_rules"], changed))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["surface_rule_execution_negative_controls"].append({
                     "surface_rule_execution_index": execution_index,
                     "changed": "append a premise absent from the initial finite fact pool",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(),
                     "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0,
+                    "mismatch_rejected": negatives.expect(failure),
                 })
             if surface_shared_trace_required:
                 changed = deepcopy(exported["surface_shared_trace"])
@@ -369,12 +391,12 @@ def main():
                     exported["verified_flow_projection"], exported["surface_scope_rules"],
                     exported["surface_substitution_rules"],
                     exported["surface_rule_execution_rules"], changed))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["surface_shared_trace_negative_controls"].append({
                     "changed": f"remove delivery for route {removed['route_index']}",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(),
                     "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0,
+                    "mismatch_rejected": negatives.expect(failure),
                 })
                 changed = deepcopy(exported["surface_shared_trace"])
                 enqueue = next(operation for operation in changed["operations"]
@@ -388,12 +410,12 @@ def main():
                     exported["verified_flow_projection"], exported["surface_scope_rules"],
                     exported["surface_substitution_rules"],
                     exported["surface_rule_execution_rules"], changed))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["surface_shared_trace_negative_controls"].append({
                     "changed": "replace the first expected Out message with a different ground atom",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(),
                     "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0,
+                    "mismatch_rejected": negatives.expect(failure),
                 })
 
                 changed_trace = deepcopy(exported["surface_shared_trace"])
@@ -424,12 +446,12 @@ def main():
                     exported["message_routes"], exported["fresh_declarations"],
                     exported["verified_flow_projection"], exported["surface_scope_rules"],
                     exported["surface_substitution_rules"], changed_rules, changed_trace))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["surface_shared_trace_negative_controls"].append({
                     "changed": "sign and deliver a different transcript while Bob verifies the required transcript",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(),
                     "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0,
+                    "mismatch_rejected": negatives.expect(failure),
                 })
             if surface_signature_bridge_required:
                 changed = deepcopy(exported["surface_signature_bridge"])
@@ -443,12 +465,12 @@ def main():
                     exported["surface_substitution_rules"],
                     exported["surface_rule_execution_rules"],
                     exported["surface_shared_trace"], changed))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["surface_signature_bridge_negative_controls"].append({
                     "changed": "change one explicit surface-to-typed message atom projection",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(),
                     "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0,
+                    "mismatch_rejected": negatives.expect(failure),
                 })
         if args.negative_control and exported["blocks"]:
             # Retain the original field for consumers of earlier development runs.
@@ -462,11 +484,11 @@ def main():
                     del changed[block_index]["target_instructions"][instruction_index]
                     negative = folder / f"Negative-guard-{block_index}-{instruction_index}.lean"
                     write_lean_witness(negative, render_lean_blocks(changed, exported["state_declarations"], exported["machine_segments"], exported["receive_declarations"], exported["message_routes"], exported["fresh_declarations"]))
-                    failure = run(negative)
+                    failure = negatives.enqueue(negative)
                     row["guard_negative_controls"].append({"block_index": block_index,
                         "instruction_index": instruction_index, "changed": "remove actual target requireVerified only",
                         "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(), "lean": failure,
-                        "mismatch_rejected": failure["return_code"] != 0 and "Tactic `rfl` failed" in failure["stdout"]})
+                        "mismatch_rejected": negatives.expect(failure, "Tactic `rfl` failed")})
         if args.negative_control:
             flow = exported["verified_flow_projection"]
             if any(operation["kind"] == "emit" for operation in flow["operations"]):
@@ -481,12 +503,11 @@ def main():
                     exported["blocks"], exported["state_declarations"], exported["machine_segments"],
                     exported["receive_declarations"], exported["message_routes"],
                     exported["fresh_declarations"], changed_flow))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["verified_flow_negative_control"] = {
                     "changed": "remove the verification origin from the concrete projected flow",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(), "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0
-                        and "Tactic `decide` proved that the proposition" in failure["stdout"]}
+                    "mismatch_rejected": negatives.expect(failure, "Tactic `decide` proved that the proposition")}
             for binding_index, binding in enumerate(exported["transcript_bindings"]):
                 changed = deepcopy(exported["blocks"])
                 expression = changed[binding["block_index"]]["target_instructions"][binding["instruction_index"]]["expression"]
@@ -498,12 +519,12 @@ def main():
                     expression["right"] = {"kind": "atom", "slot": len(exported["value_slots"]) + 1}
                 negative = folder / f"Negative-transcript-{binding_index}.lean"
                 write_lean_witness(negative, render_lean_blocks(changed, exported["state_declarations"], exported["machine_segments"], exported["receive_declarations"], exported["message_routes"], exported["fresh_declarations"]))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["transcript_negative_controls"].append({"binding_index": binding_index,
                     "block_index": binding["block_index"], "instruction_index": binding["instruction_index"],
                     "changed": "swap target tuple operands, or replace one repeated operand only",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(), "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0 and "Tactic `rfl` failed" in failure["stdout"]})
+                    "mismatch_rejected": negatives.expect(failure, "Tactic `rfl` failed")})
             for route_index in range(len(exported["state_declarations"])):
                 for field in ["owner", "field_layout", "reference_origin"]:
                     changed = deepcopy(exported["state_declarations"])
@@ -524,10 +545,10 @@ def main():
                             refs.append({"kind": "boundVariable", "slot": 987654321})
                     negative = folder / f"Negative-state-{route_index}-{field}.lean"
                     write_lean_witness(negative, render_lean_blocks(exported["blocks"], changed, exported["machine_segments"], exported["receive_declarations"], exported["message_routes"], exported["fresh_declarations"]))
-                    failure = run(negative)
+                    failure = negatives.enqueue(negative)
                     row["state_negative_controls"].append({"state_declaration_index": route_index, "changed_field": field,
                         "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(), "lean": failure,
-                        "mismatch_rejected": failure["return_code"] != 0 and "Tactic `rfl` failed" in failure["stdout"]})
+                        "mismatch_rejected": negatives.expect(failure, "Tactic `rfl` failed")})
             for segment_index, segment in enumerate(exported["machine_segments"]):
                 changed = deepcopy(exported["machine_segments"])
                 items = changed[segment_index]["target_items"]
@@ -538,22 +559,22 @@ def main():
                 del items[removed]
                 negative = folder / f"Negative-machine-{segment_index}.lean"
                 write_lean_witness(negative, render_lean_blocks(exported["blocks"], exported["state_declarations"], changed, exported["receive_declarations"], exported["message_routes"], exported["fresh_declarations"]))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["machine_negative_controls"].append({"segment_index": segment_index,
                     "changed": f"remove one target {removed_kind} operation from the finite segment only",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(), "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0 and "Tactic `rfl` failed" in failure["stdout"]})
+                    "mismatch_rejected": negatives.expect(failure, "Tactic `rfl` failed")})
             for receive_index in range(len(exported["receive_declarations"])):
                 changed = deepcopy(exported["receive_declarations"])
                 changed[receive_index]["target_pattern_actual"] = {"kind": "atom", "slot": 987654321}
                 negative = folder / f"Negative-receive-{receive_index}.lean"
                 write_lean_witness(negative, render_lean_blocks(exported["blocks"], exported["state_declarations"],
                                                                  exported["machine_segments"], changed, exported["message_routes"], exported["fresh_declarations"]))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["receive_negative_controls"].append({"receive_declaration_index": receive_index,
                     "changed": "replace independently extracted actual In pattern with a different atom",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(), "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0 and "Tactic `rfl` failed" in failure["stdout"]})
+                    "mismatch_rejected": negatives.expect(failure, "Tactic `rfl` failed")})
             for fresh_index in range(len(exported["fresh_declarations"])):
                 changed = deepcopy(exported["fresh_declarations"])
                 changed[fresh_index]["target_slot"] += 1
@@ -561,22 +582,23 @@ def main():
                 write_lean_witness(negative, render_lean_blocks(
                     exported["blocks"], exported["state_declarations"], exported["machine_segments"],
                     exported["receive_declarations"], exported["message_routes"], changed))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["fresh_negative_controls"].append({"fresh_declaration_index": fresh_index,
                     "changed": "replace independently extracted actual Fr slot with a different slot",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(), "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0 and "Tactic `rfl` failed" in failure["stdout"]})
+                    "mismatch_rejected": negatives.expect(failure, "Tactic `rfl` failed")})
             for route_index in range(len(exported["message_routes"])):
                 changed = deepcopy(exported["message_routes"])
                 changed[route_index]["target_send_pattern_actual"] = {"kind": "atom", "slot": 987654321}
                 negative = folder / f"Negative-message-route-{route_index}.lean"
                 write_lean_witness(negative, render_lean_blocks(exported["blocks"], exported["state_declarations"],
                                                                  exported["machine_segments"], exported["receive_declarations"], changed, exported["fresh_declarations"]))
-                failure = run(negative)
+                failure = negatives.enqueue(negative)
                 row["message_route_negative_controls"].append({"message_route_index": route_index,
                     "changed": "replace independently extracted actual Out pattern with a different atom",
                     "source_sha256": hashlib.sha256(negative.read_bytes()).hexdigest(), "lean": failure,
-                    "mismatch_rejected": failure["return_code"] != 0 and "Tactic `rfl` failed" in failure["stdout"]})
+                    "mismatch_rejected": negatives.expect(failure, "Tactic `rfl` failed")})
+        negatives.finish(row)
         summary["cases"].append(row)
         save(output / "summary.json", summary)
         print(json.dumps({k: row[k] for k in ["blocks", "covered_operations", "boundary_operations", "candidate_block_proofs_checked"]}), flush=True)

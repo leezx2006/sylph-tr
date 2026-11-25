@@ -11,7 +11,12 @@ from sylph_tr.hashing import canonical_sha256
 
 
 def cases():
-    return json.loads((Path(__file__).resolve().parents[2] / "configs/signature-goal-v3-positive-20260904.json").read_text(encoding="utf-8"))["cases"]
+    rows = json.loads((Path(__file__).resolve().parents[2] / "configs/signature-goal-v3-positive-20260904.json").read_text(encoding="utf-8"))["cases"]
+    # Current baseline tests declare registration explicitly. The frozen
+    # historical experiment configuration is preserved and is not rerun here.
+    for row in rows:
+        row['signature_goal']['key_initialization'] = 'repeatable'
+    return rows
 
 
 def compose(goal):
@@ -19,7 +24,7 @@ def compose(goal):
     return compose_signature_goal_fixed_baseline(goal)
 
 
-@pytest.mark.parametrize("index,rounds", [(0, 2), (1, 3), (2, 2), (3, 3), (4, 3)])
+@pytest.mark.parametrize("index,rounds", [(0, 2), (2, 2), (3, 3)])
 def test_fixed_goal_baseline_uses_no_search_or_target_topology(index, rounds, monkeypatch):
     def forbidden(*args, **kwargs):
         raise AssertionError("fixed baseline must not use a searched solution")
@@ -42,6 +47,35 @@ def test_fixed_goal_baseline_uses_no_search_or_target_topology(index, rounds, mo
     assert environment["security_goals"] == result["goal_requirement_environment"]["security_goals"]
     projection = compile_semantic_action_plan(result["semantic_action_plan"], environment)
     assert projection["compiled_protocol"]["local_derivability"]["passed"]
+
+
+@pytest.mark.parametrize("index", [1, 4])
+def test_fixed_baseline_carries_prechallenge_values_without_rebinding_them(index):
+    goal = cases()[index]["signature_goal"]
+    original = deepcopy(goal)
+    result = compose(goal)
+    assert result["supported"] is True, result.get("diagnostics")
+    environment = result["augmented_requirement_environment"]
+    response = next(message for message in environment["messages"] if message["sender"] == goal["signer"]
+                    and "HostSignatureEvidence" in message["fields"])
+    pending = next(state for state in environment["states"] if state["owner"] == goal["verifier"])
+    for ref in goal["before_challenge"]:
+        assert ref in pending["fields"]
+        assert ref not in response["fields"]
+    projection = compile_semantic_action_plan(result["semantic_action_plan"], environment)
+    assert projection["compiled_protocol"]["local_derivability"]["passed"] is True
+    assert environment["security_goals"] == result["goal_requirement_environment"]["security_goals"]
+    assert result["proof_authority"] == "none"
+    assert goal == original
+
+
+def test_historical_goal_without_registration_policy_requires_clarification():
+    goal = cases()[0]["signature_goal"]
+    goal.pop("key_initialization")
+    result = compose(goal)
+    assert result["supported"] is False
+    assert "needs_clarification" in result["diagnostics"][0]["message"]
+    assert "semantic_action_plan" not in result
 
 
 @pytest.mark.parametrize("change", [{"commit_order": "before_verification"}, {"freshness_allowed": False},

@@ -8,31 +8,50 @@ for Seal, stable rejection, and Finish checkpoints rather than token-level use.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
+import json
+import math
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from typing import Iterable
+import threading
+import time
+import uuid
+from typing import Callable, Iterable
 
-from sylph_tr.generation.direct_tamarin_state import DirectTamarinState
-from sylph_tr.generation.direct_tamarin_types import App1Term
-from sylph_tr.generation.direct_tamarin_types import App2Term
-from sylph_tr.generation.direct_tamarin_types import FactKind
-from sylph_tr.generation.direct_tamarin_types import FactOccurrence
-from sylph_tr.generation.direct_tamarin_types import PairTerm
-from sylph_tr.generation.direct_tamarin_types import PublicConstantTerm
-from sylph_tr.generation.direct_tamarin_types import RuleFragment
-from sylph_tr.generation.direct_tamarin_types import RulePosition
-from sylph_tr.generation.direct_tamarin_types import TamSort
-from sylph_tr.generation.direct_tamarin_types import TamTerm
-from sylph_tr.generation.direct_tamarin_types import VariableTerm
-from sylph_tr.generation.stable_certificates import StableCertificate
-from sylph_tr.generation.stable_certificates import StableCertificateKind
+from sylph_tr.domain.msr_state import DirectTamarinState
+from sylph_tr.domain.msr_types import App1Term
+from sylph_tr.domain.msr_types import App2Term
+from sylph_tr.domain.msr_types import FactKind
+from sylph_tr.domain.msr_types import FactOccurrence
+from sylph_tr.domain.msr_types import PairTerm
+from sylph_tr.domain.msr_types import PublicConstantTerm
+from sylph_tr.domain.msr_types import RuleFragment
+from sylph_tr.domain.msr_types import RulePosition
+from sylph_tr.domain.msr_types import TamSort
+from sylph_tr.domain.msr_types import TamTerm
+from sylph_tr.domain.msr_types import VariableTerm
+from sylph_tr.verification.static_certificates import StableCertificate
+from sylph_tr.verification.static_certificates import StableCertificateKind
 
 
 class LeanKernelError(RuntimeError):
     """The proved kernel could not be executed or disagreed with the adapter."""
+
+    def __init__(self, message: str, *, status: str = "tool_error", execution=None):
+        super().__init__(message)
+        self.status = status
+        self.execution = execution
+
+
+def render_probe_source(declarations: str, expression: str) -> str:
+    """Shared trusted transport wrapper; callers own the closed declarations."""
+    return ("import Lean\nimport SylphTRFormal\nopen SylphTRFormal\n\n"
+            f"{declarations}\n\n"
+            '#eval ("SYLPH_TR_LEAN_VERSION:" ++ Lean.versionString)\n'
+            f"#eval {expression}\n")
 
 
 def _lean_bool(value: bool) -> str:
@@ -179,73 +198,132 @@ class LeanKernelClient:
         timeout_seconds: float = 30.0,
     ) -> "LeanKernelClient":
         root = Path(formal_root) if formal_root is not None else Path(__file__).resolve().parents[3] / "formal"
-        candidate = lake_path
+        current = os.environ.get("SYLPH_TR_LEAN_LAKE_PATH", "").strip()
+        legacy = os.environ.get("SYLPH_TR_LAKE_PATH", "").strip()
+        if lake_path is None and current and legacy and Path(current).resolve() != Path(legacy).resolve():
+            raise LeanKernelError("conflicting host Lean tool configuration", status="configuration_conflict")
+        candidate = lake_path or current or legacy or None
         if candidate is None and os.environ.get("ELAN_HOME"):
             elan_lake = Path(os.environ["ELAN_HOME"]) / "bin" / ("lake.exe" if os.name == "nt" else "lake")
             if elan_lake.is_file():
                 candidate = str(elan_lake)
         candidate = candidate or shutil.which("lake")
         if candidate is None:
+            configured_wrapper = root.parent / "tools" / "environment" / "lake-wsl.cmd"
+            if os.name == "nt" and configured_wrapper.is_file():
+                candidate = str(configured_wrapper)
+        if candidate is None:
             raise LeanKernelError("lake was not found; provide lake_path or ELAN_HOME")
         if not (root / "lakefile.toml").is_file():
             raise LeanKernelError("formal_root does not contain the Lean project")
         return cls(root.resolve(), str(Path(candidate).resolve()), timeout_seconds)
 
-    def _evaluate_bool(self, declarations: str, expression: str) -> bool:
-        source = (
-            "import SylphTRFormal\n"
-            "open SylphTRFormal\n\n"
-            f"{declarations}\n\n"
-            f"#eval {expression}\n"
-        )
+    def checker_identity(self) -> dict:
+        """Current source/compiled artifact identity, never a cached authority flag.
+
+        The configured executable may be a wrapper. Its bytes and sibling script
+        are recorded; a version probe below records the actual invoked Lean.
+        Remote wrapper targets and the OS remain explicit trusted dependencies.
+        """
+        from sylph_tr.hashing import canonical_sha256
+        paths = [self.formal_root / "lean-toolchain", self.formal_root / "lakefile.toml",
+                 Path(__file__), Path(__file__).with_name("lean_transport.py"),
+                 Path(__file__).with_name("lean_wsl_transport.py"), Path(self.lake_path)]
+        wrapper = Path(self.lake_path).with_suffix(".ps1")
+        if wrapper.is_file():
+            paths.append(wrapper)
+        supervisor = wrapper.with_name("lean_process_supervisor.py")
+        if wrapper.name.lower() == "lake-wsl.ps1" and supervisor.is_file():
+            paths.append(supervisor)
+        paths.extend(self.formal_root.rglob("*.lean"))
+        paths.extend((self.formal_root / ".lake" / "build" / "lib" / "lean").rglob("*.olean"))
+        records = []
+        for path in sorted(set(paths), key=str):
+            if not path.is_file():
+                raise LeanKernelError(f"Lean checker identity input missing: {path}", status="unavailable")
+            records.append({"path": str(path.resolve()), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+        body = {"schema_version": "sylph-tr.lean-checker-identity/1.0", "files": records,
+                "toolchain": (self.formal_root / "lean-toolchain").read_text(encoding="utf-8").strip(),
+                "lake_path": self.lake_path,
+                "boundary": "Source/olean and configured transport bytes; remote tool executable and OS remain in the TCB"}
+        return {**body, "identity_sha256": canonical_sha256(body)}
+
+    def evaluate_bool_checked(self, declarations: str, expression: str, *, cancelled: Callable[[], bool] | None = None,
+                              timeout_seconds: float | None = None) -> dict:
+        """Execute a closed kernel query with deadline, cancellation and identity.
+
+        False is a checked Boolean result. Timeout, missing tools, cancellation
+        and malformed output raise distinct failures and never become False.
+        """
+        from sylph_tr.execution.budget import check_execution_deadline
+        from sylph_tr.runtime.providers.cancellable_process import run_cancellable_process
+        from sylph_tr.runtime.workflow.task_runtime import TaskCancelledError
+        check_execution_deadline()
+        if cancelled is not None and cancelled():
+            error = TaskCancelledError("Lean kernel check cancelled before dispatch")
+            error.execution = {"status": "cancelled", "kernel_process_calls": 0}
+            raise error
+        for limit in (self.timeout_seconds, timeout_seconds):
+            if limit is not None and (type(limit) not in (int, float) or not math.isfinite(limit) or limit <= 0):
+                raise LeanKernelError("Lean timeout must be finite and positive", status="invalid_input")
+        if not isinstance(declarations, str) or not isinstance(expression, str) or not expression.strip():
+            raise LeanKernelError("Lean probe requires declarations and a Boolean expression", status="invalid_input")
+        source = render_probe_source(declarations, expression)
+        identity = self.checker_identity()
+        from sylph_tr.verification.lean_transport import run_lean_command
         with tempfile.TemporaryDirectory(prefix="sylph-tr-lean-probe-") as temporary:
             probe = Path(temporary) / "Probe.lean"
             probe.write_text(source, encoding="utf-8", newline="\n")
-            child_environment = os.environ.copy()
-            lake_path = Path(self.lake_path)
-            if lake_path.parent.name.lower() == "bin":
-                inferred_elan_home = lake_path.parent.parent
-                if (inferred_elan_home / "toolchains").is_dir():
-                    child_environment.setdefault("ELAN_HOME", str(inferred_elan_home))
             try:
-                completed = subprocess.run(
-                    [self.lake_path, "env", "lean", str(probe)],
-                    cwd=self.formal_root,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    timeout=self.timeout_seconds,
-                    check=False,
-                    env=child_environment,
-                )
-            except (OSError, subprocess.SubprocessError) as exc:
-                raise LeanKernelError(f"Lean probe execution failed: {exc}") from exc
+                completed, execution = run_lean_command(self, [str(probe)], cancelled=cancelled,
+                                                       timeout_seconds=timeout_seconds)
+            except (LeanKernelError, TaskCancelledError) as exc:
+                if isinstance(getattr(exc, "execution", None), dict):
+                    exc.execution["probe_sha256"] = hashlib.sha256(source.encode("utf-8")).hexdigest()
+                raise
+        execution["probe_sha256"] = hashlib.sha256(source.encode("utf-8")).hexdigest()
+        if self.checker_identity() != identity:
+            execution["status"] = "identity_changed"
+            raise LeanKernelError("Lean checker identity changed during execution", status="identity_changed", execution=execution)
         if completed.returncode != 0:
-            raise LeanKernelError(
-                "Lean probe failed:\n" + completed.stdout + "\n" + completed.stderr
-            )
+            execution["status"] = "abnormal_exit"
+            raise LeanKernelError("Lean probe failed:\n" + completed.stdout + "\n" + completed.stderr,
+                                  status="abnormal_exit", execution=execution)
         values = [line.strip() for line in completed.stdout.splitlines() if line.strip() in {"true", "false"}]
+        versions = [line.strip().strip('"').split(":", 1)[1] for line in completed.stdout.splitlines()
+                    if line.strip().strip('"').startswith("SYLPH_TR_LEAN_VERSION:")]
         if len(values) != 1:
-            raise LeanKernelError("Lean probe did not return exactly one Boolean result")
-        return values[0] == "true"
+            raise LeanKernelError("Lean probe did not return exactly one Boolean result", status="invalid_output", execution=execution)
+        if len(versions) != 1 or not versions[0]:
+            raise LeanKernelError("Lean probe did not return its actual Lean version", status="invalid_output", execution=execution)
+        expected = (self.formal_root / "lean-toolchain").read_text(encoding="utf-8").strip().rsplit(":v", 1)[-1]
+        if versions[0] != expected:
+            execution.update(status="version_mismatch", lean_version=versions[0], expected_version=expected)
+            raise LeanKernelError("actual Lean version differs from pinned toolchain", status="version_mismatch", execution=execution)
+        execution["lean_version"] = versions[0]
+        execution["status"] = "checked"
+        return {"status": "checked", "value": values[0] == "true", "probe_sha256": execution["probe_sha256"],
+                "checker_identity": identity, "execution": execution}
+
+    def _evaluate_bool(self, declarations: str, expression: str, *, cancelled=None) -> bool:
+        return self.evaluate_bool_checked(declarations, expression, cancelled=cancelled)["value"]
 
     def static_good(self, state: DirectTamarinState) -> bool:
         declarations = f"def probeState : PartialTheory := {_lean_state(state)}"
         return self._evaluate_bool(declarations, "staticGoodB probeState.materialize")
 
-    def commit_allowed(self, state: DirectTamarinState, fragment: RuleFragment) -> bool:
+    def commit_allowed(self, state: DirectTamarinState, fragment: RuleFragment, *, cancelled=None) -> bool:
         declarations = (
             f"def probeState : PartialTheory := {_lean_state(state)}\n"
             f"def probeFragment : RuleFragment := {_lean_fragment(fragment)}"
         )
-        return self._evaluate_bool(declarations, "commitAllowedB probeState probeFragment")
+        return self._evaluate_bool(declarations, "commitAllowedB probeState probeFragment", cancelled=cancelled)
 
-    def ready_to_finish(self, state: DirectTamarinState) -> bool:
+    def ready_to_finish(self, state: DirectTamarinState, *, cancelled=None) -> bool:
         declarations = f"def probeState : PartialTheory := {_lean_state(state)}"
-        return self._evaluate_bool(declarations, "readyToFinishB probeState")
+        return self._evaluate_bool(declarations, "readyToFinishB probeState", cancelled=cancelled)
 
-    def contract_covered(self, state: DirectTamarinState) -> bool:
+    def contract_covered(self, state: DirectTamarinState, *, cancelled=None) -> bool:
         declarations = (
             f"def probeState : PartialTheory := {_lean_state(state)}\n"
             f"def probeContract : ProtocolContract := {_lean_contract(state)}"
@@ -253,19 +331,33 @@ class LeanKernelClient:
         return self._evaluate_bool(
             declarations,
             "contractCoveredB probeState.materialize probeContract",
+            cancelled=cancelled,
         )
 
     def verify_certificate(
         self, state: DirectTamarinState, certificate: StableCertificate
     ) -> bool:
+        return self.verify_certificate_checked(state, certificate)["value"]
+
+    def verify_certificate_checked(self, state: DirectTamarinState, certificate: StableCertificate, *, cancelled=None, timeout_seconds=None) -> dict:
         declarations = (
             f"def probeState : PartialTheory := {_lean_state(state)}\n"
             f"def probeCertificate : StableErrorCert := {_lean_certificate(state, certificate)}"
         )
-        return self._evaluate_bool(
+        return self.evaluate_bool_checked(
             declarations,
             "verifyStableErrorCert probeState probeCertificate",
+            cancelled=cancelled,
+            timeout_seconds=timeout_seconds,
         )
 
 
-__all__ = ["LeanKernelClient", "LeanKernelError"]
+def verify_checker_identity(snapshot, *, formal_root=None, lake_path=None) -> bool:
+    """Recompute host-selected identity; never open paths from untrusted input."""
+    try:
+        return snapshot == LeanKernelClient.discover(formal_root=formal_root, lake_path=lake_path).checker_identity()
+    except (OSError, ValueError, LeanKernelError):
+        return False
+
+
+__all__ = ["LeanKernelClient", "LeanKernelError", "render_probe_source", "verify_checker_identity"]

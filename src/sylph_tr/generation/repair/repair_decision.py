@@ -17,7 +17,7 @@ import re
 from typing import Any, Mapping, Sequence
 
 from sylph_tr.constraints import make_verifier_constraint
-from sylph_tr.generation.json_schema import validate_json_schema
+from sylph_tr.domain.json_schema import validate_json_schema
 from sylph_tr.compiler.property_ast import compile_property_ast
 from sylph_tr.compiler.variable_origin import analyze_theory_variable_origins
 from sylph_tr.generation.search.vost import apply_typed_patch
@@ -35,6 +35,7 @@ FORBIDDEN_MODEL_FIELDS = frozenset(
         "model_spthy", "passed", "proof_status", "required_revalidation_gates",
         "return_code", "source_sha256", "status", "typed_patch", "unit_ast",
         "verified", "verdict",
+        "proof_authority", "classification", "semantic_preservation_proved", "invalidated_evidence",
     }
 )
 
@@ -88,6 +89,14 @@ class RepairTemplate:
 
     def payload(self) -> dict[str, Any]:
         value = asdict(self)
+        value['semantic_contract'] = {
+            'classification': 'representation_preserving' if self.backend_only else 'modeling_correction',
+            'preservation_scope': 'frozen contract observations, not all traces of an erroneous model',
+            'requires_actual_delta_and_postcondition_checks': True,
+            'requires_new_candidate_identity': not self.backend_only,
+            'evidence_reuse': 'none_without_a_checked_dependency_preservation_result',
+            'protocol_redesign': 'requires_explicit_authorized_revision',
+        }
         if not value["preconditions"]:
             value["preconditions"] = (
                 "failure code is compatible",

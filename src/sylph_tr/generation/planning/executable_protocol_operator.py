@@ -16,11 +16,11 @@ from typing import Any, Callable, Mapping, Sequence
 
 from sylph_tr.hashing import canonical_sha256
 
-from sylph_tr.generation.planning.semantic_action_plan import REQUIREMENT_ENVIRONMENT_VERSION
-from sylph_tr.generation.planning.semantic_action_plan import SEMANTIC_ACTION_PLAN_VERSION
-from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
-from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
-from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
+from sylph_tr.domain.semantic_types import REQUIREMENT_ENVIRONMENT_VERSION
+from sylph_tr.domain.semantic_types import SEMANTIC_ACTION_PLAN_VERSION
+from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
 
 
 EXECUTABLE_OPERATOR_VERSION = "sylph-tr.executable-protocol-operator/1.0"
@@ -833,12 +833,16 @@ def compose_signed_challenge_vertical_slice(
             _append_unique(challenge_fields, [component])
             _append_unique(state["fields"], [component])
         elif creator == signer:
-            _append_unique(response_fields, [component])
             if (
                 prerequisite_message is not None
                 and component in prerequisite_fields
             ):
+                # This value is already bound by the request and carried in
+                # the verifier's continuation. Rebinding it from the response
+                # would require an unsupported state/network correspondence.
                 _append_unique(state["fields"], [component])
+            else:
+                _append_unique(response_fields, [component])
         else:
             diagnostics.append(
                 _diagnostic(

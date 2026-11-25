@@ -15,10 +15,101 @@ from sylph_tr.acceptance.strict_verdict import guarded_public_dict
 from sylph_tr.acceptance.workflow_projection import project_generation_pipeline
 from sylph_tr.acceptance.workflow_projection import workflow_acceptance
 from sylph_tr.obligations import SEARCH_ABLATION_SCHEMA_VERSION
+from sylph_tr.hashing import canonical_sha256
 
 
 DEFAULT_CODEX_REASONING_EFFORT = "low"
 GENERATION_PROMPT_VERSION = "phase4-typed-dsl-patch/2.0"
+
+
+def _canonical_kernel_projection(result):
+    """Public outcome only; numeric witnesses and host execution paths stay local."""
+    report = result.get("canonical_kernel_check")
+    if not isinstance(report, Mapping):
+        return None
+    fields = ("schema_version", "profile", "status", "passed", "applicable", "binding",
+              "static_kernel", "source_target", "formal_reflection", "kernel_authority",
+              "full_refinement_proved", "protocol_security_proved",
+              "natural_language_fidelity_proved")
+    public = {key: deepcopy(report[key]) for key in fields if key in report}
+    trace = report.get("trace_refinement")
+    if isinstance(trace, Mapping):
+        # Include the theorem domain and remaining duties with the outcome;
+        # exposing a bare success flag would hide its conditional scope.
+        trace_fields = ("schema_version", "profile", "scope", "checked", "passed",
+                        "kernel_checked", "all_traces_correspond", "proof_form",
+                        "closed_proof_artifact", "witness_sha256", "coverage",
+                        "preconditions", "official_Tamarin_refinement",
+                        "source_DSL_refinement", "protocol_security_proved",
+                        "discharged_blockers", "remaining")
+        public["trace_refinement"] = {key: deepcopy(trace[key]) for key in trace_fields if key in trace}
+        registration = trace.get("registration_provenance")
+        if isinstance(registration, Mapping):
+            registration_fields = ("schema_version", "kernel_checked", "registration_count",
+                                   "witness_sha256", "scope", "typed_key_feature_discharged",
+                                   "discharged_blockers")
+            public["trace_refinement"]["registration_provenance"] = {
+                key: deepcopy(registration[key]) for key in registration_fields if key in registration}
+    bidirectional = report.get("bidirectional_refinement")
+    if isinstance(bidirectional, Mapping):
+        fields = ("schema_version", "profile", "checked", "passed", "kernel_checked",
+                  "layers", "message_theory_equivalence", "attacker_deduction_equivalence",
+                  "direction", "theorem", "witness_sha256", "coverage", "contract",
+                  "registration_policies", "registration_policy_equivalence", "shared_registration_origin",
+                  "actual_bytes_binding", "full_compiler_correctness_proved",
+                  "protocol_security_proved", "discharged_blockers", "remaining")
+        public["bidirectional_refinement"] = {
+            key: deepcopy(bidirectional[key]) for key in fields if key in bidirectional}
+    # Tool errors may embed commands, host paths and full Lean output. Keep
+    # these in the local signed report; a public status is not a debug log.
+    messages = {
+        "passed": "The declared static kernel checks passed.",
+        "rejected": "The candidate failed an independent kernel obligation.",
+        "unsupported": "The candidate requires semantics outside this kernel profile.",
+        "dependency_unavailable": "The configured kernel could not complete the check.",
+        "cancelled": "The kernel check was cancelled.",
+    }
+    status = report.get("status")
+    if not isinstance(status, str):
+        status = "invalid_report"
+    public["diagnostics"] = ([{
+        "code": "canonical_kernel." + (status if status in messages else "invalid_report"),
+        "message": messages.get(status, "No valid kernel check result is available."),
+    }] if report.get("diagnostics") else [])
+    return public
+
+
+def _retrieval_delivery_projection(result):
+    """Keep retrieval preparation separate from actual provider wire evidence."""
+    rows = []
+    for context in result.get('retrieval_search_audit', []):
+        if context.get('prompt_context') is None:
+            continue
+        binding = context.get('binding', {})
+        packet = context.get('retrieval', {})
+        calls, unbound_calls = [], []
+        for record in result.get('model_call_records', []):
+            delivered = record.get('canonical_guidance_delivery')
+            if (isinstance(delivered, Mapping) and delivered.get('candidate_id') == binding.get('candidate_id')
+                    and delivered.get('retrieval_packet_sha256') == packet.get('retrieval_sha256')):
+                projected = {'model_call_id': record.get('model_call_id', record.get('call_id')),
+                    'provider': record.get('provider', 'deepseek'), **deepcopy(delivered)}
+                bound = (delivered.get('phase') == binding.get('phase')
+                    and delivered.get('prepared_context_sha256') == context.get('delivery', {}).get('prompt_context_sha256')
+                    and delivered.get('retrieval_context_bound') is True
+                    and delivered.get('prepared_context_matches_actual') is True
+                    and delivered.get('actual_context_sha256') == canonical_sha256(delivered.get('prompt_context'))
+                    and delivered.get('actual_context_sha256') == context.get('delivery', {}).get('prompt_context_sha256'))
+                projected['binding_status'] = 'verified' if bound else 'mismatch'
+                (calls if bound else unbound_calls).append(projected)
+        rows.append({'phase': binding.get('phase'), 'availability': deepcopy(context.get('availability')),
+            'channels': deepcopy(packet.get('channels', {})),
+            'preparation': deepcopy(context.get('delivery')),
+            'prepared_prompt_context': deepcopy(context['prompt_context']),
+            'delivery_state': 'binding_mismatch' if unbound_calls else 'sent_to_provider' if any(c['status'] == 'sent_to_provider' for c in calls)
+                else 'request_attempted' if any(c['status'] == 'request_attempted' for c in calls) else 'not_sent',
+            'model_calls': calls, 'unbound_model_calls': unbound_calls})
+    return rows
 
 
 def generation_workflow_beam_width(
@@ -487,6 +578,9 @@ class SemanticActionWorkflowPayload:
     executable_operator_mode: bool = True
     operator_cegis_enabled: bool = True
     text_rag_enabled: bool = True
+    retrieval_scope: str = "public_and_atomic"
+    candidate_generation: dict[str, Any] = field(default_factory=lambda: {"provider": "compiler"})
+    candidate_requirement_plan: dict[str, Any] | None = None
     requirement_checkpoint: dict[str, Any] | None = None
     semantic_action_checkpoint: dict[str, Any] | None = None
     retry_of: str | None = None
@@ -519,6 +613,7 @@ class SemanticActionWorkflowPayload:
                 "clarification_id": self.clarification_id,
                 "fixed_semantic_action_plan": deepcopy(self.fixed_semantic_action_plan),
                 "requirement_checkpoint": deepcopy(self.requirement_checkpoint),
+                "candidate_requirement_plan": deepcopy(self.candidate_requirement_plan),
                 "semantic_action_checkpoint": deepcopy(
                     self.semantic_action_checkpoint
                 ),
@@ -540,6 +635,8 @@ class SemanticActionWorkflowPayload:
                 "operator_cegis_enabled": self.operator_cegis_enabled,
                 "repair_policy": deepcopy(self.repair_policy),
                 "text_rag_enabled": self.text_rag_enabled,
+                "retrieval_scope": self.retrieval_scope,
+                "candidate_generation": deepcopy(self.candidate_generation),
                 "model_output_authority": (
                     "none_frozen_model" if self.fixed_semantic_action_plan is not None else
                     "closed_signature_goal_only" if self.signature_goal_mode else "semantic_actions_only"
@@ -555,12 +652,14 @@ class SemanticActionWorkflowPayload:
                 "semantic_fidelity_passed AND executability_proved AND security_goal_proved"
             ),
             "requirement_stage": result.get("requirement_stage"),
+            "legacy_semantics_review": deepcopy(result.get('legacy_semantics_review')),
             "common_goal_review": deepcopy(result.get("common_goal_review")),
             "source_admission": deepcopy(result.get("source_admission")),
             "document_contract_check": deepcopy(result.get("document_contract_check")),
             "repair_policy": deepcopy(result.get("repair_policy")),
             "experimental_features": deepcopy(result.get("experimental_features", [])),
             "certification_blockers": deepcopy(result.get("certification_blockers", [])),
+            "canonical_kernel_check": _canonical_kernel_projection(result),
             "analysis_complete": result.get("analysis_complete") is True,
             "attack_found": result.get("attack_found") is True,
             "proof_outcome_counts": deepcopy(result.get("proof_outcome_counts", {})),
@@ -569,9 +668,13 @@ class SemanticActionWorkflowPayload:
             "evaluation_run_id": result.get("evaluation_run_id", result.get("run_id")),
             "fidelity_review_lineage": deepcopy(result.get("fidelity_review_lineage")),
             "semantic_action_plan": result.get("semantic_action_plan"),
+            "lora_generation": deepcopy(result.get("lora_generation")),
+            "candidate_evidence_manifest": deepcopy(result.get("candidate_evidence_manifest")),
             "requirement_semantic_plan": result.get("requirement_semantic_plan"),
             "requirement_elaboration": result.get("requirement_elaboration"),
+            "source_compiler_lineage": result.get("source_compiler_lineage"),
             "semantic_action_repairs": result.get("semantic_action_repairs", []),
+            "repair_statistics": deepcopy(result.get("repair_statistics")),
             "semantic_action_global_repairs": result.get(
                 "semantic_action_global_repairs", []
             ),
@@ -585,6 +688,7 @@ class SemanticActionWorkflowPayload:
             "verifier_configuration": result.get("verifier_configuration"),
             "semantic_fidelity": result.get("semantic_fidelity"),
             "rag_isolation": result.get("rag_isolation"),
+            "retrieval_delivery": _retrieval_delivery_projection(result),
             "retrieval": result.get("retrieval"),
             "operator_composition": result.get("operator_composition"),
             "search_budget": deepcopy(result.get("search_budget")),

@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ensureLocalSession } from "./lib/local-session";
+import { useTaskPolling } from "./lib/useTaskPolling";
+import { parseFidelityEnvelope, retrievalDeliveryLabel } from "./lib/workflowContract";
 import { workflowResultDisplay, executionResultDisplay, invalidateCachedVerdict, type StrictVerdictCarrier } from "./lib/strictVerdict";
-import { fileToBase64, SylphApi, textToBase64 } from "./lib/api";
+import { ApiError, fileToBase64, SylphApi, textToBase64 } from "./lib/api";
 import { frozenDocumentModelRequest, parseFrozenDocumentModel, type FrozenDocumentModel } from "./lib/frozenDocumentModel";
 import { clarifiedWorkflowInput, reviewedNaturalLanguageInput, type ClarificationRecord } from "./lib/requirementClarification";
 import { RequirementClarification } from "./components/RequirementClarification";
 import { ProtocolRequirementReview } from "./components/ProtocolRequirementReview";
+import {LoraCandidateControl, LoraExecutionReport} from "./components/LoraCandidate";
+import {loraCandidateInput} from "./lib/loraCandidate";
 import {
   EmptyState,
   ErrorNotice,
@@ -19,7 +22,12 @@ import {
 } from "./components/Primitives";
 import { GraphPathList, WorkflowPipelineView } from "./components/WorkflowPipeline";
 import { LegacyV3History } from "./components/LegacyV3History";
-import { TaskStudio } from "./components/TaskStudio";
+import { TaskStudio, resolveStudioPanel } from "./components/TaskStudio";
+import {ProtocolWorkbenchProvider, WorkbenchNavigation, WorkbenchPane} from "./components/ProtocolWorkbench";
+import { CompetitionEvidence } from "./components/CompetitionEvidence";
+import { ConsoleModeNotice } from "./components/ConsoleModeNotice";
+import { DemoProtocol } from "./components/DemoProtocol";
+import demoProtocol from "./lib/demo-protocol.json";
 import { NavigationIcon } from "./components/NavigationIcon";
 import type {
   BackendHealth,
@@ -121,6 +129,9 @@ function stateLabel(state: string) {
     submitting: "提交中",
     queued: "排队中",
     running: "运行中",
+    pausing: "正在暂停",
+    paused: "已暂停，等待显式继续",
+    needs_revalidation: "证据失效，待重新验证",
     cancelling: "取消中",
     cancelled: "已取消",
     succeeded: "已通过",
@@ -184,6 +195,10 @@ function LoadingBar({ active }: { active: boolean }) {
 }
 
 export function BenchmarkConsole() {
+  const selectionSerial = useRef(0);
+  const sourceEditRevision = useRef(0);
+  const fidelityPending = useRef(false);
+  const [fidelityBusy, setFidelityBusy] = useState(false);
   const [view, setView] = useState<ViewId>("generate");
   const [apiUrl, setApiUrl] = useState(API_DEFAULT);
   const api = useMemo(() => new SylphApi(apiUrl), [apiUrl]);
@@ -194,6 +209,7 @@ export function BenchmarkConsole() {
   const [ragStats, setRagStats] = useState<RagStats | null>(null);
   const [graph, setGraph] = useState<ObligationGraph | null>(null);
   const [recentTasks, setRecentTasks] = useState<RecentTask[]>([]);
+  const [historyStorageError, setHistoryStorageError] = useState("");
   const [diagnosticError, setDiagnosticError] = useState("");
   const [capabilitySmoke, setCapabilitySmoke] = useState<CapabilitySmoke | null>(null);
   const [capabilitySmokeState, setCapabilitySmokeState] = useState<TaskState>("idle");
@@ -204,6 +220,7 @@ export function BenchmarkConsole() {
   const [ragCategories, setRagCategories] = useState<string[]>([]);
   const [ragTopK, setRagTopK] = useState(3);
   const [ragMaxHits, setRagMaxHits] = useState(8);
+  const [ragGraphEnabled, setRagGraphEnabled] = useState(false);
   const [ragResult, setRagResult] = useState<RagRetrieval | null>(null);
   const [ragState, setRagState] = useState<TaskState>("idle");
   const [ragError, setRagError] = useState("");
@@ -227,7 +244,6 @@ export function BenchmarkConsole() {
   const [generationTimeout, setGenerationTimeout] = useState(180);
   const [extraInstruction, setExtraInstruction] = useState("");
   const [generationElapsed, setGenerationElapsed] = useState(0);
-  const workflowPollController = useRef<AbortController | null>(null);
   const [generationLane, setGenerationLane] = useState<GenerationLane>("semantic_action");
 
   const [semanticActionEnvironment, setSemanticActionEnvironment] = useState<Record<string, unknown> | null>(null);
@@ -238,11 +254,16 @@ export function BenchmarkConsole() {
   const [hostTaskId, setHostTaskId] = useState("");
   const [semanticActionProtocolId, setSemanticActionProtocolId] = useState("OpenProtocol");
   const [semanticActionProofTimeout, setSemanticActionProofTimeout] = useState(180);
+  const [candidateProvider, setCandidateProvider] = useState<"compiler" | "v7_lora">("compiler");
+  const [loraRequirementPlan, setLoraRequirementPlan] = useState<Record<string, unknown> | null>(null);
+  const [loraMaxTokens, setLoraMaxTokens] = useState(2048);
+  const [loraMaxRepairs, setLoraMaxRepairs] = useState(1);
+  const [loraAvailable, setLoraAvailable] = useState(false);
+  const [semanticActionRetrievalScope, setSemanticActionRetrievalScope] = useState<"public_and_atomic" | "atomic_only">("public_and_atomic");
   const [semanticActionWorkflow, setSemanticActionWorkflow] = useState<SemanticActionWorkflow | null>(null);
   const [semanticActionState, setSemanticActionState] = useState<TaskState>("idle");
   const [semanticActionError, setSemanticActionError] = useState("");
   const [semanticActionFidelityEvidence, setSemanticActionFidelityEvidence] = useState("");
-  const semanticActionPollController = useRef<AbortController | null>(null);
 
   const [semanticWorkflow, setSemanticWorkflow] = useState<SemanticV3Workflow | null>(null);
   const [semanticState, setSemanticState] = useState<TaskState>("idle");
@@ -254,7 +275,6 @@ export function BenchmarkConsole() {
   const [sketchWorkflow, setSketchWorkflow] = useState<SketchWorkflow | null>(null);
   const [sketchState, setSketchState] = useState<TaskState>("idle");
   const [sketchError, setSketchError] = useState("");
-  const sketchPollController = useRef<AbortController | null>(null);
 
   const [directTheoryName, setDirectTheoryName] = useState("OnlineProtocol");
   const [directRequirement, setDirectRequirement] = useState(
@@ -285,7 +305,6 @@ export function BenchmarkConsole() {
   const [directState, setDirectState] = useState<TaskState>("idle");
   const [directError, setDirectError] = useState("");
   const [directFidelityEvidence, setDirectFidelityEvidence] = useState("");
-  const directPollController = useRef<AbortController | null>(null);
 
   const [maxModelCalls, setMaxModelCalls] = useState(24);
   const [maxTamarinCalls, setMaxTamarinCalls] = useState(24);
@@ -301,7 +320,6 @@ export function BenchmarkConsole() {
   const [job, setJob] = useState<Job | null>(null);
   const [verifyState, setVerifyState] = useState<TaskState>("idle");
   const [verifyError, setVerifyError] = useState("");
-  const pollController = useRef<AbortController | null>(null);
 
   const [attempt, setAttempt] = useState<ObligationAttempt | null>(null);
   const [attemptGoal, setAttemptGoal] = useState("证明候选模型满足根义务 C_sys");
@@ -315,27 +333,48 @@ export function BenchmarkConsole() {
 
   const active = ["checking", "submitting", "queued", "running", "cancelling", "validating"].includes(connection)
     || [ragState, semanticActionState, sketchState, generationState, directState, searchState, verifyState, attemptState, capabilitySmokeState].some((state) =>
-      ["submitting", "queued", "running", "cancelling", "validating"].includes(state),
+      ["submitting", "queued", "running", "pausing", "cancelling", "validating"].includes(state),
     );
 
   const addTask = useCallback((task: RecentTask, result?: StrictVerdictCarrier) => {
     const entry = result ? { ...task, unified_verdict: result.unified_verdict, execution_state: result.execution_state } : task;
     setRecentTasks((current) => {
       const next = [entry, ...current.filter((item) => item.id !== task.id)].slice(0, 30);
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(next)); }
+      catch { /* A browser history index cannot interrupt current backend progress. */ }
       return next;
     });
   }, []);
 
+  const refreshSemanticAction = useTaskPolling({api, id: semanticActionWorkflow?.workflow_id, state: semanticActionWorkflow?.state,
+    load: (id, signal) => api.getSemanticActionWorkflow(id, signal), timeoutMs: 86_400_000,
+    onUpdate: value => {setSemanticActionWorkflow(value); setSemanticActionState(value.state);
+      addTask({id: value.workflow_id, kind: "semantic_action", label: "语义动作规范主链", state: value.state, createdAt: value.created_at}, value);}, onError: setSemanticActionError});
+  const refreshSketch = useTaskPolling({api, id: sketchWorkflow?.workflow_id, state: sketchWorkflow?.state,
+    load: (id, signal) => api.getSketchWorkflow(id, signal),
+    onUpdate: value => {setSketchWorkflow(value); setSketchState(value.state);
+      addTask({id: value.workflow_id, kind: "sketch", label: "协议草图证明", state: value.state, createdAt: value.created_at}, value);}, onError: setSketchError});
+  const refreshDirect = useTaskPolling({api, id: directWorkflow?.workflow_id, state: directWorkflow?.state,
+    load: (id, signal) => api.getDirectWorkflow(id, signal),
+    onUpdate: value => {setDirectWorkflow(value); setDirectState(value.state);
+      addTask({id: value.workflow_id, kind: "direct", label: "在线语义生成", state: value.state, createdAt: value.created_at}, value);}, onError: setDirectError});
+  const refreshWorkflow = useTaskPolling({api, id: workflow?.workflow_id, state: workflow?.state,
+    load: (id, signal) => api.getWorkflow(id, signal),
+    onUpdate: value => {setWorkflow(value); setGenerationState(value.state);
+      addTask({id: value.workflow_id, kind: "workflow", label: "义务引导工作流", state: value.state, createdAt: value.created_at}, value);}, onError: setGenerationError});
+  const refreshVerification = useTaskPolling({api, id: job?.job_id, state: job?.state,
+    load: (id, signal) => api.getJob(id, signal), timeoutMs: 930_000,
+    onUpdate: value => {setJob(value); setVerifyState(value.state);}, onError: setVerifyError});
+
   useEffect(() => {
     queueMicrotask(() => {
-      const savedUrl = localStorage.getItem(API_KEY);
-      if (savedUrl) setApiUrl(savedUrl);
       try {
+        const savedUrl = localStorage.getItem(API_KEY);
+        if (savedUrl) setApiUrl(savedUrl);
         const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]") as RecentTask[];
         if (Array.isArray(parsed)) setRecentTasks(parsed.slice(0, 30).map(invalidateCachedVerdict));
       } catch {
-        // Preserve invalid historical storage for the user; it carries no current verdict.
+        setHistoryStorageError("本机历史缓存不可用；当前输入和后台任务仍保留，可从后端读取历史。");
       }
     });
   }, []);
@@ -345,13 +384,14 @@ export function BenchmarkConsole() {
     setConnectionMessage("正在检查 API、Tamarin、RAG 与生成合约...");
     setDiagnosticError("");
     try {
-      await ensureLocalSession();
       const currentHealth = await api.getHealth();
       setHealth(currentHealth);
+      const offline = currentHealth.execution_mode === "offline_inspection";
+      if (offline) { setAgent(null); setRagStats(null); setGraph(null); }
       const results = await Promise.allSettled([
-        api.getGenerationAgent(),
-        api.getRagStats(),
-        api.getObligationGraph(),
+        offline ? Promise.reject(new Error("offline inspection")) : api.getGenerationAgent(),
+        offline ? Promise.reject(new Error("offline inspection")) : api.getRagStats(),
+        offline ? Promise.reject(new Error("offline inspection")) : api.getObligationGraph(),
         api.getHistory({ limit: 50 }),
         api.getProtocolSketches(),
       ]);
@@ -391,34 +431,31 @@ export function BenchmarkConsole() {
           unified_verdict: item.unified_verdict, execution_state: item.execution_state,
         })).filter((item) => Boolean(item.kind));
         setRecentTasks(restored);
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(restored.slice(0, 30)));
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(restored.slice(0, 30))); }
+        catch { setHistoryStorageError("本机历史缓存无法写入；当前输入和后台任务仍保留。"); }
       }
       if (results[4].status === "fulfilled") setProtocolSketches(results[4].value.items);
       const partialFailures = results.filter((result) => result.status === "rejected");
       setConnection(currentHealth.status === "ok" && !partialFailures.length ? "succeeded" : "degraded");
       setConnectionMessage(
-        partialFailures.length
+        offline ? "离线展示模式：模型和证明任务禁用；可以查看公开准备与回放。" : partialFailures.length
           ? `API 已连接，但 ${partialFailures.length} 个模块接口未就绪。`
           : currentHealth.status === "degraded"
             ? `API 已连接；部分验证能力失败关闭 · schema ${currentHealth.schema_version}`
             : `验证环境可用 · schema ${currentHealth.schema_version}`,
       );
-      localStorage.setItem(API_KEY, apiUrl.trim());
+      try { localStorage.setItem(API_KEY, apiUrl.trim()); }
+      catch { setHistoryStorageError("本机历史缓存无法写入；当前输入和后台任务仍保留。"); }
     } catch (error) {
       setConnection("failed");
       setConnectionMessage(errorMessage(error));
       setDiagnosticError(errorMessage(error));
     }
-  }, [api, apiUrl]);
+  }, [api, apiUrl, setSelectedObligation]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void connect(), 0);
-    const onSessionReady = () => void connect();
-    window.addEventListener("sylph-local-session-ready", onSessionReady);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("sylph-local-session-ready", onSessionReady);
-    };
+    return () => window.clearTimeout(timer);
   }, [connect]);
 
   useEffect(() => {
@@ -476,7 +513,7 @@ export function BenchmarkConsole() {
         categories: ragCategories,
         top_k_per_obligation: ragTopK,
         max_total_hits: ragMaxHits,
-        graph_enabled: true,
+        graph_enabled: ragGraphEnabled,
         graph_rerank: true,
       });
       setRagResult(result);
@@ -489,6 +526,7 @@ export function BenchmarkConsole() {
   }
 
   async function runSketchWorkflow() {
+    const ticket = ++selectionSerial.current;
     if (!selectedSketch) {
       setSketchError("后端没有返回可用的协议草图。");
       return;
@@ -496,27 +534,19 @@ export function BenchmarkConsole() {
     setSketchState("submitting");
     setSketchError("");
     setSketchWorkflow(null);
-    sketchPollController.current?.abort();
-    sketchPollController.current = new AbortController();
+
     try {
       const started = await api.startSketchWorkflow({
         sketch_id: selectedSketch.sketch_id,
         completion: effectiveSketchCompletion,
         timeout_seconds: sketchTimeout,
       });
+      if (ticket !== selectionSerial.current) return;
       setSketchWorkflow(started);
       setSketchState(started.state);
       addTask({ id: started.workflow_id, kind: "sketch", label: "协议草图证明", state: started.state, createdAt: started.created_at }, started);
-      const finished = await api.poll(() => api.getSketchWorkflow(started.workflow_id), {
-        signal: sketchPollController.current.signal,
-        intervalMs: 500,
-        timeoutMs: 900_000,
-        onUpdate: (current) => { setSketchWorkflow(current); setSketchState(current.state); },
-      });
-      setSketchWorkflow(finished);
-      setSketchState(finished.state);
-      addTask({ id: finished.workflow_id, kind: "sketch", label: "协议草图证明", state: finished.state, createdAt: finished.created_at }, finished);
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       if (error instanceof DOMException && error.name === "AbortError") return;
       setSketchState("failed");
       setSketchError(errorMessage(error));
@@ -558,7 +588,12 @@ export function BenchmarkConsole() {
     }
   }
 
-  function restoreSemanticActionInput(value: SemanticActionWorkflow) {
+  function restoreSemanticActionInput(value: SemanticActionWorkflow, editRevision: number) {
+    if (editRevision !== sourceEditRevision.current) {setSemanticActionError("读取任务期间需求已修改，已保留当前输入；运行记录仍按后端显示。"); return;}
+    const candidate = value.options.candidate_generation;
+    setCandidateProvider(candidate?.provider ?? "compiler");
+    setLoraRequirementPlan(value.input.candidate_requirement_plan ?? null);
+    if (candidate?.provider === "v7_lora") {setLoraMaxTokens(candidate.max_new_tokens); setLoraMaxRepairs(candidate.max_repairs);}
     setSemanticActionEnvironment(value.input.requirement_environment);
     setNaturalLanguage(value.input.natural_language);
     if (value.input.fixed_semantic_action_plan) {
@@ -585,14 +620,20 @@ export function BenchmarkConsole() {
   }
 
   async function runSemanticActionWorkflow() {
+    const ticket = ++selectionSerial.current;
     let clarifiedInput: Record<string, unknown> = {};
+    let candidateInput: Record<string, unknown> = {};
     try {
       clarifiedInput = reviewedNaturalLanguageInput(clarifiedRequirements, naturalLanguage, hostTaskId, semanticActionRequirementMode, semanticActionProtocolId);
       if (clarifiedRequirements) {
         if (semanticActionRequirementMode !== "derive" && !(clarifiedRequirements.review_kind === "protocol_requirement_outline" && semanticActionRequirementMode === "signature_goal")) throw new Error("已应用澄清的需求须使用完整需求语义入口，或显式取消应用后开始其他任务。");
         clarifiedInput = clarifiedWorkflowInput(clarifiedRequirements, naturalLanguage, hostTaskId);
       }
-    } catch (error) { setSemanticActionError(errorMessage(error)); return; }
+      candidateInput = loraCandidateInput(candidateProvider, clarifiedRequirements?.semantic_plan ?? loraRequirementPlan,
+        {maxNewTokens: loraMaxTokens, timeoutSeconds: 900, maxRepairs: loraMaxRepairs}, semanticActionRequirementMode);
+      if (candidateProvider === "v7_lora" && !loraAvailable) throw new Error("本机 V7 模型尚未就绪，请查看模型状态。");
+    } catch (error) {
+      if (ticket !== selectionSerial.current) return; setSemanticActionError(errorMessage(error)); return; }
     if (semanticActionRequirementMode === "frozen" && !frozenDocumentModel) {
       setSemanticActionError("请先导入包含完整来源合同的固定模型文件。");
       return;
@@ -608,8 +649,7 @@ export function BenchmarkConsole() {
     setSemanticActionState("submitting");
     setSemanticActionError("");
     setSemanticActionWorkflow(null);
-    semanticActionPollController.current?.abort();
-    semanticActionPollController.current = new AbortController();
+
     try {
       const started = await api.startSemanticActionWorkflow({ ...(semanticActionRequirementMode === "frozen" && frozenDocumentModel
         ? frozenDocumentModelRequest(frozenDocumentModel, semanticActionProofTimeout) : {
@@ -627,20 +667,14 @@ export function BenchmarkConsole() {
         benchmark_mode: false,
         excluded_family_ids: [],
         executable_operator_mode: true,
-      }), ...clarifiedInput, ...(hostTaskId.trim() ? { host_task_id: hostTaskId.trim() } : {}) });
+        retrieval_scope: semanticActionRetrievalScope,
+      }), ...clarifiedInput, ...candidateInput, ...(hostTaskId.trim() ? { host_task_id: hostTaskId.trim() } : {}) });
+      if (ticket !== selectionSerial.current) return;
       setSemanticActionWorkflow(started);
       setSemanticActionState(started.state);
       addTask({ id: started.workflow_id, kind: "semantic_action", label: "语义动作规范主链", state: started.state, createdAt: started.created_at }, started);
-      const finished = await api.poll(() => api.getSemanticActionWorkflow(started.workflow_id), {
-        signal: semanticActionPollController.current.signal,
-        intervalMs: 1_000,
-        timeoutMs: 86_400_000,
-        onUpdate: (current) => { setSemanticActionWorkflow(current); setSemanticActionState(current.state); },
-      });
-      setSemanticActionWorkflow(finished);
-      setSemanticActionState(finished.state);
-      addTask({ id: finished.workflow_id, kind: "semantic_action", label: "语义动作规范主链", state: finished.state, createdAt: finished.created_at }, finished);
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       if (error instanceof DOMException && error.name === "AbortError") return;
       setSemanticActionState("failed");
       setSemanticActionError(errorMessage(error));
@@ -648,62 +682,66 @@ export function BenchmarkConsole() {
   }
 
   async function cancelSemanticActionWorkflow() {
+    const ticket = selectionSerial.current;
     if (!semanticActionWorkflow) return;
     try {
       const value = await api.cancelSemanticActionWorkflow(semanticActionWorkflow.workflow_id);
-      semanticActionPollController.current?.abort();
+      if (ticket !== selectionSerial.current) return;
+      refreshSemanticAction();
+
       setSemanticActionWorkflow(value);
       setSemanticActionState(value.state);
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       setSemanticActionError(errorMessage(error));
     }
   }
 
   async function submitSemanticActionFidelityEvidence() {
-    if (!semanticActionWorkflow) return;
+    if (!semanticActionWorkflow || fidelityPending.current) return;
+    fidelityPending.current = true;
+    const ticket = selectionSerial.current;
+    setSemanticActionError("");
+    setFidelityBusy(true);
     try {
-      const parsed = JSON.parse(semanticActionFidelityEvidence) as Record<string, unknown>;
-      setSemanticActionState("validating");
+      const parsed = parseFidelityEnvelope(semanticActionFidelityEvidence);
       const value = await api.submitSemanticActionFidelity(semanticActionWorkflow.workflow_id, parsed);
+      if (ticket !== selectionSerial.current) return;
       setSemanticActionWorkflow(value);
       setSemanticActionState(value.state);
     } catch (error) {
-      setSemanticActionState("awaiting_fidelity");
-      setSemanticActionError(errorMessage(error));
-    }
+      if (ticket === selectionSerial.current) setSemanticActionError(errorMessage(error));
+    } finally { fidelityPending.current = false; setFidelityBusy(false); }
   }
 
-
   async function cancelSketchWorkflow() {
+    const ticket = selectionSerial.current;
     if (!sketchWorkflow) return;
     try {
       const value = await api.cancelSketchWorkflow(sketchWorkflow.workflow_id);
-      sketchPollController.current?.abort();
+      if (ticket !== selectionSerial.current) return;
+      refreshSketch();
+
       setSketchWorkflow(value);
       setSketchState(value.state);
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       setSketchError(errorMessage(error));
     }
   }
 
   async function retrySketchWorkflow() {
+    const ticket = ++selectionSerial.current;
     if (!sketchWorkflow) return;
-    sketchPollController.current?.abort();
-    sketchPollController.current = new AbortController();
+
     setSketchError("");
     try {
       const started = await api.retrySketchWorkflow(sketchWorkflow.workflow_id);
+      if (ticket !== selectionSerial.current) return;
       setSketchWorkflow(started);
       setSketchState(started.state);
-      const finished = await api.poll(() => api.getSketchWorkflow(started.workflow_id), {
-        signal: sketchPollController.current.signal,
-        intervalMs: 500,
-        timeoutMs: 900_000,
-        onUpdate: (current) => { setSketchWorkflow(current); setSketchState(current.state); },
-      });
-      setSketchWorkflow(finished);
-      setSketchState(finished.state);
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       if (error instanceof DOMException && error.name === "AbortError") return;
       setSketchState("failed");
       setSketchError(errorMessage(error));
@@ -711,6 +749,7 @@ export function BenchmarkConsole() {
   }
 
   async function runWorkflow() {
+    const ticket = ++selectionSerial.current;
     if (!paidConfirmed) {
       setGenerationError("请先确认工作流会调用后端配置的付费模型。");
       return;
@@ -720,8 +759,7 @@ export function BenchmarkConsole() {
     setGenerationRequest(null);
     setWorkflow(null);
     setGenerationElapsed(0);
-    workflowPollController.current?.abort();
-    workflowPollController.current = new AbortController();
+
     try {
       const started = await api.post<GenerationWorkflow>("/api/generation-workflows", {
         ...generationInput(),
@@ -738,21 +776,12 @@ export function BenchmarkConsole() {
         model_call_budget: maxModelCalls,
         tamarin_call_budget: maxTamarinCalls,
       });
+      if (ticket !== selectionSerial.current) return;
       setWorkflow(started);
       setGenerationState(started.state);
       addTask({ id: started.workflow_id, kind: "workflow", label: "义务引导工作流", state: started.state, createdAt: started.created_at }, started);
-      const finished = await api.poll(() => api.getWorkflow(started.workflow_id), {
-        signal: workflowPollController.current.signal,
-        timeoutMs: 900_000,
-        onUpdate: (current) => {
-          setWorkflow(current);
-          setGenerationState(current.state);
-        },
-      });
-      setWorkflow(finished);
-      setGenerationState(finished.state);
-      addTask({ id: finished.workflow_id, kind: "workflow", label: "义务引导工作流", state: finished.state, createdAt: finished.created_at }, finished);
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       if (error instanceof DOMException && error.name === "AbortError") return;
       setGenerationState("failed");
       setGenerationError(errorMessage(error));
@@ -760,40 +789,39 @@ export function BenchmarkConsole() {
   }
 
   async function cancelWorkflow() {
+    const ticket = selectionSerial.current;
     if (!workflow) return;
     setGenerationError("");
     try {
       const value = await api.cancelWorkflow(workflow.workflow_id);
-      workflowPollController.current?.abort();
+      if (ticket !== selectionSerial.current) return;
+      refreshWorkflow();
+
       setWorkflow(value);
       setGenerationState(value.state);
       addTask({ id: value.workflow_id, kind: "workflow", label: "义务引导工作流", state: value.state, createdAt: value.created_at }, value);
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       setGenerationError(errorMessage(error));
     }
   }
 
   async function retryWorkflow() {
+    const ticket = ++selectionSerial.current;
     if (!workflow || !paidConfirmed) {
       setGenerationError("重试会重新调用付费模型，请先确认付费调用。");
       return;
     }
-    workflowPollController.current?.abort();
-    workflowPollController.current = new AbortController();
+
     setGenerationError("");
     try {
       const started = await api.retryWorkflow(workflow.workflow_id);
+      if (ticket !== selectionSerial.current) return;
       setWorkflow(started);
       setGenerationState(started.state);
       addTask({ id: started.workflow_id, kind: "workflow", label: `重试 ${started.retry_of?.slice(0, 8) ?? "workflow"}`, state: started.state, createdAt: started.created_at }, started);
-      const finished = await api.poll(() => api.getWorkflow(started.workflow_id), {
-        signal: workflowPollController.current.signal,
-        timeoutMs: 900_000,
-        onUpdate: (current) => { setWorkflow(current); setGenerationState(current.state); },
-      });
-      setWorkflow(finished);
-      setGenerationState(finished.state);
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       if (error instanceof DOMException && error.name === "AbortError") return;
       setGenerationError(errorMessage(error));
     }
@@ -843,6 +871,7 @@ export function BenchmarkConsole() {
   }
 
   async function runDirectWorkflow() {
+    const ticket = ++selectionSerial.current;
     if (!directPaidConfirmed) {
       setDirectError("请先确认循环会多次调用所选模型。");
       return;
@@ -850,8 +879,7 @@ export function BenchmarkConsole() {
     setDirectState("submitting");
     setDirectError("");
     setDirectWorkflow(null);
-    directPollController.current?.abort();
-    directPollController.current = new AbortController();
+
     try {
       const started = await api.startDirectWorkflow({
         theory_name: directTheoryName.trim(),
@@ -871,19 +899,12 @@ export function BenchmarkConsole() {
         retrieval_excluded_source_sha256: parseExcludedSourceHashes(),
         paid_provider_confirmed: true,
       });
+      if (ticket !== selectionSerial.current) return;
       setDirectWorkflow(started);
       setDirectState(started.state);
       addTask({ id: started.workflow_id, kind: "direct", label: "在线语义生成", state: started.state, createdAt: started.created_at }, started);
-      const finished = await api.poll(() => api.getDirectWorkflow(started.workflow_id), {
-        signal: directPollController.current.signal,
-        intervalMs: 500,
-        timeoutMs: 900_000,
-        onUpdate: (current) => { setDirectWorkflow(current); setDirectState(current.state); },
-      });
-      setDirectWorkflow(finished);
-      setDirectState(finished.state);
-      addTask({ id: finished.workflow_id, kind: "direct", label: "在线语义生成", state: finished.state, createdAt: finished.created_at }, finished);
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       if (error instanceof DOMException && error.name === "AbortError") return;
       setDirectState("failed");
       setDirectError(errorMessage(error));
@@ -891,20 +912,25 @@ export function BenchmarkConsole() {
   }
 
   async function cancelDirectWorkflow() {
+    const ticket = selectionSerial.current;
     if (!directWorkflow) return;
     setDirectError("");
     try {
       const value = await api.cancelDirectWorkflow(directWorkflow.workflow_id);
-      directPollController.current?.abort();
+      if (ticket !== selectionSerial.current) return;
+      refreshDirect();
+
       setDirectWorkflow(value);
       setDirectState(value.state);
       addTask({ id: value.workflow_id, kind: "direct", label: "在线语义生成", state: value.state, createdAt: value.created_at }, value);
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       setDirectError(errorMessage(error));
     }
   }
 
   async function submitDirectFidelityEvidence() {
+    const ticket = selectionSerial.current;
     if (!directWorkflow) return;
     setDirectError("");
     try {
@@ -916,10 +942,12 @@ export function BenchmarkConsole() {
         directWorkflow.workflow_id,
         parsed as Record<string, unknown>,
       );
+      if (ticket !== selectionSerial.current) return;
       setDirectWorkflow(value);
       setDirectState(value.state);
       addTask({ id: value.workflow_id, kind: "direct", label: "在线语义生成", state: value.state, createdAt: value.created_at }, value);
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       setDirectError(errorMessage(error));
     }
   }
@@ -948,8 +976,8 @@ export function BenchmarkConsole() {
   }
 
   async function runVerification() {
-    pollController.current?.abort();
-    pollController.current = new AbortController();
+    const ticket = ++selectionSerial.current;
+
     setVerifyState("submitting");
     setVerifyError("");
     try {
@@ -960,6 +988,7 @@ export function BenchmarkConsole() {
           timeout_seconds: verifyTimeout,
           jobs: 1,
         });
+        if (ticket !== selectionSerial.current) return;
       } else {
         const candidate = await candidatePayload();
         started = await api.post<Job>(verifyMode === "generic" ? "/api/checks" : "/api/candidate-runs", {
@@ -967,18 +996,13 @@ export function BenchmarkConsole() {
           timeout_seconds: verifyTimeout,
           ...(verifyMode === "candidate" ? { case_id: caseId, jobs: 1 } : {}),
         });
+        if (ticket !== selectionSerial.current) return;
       }
       setJob(started);
       setVerifyState(started.state);
       addTask({ id: started.job_id, kind: verifyMode === "self_test" ? "benchmark" : "check", label: verifyMode, state: started.state, createdAt: started.created_at ?? new Date().toISOString() });
-      const finished = await api.poll(() => api.getJob(started.job_id), {
-        signal: pollController.current.signal,
-        timeoutMs: 930_000,
-      });
-      setJob(finished);
-      setVerifyState(finished.state);
-      addTask({ id: finished.job_id, kind: verifyMode === "self_test" ? "benchmark" : "check", label: verifyMode, state: finished.state, createdAt: finished.created_at ?? new Date().toISOString() });
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       if (error instanceof DOMException && error.name === "AbortError") {
         return;
       } else {
@@ -989,15 +1013,19 @@ export function BenchmarkConsole() {
   }
 
   async function cancelVerification() {
+    const ticket = selectionSerial.current;
     if (!job) return;
     setVerifyError("");
     try {
       const value = await api.cancelJob(job.job_id);
-      pollController.current?.abort();
+      if (ticket !== selectionSerial.current) return;
+      refreshVerification();
+
       setJob(value);
       setVerifyState(value.state);
       addTask({ id: value.job_id, kind: value.mode === "self_test" ? "benchmark" : "check", label: value.mode ?? "verification", state: value.state, createdAt: value.created_at ?? new Date().toISOString() });
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       setVerifyError(errorMessage(error));
     }
   }
@@ -1052,15 +1080,20 @@ export function BenchmarkConsole() {
   }
 
   async function restoreTask(task: RecentTask) {
+    const editRevision = sourceEditRevision.current;
+    const ticket = ++selectionSerial.current;
+    setPaidConfirmed(false); setDirectPaidConfirmed(false); setClarifiedRequirements(null);
     setDiagnosticError("");
     try {
       if (task.kind === "check" || task.kind === "benchmark") {
         const value = await api.getJob(task.id);
+        if (ticket !== selectionSerial.current) return;
         setJob(value);
         setVerifyState(value.state);
         setView("verify");
       } else if (task.kind === "workflow" || task.kind === "sketch" || task.kind === "semantic_action" || task.kind === "semantic_v3") {
         const value = await api.getCanonicalWorkflow(task.id);
+        if (ticket !== selectionSerial.current) return;
         setGenerationRequest(null);
         if (value.workflow_kind === "semantic_v3") {
           setSemanticWorkflow(value);
@@ -1079,7 +1112,7 @@ export function BenchmarkConsole() {
         } else if (value.workflow_kind === "semantic_action") {
           setSemanticActionWorkflow(value);
           setSemanticActionState(value.state);
-          restoreSemanticActionInput(value);
+          restoreSemanticActionInput(value, editRevision);
           setGenerationLane("semantic_action");
         } else {
           setWorkflow(value as GenerationWorkflow);
@@ -1089,12 +1122,14 @@ export function BenchmarkConsole() {
         setView("generate");
       } else if (task.kind === "direct") {
         const value = await api.getDirectWorkflow(task.id);
+        if (ticket !== selectionSerial.current) return;
         setDirectWorkflow(value);
         setDirectState(value.state);
         setGenerationLane("canonical");
         setView("generate");
       } else if (task.kind === "generation" || task.kind === "search") {
         const value = await api.getGenerationRequest(task.id);
+        if (ticket !== selectionSerial.current) return;
         setWorkflow(null);
         setGenerationRequest(value);
         if (task.kind === "search") {
@@ -1105,25 +1140,31 @@ export function BenchmarkConsole() {
         setView("generate");
       } else if (task.kind === "capability") {
         const value = await api.getCapabilitySmoke(task.id);
+        if (ticket !== selectionSerial.current) return;
         setCapabilitySmoke(value);
         setCapabilitySmokeState(value.state);
         setView("diagnostics");
       } else {
         const value = await api.getAttempt(task.id);
+        if (ticket !== selectionSerial.current) return;
         setAttempt(value);
         setView("obligations");
       }
     } catch (error) {
+      if (ticket !== selectionSerial.current) return;
       setDiagnosticError(errorMessage(error));
     }
   }
 
   async function importExternalTask() {
+    const editRevision = sourceEditRevision.current;
+    const ticket = ++selectionSerial.current;
     const id = importTaskId.trim().replace(/:search$/, "");
     if (!/^[0-9a-f]{16}$|^[0-9a-f]{24}$/.test(id)) {
       setDiagnosticError("请输入 16 或 24 位小写十六进制任务 ID。");
       return;
     }
+    setPaidConfirmed(false); setDirectPaidConfirmed(false); setClarifiedRequirements(null);
     setDiagnosticError("");
     if (id.length === 16) {
       await restoreTask({ id, kind: "benchmark", label: "外部验证任务", state: "unknown", createdAt: "" });
@@ -1133,6 +1174,7 @@ export function BenchmarkConsole() {
       try {
         if (kind === "workflow") {
           const value = await api.getCanonicalWorkflow(id);
+          if (ticket !== selectionSerial.current) return;
           setGenerationRequest(null);
           if (value.workflow_kind === "semantic_v3") {
             setSemanticWorkflow(value); setSemanticState(value.state); setGenerationLane("semantic_v3");
@@ -1141,27 +1183,32 @@ export function BenchmarkConsole() {
           } else if (value.workflow_kind === "online") {
             setDirectWorkflow(value); setDirectState(value.state); setGenerationLane("canonical");
           } else if (value.workflow_kind === "semantic_action") {
-            setSemanticActionWorkflow(value); setSemanticActionState(value.state); restoreSemanticActionInput(value); setGenerationLane("semantic_action");
+            setSemanticActionWorkflow(value); setSemanticActionState(value.state); restoreSemanticActionInput(value, editRevision); setGenerationLane("semantic_action");
           } else {
             setWorkflow(value as GenerationWorkflow); setGenerationState(value.state); setGenerationLane("protocol");
           }
           setView("generate");
         } else if (kind === "generation") {
           const value = await api.getGenerationRequest(id);
+          if (ticket !== selectionSerial.current) return;
           setGenerationRequest(value); setWorkflow(null); setGenerationLane("protocol"); setView("generate");
         } else {
           const value = await api.getAttempt(id);
+          if (ticket !== selectionSerial.current) return;
           setAttempt(value); setView("obligations");
         }
         return;
-      } catch {
-        // Try the next persisted public resource type.
+      } catch (error) {
+        if (ticket !== selectionSerial.current) return;
+        if (!(error instanceof ApiError) || error.status !== 404) {setDiagnosticError(errorMessage(error)); return;}
+        // Only an absent resource allows trying another public resource type.
       }
     }
     setDiagnosticError("后端未找到该任务 ID。");
   }
 
   const ragCheck = health?.checks.rag;
+  const canonicalPublic = ragStats?.canonical_public ?? ragCheck?.canonical_public;
   const ttsReadiness = health?.capabilities.status_matrix?.verifier_guided_test_time_search;
   const canonicalReadiness = health?.capabilities.status_matrix?.canonical_typed_dsl_workflow;
   const directReadiness = health?.capabilities.readiness?.direct_tamarin_generation;
@@ -1190,18 +1237,30 @@ export function BenchmarkConsole() {
     : generationLane === "semantic_v3" ? null : generationLane === "sketch" ? sketchWorkflow
     : generationLane === "canonical" ? directWorkflow : workflow;
   async function downloadStrictModel(workflowId: string) {
+    const ticket = selectionSerial.current;
+    const showError = generationLane === "semantic_action" ? setSemanticActionError : generationLane === "sketch" ? setSketchError : generationLane === "canonical" ? setDirectError : setGenerationError;
     try {
-      const response = await fetch(`${api.baseUrl}/api/generation-workflows/${encodeURIComponent(workflowId)}/model`, { cache: "no-store" });
-      if (!response.ok) throw new Error(`严格模型下载被拒绝（HTTP ${response.status}），请重新查询任务。`);
-      const href = URL.createObjectURL(await response.blob());
+      const {blob} = await api.downloadWorkflowModel(workflowId);
+      if (ticket !== selectionSerial.current) return;
+      const href = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = href; link.download = `${workflowId}-strict-model.spthy`;
-      link.click(); URL.revokeObjectURL(href);
-    } catch (error) { setSemanticActionError(errorMessage(error)); setDiagnosticError(errorMessage(error)); }
+      link.click(); window.setTimeout(() => URL.revokeObjectURL(href), 0);
+    } catch (error) {
+      if (ticket !== selectionSerial.current) return;
+      showError(errorMessage(error));
+      if (error instanceof ApiError && error.status === 409) {
+        if (generationLane === "semantic_action") {setSemanticActionWorkflow(value => value && invalidateCachedVerdict(value)); refreshSemanticAction();}
+        else if (generationLane === "sketch") {setSketchWorkflow(value => value && invalidateCachedVerdict(value)); refreshSketch();}
+        else if (generationLane === "canonical") {setDirectWorkflow(value => value && invalidateCachedVerdict(value)); refreshDirect();}
+        else {setWorkflow(value => value && invalidateCachedVerdict(value)); refreshWorkflow();}
+      }
+    }
   }
   const generationStudioHeader = <>
+    {historyStorageError ? <p role="status" className="studio-cache-note">{historyStorageError}</p> : null}
     <SectionTitle eyebrow="PROTOCOL WORKSPACE" title="协议工作台"
-      description="写下协议需求，系统会生成方案并验证。你可以随时查看进度和依据。"
+      description="先写清需求，再确认草案、生成协议并核验结果。"
       actions={generationLane === "semantic_v3" ? <StatusPill state="needs_revalidation">历史记录 · 只读</StatusPill> : activeStrictWorkflow ? <><ExecutionPill state={activeStrictWorkflow.execution_state ?? generationLaneState} /><StrictResultPill value={activeStrictWorkflow} /></> : <span className="studio-draft-label">新任务 · 尚未运行</span>}
     />
     <div className="studio-lane-bar">
@@ -1209,7 +1268,7 @@ export function BenchmarkConsole() {
         <button type="button" aria-pressed={generationLane === "semantic_action"} onClick={() => openGenerationLane("semantic_action")}><NavigationIcon name="generate" /><span>描述需求</span></button>
         <button type="button" aria-pressed={generationLane === "sketch"} onClick={() => openGenerationLane("sketch")}><NavigationIcon name="obligations" /><span>使用协议草图</span></button>
       </div>
-      <button type="button" className="studio-existing-model" onClick={() => setView("verify")}>验证已有模型 ↗</button>
+      <button type="button" className="studio-existing-model" onClick={() => setView("verify")}>验证已有模型</button>
       <details className="studio-other-lanes" open={["protocol", "canonical", "semantic_v3"].includes(generationLane)}>
         <summary>{generationLane === "protocol" ? "旧完整协议链" : generationLane === "canonical" ? "旧动作级链" : generationLane === "semantic_v3" ? "v3 历史记录" : "实验与历史路径"}</summary>
         <div><button type="button" onClick={() => openGenerationLane("protocol")}>旧完整协议链</button><button type="button" onClick={() => openGenerationLane("canonical", generationLane === "protocol")}>旧动作级链</button><button type="button" onClick={() => openGenerationLane("semantic_v3")}>v3 历史记录 · 只读</button></div>
@@ -1217,17 +1276,30 @@ export function BenchmarkConsole() {
     </div>
   </>;
 
+  const initialWorkbenchPanel = resolveStudioPanel(null, "", Boolean(semanticActionWorkflow?.workflow_id), semanticActionState);
+  const focusedWorkbench = view === "generate" && generationLane === "semantic_action";
   return (
-    <div className="app-shell">
+    <ProtocolWorkbenchProvider enabled={focusedWorkbench} sessionKey={`semantic_action:${semanticActionWorkflow?.workflow_id || "draft"}`} initialStage={initialWorkbenchPanel === "setup" ? "input" : initialWorkbenchPanel}>
+    <div className={`app-shell ${focusedWorkbench ? "focused-workbench" : ""}`}>
       <LoadingBar active={active} />
       <aside className="sidebar">
         <button className="brand" type="button" onClick={() => setView("generate")}>
           <span className="brand-mark">S/TR</span>
           <span><strong>sylphtr</strong><small>协议研究工作台</small></span>
         </button>
+        <div className="workbench-project">
+          <span>CURRENT PROTOCOL</span>
+          <strong>{semanticActionProtocolId || "未命名协议"}</strong>
+          <small>{activeStrictWorkflow ? "已载入任务记录" : "本地需求草稿"}</small>
+        </div>
+        <WorkbenchNavigation />
         <nav aria-label="工作区导航">
           {navigation.filter(item => ["generate", "history", "diagnostics"].includes(item.id)).map(item => <button type="button" key={item.id} title={item.detail} aria-current={view === item.id ? "page" : undefined} className={view === item.id || item.id === "generate" && ["verify", "rag", "obligations", "repair"].includes(view) ? "active" : ""} onClick={() => setView(item.id)}><span><NavigationIcon name={item.id} /></span><strong>{item.label}</strong></button>)}
         </nav>
+        <details className="workbench-tools">
+          <summary>独立研究工具</summary>
+          <div>{navigation.filter(item => ["rag", "verify", "obligations", "repair"].includes(item.id)).map(item => <button type="button" key={item.id} aria-current={view === item.id ? "page" : undefined} onClick={() => setView(item.id)}><NavigationIcon name={item.id} /><span>{item.label}</span></button>)}</div>
+        </details>
         <div className="sidebar-runtime">
           <div><span className={`runtime-dot state-${connection}`} /><strong>{connection === "succeeded" ? "环境在线" : stateLabel(connection)}</strong></div>
           <p>{connectionMessage}</p>
@@ -1236,8 +1308,9 @@ export function BenchmarkConsole() {
       </aside>
 
       <main className="workspace">
+        <ConsoleModeNotice mode={health?.execution_mode} />
         <div className="topbar">
-          <div className="breadcrumb"><span>sylphtr</span><b>/</b><strong>{navigation.find((item) => item.id === view)?.label ?? "统一生成"}</strong></div>
+          <div className="breadcrumb"><span>NL → TAMARIN</span><b>/</b><strong>{navigation.find((item) => item.id === view)?.label ?? "统一生成"}</strong></div>
           <div className="topbar-status"><span><i className={"state-" + connection} />{connection === "succeeded" ? "后端已连接" : stateLabel(connection)}</span><button type="button" onClick={() => setView("diagnostics")}>连接设置</button></div>
         </div>
 
@@ -1267,7 +1340,7 @@ export function BenchmarkConsole() {
               <Metric label="参考案例" value={health?.checks.corpus?.reference_cases ?? "—"} note={`${health?.checks.corpus?.total_with_variants ?? "—"} 个含变体模型`} />
               <Metric label="RAG 模板" value={ragCheck?.property_templates ?? ragStats?.property_template_count ?? "—"} note={ragStats?.retriever ?? "等待检测"} />
               <Metric label="语料模型" value={(ragCheck?.models ?? ragStats?.source_count)?.toLocaleString?.() ?? "—"} note={`${(ragCheck?.chunks ?? ragStats?.chunk_count ?? 0).toLocaleString()} chunks`} />
-              <Metric label="向量文档" value={(ragCheck?.vectors ?? 0).toLocaleString()} note={ragStats?.probe?.passed ? "实时查询探针通过" : "尚未完成探针"} />
+              <Metric label="神经向量" value={(ragCheck?.vectors ?? 0).toLocaleString()} note={ragStats?.probe?.passed ? "检索探针通过；实际交付按调用核对" : "尚未完成探针"} />
               <Metric label="生成授权文档" value={(ragStats?.governance?.generation_document_count ?? 0).toLocaleString()} note={`泄漏 ${ragStats?.governance?.benchmark_generation_leakage_count ?? "—"}`} />
               <Metric label="跨协议图" value={(ragStats?.graphrag?.node_count ?? 0).toLocaleString()} note={`${(ragStats?.graphrag?.edge_count ?? 0).toLocaleString()} edges · ${ragStats?.graphrag?.isolated_nodes ?? "—"} isolates`} />
             </div>
@@ -1304,58 +1377,63 @@ export function BenchmarkConsole() {
           </section>
         )}
 
-        {view === "generate" && generationLane === "semantic_action" && (
-          <section className="view task-view">
-            {generationStudioHeader}
-            <TaskStudio workflow={semanticActionWorkflow} lane="semantic_action" state={semanticActionState} error={semanticActionError}
+        {generationLane === "semantic_action" && (
+          <section className="view task-view focused-workspace-view" hidden={view !== "generate"}>
+            <TaskStudio workflow={semanticActionWorkflow} lane="semantic_action" onRefresh={refreshSemanticAction} state={semanticActionState} error={semanticActionError}
+              workbenchStatus={semanticActionWorkflow ? <><span aria-label="后端执行状态"><ExecutionPill state={semanticActionWorkflow.execution_state ?? semanticActionState} /></span><StrictResultPill value={semanticActionWorkflow} /></> : <span className="studio-draft-label">尚未运行</span>}
               onCancel={() => void cancelSemanticActionWorkflow()} onDownload={() => semanticActionWorkflow && void downloadStrictModel(semanticActionWorkflow.workflow_id)}
-              setup={<><div className="two-column wide-left">
-              <article className="panel form-panel">
-                <div className="panel-heading"><div><span>01 · REQUIREMENT INPUT</span><h2>你希望协议完成什么？</h2></div></div>
-                <p className="studio-input-hint">说明有哪些参与方、需要交换什么信息，以及希望保护的安全目标。默认适用于签名认证协议。</p>
-                <label>自然语言需求<textarea rows={8} value={semanticActionRequirementMode === "frozen" ? frozenDocumentModel?.natural_language ?? "" : naturalLanguage} readOnly={semanticActionRequirementMode === "frozen"} onChange={(event) => setNaturalLanguage(event.target.value)} maxLength={40000} /><small>例如：设备向服务器发送签名请求，服务器核验身份；请求被篡改或重复发送时应拒绝。请将示例改成你的实际需求。</small></label>
+              setup={<>
+                <WorkbenchPane stages={["input"]} className="workbench-input-sheet">
+                  <article className="panel form-panel protocol-entry">
+                    <DemoProtocol disabled={["running", "queued", "pausing", "cancelling", "submitting", "paused"].includes(semanticActionState)} onLoad={() => {
+                      sourceEditRevision.current++;
+                      setNaturalLanguage(demoProtocol.natural_language);
+                      setSemanticActionProtocolId(demoProtocol.protocol_id);
+                      setSemanticActionRequirementMode("import");
+                      setSemanticActionEnvironment(structuredClone(demoProtocol.requirement_environment));
+                      setSemanticActionEnvironmentName("公开演示 · SignedChallenge（人工整理需求）");
+                      setClarifiedRequirements(null); setHostTaskId(""); setCandidateProvider("compiler");
+                      setSemanticActionError("");
+                    }} />
+                    <label>协议名称 / ID<input value={semanticActionProtocolId} onChange={event => setSemanticActionProtocolId(event.target.value)} pattern="[A-Za-z][A-Za-z0-9_]*" /></label>
+                <label>自然语言需求<textarea rows={8} value={semanticActionRequirementMode === "frozen" ? frozenDocumentModel?.natural_language ?? "" : naturalLanguage} readOnly={semanticActionRequirementMode === "frozen"} onChange={(event) => {sourceEditRevision.current++; setNaturalLanguage(event.target.value);}} maxLength={40000} /><small>例如：设备发送签名请求，服务器核验身份，并拒绝被篡改或重复发送的请求。</small></label>
+                {semanticActionRequirementMode !== "frozen" && naturalLanguage !== naturalLanguage.trim() && <div role="status">
+                  <p>原文首尾有空格或空行，请清理后再提取。正文中的分段会保留；修改原文后需要重新选择任务模式和授权。</p>
+                  <button type="button" onClick={() => {sourceEditRevision.current++; setNaturalLanguage(naturalLanguage.trim());}}>清理首尾空白</button>
+                </div>}
+
+                  </article>
+                </WorkbenchPane>
                 <ProtocolRequirementReview key={JSON.stringify([naturalLanguage, semanticActionProtocolId, directProvider, semanticActionRequirementMode, hostTaskId])}
                   api={api} source={naturalLanguage} protocolId={semanticActionProtocolId} provider={directProvider}
                   model={directProvider === "codex_app_cli" ? health?.capabilities.codex_app_model ?? "gpt-5.6-sol" : health?.capabilities.deepseek_model ?? "deepseek-chat"}
                   reasoning={directReasoningEffort}
-                  disabled={Boolean(hostTaskId.trim()) || ["import", "frozen"].includes(semanticActionRequirementMode) || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}
+                  disabled={Boolean(hostTaskId.trim()) || ["import", "frozen"].includes(semanticActionRequirementMode) || ["running", "queued", "pausing", "cancelling", "submitting"].includes(semanticActionState)}
                   onApply={record => { setClarifiedRequirements(record); }} onInvalidate={() => setClarifiedRequirements(null)} />
-                <RequirementClarification api={api} source={naturalLanguage}
-                  disabled={Boolean(hostTaskId.trim()) || semanticActionRequirementMode === "frozen" || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}
-                  onApply={record => {
-                    if (!record.generation_input || hostTaskId.trim()) return;
-                    setClarifiedRequirements(record);
-                    setNaturalLanguage(record.generation_input.natural_language);
-                    setSemanticActionProtocolId(record.generation_input.protocol_id);
-                    setSemanticActionRequirementMode("derive");
-                    setSemanticActionEnvironment(null);
-                  }} />
-                {clarifiedRequirements && <div><p>当前请求绑定需求记录 {clarifiedRequirements.clarification_id}。{requirementReviewReady ? "需求版本已固定。" : "原文、协议 ID 或入口已改变，请重新确认。"}确认不授予严格成功资格。</p>
-                  <button type="button" onClick={() => setClarifiedRequirements(null)}>取消应用澄清，返回独立草稿</button></div>}
+
+                <WorkbenchPane stages={["configure"]} className="workbench-configuration">
+                  <article className="panel form-panel">
+                    <h2>运行配置</h2>
                 <details className="studio-settings" open={["import", "frozen"].includes(semanticActionRequirementMode)}><summary>高级输入 · 导入已有协议或切换建模方式</summary><div className="studio-advanced-fields">
                 <label>需求入口<select value={semanticActionRequirementMode} onChange={(event) => setSemanticActionRequirementMode(event.target.value as "signature_goal" | "derive" | "import" | "frozen")}><option value="signature_goal">签名认证协议（默认）</option><option value="derive">其他协议需求（兼容模式）</option><option value="import">导入论文 A / 专家 Requirement Environment</option><option value="frozen">已有协议：验证固定模型，不自动改写</option></select></label>
-                {semanticActionRequirementMode === "frozen" ? <label key="frozen-model-file">固定模型与来源合同 JSON<input type="file" accept="application/json,.json" onChange={(event) => void loadFrozenDocumentModel(event.target.files?.[0])} /><small>文件包含原文、完整环境、固定动作计划和绑定两者的来源合同；不调用 LLM，不使用 RAG，也不自动修复。{frozenDocumentModel ? " 已加载。" : " 尚未加载。"}</small></label> : semanticActionRequirementMode !== "import" ? <label key="protocol-id">协议 ID<input value={semanticActionProtocolId} onChange={(event) => setSemanticActionProtocolId(event.target.value)} pattern="[A-Za-z][A-Za-z0-9_]*" /><small>{semanticActionRequirementMode === "signature_goal" ? "模型只能选择角色、业务值、安全目标和预算；消息、transcript、状态与事件由宿主搜索和验证。" : "仅用于稳定绑定产物；模型不能借此选择专用代码路径。"}</small></label> : <label key="environment-file">Requirement Environment JSON<input type="file" accept="application/json,.json" onChange={(event) => void loadSemanticActionEnvironment(event.target.files?.[0])} /><small>{semanticActionEnvironmentName || "由论文 A / 受控需求阶段导出；浏览器不自行猜测隐藏 Property AST。"}</small></label>}
+                {semanticActionRequirementMode === "frozen" ? <label key="frozen-model-file">固定模型与来源合同 JSON<input type="file" accept="application/json,.json" onChange={(event) => void loadFrozenDocumentModel(event.target.files?.[0])} /><small>文件包含原文、完整环境、固定动作计划和绑定两者的来源合同；不调用 LLM，不使用 RAG，也不自动修复。{frozenDocumentModel ? " 已加载。" : " 尚未加载。"}</small></label> : semanticActionRequirementMode !== "import" ? null : <label key="environment-file">Requirement Environment JSON<input type="file" accept="application/json,.json" onChange={(event) => void loadSemanticActionEnvironment(event.target.files?.[0])} /><small>{semanticActionEnvironmentName || "由论文 A / 受控需求阶段导出；浏览器不自行猜测隐藏 Property AST。"}</small></label>}
                 </div></details>
                 <details className="studio-settings"><summary>模型与验证设置 · {semanticActionRequirementMode === "frozen" ? "固定模型" : directProvider === "codex_app_cli" ? "App 内模型" : "DeepSeek"}</summary>
                 <div className="field-grid">
                   <label>生成提供方<select disabled={semanticActionRequirementMode === "frozen"} value={directProvider} onChange={(event) => setDirectProvider(event.target.value as "codex_app_cli" | "deepseek")}><option value="codex_app_cli">App 内 5.6-sol</option><option value="deepseek">DeepSeek API</option></select>{semanticActionRequirementMode === "frozen" ? <small>本模式不调用生成提供方。</small> : null}</label>
                   <label>单引理时限（秒）<input type="number" min={10} max={86400} value={semanticActionProofTimeout} onChange={(event) => setSemanticActionProofTimeout(Number(event.target.value))} /></label>
+                  <label>知识辅助范围<select disabled={semanticActionRequirementMode === "frozen"} value={semanticActionRetrievalScope} onChange={event => setSemanticActionRetrievalScope(event.target.value as "public_and_atomic" | "atomic_only")}><option value="public_and_atomic">受信公开知识与原子算子</option><option value="atomic_only">仅原子算子（消融）</option></select><small>公开知识须由后端配置受信目录和来源策略；检索建议不改变已确认需求。</small></label>
                 </div>
                 <Notice>算子接线先做确定性修复；若端口仍不闭合则回滚到算子选择层，不再让模型猜低层动作。Rule Seal、Tamarin 异常、timeout 和缺失语义保真签名都不会计为成功。</Notice>
                 </details>
-                <ErrorNotice message={semanticActionError || semanticActionWorkflow?.error || ""} />
-                <div className="button-row">
-                  <button className="primary" type="button" onClick={() => void runSemanticActionWorkflow()} disabled={!requirementReviewReady || (semanticActionRequirementMode === "import" && !semanticActionEnvironment) || (semanticActionRequirementMode === "frozen" && !frozenDocumentModel) || !naturalLanguage.trim() || ["running", "queued", "cancelling", "submitting"].includes(semanticActionState)}>{semanticActionRequirementMode === "frozen" ? "验证固定模型" : "3. 使用已固定需求生成并验证"}</button>
-                  {!requirementReviewReady && <p role="status">请先完成上方六类需求确认；更改原文或协议 ID 后需要重新确认。</p>}
-                  <button type="button" onClick={() => void cancelSemanticActionWorkflow()} disabled={!semanticActionWorkflow || !["running", "queued", "cancelling"].includes(semanticActionState)}>取消</button>
-                </div>
-              </article>
-              <aside className="stack">
-                <article className="panel status-card">
-                  <div className="panel-heading"><div><h2>接下来会发生什么</h2></div></div>
-                  <ol className="studio-guide"><li><strong>提取并确认需求</strong><p>检查六类草案、补充歧义或明确保留未知，固定本次需求版本。</p></li><li><strong>生成协议</strong><p>使用已确认需求检索相关知识，组织消息与动作草图。</p></li><li><strong>验证并解释结果</strong><p>检查协议，展示机器证明与待保真审核状态。</p></li></ol>
-                  <p className="studio-scope-note">{hostTaskId.trim() ? "已填写任务绑定，最终验收以后台审核结果为准。" : "当前为探索分析。正式验收需要在下方绑定已登记任务，并完成独立审核。"}</p>
-                  <details className="studio-settings"><summary>正式验收 · 绑定已登记任务</summary><div className="studio-advanced-fields">
+                <details className="studio-settings" open={candidateProvider === "v7_lora"}><summary>代码生成设置 · {candidateProvider === "v7_lora" ? "本机微调模型" : "规范编译器"}</summary><div>
+                <LoraCandidateControl api={api} provider={candidateProvider} onProvider={setCandidateProvider}
+                  maxTokens={loraMaxTokens} onMaxTokens={setLoraMaxTokens} maxRepairs={loraMaxRepairs} onMaxRepairs={setLoraMaxRepairs}
+                  onPlan={setLoraRequirementPlan} onAvailability={setLoraAvailable}
+                  disabled={["running", "queued", "pausing", "cancelling", "submitting"].includes(semanticActionState)} />
+                </div></details>
+
+                  <details className="studio-settings"><summary>正式验收的任务绑定</summary><div className="studio-advanced-fields">
                   <div className="panel-heading"><div><span>02 · REQUIREMENT SUMMARY</span><h2>任务绑定与输入详情</h2></div></div>
                   <label>主机任务 ID（严格验收必需）<input value={hostTaskId} onChange={(event) => setHostTaskId(event.target.value)} placeholder="由主机预登记；空值仅分析，不能严格认证" /></label>
                   <dl className="definition-list">
@@ -1366,9 +1444,33 @@ export function BenchmarkConsole() {
                     <div><dt>安全目标</dt><dd>{Array.isArray(semanticActionDisplayEnvironment.security_goals) ? semanticActionDisplayEnvironment.security_goals.length : 0}</dd></div>
                   </dl>
                   </div></details>
-                </article>
-                </aside>
-            </div><details className="studio-method"><summary>查看本路径的适用范围与约束</summary>
+
+                <ErrorNotice message={semanticActionError || semanticActionWorkflow?.error || ""} />
+                <div className="button-row studio-submit-actions">
+                  <button className="primary" type="button" onClick={() => void runSemanticActionWorkflow()} disabled={!requirementReviewReady || (semanticActionRequirementMode === "import" && !semanticActionEnvironment) || (semanticActionRequirementMode === "frozen" && !frozenDocumentModel) || !naturalLanguage.trim() || ["running", "queued", "pausing", "cancelling", "submitting"].includes(semanticActionState)}>{semanticActionRequirementMode === "frozen" ? "验证固定模型" : "生成并验证"}</button>
+                  {!requirementReviewReady && <p role="status">生成前需确认六类需求。修改原文或协议 ID 后，要重新确认。</p>}
+                  <button type="button" onClick={() => void cancelSemanticActionWorkflow()} disabled={!semanticActionWorkflow || !["running", "queued", "pausing", "cancelling"].includes(semanticActionState)}>取消</button>
+                </div>
+
+                  </article>
+                  <details className="workbench-secondary"><summary>其他输入与实验路径</summary>
+                    <div className="button-row"><button type="button" onClick={() => openGenerationLane("sketch")}>使用协议草图</button><button type="button" onClick={() => setView("verify")}>验证已有模型</button></div>
+                    <div className="button-row"><button type="button" onClick={() => openGenerationLane("protocol")}>旧完整协议链</button><button type="button" onClick={() => openGenerationLane("canonical")}>旧动作级链</button><button type="button" onClick={() => openGenerationLane("semantic_v3")}>v3 历史记录 · 只读</button></div>
+                <RequirementClarification api={api} source={naturalLanguage}
+                  disabled={Boolean(hostTaskId.trim()) || semanticActionRequirementMode === "frozen" || ["running", "queued", "pausing", "cancelling", "submitting"].includes(semanticActionState)}
+                  onApply={record => {
+                    if (!record.generation_input || hostTaskId.trim()) return;
+                    setClarifiedRequirements(record);
+                    setNaturalLanguage(record.generation_input.natural_language);
+                    setSemanticActionProtocolId(record.generation_input.protocol_id);
+                    setSemanticActionRequirementMode("derive");
+                    setSemanticActionEnvironment(null);
+                  }} />
+                {clarifiedRequirements && <div><p>当前请求绑定需求记录 {clarifiedRequirements.clarification_id}。{requirementReviewReady ? "需求版本已固定。" : "原文、协议 ID 或入口已改变，请重新确认。"}确认不授予严格成功资格。</p>
+                  <button type="button" onClick={() => setClarifiedRequirements(null)}>取消应用澄清，返回独立草稿</button></div>}
+
+                  </details>
+<details className="studio-method"><summary>查看本路径的适用范围与约束</summary>
             <div className="lane-context">
               <div><span>唯一论文主链</span><strong>模型只提取需求并选择有限语义</strong><p>RAG 只推荐版本化算子；消息、状态、transcript 别名、事件顺序与 Action IR 由主机确定性组合。模型不能提交任意变量、Tamarin 规则或证明结论。</p></div>
               <button type="button" onClick={() => setView("history")}>查看长时任务</button>
@@ -1379,7 +1481,9 @@ export function BenchmarkConsole() {
               <div><span>ELABORATOR</span><strong>主机生成 Message/State/IR</strong></div>
               <div><span>STRICT ENDPOINT</span><strong>保真、可执行、安全全通过</strong></div>
             </div>
-            </details></>}
+            </details>
+                </WorkbenchPane>
+              </>}
               audit={<><article className="panel status-card">
                   <div className="panel-heading"><div><span>03 · MODELING / SECURITY</span><h2>建模验收与安全认证</h2></div><StrictResultPill value={semanticActionWorkflow} /></div>
                   <Notice>{semanticActionVerdict.modeling_label}。安全认证仍单独要求以下三项全部通过。</Notice>
@@ -1399,31 +1503,43 @@ export function BenchmarkConsole() {
                     <div><dt>算子搜索轮次</dt><dd>{semanticActionWorkflow?.operator_cegis?.length ?? 0} 轮</dd></div>
                     <div><dt>原子算子</dt><dd>{Array.isArray(semanticActionWorkflow?.rag_isolation?.retrieved_atomic_operator_ids) ? semanticActionWorkflow.rag_isolation.retrieved_atomic_operator_ids.length : 0} 项</dd></div>
                     <div><dt>算子模式</dt><dd>{semanticActionWorkflow?.options.executable_operator_mode ? "已启用" : "兼容/消融"}</dd></div>
+                    <div><dt>知识辅助范围</dt><dd>{semanticActionWorkflow?.options.retrieval_scope ?? "历史原子模式"}</dd></div>
                     <div><dt>模型哈希</dt><dd><code>{shortHash(semanticActionWorkflow?.model_sha256 ?? undefined)}</code></dd></div>
                   </dl>
                   {semanticActionWorkflow?.attack_found ? <Notice>发现安全反例。原模型和性质已保留；这不是安全成功，也不会自动改写已有协议。</Notice> : null}
                   {semanticActionWorkflow?.certification_blockers?.length ? <Notice>认证仍被阻断：{semanticActionWorkflow.certification_blockers.join("；")}。性质证明通过不能代替编译器语义证明。</Notice> : null}
                   {semanticActionWorkflow?.analysis_complete ? <Notice>声明的全部引理已得到证明或反例结论；这不代表原文保真或认证通过。</Notice> : null}
                   {semanticActionWorkflow?.terminal_reason ? <Notice>{semanticActionWorkflow.terminal_reason}</Notice> : null}
+                  {semanticActionWorkflow?.retrieval_delivery?.map((row, index) => <div key={index}>
+                    <p>{row.phase}：实际范围 {row.availability?.effective_scope} · 公开知识 {row.availability?.public_knowledge_status}</p>
+                    <p>模型请求：{retrievalDeliveryLabel(row.delivery_state)} · 正确绑定的调用 {row.model_calls?.length ?? 0}</p>
+                    {row.availability?.diagnostics?.length ? <Notice>{row.availability.diagnostics.join("；")}</Notice> : null}
+                    {Object.entries(row.channels ?? {}).map(([name, channel]) => <p key={name}>{name}：{channel.enabled ? "启用" : "关闭"}，候选 {channel.candidate_count} / 命中 {channel.hit_count}</p>)}
+                  </div>)}
                 </article>
 
             {semanticActionWorkflow?.fidelity_review_available || semanticActionWorkflow?.state === "awaiting_fidelity" ? <article className="panel">
               <div className="panel-heading"><div><span>INDEPENDENT FIDELITY EVIDENCE</span><h2>提交独立评估者签名</h2></div></div>
               <Notice>签名必须绑定受信任务、需求、Action Plan、Typed IR、最终模型与本次证明报告。后端核验签名并重新核对已保存证据；审核通过不意味着协议安全。</Notice>
-              <label>Ed25519 证据 JSON<textarea className="code-input" rows={10} value={semanticActionFidelityEvidence} onChange={(event) => setSemanticActionFidelityEvidence(event.target.value)} placeholder='{"schema_version":"sylph-tr.semantic-action-fidelity-evidence/1.0", ...}' /></label>
-              <button className="primary" type="button" onClick={() => void submitSemanticActionFidelityEvidence()} disabled={!semanticActionFidelityEvidence.trim()}>验证独立审核与绑定证据</button>
+              <label>Ed25519 证据 JSON<textarea className="code-input" rows={10} value={semanticActionFidelityEvidence} onChange={(event) => setSemanticActionFidelityEvidence(event.target.value)} placeholder="粘贴独立审核者提供的完整 JSON，顶层包含 review 和 evidence。" /></label>
+              <button className="primary" type="button" aria-busy={fidelityBusy} onClick={() => void submitSemanticActionFidelityEvidence()} disabled={fidelityBusy || !semanticActionFidelityEvidence.trim()}>验证独立审核与绑定证据</button>
             </article> : null}
             {semanticActionWorkflow ? <div className="raw-grid generation-artifacts">
               <JsonViewer value={semanticActionWorkflow.requirement_semantic_plan ?? null} label="LLM Requirement Semantic Plan" />
               <JsonViewer value={semanticActionWorkflow.requirement_elaboration ?? null} label="Host Requirement Elaboration" />
               <JsonViewer value={semanticActionWorkflow.retrieval ?? null} label="RAG Operator Recommendations" />
               <JsonViewer value={semanticActionWorkflow.operator_composition ?? null} label="Host Executable Operator Composition" />
+              <JsonViewer value={semanticActionWorkflow.retrieval_delivery ?? []} label="检索准备、实际提供方请求与发送内容" />
               <JsonViewer value={semanticActionWorkflow.operator_cegis ?? []} label="Tamarin-Conditioned Operator CEGIS" />
               <JsonViewer value={semanticActionWorkflow.operator_repair_decision ?? null} label="Operator Repair / Sketch Rollback" />
               <JsonViewer value={semanticActionWorkflow.input.document_contract ?? null} label="Source-Bound Document Contract" />
+              {semanticActionWorkflow.lora_generation && <LoraExecutionReport value={semanticActionWorkflow.lora_generation} />}
               <JsonViewer value={semanticActionWorkflow.semantic_action_plan ?? null} label={semanticActionWorkflow.input.fixed_semantic_action_plan ? "Frozen Existing Protocol — No LLM Rewrite" : semanticActionWorkflow.options.executable_operator_mode ? "Host-Generated Semantic Action Plan" : "Compatibility LLM Semantic Action Plan"} />
               <JsonViewer value={semanticActionWorkflow.semantic_action_repairs ?? []} label="Auditable Local Step Repairs" />
               <JsonViewer value={semanticActionWorkflow.typed_action_ir ?? null} label="Host-Elaborated Typed Action IR" />
+              <JsonViewer value={semanticActionWorkflow.canonical_kernel_check ?? null} label="形式内核：静态与转换见证检查，不代替协议证明或保真审核" />
+              {semanticActionWorkflow.source_compiler_lineage && <JsonViewer value={semanticActionWorkflow.source_compiler_lineage}
+                label="原文 → 需求字段 → 动作 → 实际代码位置（未映射项保留待审）" />}
               <JsonViewer value={{ seals: semanticActionWorkflow.rule_seal_report, static: semanticActionWorkflow.static_check, proofs: semanticActionWorkflow.proofs }} label="Rule Seal + Tamarin Evidence" />
             </div> : null}
 </>}
@@ -1441,7 +1557,7 @@ export function BenchmarkConsole() {
         {view === "generate" && generationLane === "sketch" && (
           <section className="view task-view">
             {generationStudioHeader}
-            <TaskStudio workflow={sketchWorkflow} lane="sketch" state={sketchState} error={sketchError}
+            <TaskStudio workflow={sketchWorkflow} lane="sketch" onRefresh={refreshSketch} state={sketchState} error={sketchError}
               onCancel={() => void cancelSketchWorkflow()} onDownload={() => sketchWorkflow && void downloadStrictModel(sketchWorkflow.workflow_id)}
               setup={<><div className="two-column wide-left">
               <article className="panel form-panel">
@@ -1460,8 +1576,8 @@ export function BenchmarkConsole() {
                 <Notice>该路径不调用 LLM，因此无需付费确认。草图选择和洞值就是显式结构化需求；它不声称理解任意自然语言。</Notice>
                 <ErrorNotice message={sketchError || sketchWorkflow?.error || ""} />
                 <div className="button-row">
-                  <button className="primary" type="button" onClick={() => void runSketchWorkflow()} disabled={!selectedSketch || ["running", "queued", "cancelling", "submitting"].includes(sketchState)}>生成并运行 Tamarin</button>
-                  <button type="button" onClick={() => void cancelSketchWorkflow()} disabled={!sketchWorkflow || !["running", "queued", "cancelling"].includes(sketchState)}>取消任务</button>
+                  <button className="primary" type="button" onClick={() => void runSketchWorkflow()} disabled={!selectedSketch || ["running", "queued", "pausing", "cancelling", "submitting"].includes(sketchState)}>生成并运行 Tamarin</button>
+                  <button type="button" onClick={() => void cancelSketchWorkflow()} disabled={!sketchWorkflow || !["running", "queued", "pausing", "cancelling"].includes(sketchState)}>取消任务</button>
                   <button type="button" onClick={() => void retrySketchWorkflow()} disabled={!sketchWorkflow || !["failed", "rejected", "cancelled", "interrupted"].includes(sketchState)}>原实例重试</button>
                 </div>
               </article>
@@ -1530,12 +1646,12 @@ export function BenchmarkConsole() {
         {view === "generate" && generationLane === "protocol" && (
           <section className="view task-view">
             {generationStudioHeader}
-            <TaskStudio workflow={workflow} lane="protocol" state={generationState} error={generationError}
+            <TaskStudio workflow={workflow} lane="protocol" onRefresh={refreshWorkflow} state={generationState} error={generationError}
               onCancel={() => void cancelWorkflow()} onDownload={() => workflow && void downloadStrictModel(workflow.workflow_id)}
               setup={<><div className="two-column wide-left">
               <article className="panel form-panel">
                 <div className="panel-heading"><div><span>01 · REQUIREMENTS</span><h2>协议与威胁模型</h2></div></div>
-                <label>自然语言协议描述<textarea rows={7} value={naturalLanguage} onChange={(event) => setNaturalLanguage(event.target.value)} maxLength={40000} /><small>{naturalLanguage.length.toLocaleString()} / 40,000</small></label>
+                <label>自然语言协议描述<textarea rows={7} value={naturalLanguage} onChange={(event) => {sourceEditRevision.current++; setNaturalLanguage(event.target.value);}} maxLength={40000} /><small>{naturalLanguage.length.toLocaleString()} / 40,000</small></label>
                 <div className="field-grid">
                   <label>威胁模型<textarea rows={4} value={threatModel} onChange={(event) => setThreatModel(event.target.value)} /></label>
                   <label>建模说明<textarea rows={4} value={modelingNotes} onChange={(event) => setModelingNotes(event.target.value)} /></label>
@@ -1556,8 +1672,8 @@ export function BenchmarkConsole() {
                 {!canonicalReadiness?.dependency_ready ? <Notice>规范工作流依赖尚未就绪：{canonicalReadiness?.blockers.join("；") || "等待后端能力检测"}</Notice> : null}
                 <ErrorNotice message={generationError} />
                 <div className="button-row">
-                  <button className="primary" type="button" onClick={() => void runWorkflow()} disabled={!paidConfirmed || !canonicalReadiness?.dependency_ready || ["running", "queued", "cancelling"].includes(generationState) || !naturalLanguage.trim()}>运行规范 Typed DSL 工作流</button>
-                  <button type="button" onClick={() => void cancelWorkflow()} disabled={!workflow || !["running", "queued", "cancelling"].includes(generationState)}>取消后端任务</button>
+                  <button className="primary" type="button" onClick={() => void runWorkflow()} disabled={!paidConfirmed || !canonicalReadiness?.dependency_ready || ["running", "queued", "pausing", "cancelling"].includes(generationState) || !naturalLanguage.trim()}>运行规范 Typed DSL 工作流</button>
+                  <button type="button" onClick={() => void cancelWorkflow()} disabled={!workflow || !["running", "queued", "pausing", "cancelling"].includes(generationState)}>取消后端任务</button>
                   <button type="button" onClick={() => void retryWorkflow()} disabled={!workflow || !["failed", "rejected", "cancelled", "interrupted"].includes(generationState)}>从原输入重试</button>
                 </div>
                 <p className="helper">旧兼容生成接口已废弃并只会转发到同一 workflow；本页不会调用该接口。</p>
@@ -1620,7 +1736,7 @@ export function BenchmarkConsole() {
         {(view === "direct" || (view === "generate" && generationLane === "canonical")) && (
           <section className="view task-view">
             {generationStudioHeader}
-            <TaskStudio workflow={directWorkflow} lane="canonical" state={directState} error={directError}
+            <TaskStudio workflow={directWorkflow} lane="canonical" onRefresh={refreshDirect} state={directState} error={directError}
               onCancel={() => void cancelDirectWorkflow()} onDownload={() => directWorkflow && void downloadStrictModel(directWorkflow.workflow_id)}
               setup={<><div className="two-column wide-left direct-workbench">
               <article className="panel form-panel">
@@ -1650,8 +1766,8 @@ export function BenchmarkConsole() {
                 {!directReadiness?.ready ? <Notice>当前依赖未就绪：{directReadiness?.blockers.map((item) => typeof item === "string" ? item : item.code).filter(Boolean).join("；") || "等待 Lean 4 与生成提供方检测"}</Notice> : null}
                 <ErrorNotice message={directError || directWorkflow?.error || ""} />
                 <div className="button-row">
-                  <button className="primary" type="button" onClick={() => void runDirectWorkflow()} disabled={!directPaidConfirmed || !directReadiness?.ready || !health?.capabilities.direct_generation_providers?.includes(directProvider) || !directRequirement.trim() || (directBenchmarkMode && (!directEvaluationCaseId.trim() || !directExcludedSourceHashes.trim() || !health?.capabilities.semantic_fidelity_trust_configured)) || ["running", "queued", "cancelling", "submitting"].includes(directState)}>启动自动生成循环</button>
-                  <button type="button" onClick={() => void cancelDirectWorkflow()} disabled={!directWorkflow || !["running", "queued", "cancelling"].includes(directState)}>取消任务</button>
+                  <button className="primary" type="button" onClick={() => void runDirectWorkflow()} disabled={!directPaidConfirmed || !directReadiness?.ready || !health?.capabilities.direct_generation_providers?.includes(directProvider) || !directRequirement.trim() || (directBenchmarkMode && (!directEvaluationCaseId.trim() || !directExcludedSourceHashes.trim() || !health?.capabilities.semantic_fidelity_trust_configured)) || ["running", "queued", "pausing", "cancelling", "submitting"].includes(directState)}>启动自动生成循环</button>
+                  <button type="button" onClick={() => void cancelDirectWorkflow()} disabled={!directWorkflow || !["running", "queued", "pausing", "cancelling"].includes(directState)}>取消任务</button>
                 </div>
               </article>
 
@@ -1761,10 +1877,20 @@ export function BenchmarkConsole() {
         {view === "rag" && (
           <section className="view">
             <SectionTitle eyebrow="GOVERNED HYBRID RETRIEVAL" title="RAG 证据检索" description="默认自动执行许可/来源治理、语义簇去重、混合召回与跨协议 GraphRAG 重排。" actions={<StatusPill state={ragState}>{stateLabel(ragState)}</StatusPill>} />
+            <article className="panel">
+              <div className="panel-heading"><div><h2>生成流程的公开参考</h2></div></div>
+              <dl className="definition-list">
+                <div><dt>公开目录</dt><dd>{canonicalPublic?.ready ? "可用" : canonicalPublic?.configured ? "需要检查" : "尚未配置"}</dd></div>
+                <div><dt>参考条目</dt><dd>{canonicalPublic?.document_count ?? 0}</dd></div>
+                <div><dt>实际发送</dt><dd>请核对每次模型调用的交付记录</dd></div>
+              </dl>
+              <Notice>下方检索展示全库结果。生成任务只使用其范围内通过来源检查的参考；参考的适用条件需要逐项核对，也不能替代协议证明。</Notice>
+            </article>
             <div className="rag-search panel">
               <label>检索问题<textarea rows={4} value={ragQuery} onChange={(event) => setRagQuery(event.target.value)} /></label>
               <div className="choice-grid"><fieldset><legend>目标义务</legend>{obligationOptions.map((item) => <label key={item}><input type="checkbox" checked={ragObligations.includes(item)} onChange={(event) => setRagObligations((current) => event.target.checked ? [...current, item] : current.filter((value) => value !== item))} />{item}</label>)}</fieldset><fieldset><legend>语料类别</legend>{categoryOptions.map((item) => <label key={item}><input type="checkbox" checked={ragCategories.includes(item)} onChange={(event) => setRagCategories((current) => event.target.checked ? [...current, item] : current.filter((value) => value !== item))} />{item.replaceAll("_", " ")}</label>)}</fieldset></div>
               <div className="inline-controls"><label>每义务 top-k<input type="number" min={1} max={8} value={ragTopK} onChange={(event) => setRagTopK(Number(event.target.value))} /></label><label>总命中上限<input type="number" min={1} max={30} value={ragMaxHits} onChange={(event) => setRagMaxHits(Number(event.target.value))} /></label><button className="primary" type="button" onClick={() => void runRag()} disabled={!ragQuery.trim() || ragState === "submitting"}>执行真实检索</button></div>
+              <label className="confirm-row"><input type="checkbox" checked={ragGraphEnabled} onChange={(event) => setRagGraphEnabled(event.target.checked)} /><span>启用图扩展</span></label>
               <ErrorNotice message={ragError} />
             </div>
             {ragResult ? <>
@@ -1808,7 +1934,8 @@ export function BenchmarkConsole() {
                 {verifyMode !== "self_test" ? <><label className="file-drop">上传 .spthy 或 .zip<input type="file" accept=".spthy,.zip" onChange={(event) => setCandidateFile(event.target.files?.[0] ?? null)} /><span>{candidateFile ? `${candidateFile.name} · ${(candidateFile.size / 1024).toFixed(1)} KiB` : `最大 ${((health?.capabilities.max_candidate_bytes ?? 5242880) / 1024 / 1024).toFixed(0)} MiB`}</span></label><div className="divider"><span>或者粘贴模型</span></div><label>Tamarin 源码<textarea className="code-input" rows={18} value={candidateText} onChange={(event) => { setCandidateText(event.target.value); setCandidateFile(null); }} spellCheck={false} /></label></> : <Notice>将运行 {health?.checks.corpus?.reference_cases ?? "全部"} 个参考案例{includeVariants ? "及其漏洞变体" : "，不含变体"}。这可能需要较长时间。</Notice>}
                 <div className="field-grid thirds">{verifyMode === "candidate" ? <label>案例 ID<input value={caseId} onChange={(event) => setCaseId(event.target.value)} /></label> : null}<label>单任务超时（秒）<input type="number" min={10} max={900} value={verifyTimeout} onChange={(event) => setVerifyTimeout(Number(event.target.value))} /></label>{verifyMode === "self_test" ? <label className="checkbox-field"><input type="checkbox" checked={includeVariants} onChange={(event) => setIncludeVariants(event.target.checked)} />包含漏洞变体</label> : null}</div>
                 <ErrorNotice message={verifyError} />
-                <div className="button-row"><button type="button" onClick={() => setCandidateText(smokeTheory)}>载入 smoke 示例</button><button className="primary" type="button" onClick={() => void runVerification()} disabled={["running", "queued", "submitting", "cancelling"].includes(verifyState)}>提交真实验证</button><button type="button" onClick={() => void cancelVerification()} disabled={!job || !["running", "queued", "cancelling"].includes(verifyState)}>取消后端任务</button></div>
+                <div className="button-row"><button type="button" onClick={() => setCandidateText(smokeTheory)}>载入 smoke 示例</button><button className="primary" type="button" onClick={() => void runVerification()} disabled={["running", "queued", "submitting", "cancelling"].includes(verifyState)}>提交真实验证</button><button type="button" onClick={refreshVerification} disabled={!job}>刷新进度</button>
+                  <button type="button" onClick={() => void cancelVerification()} disabled={!job || !["running", "queued", "pausing", "cancelling"].includes(verifyState)}>取消后端任务</button></div>
               </article>
               <article className="panel verify-output">
                 <div className="panel-heading"><div><span>VERIFICATION EVIDENCE</span><h2>任务结果</h2></div>{job ? <ExecutionPill state={job.execution_state ?? job.state} /> : null}</div>
@@ -1859,6 +1986,7 @@ export function BenchmarkConsole() {
         {view === "history" && (
           <section className="view">
             <SectionTitle eyebrow="PERSISTED BACKEND HISTORY" title="运行历史" description="打开以前的任务，继续查看进度、结果和生成内容。" actions={<button type="button" onClick={() => void connect()}>刷新后端历史</button>} />
+            <CompetitionEvidence />
             <article className="panel inline-controls">
               <label>导入外部任务 ID<input value={importTaskId} onChange={(event) => setImportTaskId(event.target.value)} placeholder="workflow / request / job / attempt id" /></label>
               <button className="primary" type="button" onClick={() => void importExternalTask()} disabled={!importTaskId.trim()}>从后端导入</button>
@@ -1885,5 +2013,6 @@ export function BenchmarkConsole() {
         )}
       </main>
     </div>
+    </ProtocolWorkbenchProvider>
   );
 }

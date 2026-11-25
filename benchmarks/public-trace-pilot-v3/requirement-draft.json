@@ -1,0 +1,122 @@
+{
+  "schema_version": "sylph-tr.requirement-semantic-plan/1.0",
+  "protocol_id": "SignedChallenge",
+  "roles": [
+    {
+      "role_id": "Alice"
+    },
+    {
+      "role_id": "Bob"
+    }
+  ],
+  "base_values": [
+    {
+      "value_id": "alice_id",
+      "kind": "agent",
+      "source": "public",
+      "source_role": null
+    },
+    {
+      "value_id": "bob_id",
+      "kind": "agent",
+      "source": "public",
+      "source_role": null
+    },
+    {
+      "value_id": "challenge",
+      "kind": "challenge",
+      "source": "fresh",
+      "source_role": "Bob"
+    }
+  ],
+  "transcripts": [
+    {
+      "transcript_id": "auth_transcript",
+      "components": [
+        "alice_id",
+        "bob_id",
+        "challenge"
+      ]
+    },
+    {
+      "transcript_id": "auth_transcriptLocalAtBob",
+      "components": [
+        "alice_id",
+        "bob_id",
+        "challenge"
+      ]
+    }
+  ],
+  "authentications": [
+    {
+      "authentication_id": "AliceAuthentication",
+      "kind": "signature",
+      "producer_role": "Alice",
+      "verifier_role": "Bob",
+      "message_ref": "auth_transcript",
+      "evidence_ref": "alice_signature",
+      "verified_ref": "verified_auth",
+      "verification_trust_source": "registered",
+      "key_initialization": "repeatable",
+      "key_pair_id": "AliceAuthentication"
+    }
+  ],
+  "dh_exchanges": [],
+  "hash_bindings": [],
+  "messages": [
+    {
+      "message_id": "ChallengeMessage",
+      "sender": "Bob",
+      "receiver": "Alice",
+      "fields": [
+        "challenge"
+      ]
+    },
+    {
+      "message_id": "AuthenticationMessage",
+      "sender": "Alice",
+      "receiver": "Bob",
+      "fields": [
+        "auth_transcript",
+        "alice_signature"
+      ]
+    }
+  ],
+  "states": [
+    {
+      "state_id": "PendingChallenge",
+      "owner": "Bob",
+      "access_roles": [
+        "Bob"
+      ],
+      "lifecycle": "linear",
+      "initial": false,
+      "fields": [
+        "challenge"
+      ]
+    }
+  ],
+  "security_intents": [
+    {
+      "goal_id": "InjectiveAgreement",
+      "kind": "injective_agreement",
+      "agreement_fields": [
+        "alice_id",
+        "bob_id",
+        "challenge",
+        "auth_transcript"
+      ],
+      "verified_ref": "verified_auth"
+    }
+  ],
+  "threat_assumptions": [
+    "Dolev-Yao network attacker; long-term signing key is not compromised."
+  ],
+  "modeling_abstractions": [
+    "The registration channel is represented as trusted initial public-key binding."
+  ],
+  "threat_model": {
+    "network": "active_dolev_yao",
+    "compromises": []
+  }
+}

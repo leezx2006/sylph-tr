@@ -66,6 +66,196 @@ def test_actual_provider_request_is_structured_and_confirmation_is_bound(tmp_pat
         runtime.close()
 
 
+@pytest.mark.parametrize('missing', ['threat_model', 'provenance', 'initialization', 'changed_source', 'source_semantics'])
+def test_restore_keeps_legacy_snapshot_visible_but_blocks_semantic_upgrade_and_retry(tmp_path, missing):
+    runtime = _runtime(tmp_path)
+    job = queue(runtime, resolve(runtime, extract(runtime)))
+    runtime._update_workflow_job(job.workflow_id, state='succeeded', result={
+        'status': 'verified', 'accepted': True, 'semantic_fidelity_passed': True,
+        'executability_proved': True, 'security_goal_proved': True})
+    snapshot = runtime.artifacts_root / 'generation-workflows' / job.workflow_id / 'workflow.json'
+    runtime.close()
+    historical = json.loads(snapshot.read_text(encoding='utf-8'))
+    if missing == 'initialization':
+        next(row for row in historical['input']['requirement_environment']['keys']
+             if row['kind'] == 'signing_private').pop('initialization')
+    elif missing == 'changed_source':
+        historical['input']['natural_language'] += ' Changed source.'
+    else:
+        historical['input']['requirement_environment'].pop(missing)
+    snapshot.write_text(json.dumps(historical, ensure_ascii=False), encoding='utf-8')
+    original_bytes = snapshot.read_bytes()
+    restored = _runtime(tmp_path)
+    try:
+        record = restored.get_generation_workflow(job.workflow_id)
+        assert record is not None and record.state == 'blocked'
+        diagnosis = record.result['legacy_semantics_review']
+        assert diagnosis['status'] == 'needs_clarification'
+        assert diagnosis['prior_state'] == 'succeeded'
+        assert diagnosis['prior_verdict']['accepted'] is True
+        assert diagnosis['historical_snapshot_rewritten'] is False
+        assert record.result['accepted'] is False
+        assert record.result['semantic_fidelity_passed'] is False
+        assert record.result['executability_proved'] is False
+        assert record.result['security_goal_proved'] is False
+        assert record.public_dict()['accepted'] is False
+        assert record.public_dict()['legacy_semantics_review'] == diagnosis
+        with patch.object(restored._task_executor, 'submit', side_effect=AssertionError('no legacy retry')):
+            with pytest.raises(ValueError, match='needs_clarification'):
+                restored.retry_generation_workflow(job.workflow_id)
+        assert snapshot.read_bytes() == original_bytes
+    finally:
+        restored.close()
+
+
+def test_current_confirmed_environment_restores_and_retries_without_legacy_blocker(tmp_path):
+    runtime = _runtime(tmp_path)
+    resolved = resolve(runtime, extract(runtime))
+    job = queue(runtime, resolved)
+    runtime.close()
+    restored = _runtime(tmp_path)
+    try:
+        record = restored.get_generation_workflow(job.workflow_id)
+        assert record.state == 'interrupted'
+        assert 'legacy_semantics_review' not in record.result
+        with patch.object(restored, '_require_capability'), patch.object(restored, '_codex_app_readiness', return_value={'ready': True}), patch.object(restored._task_executor, 'submit'):
+            retried = restored.retry_generation_workflow(job.workflow_id)
+        assert retried.requirement_environment == resolved['generation_input']['requirement_environment']
+        assert retried.clarification_id == resolved['clarification_id']
+        assert retried.public_dict()['accepted'] is False
+    finally:
+        restored.close()
+
+
+def _register_confirmed_task(runtime, resolved):
+    from integration.test_existing_review_handoff import model_plan
+    from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
+    wire = resolved['generation_input']
+    projection = compile_semantic_action_plan(model_plan(), wire['requirement_environment'])
+    task = {**{field: deepcopy(wire[field]) for field in (
+        'natural_language', 'requirement_environment', 'task_mode', 'document_contract')},
+        'threat_model': deepcopy(wire['requirement_environment']['threat_model']),
+        'property_ast': projection['compiled_protocol']['property_ast'],
+        'interpretation_status': 'needs_review', 'review_scope': ['source', 'properties'],
+        'benchmark_mode': False}
+    runtime._contract_store.registry['tasks']['confirmed-task'] = task
+    return task
+
+
+def _extract_existing_task(runtime):
+    from integration.test_existing_review_handoff import semantic_proposal, SOURCE
+    return extract(runtime, semantic_proposal(), natural_language=SOURCE, task_mode='model_existing')
+
+
+@pytest.mark.parametrize('field', ['natural_language', 'requirement_environment', 'task_mode', 'document_contract', 'benchmark_mode'])
+def test_confirmed_review_cannot_reinterpret_a_different_host_task(tmp_path, field):
+    runtime = _runtime(tmp_path)
+    try:
+        resolved = resolve(runtime, _extract_existing_task(runtime))
+        task = _register_confirmed_task(runtime, resolved)
+        if field == 'natural_language':
+            task[field] += ' changed'
+        elif field == 'requirement_environment':
+            task[field]['security_goals'] = []
+        elif field == 'task_mode':
+            task[field] = 'synthesize_new'
+        elif field == 'document_contract':
+            task[field]['source']['revision'] = 'changed'
+        else:
+            task[field] = True
+        with patch.object(runtime._task_executor, 'submit', side_effect=AssertionError('changed identity queued')):
+            with pytest.raises(ValueError, match='clarification.immutable_task'):
+                queue(runtime, resolved, host_task_id='confirmed-task')
+        assert runtime._workflow_jobs == {}
+    finally:
+        runtime.close()
+
+
+def test_confirmed_host_retry_and_revalidation_use_frozen_task_not_mutable_registry(tmp_path):
+    from sylph_tr.runtime.api.runtime_clarification import validate_workflow_clarification
+    runtime = _runtime(tmp_path)
+    try:
+        resolved = resolve(runtime, _extract_existing_task(runtime))
+        task = _register_confirmed_task(runtime, resolved)
+        job = queue(runtime, resolved, host_task_id='confirmed-task')
+        contract = runtime._contract_store.load(job.workflow_id)
+        assert contract['requirement_environment'] == resolved['generation_input']['requirement_environment']
+        task['natural_language'] = 'Different registry source after freezing.'
+        task['requirement_environment']['security_goals'] = []
+        # Execution and recovery validate the original authenticated contract.
+        validate_workflow_clarification(runtime, job)
+        runtime._update_workflow_job(job.workflow_id, state='rejected')
+        with patch.object(runtime, '_require_capability'), patch.object(runtime, '_codex_app_readiness', return_value={'ready': True}), patch.object(runtime._task_executor, 'submit'):
+            retry = runtime.retry_generation_workflow(job.workflow_id)
+        child = runtime._contract_store.load(retry.workflow_id)
+        assert child['parent_workflow_id'] == job.workflow_id
+        assert child['requirement_environment'] == contract['requirement_environment']
+        assert retry.clarification_id == resolved['clarification_id']
+        assert not retry.public_dict()['accepted']
+    finally:
+        runtime.close()
+
+
+def test_explicit_raw_import_does_not_claim_host_confirmation_or_fidelity(tmp_path):
+    runtime = _runtime(tmp_path)
+    draft = extract(runtime)
+    confirmed = resolve(runtime, draft)
+    raw = deepcopy(confirmed['generation_input'])
+    raw['requirement_environment']['provenance']['source_kind'] = 'trusted_import'
+    raw.update(provider='codex_app_cli', text_rag_enabled=False,
+        confirmed=True, accepted=True, semantic_fidelity_passed=True)
+    try:
+        with patch.object(runtime, '_require_capability'), patch.object(runtime, '_codex_app_readiness', return_value={'ready': True}), patch.object(runtime._task_executor, 'submit'):
+            job = runtime.start_semantic_action_workflow(raw)
+        stage = job.public_dict()['requirement_stage']
+        assert stage['input_contract'] == 'explicit_raw_import'
+        assert stage['authority'] == 'client_declared_semantics_not_host_review'
+        assert stage['provenance_authority'] == 'client_claim_only'
+        assert stage['user_confirmation_record_bound'] is False
+        assert job.clarification_id is None
+        assert runtime._contract_store.load(job.workflow_id) is None
+        assert job.public_dict()['accepted'] is False
+        assert job.public_dict()['semantic_fidelity_passed'] is False
+        with patch.object(runtime._task_executor, 'submit', side_effect=AssertionError('unconfirmed review cannot queue')):
+            with pytest.raises(KeyError):
+                runtime.start_semantic_action_workflow({**raw, 'clarification_id': draft['clarification_id'] + '-missing'})
+        pending = extract(runtime)
+        with patch.object(runtime._task_executor, 'submit', side_effect=AssertionError('unconfirmed review cannot queue')):
+            with pytest.raises(ValueError, match='confirmation|clarification.required'):
+                runtime.start_semantic_action_workflow({**raw, 'clarification_id': pending['clarification_id']})
+    finally:
+        runtime.close()
+
+
+def test_hash_bound_legacy_checkpoint_missing_initialization_remains_visible_and_blocked(tmp_path):
+    from sylph_tr.hashing import canonical_sha256, text_sha256
+    from sylph_tr.benchmark.server import REQUIREMENT_CHECKPOINT_VERSION
+    runtime = _runtime(tmp_path)
+    job = queue(runtime, resolve(runtime, extract(runtime)))
+    snapshot = runtime.artifacts_root / 'generation-workflows' / job.workflow_id / 'workflow.json'
+    runtime.close()
+    historical = json.loads(snapshot.read_text(encoding='utf-8'))
+    environment = historical['input']['requirement_environment']
+    next(row for row in environment['keys'] if row['kind'] == 'signing_private').pop('initialization')
+    plan = semantic_proposal()['semantic_plan']
+    plan['authentications'][0].pop('key_initialization')
+    historical['input']['requirement_checkpoint'] = dict(schema_version=REQUIREMENT_CHECKPOINT_VERSION,
+        natural_language_sha256=text_sha256(SOURCE), requirement_semantic_plan=plan,
+        requirement_semantic_plan_sha256=canonical_sha256(plan), requirement_environment_sha256=canonical_sha256(environment))
+    snapshot.write_text(json.dumps(historical, ensure_ascii=False), encoding='utf-8')
+    original_bytes = snapshot.read_bytes()
+    restored = _runtime(tmp_path)
+    try:
+        record = restored.get_generation_workflow(job.workflow_id)
+        assert record is not None and record.state == 'blocked'
+        assert record.requirement_checkpoint == historical['input']['requirement_checkpoint']
+        assert 'key_initialization' in record.result['legacy_semantics_review']['reason']
+        assert record.result['accepted'] is False
+        assert snapshot.read_bytes() == original_bytes
+    finally:
+        restored.close()
+
+
 def test_hole_draft_survives_restart_and_blocks_before_model_or_task(tmp_path):
     runtime = _runtime(tmp_path)
     proposal = semantic_proposal()

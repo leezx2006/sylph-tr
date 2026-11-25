@@ -9,16 +9,16 @@ from __future__ import annotations
 
 from collections import Counter, deque
 from copy import deepcopy
-import json
 import re
 from time import monotonic
 from typing import Any, Mapping
 
 from sylph_tr.hashing import canonical_sha256, text_sha256
+from sylph_tr.compiler.semantic_failure import diagnostic_identity
 from sylph_tr.generation.planning.semantic_action_context import dependency_context
 from sylph_tr.requirements.protocol_document_contract import check_document_obligations
 
-VERSION = "sylph-tr.semantic-repair-authority/1.0"
+VERSION = "sylph-tr.semantic-repair-authority/1.1"
 LOCAL_CODES = frozenset({
     "scope.unbound_value", "requirement.authentication_relation_mismatch",
     "requirement.transcript_component_mismatch", "event.commit_before_verification",
@@ -60,7 +60,7 @@ def _binding(plan, environment, diagnostic, job, candidate_id, host_contract):
         "synthesis_constraints_sha256": canonical_sha256(getattr(job, "synthesis_constraints", {})),
         "isolation_sha256": canonical_sha256({"benchmark_mode": getattr(job, "benchmark_mode", False),
             "excluded_family_ids": getattr(job, "excluded_family_ids", [])}),
-        "diagnostic_sha256": canonical_sha256(diagnostic),
+        "diagnostic_sha256": canonical_sha256(diagnostic_identity(diagnostic)),
     }
 
 
@@ -157,6 +157,13 @@ def build_repair_authority(plan, environment, diagnostic, *, job, candidate_id,
         blockers.append("attack_is_not_source_backed_model_deviation")
     if binding["task_mode"] not in {"model_existing", "synthesize_new"}:
         decision = "unsupported_task_mode"
+    if host_contract is not None and (
+            host_contract.get('requirement_environment') != environment.normalized
+            or host_contract.get('natural_language') != job.natural_language
+            or host_contract.get('task_mode') != job.task_mode
+            or host_contract.get('document_contract') != getattr(job, 'document_contract', None)):
+        decision = 'needs_authorized_revision'
+        blockers.append('frozen_host_contract_drift')
     complete = bool(analysis) and analysis.get("complete") is True and total <= max_nodes and len(edges) <= max_edges
     if decision in {"analysis_budget_exhausted", "analysis_incomplete"}:
         complete = False
@@ -234,14 +241,15 @@ def _local_semantic_delta(authority, parent, candidate, environment, diagnostic)
                 output = op.get("output_ref")
                 if kind == "fresh_value":
                     ref = op.get("value_ref")
-                    permitted = ref in missing and environment.value_creators.get(ref) == row["role"]
+                    origin = next((v.get('source') for v in environment.normalized['values'] if v['id'] == ref), None)
+                    permitted = ref in missing and environment.value_creators.get(ref) == row["role"] and origin in {None, 'fresh'}
                 elif kind == "build_transcript":
                     permitted = output in missing and op.get("components") == relations.get("transcripts", {}).get(output)
                 elif kind == "hash_value":
                     permitted = output in missing and op.get("input_ref") == relations.get("hash_bindings", {}).get(output)
                 elif kind == "receive_message":
                     message = environment.messages.get(op.get("message_id"), {})
-                    permitted = message.get("receiver") == row["role"] and bool(missing.intersection(message.get("fields", [])))
+                    permitted = message.get("receiver") == row["role"] and bool(missing.intersection(message.get('receive_fields', message.get('fields', []))))
                 elif kind in {"consume_state", "read_persistent_state"}:
                     state = environment.states.get(op.get("state_id"), {})
                     permitted = row["role"] in state.get("access_roles", []) and bool(missing.intersection(state.get("fields", [])))
@@ -318,6 +326,9 @@ def validate_repair_candidate(authority, parent, candidate, environment, diagnos
             raise RepairAuthorityError("repair.needs_clarification", "contract remains unresolved")
     return {"authority_sha256": authority["scope_sha256"], "parent_candidate_sha256": canonical_sha256(parent),
         "candidate_sha256": canonical_sha256(candidate), "structural_authority_checked": True,
+        "binding": deepcopy(authority['binding']), "allowed_locations": list(authority['editable_step_ids']),
+        "actual_delta": _actual_delta(parent, candidate),
+        "classification": "modeling_correction", "evidence_reuse": "none_without_checked_preservation_dependencies",
         "requires_complete_reverification": True, "semantic_preservation_proved": False}
 
 
@@ -330,15 +341,36 @@ def validate_continuation_requirement_repair(authority, parent_actions, parent_r
     """
     _validate_identity(authority, parent_actions, environment, diagnostic, job=job,
         candidate_id=candidate_id, host_contract=host_contract)
-    if {k: v for k, v in parent_requirement.items() if k != "states"} != {k: v for k, v in candidate_requirement.items() if k != "states"}:
+    old_ids = {s['state_id'] for s in parent_requirement.get('states',[])}
+    additions = {s['state_id']:s for s in candidate_requirement.get('states',[]) if s['state_id'] not in old_ids}
+    stripped_groups = deepcopy(candidate_requirement.get('atomic_groups'))
+    if stripped_groups is not None:
+        added_operations = Counter()
+        for group in stripped_groups:
+            kept=[]
+            for operation in group['operations']:
+                state=additions.get(operation['ref'])
+                if state and operation['kind'] in {'create_state','consume_state'}:
+                    if group['role'] != state['owner']:
+                        raise RepairAuthorityError('repair.immutable_requirement','continuation actor changed')
+                    added_operations[operation['ref'],operation['kind']] += 1
+                else: kept.append(operation)
+            group['operations']=kept
+        if (stripped_groups != parent_requirement.get('atomic_groups') or any(
+                added_operations[s,kind]!=1 for s in additions for kind in ('create_state','consume_state'))):
+            raise RepairAuthorityError('repair.immutable_requirement','source atomic boundaries and original effects are frozen')
+    if {k: v for k, v in parent_requirement.items() if k not in {"states","atomic_groups"}} != {k: v for k, v in candidate_requirement.items() if k not in {"states","atomic_groups"}}:
         raise RepairAuthorityError("repair.immutable_requirement", "only diagnosed internal continuation states may be added")
     old, new = parent_requirement.get("states", []), candidate_requirement.get("states", [])
     if new[:len(old)] != old or not len(old) < len(new) <= len(old) + 16:
         raise RepairAuthorityError("repair.immutable_requirement", "existing state declarations must remain exact")
+    from sylph_tr.generation.repair.failure_evidence import replay_failure
+    from sylph_tr.domain.semantic_types import SemanticActionError
     try:
-        evidence = json.loads(diagnostic.get("message", ""))
-    except (TypeError, ValueError):
-        raise RepairAuthorityError("repair.diagnostic_evidence", "structured continuation evidence required")
+        replayed = replay_failure(parent_actions, environment, diagnostic)
+    except SemanticActionError as error:
+        raise RepairAuthorityError('repair.diagnostic_evidence', str(error)) from error
+    evidence = (replayed.get('evidence') or {}).get('details', {})
     requirements = evidence.get("requirements", []) if isinstance(evidence, Mapping) else []
     for state in new[len(old):]:
         if (state.get("initial") is not False or state.get("lifecycle") != "linear"
@@ -348,6 +380,7 @@ def validate_continuation_requirement_repair(authority, parent_actions, parent_r
     if len({row.get("state_id") for row in new}) != len(new):
         raise RepairAuthorityError("repair.duplicate_state", "state IDs must be unique")
     return {"authority_sha256": authority["scope_sha256"], "scope": "unconfirmed_internal_continuation_only",
+        'failure_evidence': deepcopy(replayed.get('evidence')),
         "semantic_preservation_proved": False, "requires_complete_reverification": True}
 
 
@@ -395,6 +428,12 @@ def validate_deterministic_repair(parent, candidate, environment, diagnostic, *,
         raise RepairAuthorityError("repair.unsupported_task_mode", "explicit supported task mode required")
     if getattr(job, "fixed_semantic_action_plan", None) is not None:
         raise RepairAuthorityError("repair.frozen_plan", "frozen model is analysis-only")
+    if host_contract is not None and (
+            host_contract.get('requirement_environment') != environment.normalized
+            or host_contract.get('natural_language') != job.natural_language
+            or host_contract.get('task_mode') != job.task_mode
+            or host_contract.get('document_contract') != getattr(job, 'document_contract', None)):
+        raise RepairAuthorityError('repair.immutable_requirement', 'frozen host contract drift')
     code = diagnostic.get("code")
     simple = {"lifecycle.terminal_state_output": operators.apply_terminal_state_output_repair,
         "lifecycle.same_transition_linear_state": operators.split_same_transition_linear_state_repair}
@@ -407,7 +446,7 @@ def validate_deterministic_repair(parent, candidate, environment, diagnostic, *,
         expected = semantic[code](parent, diagnostic, environment)
     else:
         raise RepairAuthorityError("repair.unsupported_deterministic", str(code))
-    if expected != candidate or _ops(parent, protected=True) != _ops(candidate, protected=True):
+    if canonical_sha256(expected) != canonical_sha256(candidate) or _ops(parent, protected=True) != _ops(candidate, protected=True):
         raise RepairAuthorityError("repair.deterministic_boundary", "patch differs from the closed host operator or changes protected actions")
     contract = getattr(job, "document_contract", None)
     checks = []
@@ -431,8 +470,25 @@ def validate_deterministic_repair(parent, candidate, environment, diagnostic, *,
     return {"binding": _binding(parent, environment, diagnostic, job,
             f"{getattr(job, 'workflow_id', '')}:{canonical_sha256(parent)}", host_contract),
         "candidate_sha256": canonical_sha256(candidate), "closed_operator_checked": True,
+        "actual_delta": _actual_delta(parent, candidate),
+        "classification": ("representation_preserving" if code in {"scope.unbound_value", "lifecycle.same_transition_linear_state"} else "modeling_correction"),
+        "preservation_status": "requires_full_reanalysis_not_a_trace_equivalence_proof",
         "document_obligations": checks, "requires_complete_reverification": True,
         "semantic_preservation_proved": False}
+
+
+def _actual_delta(parent, candidate):
+    from sylph_tr.evaluation.local_repair import actual_repair_delta
+    return actual_repair_delta(parent, candidate)
+
+
+def apply_registered_semantic_repair(parent, environment, *, template_id, parameters,
+                                     job, host_contract, cancel_event=None, deadline=None):
+    """Host entry for actual correction contracts, including the carry kernel gate."""
+    from sylph_tr.generation.repair.semantic_repair_contract import apply_semantic_repair_template
+    return apply_semantic_repair_template(parent, environment, template_id=template_id,
+        parameters=parameters, job=job, host_contract=host_contract,
+        cancel_event=cancel_event, deadline=deadline)
 
 
 def _changed_paths(before, after, path=()):

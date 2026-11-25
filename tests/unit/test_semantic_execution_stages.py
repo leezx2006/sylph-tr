@@ -31,6 +31,7 @@ def test_existing_environment_needs_no_model_and_retains_disabled_retrieval():
     host = SimpleNamespace(_build_workflow_retrieval=retrieve, _model_call_context=context,
                            _call_generation_chat=no_model)
     job = SimpleNamespace(result={}, executable_operator_mode=False, signature_goal=None,
+        retrieval_scope="public_and_atomic",
         signature_goal_mode=False, natural_language="Public fixture", excluded_family_ids=[],
         requirement_environment=base_environment())
     result = module.prepare_requirements(host, job, "fixture", threading.Event(),
@@ -67,6 +68,7 @@ def test_action_generation_delivers_filtered_public_context_and_checkpoint():
         _workflow_prompt_guidance=lambda *a: {"public_guidance": "fixture"},
         _call_generation_chat=generate)
     job = SimpleNamespace(result={}, signature_goal=None, executable_operator_mode=False,
+        clarification_id=None, task_mode="synthesize_new",
         natural_language="Public fixture", excluded_family_ids=[], synthesis_constraints={},
         benchmark_mode=False, text_rag_enabled=False, semantic_action_checkpoint=None,
         model="fixture", model_timeout_seconds=30)
@@ -106,6 +108,33 @@ def test_evaluation_uses_current_environment_and_never_reuses_prior_candidate():
     assert [x["run_id"] for x in observed] == ["id-evaluation-001", "id-evaluation-002"]
     assert [x["requirement_environment"] for x in observed] == [{"revision": 1}, {"revision": 2}]
     assert [x["operator_composition"] for x in observed] == [{"revision": 1}, {"revision": 2}]
+
+
+def test_running_evaluation_discards_previous_proofs_and_fidelity_but_keeps_frozen_context():
+    module = stage('evaluation')
+    from pathlib import Path
+    updates = []
+    old = dict(model_sha256='old', proofs=[{'lemma':'old', 'status':'verified'}],
+        semantic_fidelity_passed=True, security_goal_proved=True, executability_proved=True,
+        strict_execution_receipt={'old':True}, strict_acceptance={'passed':True}, unified_verdict={'accepted':True},
+        canonical_kernel_check={'passed':True}, typed_action_ir={'old':True},
+        requirement_stage={'frozen':True}, cross_layer_feedback=[{'diagnostic':'retained'}])
+    job = SimpleNamespace(result=deepcopy(old), executable_operator_mode=False, document_contract=None,
+        natural_language='frozen', rule_seal_timeout_seconds=1, static_timeout_seconds=1, proof_timeout_seconds=1)
+    host = SimpleNamespace(_run_bound_semantic_pipeline=lambda *a, **k: {'status':'semantic_action_rejected','accepted':False},
+        _update_workflow_job=lambda *a, **k: updates.append(k), artifacts_root=Path('unused'), tamarin='fixture')
+    result = module.evaluate_candidate(host, job, 'current', {'candidate':'new'},
+        environment=SimpleNamespace(normalized={}), operator_composition={}, direct_signature_goal=False,
+        source_admission={}, repair_attempts=[], state=module.EvaluationState(), cancel_event=threading.Event(),
+        _ports=SimpleNamespace(SemanticActionPipelineConfig=lambda **k:k, resolve_tamarin_binary=lambda x:x))
+    running = updates[0]['result']
+    for key in ('model_sha256','proofs','strict_execution_receipt','strict_acceptance','unified_verdict','canonical_kernel_check','typed_action_ir'):
+        assert key not in running
+    assert not any(running[key] for key in ('accepted','semantic_fidelity_passed','security_goal_proved','executability_proved'))
+    assert running['requirement_stage'] == old['requirement_stage']
+    assert running['cross_layer_feedback'] == old['cross_layer_feedback']
+    assert result == {'status':'semantic_action_rejected','accepted':False,'source_admission':{},'evaluation_run_id':'current-evaluation-001'}
+    assert job.result == old
 
 
 @pytest.mark.parametrize("status,want", [("semantic_fidelity_required", "awaiting_fidelity"),

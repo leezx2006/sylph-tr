@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_search_and_compiler_work_with_complete_composer_physically_removed(tmp_path):
     source = tmp_path / "src"
     shutil.copytree(ROOT / "src", source, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    module = source / "sylph_tr/generation/executable_protocol_operator.py"
+    module = source / "sylph_tr/generation/planning/executable_protocol_operator.py"
     text = module.read_text(encoding="utf-8")
     definitions = [n for n in ast.parse(text).body if isinstance(n, ast.FunctionDef)
                    and n.name == "compose_signed_challenge_vertical_slice"]
@@ -33,6 +33,10 @@ def test_search_and_compiler_work_with_complete_composer_physically_removed(tmp_
     assert not any(isinstance(n, ast.FunctionDef) and n.name == node.name
                    for n in ast.parse(module.read_text(encoding="utf-8")).body)
     cases = json.loads((ROOT / "configs/signature-goal-v3-positive-20260904.json").read_text(encoding="utf-8"))["cases"]
+    # Current in-memory structural test inputs explicitly choose registration;
+    # the historical file and its experiment denominator remain unchanged.
+    for case in cases:
+        case["signature_goal"]["key_initialization"] = "repeatable"
     for index, case in enumerate(deepcopy(cases)):
         goal = case["signature_goal"]
         names = {goal["signer"]: f"UnseenSigner{index}", goal["verifier"]: f"UnseenVerifier{index}"}
@@ -96,7 +100,7 @@ print(json.dumps(records))
                             capture_output=True, timeout=90)
     assert result.returncode == 0, result.stdout + result.stderr
     records = json.loads(result.stdout)
-    assert [row["messages"] for row in records] == [2, 3, 2, 3, 3, 2, 3, 2, 3, 3, 1, 4]
+    assert [row["messages"] for row in records] == [2, 3, 2, 4, 3, 2, 3, 2, 4, 3, 1, 4]
 
 
 def test_legacy_package_export_still_composes_when_compatibility_code_is_present():
@@ -104,6 +108,8 @@ def test_legacy_package_export_still_composes_when_compatibility_code_is_present
     from sylph_tr.generation.signature_fixed_goal_baseline import compose_signature_goal_fixed_baseline
 
     cases = json.loads((ROOT / "configs/signature-goal-v3-positive-20260904.json").read_text(encoding="utf-8"))["cases"]
+    for case in cases:
+        case["signature_goal"]["key_initialization"] = "repeatable"
     baseline = compose_signature_goal_fixed_baseline(cases[0]["signature_goal"])
     result = compose_signed_challenge_vertical_slice(baseline["baseline_requirement_environment"])
     assert result["supported"] is True

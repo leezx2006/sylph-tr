@@ -11,22 +11,22 @@ from dataclasses import dataclass
 import hashlib
 from typing import Any
 
-from sylph_tr.generation.direct_tamarin_actions import contract_covered
-from sylph_tr.generation.direct_tamarin_state import DirectTamarinState
-from sylph_tr.generation.direct_tamarin_types import App1Term
-from sylph_tr.generation.direct_tamarin_types import App2Term
-from sylph_tr.generation.direct_tamarin_types import DirectTamarinError
-from sylph_tr.generation.direct_tamarin_types import FactKind
-from sylph_tr.generation.direct_tamarin_types import FactOccurrence
-from sylph_tr.generation.direct_tamarin_types import PairTerm
-from sylph_tr.generation.direct_tamarin_types import PublicConstantTerm
-from sylph_tr.generation.direct_tamarin_types import RuleFragment
-from sylph_tr.generation.direct_tamarin_types import RulePosition
-from sylph_tr.generation.direct_tamarin_types import TamSort
-from sylph_tr.generation.direct_tamarin_types import TamTerm
-from sylph_tr.generation.direct_tamarin_types import VariableTerm
-from sylph_tr.generation.direct_tamarin_types import term_sorted_variables
-from sylph_tr.generation.stable_certificates import static_good
+from sylph_tr.domain.msr_state import contract_covered
+from sylph_tr.domain.msr_state import DirectTamarinState
+from sylph_tr.domain.msr_types import App1Term
+from sylph_tr.domain.msr_types import App2Term
+from sylph_tr.domain.msr_types import DirectTamarinError
+from sylph_tr.domain.msr_types import FactKind
+from sylph_tr.domain.msr_types import FactOccurrence
+from sylph_tr.domain.msr_types import PairTerm
+from sylph_tr.domain.msr_types import PublicConstantTerm
+from sylph_tr.domain.msr_types import RuleFragment
+from sylph_tr.domain.msr_types import RulePosition
+from sylph_tr.domain.msr_types import TamSort
+from sylph_tr.domain.msr_types import TamTerm
+from sylph_tr.domain.msr_types import VariableTerm
+from sylph_tr.domain.msr_types import term_sorted_variables
+from sylph_tr.verification.static_certificates import static_good
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +47,7 @@ class RenderedTheory:
 
 
 def contract_sha256(state: DirectTamarinState) -> str:
-    from sylph_tr.generation.direct_tamarin_types import canonical_sha256
+    from sylph_tr.domain.msr_types import canonical_sha256
 
     return canonical_sha256([row.to_data() for row in state.required_actions])
 

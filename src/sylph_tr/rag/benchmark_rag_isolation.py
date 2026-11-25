@@ -143,12 +143,15 @@ def _resolve_policy(task_id: str, *, host_manifest: Mapping[str, Any],
         _strings(doc.get("family_ids"), "document family provenance", nonempty=True)
         _strings(doc.get("source_ids"), "document source provenance", nonempty=True)
         _strings(doc.get("derived_from", []), "derived document provenance")
+        _strings(doc.get("isolation_peers", []), "conservative isolation peers")
         if not isinstance(doc.get("content_sha256"), str) or not _HASH.fullmatch(doc["content_sha256"]):
             raise ValueError("invalid document content provenance hash")
     allowed_parents = ids | set(task["excluded_document_ids"])
     for doc in docs:
         if set(doc.get("derived_from", [])) - allowed_parents:
             raise ValueError("unregistered derived document provenance")
+        if set(doc.get("isolation_peers", [])) - ids:
+            raise ValueError("unregistered isolation peer")
     by_id = {doc["document_id"]: doc for doc in docs}
     resolved: set[str] = set()
     active: set[str] = set()
@@ -184,6 +187,12 @@ def _registry(policy: TrustedRagPolicy) -> tuple[dict[str, dict[str, Any]], set[
             blocked.add(identifier)
     while True:
         additions = {identifier for identifier, doc in docs.items() if set(doc.get("derived_from", [])) & blocked}
+        for identifier, doc in docs.items():
+            peers = set(doc.get("isolation_peers", []))
+            if identifier in blocked:
+                additions |= peers
+            if peers & blocked:
+                additions.add(identifier)
         if additions <= blocked:
             return docs, blocked
         blocked |= additions
@@ -285,7 +294,7 @@ def validate_retrieval_for_task(evidence: Mapping[str, Any], policy: TrustedRagP
         raise ValueError("unknown retrieval validation phase")
     if not isinstance(evidence, Mapping) or evidence.get("schema_version") != RETRIEVAL_SCHEMA:
         raise ValueError("unknown or missing retrieval schema; context requires revalidation")
-    if set(evidence) != _RETRIEVAL_FIELDS:
+    if set(evidence) not in (_RETRIEVAL_FIELDS, _RETRIEVAL_FIELDS | {"availability", "channels"}):
         raise ValueError("unknown or missing retrieval context fields")
     if evidence.get("task_id") != policy.task_id or evidence.get("policy_sha256") != policy.policy_sha256:
         raise ValueError("retrieval task or policy binding changed")

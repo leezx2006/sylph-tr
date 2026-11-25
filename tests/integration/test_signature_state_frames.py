@@ -7,13 +7,14 @@ import subprocess
 import sys
 
 import pytest
+from sylph_tr.verification.lean_kernel_client import LeanKernelClient
+from sylph_tr.verification.lean_development import run_development_lean
 
 
+@pytest.mark.real_lean
 def test_formal_runner_checks_state_frames_and_rejects_forged_capability():
     root = Path(__file__).resolve().parents[2]
-    lean = Path("D:/Lean4/lean/bin/lean.exe")
-    if not lean.is_file():
-        pytest.skip("requires the locally installed Lean kernel")
+    lean = Path(LeanKernelClient.discover().lake_path)
     run = subprocess.run(
         [sys.executable, str(root / "tools/evaluation/run_verified_state_development.py"), "--formal-only"],
         cwd=root, env={**os.environ, "PYTHONIOENCODING": "utf-8",

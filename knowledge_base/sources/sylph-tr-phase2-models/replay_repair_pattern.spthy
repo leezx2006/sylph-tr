@@ -1,0 +1,24 @@
+theory Phase2_Replay_Repair_Fixed
+begin
+
+// Independent Tamarin proof-strategy and common replay-repair pattern.
+builtins: hashing
+
+rule Repair_Issue_One_Time_Token:
+  [ Fr(~token), Fr(~payload) ]
+  --[ TokenIssued($Server,~token) ]->
+  [ UnusedToken($Server,~token,~payload), Out(<'token',~token,~payload>) ]
+
+rule Repair_Accept_Once:
+  [ UnusedToken($Server,token,payload), In(<'use',token,payload>) ]
+  --[ TokenAccepted($Server,token), ReplayResistance(token) ]->
+  [ UsedToken($Server,token), Out(<'ok',h(<token,payload>)>) ]
+
+lemma replay_acceptance_injective:
+  "All S token #i #j. TokenAccepted(S,token)@i & TokenAccepted(S,token)@j ==> #i = #j"
+
+lemma replay_repair_executable:
+  exists-trace
+  "Ex S token #i. TokenAccepted(S,token)@i"
+
+end

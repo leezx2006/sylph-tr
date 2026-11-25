@@ -1,0 +1,32 @@
+theory Phase2_TLS13_Handshake
+begin
+
+// Independent TLS 1.3 transcript/key-share pattern derived from RFC 8446.
+builtins: hashing, signing
+functions: tls_pub/1, tls_dh/2
+
+rule TLS_Register_Server:
+  [ Fr(~ltk) ]
+  -->
+  [ !TLSLtk($S,~ltk), Out(pk(~ltk)) ]
+
+rule TLS_ClientHello:
+  [ Fr(~x), Fr(~nc) ]
+  --[ TLSStart($C,$S,~nc) ]->
+  [ TLSClientState($C,$S,~x,~nc), Out(<'client_hello',~nc,'key_share',tls_pub(~x)>) ]
+
+rule TLS_ServerHello:
+  [ !TLSLtk($S,ltk), Fr(~y), Fr(~ns), In(<'client_hello',nc,'key_share',gx>) ]
+  --[ TLSServerKey($S,h(<tls_dh(~y,gx),nc,~ns>)) ]->
+  [ Out(<'server_hello',~ns,tls_pub(~y),sign(h(<nc,~ns,gx,tls_pub(~y)>),ltk)>) ]
+
+rule TLS_ClientComplete:
+  [ TLSClientState($C,$S,x,nc), In(<'server_hello',ns,gy,sig>) ]
+  --[ TLSComplete($C,$S,h(<tls_dh(x,gy),nc,ns>)) ]->
+  [ ]
+
+lemma tls13_executable:
+  exists-trace
+  "Ex C S k #i. TLSComplete(C,S,k)@i"
+
+end

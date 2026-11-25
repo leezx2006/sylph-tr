@@ -37,6 +37,21 @@ COUNTERFACTUAL_EVIDENCE_VERSION = "sylph-tr.counterfactual-repair-evidence/1.1"
 _ACTION_TOKEN = re.compile(r"\b([A-Za-z][A-Za-z0-9_]*)\s*\(")
 
 
+def check_requirement_correction(parent_plan, candidate_plan, environment, *, template_id,
+                                 parameters, job, host_contract, proposal=None,
+                                 cancel_event=None, deadline=None):
+    """Recheck actual semantic correction inputs; old proof/review is not reused.
+
+    This is local correction evidence. Reachability, security, source fidelity
+    and concrete refinement remain separate obligations after this check.
+    """
+    from sylph_tr.generation.repair.semantic_repair_contract import check_semantic_repair
+    return check_semantic_repair(parent_plan, candidate_plan, environment,
+        template_id=template_id, parameters=parameters, job=job,
+        host_contract=host_contract, proposal=proposal,
+        cancel_event=cancel_event, deadline=deadline)
+
+
 def _sha256_text(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 

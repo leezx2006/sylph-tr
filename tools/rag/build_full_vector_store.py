@@ -21,6 +21,10 @@ def main() -> int:
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--threads", type=int, default=8)
     parser.add_argument(
+        "--output-dir", type=Path, default=ROOT / "knowledge_base" / "vector_store",
+        help="Derived store destination; use a local directory to preserve the frozen manifest",
+    )
+    parser.add_argument(
         "--model-cache",
         type=Path,
         default=Path(os.environ["SYLPH_TR_VECTOR_MODEL_CACHE"])
@@ -34,7 +38,7 @@ def main() -> int:
         help="ASCII-only temporary directory for FAISS on Windows Unicode paths",
     )
     args = parser.parse_args()
-    vector_root = ROOT / "knowledge_base" / "vector_store"
+    vector_root = args.output_dir.resolve()
     manifest = build_neural_vector_store(
         chunks_jsonl=ROOT / "knowledge_base/active/chunks.jsonl",
         models_jsonl=ROOT / "knowledge_base/active/models.jsonl",

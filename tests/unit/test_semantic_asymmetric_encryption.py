@@ -2,6 +2,7 @@
 from copy import deepcopy
 
 import pytest
+from integration.test_semantic_action_pipeline import _fixture_toolchain_identity  # noqa: F401
 
 from sylph_tr.generation.semantic_action_plan import (
     SemanticActionError, compile_semantic_action_plan,
@@ -15,6 +16,10 @@ from sylph_tr.generation.requirement_semantic_plan import elaborate_requirement_
 
 def requirement_encryption_fixture(order="sign_then_encrypt"):
     requirement = signed_challenge_requirement_plan()
+    # This hand-written nesting fixture protects both signing and decryption
+    # keys. The inherited singular signing-key statement cannot express that.
+    requirement["threat_assumptions"] = ["Dolev-Yao without key compromise."]
+    requirement["threat_model"] = {"network": "active_dolev_yao", "compromises": []}
     _, plan = encrypted_signature_fixture(order)
     requirement["encryptions"] = [{
         "encryption_id": "Envelope", "key_pair_id": "BobDelivery",
@@ -26,6 +31,8 @@ def requirement_encryption_fixture(order="sign_then_encrypt"):
         "decrypted_ref": "alice_signature" if order == "sign_then_encrypt" else "decrypted",
     }]
     requirement["messages"][1]["fields"] = ["encrypted"] if order == "sign_then_encrypt" else ["encrypted", "alice_signature"]
+    next(r for r in requirement['behavior_constraints'] if r.get('message_id') == 'AuthenticationMessage'
+         and r.get('direction') == 'receive_message')['receive_fields'] = list(requirement['messages'][1]['fields'])
     if order == "encrypt_then_sign":
         requirement["authentications"][0]["message_ref"] = "encrypted"
     for step in plan["steps"]:
@@ -34,6 +41,11 @@ def requirement_encryption_fixture(order="sign_then_encrypt"):
                 op["key_ref"] = {"alice_sk": "AliceAuthenticationSigningPrivateKey", "alice_pk": "AliceAuthenticationVerificationKey", "bob_enc": "BobDeliveryEncryptionPublicKey", "bob_dec": "BobDeliveryDecryptionPrivateKey"}[op["key_ref"]]
             if "event_id" in op:
                 op["event_id"] = {"AliceRunning": "InjectiveAgreementRunning", "BobCommit": "InjectiveAgreementCommit"}[op["event_id"]]
+    from current_requirements import source_atomic_groups
+    if order == 'encrypt_then_sign':
+        requirement['behavior_constraints'].append(dict(constraint_id='CompareDecryptedTranscript',kind='compare',role='Bob',
+            left_ref='decrypted',right_ref='auth_transcript',acceptance_id='BobAcceptance',input_message_id=None))
+    requirement['atomic_groups']=source_atomic_groups(plan,[c for c in requirement['behavior_constraints'] if c['kind']=='compare'])
     return requirement, plan
 
 
@@ -237,6 +249,8 @@ def test_declared_encryption_cannot_switch_to_another_same_typed_message():
 def test_declared_encryption_cannot_be_removed_even_when_ciphertext_is_not_sent():
     requirement, plan = requirement_encryption_fixture()
     requirement["messages"][1]["fields"] = ["alice_signature"]
+    next(r for r in requirement['behavior_constraints'] if r.get('message_id') == 'AuthenticationMessage'
+         and r.get('direction') == 'receive_message')['receive_fields'] = ['alice_signature']
     env = elaborate_requirement_semantic_plan(requirement, source_text="Signing and encryption are mandatory.")["requirement_environment"]
     for step in plan["steps"]:
         step["operations"] = [op for op in step["operations"] if op["kind"] not in {"encrypt_registered", "decrypt_owned"}]
@@ -276,4 +290,6 @@ def test_unproved_crypto_extension_cannot_enter_certified_acceptance(tmp_path):
     assert result["accepted"] is False
     assert result["status"] == "experimental_refinement_required"
     assert result["experimental_features"] == ["typed_asymmetric_encryption"]
-    assert result["certification_blockers"] == ["typed_asymmetric_encryption.concrete_refinement_unproved"]
+    assert result["certification_blockers"] == ["typed_asymmetric_encryption.concrete_refinement_unproved",
+                                               "canonical_kernel.unsupported_profile"]
+    assert result["canonical_kernel_check"]["status"] == "unsupported"

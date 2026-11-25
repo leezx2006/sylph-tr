@@ -10,13 +10,11 @@ from pathlib import Path
 import sqlite3
 import sys
 
-import faiss
-
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from sylph_tr.rag.neural_vector import faiss_readable_index_path  # noqa: E402
+from sylph_tr.rag.hybrid import _validate_local_neural_store  # noqa: E402
 
 
 def sha256_file(path: Path) -> str:
@@ -30,13 +28,25 @@ def sha256_file(path: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("--repository-root", type=Path, default=ROOT)
+    parser.add_argument("--model-cache", type=Path)
     args = parser.parse_args()
     root = args.root.resolve()
-    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-    index = faiss.read_index(str(faiss_readable_index_path(
-        root / "vectors.faiss",
-        expected_sha256=manifest.get("artifacts_sha256", {}).get("vectors.faiss"),
-    )))
+    try:
+        from sylph_tr.rag.neural_vector import require_neural_dependencies
+        require_neural_dependencies()
+    except (ImportError, RuntimeError) as exc:
+        print(json.dumps({"ok": False, "error": "dependencies_missing", "message": str(exc),
+            "python_executable": sys.executable, "ready": False}))
+        return 2
+    try:
+        _validate_local_neural_store(args.repository_root.resolve(), root, model_cache=args.model_cache)
+        manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        from sylph_tr.rag.index_integrity import validate_index_file
+        numerical = validate_index_file(root, manifest)
+    except (ValueError, OSError, RuntimeError, KeyError) as exc:
+        print(json.dumps({"ok": False, "error": "source_contract_invalid", "message": str(exc)}))
+        return 2
     with sqlite3.connect(root / "metadata.sqlite3") as connection:
         integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
         row_count, trusted_count = connection.execute(
@@ -49,15 +59,18 @@ def main() -> int:
         name: sha256_file(root / name) for name in manifest["artifacts_sha256"]
     }
     report = {
+        "metadata_source_bound": True,
+        "vector_embedding_attested": False,
         "ok": bool(
             integrity == "ok"
-            and index.ntotal == row_count == manifest["document_count"]
-            and index.d == manifest["dimensions"]
+            and row_count == manifest["document_count"]
             and type_counts == manifest["document_types"]
             and trusted_count == manifest["access_policy"]["trusted"]
             and artifact_hashes == manifest["artifacts_sha256"]
         ),
-        "faiss": {"vectors": index.ntotal, "dimensions": index.d},
+        "faiss": numerical,
+        "encoding_contract": manifest.get("encoding_contract"),
+        "encoding_audit": manifest.get("encoding_audit"),
         "sqlite": {
             "integrity": integrity, "rows": row_count,
             "trusted": trusted_count, "document_types": type_counts,

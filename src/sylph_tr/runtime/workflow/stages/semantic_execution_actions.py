@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import json
 import threading
 from typing import Any, Callable, Protocol
-from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
+from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import GenerationHost
 

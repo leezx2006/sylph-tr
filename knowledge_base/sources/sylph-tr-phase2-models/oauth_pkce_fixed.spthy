@@ -1,0 +1,26 @@
+theory Phase2_OAuth_PKCE_Fixed
+begin
+
+// Independent OAuth PKCE S256 binding pattern derived from RFC 7636.
+builtins: hashing
+
+rule OAuth_Client_Authorize:
+  [ Fr(~verifier), Fr(~state) ]
+  --[ OAuthStarted($Client,$AS,h(~verifier),~state) ]->
+  [ PKCEClient($Client,$AS,~verifier,~state), Out(<'authorize',$Client,h(~verifier),~state>) ]
+
+rule OAuth_AS_Code:
+  [ In(<'authorize',client,challenge,state>), Fr(~code) ]
+  --[ OAuthCodeIssued(client,~code,challenge,state) ]->
+  [ PKCECode(~code,client,challenge,state), Out(<'redirect',~code,state>) ]
+
+rule OAuth_Token_Fixed:
+  [ PKCECode(code,client,h(verifier),state), In(<'token',client,code,verifier>) ]
+  --[ OAuthTokenAccepted(client,code), ReplayProtected(code) ]->
+  [ Out(<'access_token',h(<code,verifier>)>) ]
+
+lemma pkce_executable:
+  exists-trace
+  "Ex C code #i. OAuthTokenAccepted(C,code)@i"
+
+end

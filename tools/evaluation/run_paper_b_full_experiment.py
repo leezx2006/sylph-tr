@@ -67,6 +67,9 @@ from sylph_tr.generation.verifier_conditioned_rag import (  # noqa: E402
 )
 from sylph_tr.rag.hybrid import HybridTamarinRetriever  # noqa: E402
 from sylph_tr.verification.checker import CheckConfig, check_file  # noqa: E402
+from sylph_tr.evaluation.execution_budget import (ExecutionBudget, execution_budget_scope,
+    experiment_budgets, check_execution_deadline, current_budget_reports, ExecutionBudgetExceeded)
+
 
 
 ACTION_SCHEMA_VERSION = "sylph-tr.direct-tamarin-action/1.0"
@@ -520,6 +523,11 @@ def summarize_records(records: Sequence[Mapping[str, Any]], experiment: Mapping[
         completed = len(rows)
         methods[method] = {
             "completed_workflows": completed,
+            "recorded_workflows": completed,
+            "expected_workflows": int(experiment["workflow_count"]) // len(experiment["methods"]),
+            "successful_workflows": sum(row.get("primary_endpoint_passed") is True and row.get("status") == "completed" for row in rows),
+            "failed_or_inconclusive_workflows": sum(not (row.get("primary_endpoint_passed") is True and row.get("status") == "completed") for row in rows),
+            "cancelled_workflows": sum(row.get("status") == "cancelled" for row in rows),
             "bounded_strict_completion": sum(bool(row.get("bounded_strict_completion")) for row in rows),
             "static_good": sum(bool(row.get("static_good")) for row in rows),
             "contract_covered": sum(bool(row.get("contract_covered")) for row in rows),
@@ -538,6 +546,84 @@ def summarize_records(records: Sequence[Mapping[str, Any]], experiment: Mapping[
         "completed_workflows": len(records),
         "methods": methods,
     }
+
+
+def restore_experiment_budget(budget: ExecutionBudget, experiment: Mapping[str, Any], paths: Sequence[Path]) -> None:
+    """Archived infrastructure retries remain real resource usage."""
+    records = [json.loads(path.read_text(encoding="utf-8")) for path in paths]
+    for previous in records:
+        body = {key: value for key, value in previous.items() if key != "record_sha256"}
+        if previous.get("record_sha256") != canonical_sha256(body):
+            raise ValueError("cannot resume an unsealed or altered workflow record")
+        if previous.get("experiment_sha256") != experiment["experiment_sha256"]:
+            raise ValueError("existing records belong to a different frozen experiment")
+        if not isinstance(previous.get("execution_budget"), Mapping) or not isinstance(previous.get("experiment_budget"), Mapping):
+            raise ValueError("historical records lack aggregate budget evidence; preserve them and select a new output directory")
+    budget.restore(
+        model_calls=sum(_attempt_usage(row, "host_model_calls") for row in records),
+        tamarin_calls=sum(_attempt_usage(row, "tamarin_calls") for row in records),
+        elapsed_seconds=max((row["experiment_budget"]["elapsed_seconds"] for row in records), default=0),
+        observed_tokens=sum(_attempt_usage(row, "observed_provider_tokens") for row in records),
+        usage_missing_calls=sum(_attempt_usage(row, "usage_missing_host_calls") for row in records),
+    )
+    budget.remaining()
+
+
+def _attempt_usage(record: Mapping[str, Any], key: str):
+    report = record["execution_budget"]
+    return report.get("invocation_" + key, report[key])
+
+
+def restore_workflow_budget(budget: ExecutionBudget, run_id: str, paths: Sequence[Path]) -> None:
+    attempts = [json.loads(path.read_text(encoding="utf-8")) for path in paths if path.stem == run_id]
+    budget.restore(model_calls=sum(_attempt_usage(row, "host_model_calls") for row in attempts),
+        tamarin_calls=sum(_attempt_usage(row, "tamarin_calls") for row in attempts),
+        observed_tokens=sum(_attempt_usage(row, "observed_provider_tokens") for row in attempts),
+        usage_missing_calls=sum(_attempt_usage(row, "usage_missing_host_calls") for row in attempts),
+        elapsed_seconds=sum(row["execution_budget"].get("invocation_elapsed_seconds", row["execution_budget"]["elapsed_seconds"]) for row in attempts))
+
+
+def write_budget_checkpoint(path: Path, experiment: Mapping[str, Any], budget: ExecutionBudget,
+                            *, status: str = "running", error: str | None = None) -> None:
+    reports = current_budget_reports()
+    body = {"schema_version": "sylph-tr.experiment-execution-budget/1.0",
+            "experiment_sha256": experiment["experiment_sha256"], "status": status, "error": error,
+            "budget": budget.report(),
+            "active_workflow": next((row["name"] for row in reports if row["name"] != "experiment"), None)}
+    body["checkpoint_sha256"] = canonical_sha256(body)
+    fd, name = tempfile.mkstemp(prefix=".execution-budget-", suffix=".tmp", dir=path.parent)
+    temporary = Path(name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(body, handle, ensure_ascii=False, indent=2)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def restore_budget_checkpoint(path: Path, experiment: Mapping[str, Any], budget: ExecutionBudget,
+                              record_paths: Sequence[Path]) -> None:
+    if not path.exists():
+        return
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    if (saved.get("checkpoint_sha256") != canonical_sha256({k: v for k, v in saved.items() if k != "checkpoint_sha256"})
+            or saved.get("experiment_sha256") != experiment["experiment_sha256"]):
+        raise ValueError("invalid or altered experiment budget checkpoint")
+    if saved.get("active_workflow") and not (path.parent / "records" / f"{saved['active_workflow']}.json").is_file():
+        raise ValueError("interrupted workflow has no terminal record; preserve provider/proof artifacts and reconcile before resuming")
+    report = saved["budget"]
+    # A checkpoint taken before an unrecorded external call is conservative:
+    # never refund it just because the process died before writing its record.
+    prior_elapsed = budget.previous_elapsed_seconds
+    budget.deadline += prior_elapsed
+    budget.restore(model_calls=max(budget.model_calls, report["host_model_calls"]),
+        tamarin_calls=max(budget.tamarin_calls, report["tamarin_calls"]),
+        elapsed_seconds=max(prior_elapsed, report["elapsed_seconds"]),
+        observed_tokens=max(budget.observed_tokens, report["observed_provider_tokens"]),
+        usage_missing_calls=max(budget.usage_missing_calls, report["usage_missing_host_calls"]))
+    budget.remaining()
 
 
 def infrastructure_exclusion_reason(record: Mapping[str, Any]) -> str | None:
@@ -606,7 +692,7 @@ def main() -> int:
         default=ROOT / "tools" / "environment" / "tamarin-wsl.cmd",
     )
     parser.add_argument(
-        "--lake", type=Path, default=Path(r"D:\Lean4\elan\bin\lake.exe")
+        "--lake", type=Path, default=Path(os.environ.get("LAKE", ROOT / "tools" / "environment" / "lake-wsl.cmd"))
     )
     parser.add_argument("--methods", nargs="*", default=None)
     parser.add_argument(
@@ -671,6 +757,8 @@ def main() -> int:
     selected_tasks = [
         task for task in experiment["tasks"] if str(task["task_id"]) in requested_task_ids
     ]
+    budget = experiment["budget"]
+    global_budget, workflow_limits = experiment_budgets(dict(budget), experiment["workflow_count"])
     output_dir = args.output_dir.resolve()
     records_dir = output_dir / "records"
     sources_dir = output_dir / "sources"
@@ -682,6 +770,13 @@ def main() -> int:
         report = archive_infrastructure_failures(output_dir, records_dir)
         print(json.dumps({"infrastructure_retry": report}, ensure_ascii=False), flush=True)
 
+    budget_record_paths = [*sorted(records_dir.glob("*.json")),
+        *sorted((output_dir / "excluded-infrastructure-attempts").glob("*/records/*.json"))]
+    restore_experiment_budget(global_budget, experiment, budget_record_paths)
+    budget_checkpoint_path = output_dir / "execution-budget.json"
+    restore_budget_checkpoint(budget_checkpoint_path, experiment, global_budget, budget_record_paths)
+    global_budget.checkpoint = lambda: write_budget_checkpoint(budget_checkpoint_path, experiment, global_budget)
+    global_budget.checkpoint()
     if args.provider == "deepseek":
         runtime: Any = BenchmarkApiRuntime(
             repository_root=ROOT,
@@ -712,7 +807,6 @@ def main() -> int:
     )
     proof_engine = ProofBackedConstraintEngine(kernel)
     local_engine = LocalConstraintEngine()
-    budget = experiment["budget"]
     static_schema = action_sequence_schema()
     raw_schema = raw_source_schema()
     executed_this_invocation = 0
@@ -723,321 +817,364 @@ def main() -> int:
         for method in requested_methods
         for seed in experiment["seeds"]
     ]
-    for matrix_index, (task, method, seed) in enumerate(matrix, 1):
-        run_id = f"{task['task_id']}--{method}--s{seed}"
-        record_path = records_dir / f"{run_id}.json"
-        if record_path.is_file():
-            continue
-        if args.max_workflows is not None and executed_this_invocation >= args.max_workflows:
-            break
-        executed_this_invocation += 1
-        started = time.perf_counter()
-        required = required_specs(task)
-        security_bundle = (
-            paper_b_property_bundle(task)
-            if isinstance(experiment.get("security_endpoint"), Mapping)
-            else None
-        )
-        runtime._model_call_ledgers[run_id] = []
-        runtime._model_call_context.workflow_id = run_id
-        runtime._model_call_context.model_call_budget = int(budget["max_model_calls_per_workflow"])
-        runtime._model_call_context.source_text = str(task["natural_language"])
-        runtime._model_call_context.retrieval_payload = {}
-        runtime._model_call_context.node = "paper_b_confirmatory"
-        runtime._model_call_context.purpose = method
-        runtime._model_call_context.round_index = 0
-        call_index = 0
+    experiment_stop = None
+    experiment_cancelled = False
+    try:
+        with execution_budget_scope(global_budget):
+            for matrix_index, (task, method, seed) in enumerate(matrix, 1):
+                run_id = f"{task['task_id']}--{method}--s{seed}"
+                record_path = records_dir / f"{run_id}.json"
+                if record_path.is_file():
+                    continue
+                if args.max_workflows is not None and executed_this_invocation >= args.max_workflows:
+                    break
+                executed_this_invocation += 1
+                check_execution_deadline()
+                workflow_budget = ExecutionBudget(run_id, **workflow_limits)
+                restore_workflow_budget(workflow_budget, run_id, budget_record_paths)
+                workflow_scope = execution_budget_scope(workflow_budget)
+                started = time.perf_counter()
+                required = required_specs(task)
+                security_bundle = (
+                    paper_b_property_bundle(task)
+                    if isinstance(experiment.get("security_endpoint"), Mapping)
+                    else None
+                )
+                runtime._model_call_ledgers[run_id] = []
+                runtime._model_call_context.workflow_id = run_id
+                runtime._model_call_context.model_call_budget = int(budget["max_model_calls_per_workflow"])
+                runtime._model_call_context.source_text = str(task["natural_language"])
+                runtime._model_call_context.retrieval_payload = {}
+                runtime._model_call_context.node = "paper_b_confirmatory"
+                runtime._model_call_context.purpose = method
+                runtime._model_call_context.round_index = 0
+                call_index = 0
 
-        def call_provider(
-            messages: Sequence[Mapping[str, str]],
-            schema: Mapping[str, Any],
-        ) -> Mapping[str, Any]:
-            nonlocal call_index
-            token_ceiling = int(budget["max_total_tokens_per_workflow"])
-            usage_before = runtime._model_ledger_snapshot(run_id)[
-                "model_usage_summary"
-            ]
-            if int(usage_before["total_tokens"]) >= token_ceiling:
-                raise RuntimeError(
-                    f"observed provider token ceiling exhausted (limit={token_ceiling})"
-                )
-            call_index += 1
-            runtime._model_call_context.round_index = call_index
-            if args.provider == "deepseek":
-                response = runtime._call_deepseek_chat(
-                    messages=[dict(row) for row in messages],
-                    model=str(runtime.deepseek_model),
-                    temperature=float(budget["temperature"]),
-                    max_tokens=4096,
-                    timeout_seconds=min(600, int(budget["max_wall_seconds_per_workflow"])),
-                    response_schema=schema,
-                    schema_name="paper_b_" + re.sub(r"[^A-Za-z0-9_]", "_", method),
-                )
-                result = runtime._extract_deepseek_result(response)
-            else:
-                result = runtime.call_json(
-                    messages=messages,
-                    response_schema=schema,
-                    timeout_seconds=min(600, int(budget["max_wall_seconds_per_workflow"])),
-                )
-            usage_after = runtime._model_ledger_snapshot(run_id)[
-                "model_usage_summary"
-            ]
-            if int(usage_after["total_tokens"]) > token_ceiling:
-                raise RuntimeError(
-                    "atomic provider call crossed the observed token ceiling; "
-                    f"limit={token_ceiling}, observed={usage_after['total_tokens']}"
-                )
-            return result
-
-        record: dict[str, Any] = {
-            "schema_version": "sylph-tr.paper-b-workflow-record/1.0",
-            "experiment_sha256": experiment["experiment_sha256"],
-            "run_id": run_id,
-            "task_id": task["task_id"],
-            "protocol_family": task["protocol_family"],
-            "method": method,
-            "seed": seed,
-            "started_at": utc_now(),
-            "required_actions": [row.to_data() for row in required],
-            "status": "failed",
-            "static_good": False,
-            "contract_covered": False,
-            "tamarin_accepted": False,
-            "bounded_strict_completion": False,
-            "security_goal_proved": False,
-            "executability_proved": False,
-            "semantic_fidelity_passed": False,
-            "primary_endpoint_passed": False,
-            "provider": args.provider,
-            "model": (
-                str(runtime.deepseek_model)
-                if args.provider == "deepseek"
-                else str(args.codex_model)
-            ),
-        }
-        source = ""
-        canonical_result: Mapping[str, Any] | None = None
-        try:
-            if method == "raw_text":
-                proposal = call_provider(
-                    provider_messages(task, required, method=method, seed=seed, schema=raw_schema, security_bundle=security_bundle),
-                    raw_schema,
-                )
-                schema_report = validate_json_schema(proposal, raw_schema)
-                if not schema_report["passed"]:
-                    raise RuntimeError("raw source envelope failed schema")
-                source = str(proposal["model_spthy"])
-                covered, coverage = contract_coverage_from_source(source, required)
-                record["contract_covered"] = covered
-                record["contract_report"] = coverage
-                record["static_good"] = False
-                record["static_good_applicable"] = False
-            elif method in {"static_action_schema", "posthoc_action_sequence"}:
-                proposal = call_provider(
-                    provider_messages(task, required, method=method, seed=seed, schema=static_schema, security_bundle=security_bundle),
-                    static_schema,
-                )
-                schema_report = validate_json_schema(proposal, static_schema)
-                record["schema_report"] = schema_report
-                if not schema_report["passed"]:
-                    raise RuntimeError("action sequence envelope failed static schema")
-                state, trace, replay_error = replay_action_sequence(
-                    proposal["actions"], run_id=run_id, required=required
-                )
-                record["trace"] = trace
-                record["replay_error"] = replay_error
-                record["static_good"] = state.completed and static_good(state)
-                record["static_good_applicable"] = True
-                record["contract_covered"] = state.completed and contract_covered(state)
-                if not state.completed:
-                    raise RuntimeError(replay_error or "posthoc sequence did not complete")
-                source = render_canonical_spthy(state).source
-                record["final_state_sha256"] = state.state_sha256
-            else:
-                engine = local_engine if method == "online_local" else proof_engine
-                retry_budget = 8 if method in {"online_local", "online_proof_backed_retry"} else 0
-                excluded_hash = str(task.get("source_content_sha256", "")).lower()
-                if not re.fullmatch(r"[0-9a-f]{64}", excluded_hash):
-                    raise RuntimeError("benchmark task is missing source_content_sha256 for RAG isolation")
-
-                def fidelity_provider(
-                    _candidate_source: str,
-                    _bundle: Mapping[str, Any],
-                ) -> Mapping[str, Any] | None:
-                    if args.semantic_fidelity_evidence_dir is None:
-                        return None
-                    path = args.semantic_fidelity_evidence_dir.resolve() / f"{run_id}.json"
-                    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
-
-                canonical_result = run_canonical_pipeline(
-                    run_id=run_id,
-                    theory_name=theory_name(run_id),
-                    natural_language_requirement=requirement_with_repetition(
-                        task, seed, security_bundle=security_bundle
-                    ),
-                    task=task,
-                    required_actions=required,
-                    model=call_provider,
-                    engine=engine,  # type: ignore[arg-type]
-                    retriever=canonical_retriever,
-                    retrieval_scope=RetrievalScope(
-                        evaluation_case_id=str(task["task_id"]),
-                        excluded_source_sha256=(excluded_hash,),
-                        excluded_path_tokens=(str(task["task_id"]).lower(),),
-                        benchmark_isolation_required=True,
-                    ),
-                    config=CanonicalPipelineConfig(
-                        tamarin=str(args.tamarin.resolve()),
-                        artifact_dir=output_dir / "canonical-pipeline" / run_id,
-                        static_timeout_seconds=float(budget["per_tamarin_timeout_seconds"]),
-                        proof_timeout_seconds=float(budget["per_tamarin_timeout_seconds"]),
-                        max_model_calls=int(budget["max_model_calls_per_workflow"]),
-                        max_rejected_proposals=retry_budget,
-                        benchmark_mode=True,
-                    ),
-                    fidelity_evidence_provider=fidelity_provider,
-                    trusted_semantic_fidelity_evaluators=trusted_fidelity_evaluators,
-                )
-                record["canonical_pipeline"] = canonical_result
-                record["generation"] = canonical_result.get("generation", {})
-                state = DirectTamarinState.from_data(record["generation"]["state"])
-                record["static_good"] = state.completed and static_good(state)
-                record["static_good_applicable"] = True
-                record["contract_covered"] = state.completed and contract_covered(state)
-                source = str(record["generation"].get("rendered", {}).get("source", ""))
-                if not source:
-                    raise RuntimeError(str(record["generation"].get("error") or "online generation did not complete"))
-                record["final_state_sha256"] = state.state_sha256
-
-            source_path = sources_dir / f"{run_id}.spthy"
-            source_path.write_text(source, encoding="utf-8", newline="\n")
-            record["source_sha256"] = hashlib.sha256(source.encode("utf-8")).hexdigest()
-            record["source_path"] = source_path.relative_to(output_dir).as_posix()
-            if canonical_result is not None:
-                record["tamarin"] = canonical_result["static_check"]
-                record["tamarin_accepted"] = canonical_result["static_check"]["status"] == "passed"
-            else:
-                tamarin_report = tamarin_check(
-                    source,
-                    run_id=run_id,
-                    tamarin=str(args.tamarin.resolve()),
-                    timeout_seconds=float(budget["per_tamarin_timeout_seconds"]),
-                )
-                record["tamarin"] = tamarin_report
-                record["tamarin_accepted"] = tamarin_report["status"] == "passed"
-            if method == "raw_text":
-                record["bounded_strict_completion"] = (
-                    bool(record["contract_covered"]) and bool(record["tamarin_accepted"])
-                )
-                record["primary_endpoint_mapping"] = (
-                    "raw_text has no DirectTamarinState; Tamarin wellformedness is the static proxy"
-                )
-            else:
-                record["bounded_strict_completion"] = all(
-                    bool(record[key])
-                    for key in ("static_good", "contract_covered", "tamarin_accepted")
-                )
-            if canonical_result is not None:
-                security_endpoint = canonical_result["security_endpoint"]
-                record["security_endpoint"] = security_endpoint
-                record["executability_proved"] = canonical_result["executability_proved"]
-                record["security_goal_proved"] = canonical_result["security_goal_proved"]
-                record["semantic_fidelity_passed"] = canonical_result["semantic_fidelity_passed"]
-                record["primary_endpoint_passed"] = canonical_result["accepted"]
-            elif record["tamarin_accepted"]:
-                fidelity_evidence = None
-                if args.semantic_fidelity_evidence_dir is not None:
-                    fidelity_path = (
-                        args.semantic_fidelity_evidence_dir.resolve()
-                        / f"{run_id}.json"
-                    )
-                    if fidelity_path.is_file():
-                        fidelity_evidence = json.loads(
-                            fidelity_path.read_text(encoding="utf-8")
+                def call_provider(
+                    messages: Sequence[Mapping[str, str]],
+                    schema: Mapping[str, Any],
+                ) -> Mapping[str, Any]:
+                    nonlocal call_index
+                    check_execution_deadline()
+                    token_ceiling = int(budget["max_total_tokens_per_workflow"])
+                    usage_before = runtime._model_ledger_snapshot(run_id)[
+                        "model_usage_summary"
+                    ]
+                    if int(usage_before["total_tokens"]) >= token_ceiling:
+                        raise RuntimeError(
+                            f"observed provider token ceiling exhausted (limit={token_ceiling})"
                         )
-                security_endpoint = evaluate_paper_b_security_endpoint(
-                    source,
-                    task,
-                    output_path=proof_sources_dir / f"{run_id}.spthy",
-                    tamarin=str(args.tamarin.resolve()),
-                    timeout_seconds=float(budget["per_tamarin_timeout_seconds"]),
-                    semantic_fidelity_evidence=fidelity_evidence,
-                    trusted_semantic_fidelity_evaluators=trusted_fidelity_evaluators,
-                )
-                record["security_endpoint"] = security_endpoint
-                record["executability_proved"] = bool(
-                    security_endpoint["executability_proved"]
-                )
-                record["security_goal_proved"] = bool(
-                    security_endpoint["security_goal_proved"]
-                )
-                record["semantic_fidelity_passed"] = bool(
-                    security_endpoint.get("semantic_fidelity_passed")
-                )
-                record["primary_endpoint_passed"] = bool(
-                    security_endpoint["primary_endpoint_passed"]
-                )
-            else:
-                record["security_endpoint"] = {
-                    "schema_version": "sylph-tr.paper-b-security-endpoint/2.0",
-                    "status": "skipped_base_tamarin_rejected",
-                    "executability_proved": False,
+                    call_index += 1
+                    runtime._model_call_context.round_index = call_index
+                    if args.provider == "deepseek":
+                        response = runtime._call_deepseek_chat(
+                            messages=[dict(row) for row in messages],
+                            model=str(runtime.deepseek_model),
+                            temperature=float(budget["temperature"]),
+                            max_tokens=4096,
+                            timeout_seconds=check_execution_deadline(600),
+                            response_schema=schema,
+                            schema_name="paper_b_" + re.sub(r"[^A-Za-z0-9_]", "_", method),
+                        )
+                        result = runtime._extract_deepseek_result(response)
+                    else:
+                        result = runtime.call_json(
+                            messages=messages,
+                            response_schema=schema,
+                            timeout_seconds=check_execution_deadline(600),
+                        )
+                    usage_after = runtime._model_ledger_snapshot(run_id)[
+                        "model_usage_summary"
+                    ]
+                    if int(usage_after["total_tokens"]) > token_ceiling:
+                        raise RuntimeError(
+                            "atomic provider call crossed the observed token ceiling; "
+                            f"limit={token_ceiling}, observed={usage_after['total_tokens']}"
+                        )
+                    return result
+
+                record: dict[str, Any] = {
+                    "schema_version": "sylph-tr.paper-b-workflow-record/1.0",
+                    "experiment_sha256": experiment["experiment_sha256"],
+                    "run_id": run_id,
+                    "task_id": task["task_id"],
+                    "protocol_family": task["protocol_family"],
+                    "method": method,
+                    "seed": seed,
+                    "started_at": utc_now(),
+                    "required_actions": [row.to_data() for row in required],
+                    "status": "failed",
+                    "static_good": False,
+                    "contract_covered": False,
+                    "tamarin_accepted": False,
+                    "bounded_strict_completion": False,
                     "security_goal_proved": False,
-                    "proof_endpoint_passed": False,
+                    "executability_proved": False,
                     "semantic_fidelity_passed": False,
                     "primary_endpoint_passed": False,
-                    "proofs": [],
-                    "attack_traces": [],
+                    "provider": args.provider,
+                    "model": (
+                        str(runtime.deepseek_model)
+                        if args.provider == "deepseek"
+                        else str(args.codex_model)
+                    ),
                 }
-                record["semantic_fidelity_passed"] = False
-            record["status"] = "completed"
-        except Exception as exc:
-            record["error"] = f"{type(exc).__name__}: {exc}"
-            if source:
-                record["source_sha256"] = hashlib.sha256(source.encode("utf-8")).hexdigest()
-        finally:
-            usage = runtime._model_ledger_snapshot(run_id)["model_usage_summary"]
-            record["model_usage"] = usage
-            record["duration_seconds"] = round(time.perf_counter() - started, 6)
-            record["finished_at"] = utc_now()
-            record["record_sha256"] = canonical_sha256(
-                {key: value for key, value in record.items() if key != "record_sha256"}
-            )
-            write_json(record_path, record)
-            records = [
-                json.loads(path.read_text(encoding="utf-8"))
-                for path in sorted(records_dir.glob("*.json"))
-            ]
-            write_json(output_dir / "summary.json", summarize_records(records, experiment))
-            print(
-                json.dumps(
-                    {
-                        "progress": f"{matrix_index}/{len(matrix)}",
-                        "run_id": run_id,
-                        "status": record["status"],
-                        "bounded_strict_completion": record["bounded_strict_completion"],
-                        "primary_endpoint_passed": record["primary_endpoint_passed"],
-                        "executability_proved": record["executability_proved"],
-                        "security_goal_proved": record["security_goal_proved"],
-                        "calls": usage["call_count"],
-                        "tokens": usage["total_tokens"],
-                        "error": record.get("error"),
-                    },
-                    ensure_ascii=False,
-                ),
-                flush=True,
-            )
-            runtime._model_call_context.workflow_id = "unbound"
-            runtime._model_call_context.node = "idle"
-            runtime._model_call_context.purpose = "none"
-            runtime._model_call_context.round_index = 0
-            runtime._model_call_context.retrieval_payload = {}
-            runtime._model_call_context.source_text = ""
+                source = ""
+                canonical_result: Mapping[str, Any] | None = None
+                workflow_scope.__enter__()
+                try:
+                    if method == "raw_text":
+                        proposal = call_provider(
+                            provider_messages(task, required, method=method, seed=seed, schema=raw_schema, security_bundle=security_bundle),
+                            raw_schema,
+                        )
+                        schema_report = validate_json_schema(proposal, raw_schema)
+                        if not schema_report["passed"]:
+                            raise RuntimeError("raw source envelope failed schema")
+                        source = str(proposal["model_spthy"])
+                        covered, coverage = contract_coverage_from_source(source, required)
+                        record["contract_covered"] = covered
+                        record["contract_report"] = coverage
+                        record["static_good"] = False
+                        record["static_good_applicable"] = False
+                    elif method in {"static_action_schema", "posthoc_action_sequence"}:
+                        proposal = call_provider(
+                            provider_messages(task, required, method=method, seed=seed, schema=static_schema, security_bundle=security_bundle),
+                            static_schema,
+                        )
+                        schema_report = validate_json_schema(proposal, static_schema)
+                        record["schema_report"] = schema_report
+                        if not schema_report["passed"]:
+                            raise RuntimeError("action sequence envelope failed static schema")
+                        state, trace, replay_error = replay_action_sequence(
+                            proposal["actions"], run_id=run_id, required=required
+                        )
+                        record["trace"] = trace
+                        record["replay_error"] = replay_error
+                        record["static_good"] = state.completed and static_good(state)
+                        record["static_good_applicable"] = True
+                        record["contract_covered"] = state.completed and contract_covered(state)
+                        if not state.completed:
+                            raise RuntimeError(replay_error or "posthoc sequence did not complete")
+                        source = render_canonical_spthy(state).source
+                        record["final_state_sha256"] = state.state_sha256
+                    else:
+                        engine = local_engine if method == "online_local" else proof_engine
+                        retry_budget = 8 if method in {"online_local", "online_proof_backed_retry"} else 0
+                        excluded_hash = str(task.get("source_content_sha256", "")).lower()
+                        if not re.fullmatch(r"[0-9a-f]{64}", excluded_hash):
+                            raise RuntimeError("benchmark task is missing source_content_sha256 for RAG isolation")
+
+                        def fidelity_provider(
+                            _candidate_source: str,
+                            _bundle: Mapping[str, Any],
+                        ) -> Mapping[str, Any] | None:
+                            if args.semantic_fidelity_evidence_dir is None:
+                                return None
+                            path = args.semantic_fidelity_evidence_dir.resolve() / f"{run_id}.json"
+                            return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+                        canonical_result = run_canonical_pipeline(
+                            run_id=run_id,
+                            theory_name=theory_name(run_id),
+                            natural_language_requirement=requirement_with_repetition(
+                                task, seed, security_bundle=security_bundle
+                            ),
+                            task=task,
+                            required_actions=required,
+                            model=call_provider,
+                            engine=engine,  # type: ignore[arg-type]
+                            retriever=canonical_retriever,
+                            retrieval_scope=RetrievalScope(
+                                evaluation_case_id=str(task["task_id"]),
+                                excluded_source_sha256=(excluded_hash,),
+                                excluded_path_tokens=(str(task["task_id"]).lower(),),
+                                benchmark_isolation_required=True,
+                            ),
+                            config=CanonicalPipelineConfig(
+                                tamarin=str(args.tamarin.resolve()),
+                                artifact_dir=output_dir / "canonical-pipeline" / run_id,
+                                static_timeout_seconds=float(budget["per_tamarin_timeout_seconds"]),
+                                proof_timeout_seconds=float(budget["per_tamarin_timeout_seconds"]),
+                                max_model_calls=int(budget["max_model_calls_per_workflow"]),
+                                max_rejected_proposals=retry_budget,
+                                benchmark_mode=True,
+                                max_wall_seconds=float(budget["max_wall_seconds_per_workflow"]),
+                                max_tamarin_calls=int(budget["max_tamarin_calls_per_workflow"]),
+                            ),
+                            fidelity_evidence_provider=fidelity_provider,
+                            trusted_semantic_fidelity_evaluators=trusted_fidelity_evaluators,
+                        )
+                        record["canonical_pipeline"] = canonical_result
+                        record["generation"] = canonical_result.get("generation", {})
+                        state = DirectTamarinState.from_data(record["generation"]["state"])
+                        record["static_good"] = state.completed and static_good(state)
+                        record["static_good_applicable"] = True
+                        record["contract_covered"] = state.completed and contract_covered(state)
+                        source = str(record["generation"].get("rendered", {}).get("source", ""))
+                        if not source:
+                            raise RuntimeError(str(record["generation"].get("error") or "online generation did not complete"))
+                        record["final_state_sha256"] = state.state_sha256
+
+                    source_path = sources_dir / f"{run_id}.spthy"
+                    source_path.write_text(source, encoding="utf-8", newline="\n")
+                    record["source_sha256"] = hashlib.sha256(source.encode("utf-8")).hexdigest()
+                    record["source_path"] = source_path.relative_to(output_dir).as_posix()
+                    if canonical_result is not None:
+                        record["tamarin"] = canonical_result["static_check"]
+                        record["tamarin_accepted"] = canonical_result["static_check"]["status"] == "passed"
+                    else:
+                        tamarin_report = tamarin_check(
+                            source,
+                            run_id=run_id,
+                            tamarin=str(args.tamarin.resolve()),
+                            timeout_seconds=float(budget["per_tamarin_timeout_seconds"]),
+                        )
+                        record["tamarin"] = tamarin_report
+                        record["tamarin_accepted"] = tamarin_report["status"] == "passed"
+                    if method == "raw_text":
+                        record["bounded_strict_completion"] = (
+                            bool(record["contract_covered"]) and bool(record["tamarin_accepted"])
+                        )
+                        record["primary_endpoint_mapping"] = (
+                            "raw_text has no DirectTamarinState; Tamarin wellformedness is the static proxy"
+                        )
+                    else:
+                        record["bounded_strict_completion"] = all(
+                            bool(record[key])
+                            for key in ("static_good", "contract_covered", "tamarin_accepted")
+                        )
+                    if canonical_result is not None:
+                        security_endpoint = canonical_result["security_endpoint"]
+                        record["security_endpoint"] = security_endpoint
+                        record["executability_proved"] = canonical_result["executability_proved"]
+                        record["security_goal_proved"] = canonical_result["security_goal_proved"]
+                        record["semantic_fidelity_passed"] = canonical_result["semantic_fidelity_passed"]
+                        record["primary_endpoint_passed"] = canonical_result["accepted"]
+                    elif record["tamarin_accepted"]:
+                        fidelity_evidence = None
+                        if args.semantic_fidelity_evidence_dir is not None:
+                            fidelity_path = (
+                                args.semantic_fidelity_evidence_dir.resolve()
+                                / f"{run_id}.json"
+                            )
+                            if fidelity_path.is_file():
+                                fidelity_evidence = json.loads(
+                                    fidelity_path.read_text(encoding="utf-8")
+                                )
+                        security_endpoint = evaluate_paper_b_security_endpoint(
+                            source,
+                            task,
+                            output_path=proof_sources_dir / f"{run_id}.spthy",
+                            tamarin=str(args.tamarin.resolve()),
+                            timeout_seconds=float(budget["per_tamarin_timeout_seconds"]),
+                            semantic_fidelity_evidence=fidelity_evidence,
+                            trusted_semantic_fidelity_evaluators=trusted_fidelity_evaluators,
+                        )
+                        record["security_endpoint"] = security_endpoint
+                        record["executability_proved"] = bool(
+                            security_endpoint["executability_proved"]
+                        )
+                        record["security_goal_proved"] = bool(
+                            security_endpoint["security_goal_proved"]
+                        )
+                        record["semantic_fidelity_passed"] = bool(
+                            security_endpoint.get("semantic_fidelity_passed")
+                        )
+                        record["primary_endpoint_passed"] = bool(
+                            security_endpoint["primary_endpoint_passed"]
+                        )
+                    else:
+                        record["security_endpoint"] = {
+                            "schema_version": "sylph-tr.paper-b-security-endpoint/2.0",
+                            "status": "skipped_base_tamarin_rejected",
+                            "executability_proved": False,
+                            "security_goal_proved": False,
+                            "proof_endpoint_passed": False,
+                            "semantic_fidelity_passed": False,
+                            "primary_endpoint_passed": False,
+                            "proofs": [],
+                            "attack_traces": [],
+                        }
+                        record["semantic_fidelity_passed"] = False
+                    check_execution_deadline()
+                    record["status"] = "completed"
+                except KeyboardInterrupt:
+                    record["primary_endpoint_passed"] = False
+                    record["bounded_strict_completion"] = False
+                    record["status"] = "cancelled"
+                    record["error"] = "KeyboardInterrupt: experiment cancelled by operator"
+                    raise
+                except Exception as exc:
+                    record["primary_endpoint_passed"] = False
+                    record["bounded_strict_completion"] = False
+                    if isinstance(exc, ExecutionBudgetExceeded):
+                        record["status"] = "budget_exhausted"
+                    record["error"] = f"{type(exc).__name__}: {exc}"
+                    if source:
+                        record["source_sha256"] = hashlib.sha256(source.encode("utf-8")).hexdigest()
+                finally:
+                    record["execution_budget"] = workflow_budget.report()
+                    record["experiment_budget"] = global_budget.report()
+                    try:
+                        workflow_scope.__exit__(None, None, None)
+                    except ExecutionBudgetExceeded as exc:
+                        record["status"] = "budget_exhausted"
+                        record["primary_endpoint_passed"] = False
+                        record["bounded_strict_completion"] = False
+                        record["budget_stop"] = str(exc)
+                        record.setdefault("error", f"{type(exc).__name__}: {exc}")
+                    usage = runtime._model_ledger_snapshot(run_id)["model_usage_summary"]
+                    record["model_usage"] = usage
+                    record["duration_seconds"] = round(time.perf_counter() - started, 6)
+                    record["finished_at"] = utc_now()
+                    record["record_sha256"] = canonical_sha256(
+                        {key: value for key, value in record.items() if key != "record_sha256"}
+                    )
+                    write_json(record_path, record)
+                    records = [
+                        json.loads(path.read_text(encoding="utf-8"))
+                        for path in sorted(records_dir.glob("*.json"))
+                    ]
+                    write_json(output_dir / "summary.json", summarize_records(records, experiment))
+                    print(
+                        json.dumps(
+                            {
+                                "progress": f"{matrix_index}/{len(matrix)}",
+                                "run_id": run_id,
+                                "status": record["status"],
+                                "bounded_strict_completion": record["bounded_strict_completion"],
+                                "primary_endpoint_passed": record["primary_endpoint_passed"],
+                                "executability_proved": record["executability_proved"],
+                                "security_goal_proved": record["security_goal_proved"],
+                                "calls": usage["call_count"],
+                                "tokens": usage["total_tokens"],
+                                "error": record.get("error"),
+                            },
+                            ensure_ascii=False,
+                        ),
+                        flush=True,
+                    )
+                    runtime._model_call_context.workflow_id = "unbound"
+                    runtime._model_call_context.node = "idle"
+                    runtime._model_call_context.purpose = "none"
+                    runtime._model_call_context.round_index = 0
+                    runtime._model_call_context.retrieval_payload = {}
+                    runtime._model_call_context.source_text = ""
+    except KeyboardInterrupt:
+        experiment_stop = "experiment cancelled by operator"
+        experiment_cancelled = True
+    except ExecutionBudgetExceeded as exc:
+        experiment_stop = str(exc)
+    finally:
+        write_budget_checkpoint(budget_checkpoint_path, experiment, global_budget,
+            status="cancelled" if experiment_cancelled else "budget_exhausted" if experiment_stop else "invocation_finished",
+            error=experiment_stop)
     summary_path = output_dir / "summary.json"
     summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.is_file() else {}
     print(json.dumps(summary, ensure_ascii=False))
-    return 0
+    records = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(records_dir.glob("*.json"))]
+    return 2 if experiment_stop or any(row.get("status") != "completed" for row in records) else 0
 
 
 if __name__ == "__main__":

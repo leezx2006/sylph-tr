@@ -47,7 +47,7 @@ def _modeling_contract_check(contract: Mapping, result: Mapping) -> tuple[bool, 
         return False, "model_existing was not frozen by the host"
     try:
         from sylph_tr.requirements.protocol_document_contract import validate_document_contract, check_document_obligations
-        from sylph_tr.generation.planning.semantic_action_plan import compile_semantic_action_plan
+        from sylph_tr.compiler.semantic_action_compilation import compile_semantic_action_plan
         document = validate_document_contract(contract.get("document_contract"), source_text=contract["natural_language"])
         if (document["task_mode"] != "model_existing" or result.get("task_mode") != "model_existing"
                 or document["protocol_id"] != contract["requirement_environment"]["protocol_id"]):
@@ -56,7 +56,7 @@ def _modeling_contract_check(contract: Mapping, result: Mapping) -> tuple[bool, 
         artifacts = {"requirement_environment": contract["requirement_environment"],
                      "semantic_action_plan": result["semantic_action_plan"],
                      "protocol_dsl": projection["protocol_dsl"], "typed_action_ir": projection["typed_action_ir"]}
-        from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
+        from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
         artifacts["requirement_environment"] = dict(validate_requirement_environment(artifacts["requirement_environment"]).normalized)
         # Artifacts cross a JSON persistence boundary: internal tuples become
         # arrays. Compare the established JSON identity, not Python containers.
@@ -112,6 +112,17 @@ def _model_surface_identity(raw: bytes, properties: list[Mapping]) -> list[str]:
     return [row["name"] for row in parse_tamarin_surface(uncommented)["rules"]]
 
 
+def _require_real_kernel_authority(report: Mapping) -> None:
+    """A content-valid synthetic report never establishes execution authority.
+
+    Source/witness validation also accepts test data for diagnostics; strict
+    acceptance requires the real host-selected Lean transport. No wire field
+    or configuration flag can exempt a candidate from this requirement.
+    """
+    if report.get("kernel_authority") != "lean_kernel":
+        raise ValueError("canonical kernel lacks real Lean execution authority")
+
+
 def evaluate_strict_verdict(result: Mapping, *, contract: Mapping | None = None,
                             receipt_valid=False, queue=None, model_root: Path | None = None,
                             trusted_fidelity_evaluators=None, benchmark_isolation=None):
@@ -122,6 +133,12 @@ def evaluate_strict_verdict(result: Mapping, *, contract: Mapping | None = None,
         validate_execution_result(result)
         if contract.get("acceptance_policy_version") != POLICY_VERSION:
             raise ValueError("unknown frozen acceptance policy")
+        # A matching signed review authenticates the reviewed bytes; it cannot
+        # invent missing attacker, initialization or source semantics. Recheck
+        # independently of freeze(), including authenticated historical tasks.
+        from sylph_tr.requirements.semantic_action_environment import validate_canonical_requirement_environment
+        normalized_requirement = validate_canonical_requirement_environment(
+            contract['requirement_environment'], source_text=contract['natural_language']).normalized
         frozen_properties = contract["property_ast"]["properties"]
         targets = validate_compiled_property_document(contract["property_ast"])
         if targets != contract.get("required_lemmas"):
@@ -143,15 +160,50 @@ def evaluate_strict_verdict(result: Mapping, *, contract: Mapping | None = None,
             raise ValueError("proof report belongs to another task or model")
         if model_root is None:
             raise ValueError("host publication root missing")
-        actual_rules = _model_surface_identity(verified_model_bytes(result, model_root), properties)
+        actual_model = verified_model_bytes(result, model_root)
+        actual_rules = _model_surface_identity(actual_model, properties)
         ir = result["typed_action_ir"]
         if (ir.get("schema_version") != "sylph-tr.typed-action-ir/1.0"
                 or ir.get("typed_action_ir_sha256") != canonical_sha256({k: v for k, v in ir.items() if k != "typed_action_ir_sha256"})):
             raise ValueError("typed IR schema or actual content digest mismatch")
-        from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
-        normalized_requirement = validate_requirement_environment(contract["requirement_environment"]).normalized
         if ir["requirement_sha256"] != canonical_sha256(normalized_requirement):
             raise ValueError("Requirement AST differs from frozen task")
+        from sylph_tr.acceptance.refinement_policy import concrete_refinement_blockers
+        from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
+        required_blockers = concrete_refinement_blockers(validate_requirement_environment(normalized_requirement), ir, result['semantic_action_plan'])
+        declared_blockers = result.get("certification_blockers")
+        if (not isinstance(declared_blockers, list)
+                or any(not isinstance(item, str) for item in declared_blockers)
+                or not set(required_blockers) <= set(declared_blockers)):
+            raise ValueError("concrete refinement obligations were removed from actual candidate semantics")
+        if 'candidate_evidence_manifest' in result:
+            from sylph_tr.verification.evidence_inventory import validate_current_candidate_evidence
+            if not validate_current_candidate_evidence(result,
+                    source_text=contract['natural_language'], actual_model=actual_model):
+                raise ValueError('candidate evidence dependency inventory is stale or inconsistent')
+        # A host receipt authenticates execution provenance, not mathematical
+        # validity. Re-read the published bytes and independently reconstruct
+        # the finite source/target witness; a copied `passed` flag or digest is
+        # insufficient, including after recovery or fidelity review.
+        from sylph_tr.verification.canonical_kernel_bridge import verify_report_binding
+        kernel_report = result.get("canonical_kernel_check")
+        if (not isinstance(kernel_report, Mapping)
+                or result.get("canonical_kernel_check_sha256") != canonical_sha256(kernel_report)):
+            raise ValueError("canonical kernel evidence is missing or changed")
+        verify_report_binding(kernel_report,
+            {"schema_version": "sylph-tr.semantic-action-dsl-projection/1.0",
+             "typed_action_ir": ir, "protocol_dsl": result["protocol_dsl"],
+             "compiled_protocol": {"model_spthy": actual_model.decode("utf-8"),
+                                   "model_sha256": result["model_sha256"],
+                                   "property_ast": result["property_ast"]}},
+            normalized_requirement, result["semantic_action_plan"])
+        if kernel_report.get("status") == "unsupported":
+            if "canonical_kernel.unsupported_profile" not in result.get("certification_blockers", []):
+                raise ValueError("unsupported canonical kernel profile lost its certification blocker")
+        elif kernel_report.get("status") != "passed" or kernel_report.get("passed") is not True:
+            raise ValueError("canonical kernel did not pass")
+        else:
+            _require_real_kernel_authority(kernel_report)
         from sylph_tr.verification.checker import CheckStatus, classify_result
         static = result["static_check"]
         if (static.get("status") != "passed" or type(static.get("return_code")) is not int
@@ -211,7 +263,7 @@ def evaluate_strict_verdict(result: Mapping, *, contract: Mapping | None = None,
                            for t in targets if t["kind"] == "security_goal" and t["trace_quantifier"] == "all-traces")
         proof_status = next((s for s in ("tool_error", "timeout", "unknown", "falsified", "cancelled", "paused", "pending", "running") if s in states),
                             "verified" if states == {"verified"} else "unverified")
-        from sylph_tr.runtime.workflow.semantic_action_pipeline import validate_semantic_action_fidelity_evidence
+        from sylph_tr.acceptance.semantic_fidelity import validate_semantic_action_fidelity_evidence
         binding = {"requirement_sha256": ir["requirement_sha256"],
                    "semantic_action_plan_sha256": ir["semantic_action_plan_sha256"],
                    "typed_action_ir_sha256": ir["typed_action_ir_sha256"], "model_sha256": result["model_sha256"]}

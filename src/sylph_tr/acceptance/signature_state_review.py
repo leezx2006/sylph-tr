@@ -8,7 +8,10 @@ from copy import deepcopy
 from collections.abc import Mapping
 
 from sylph_tr.hashing import canonical_sha256
-from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.generation.search.state_schedule_contract import (
+    SEMANTIC_FIELDS, RESULT_FIELDS, state_schedule_semantics, valid_schedule_budget_report,
+)
 
 
 def review_signature_state_schedule(goal, environment, plan, witness, schedule):
@@ -16,13 +19,15 @@ def review_signature_state_schedule(goal, environment, plan, witness, schedule):
         if not condition:
             raise SemanticActionError("fidelity.state_schedule_invalid", "state_plan", message)
     check(isinstance(schedule, Mapping), "state schedule is required")
-    check(set(schedule) == {"schema_version", "blocks", "frontier", "state_policy", "knowledge_witness_sha256",
-          "stored_field_count", "proof_authority", "found", "plan_sha256", "expanded_nodes", "generated_nodes"},
+    check(set(schedule) == SEMANTIC_FIELDS | RESULT_FIELDS,
           "unknown or missing schedule fields")
     check(schedule["schema_version"] == "sylph-tr.rule-state-schedule/1" and schedule["found"] is True
           and schedule["proof_authority"] == "none", "invalid schedule authority")
     check(schedule["state_policy"] in {"linear", "persistent"}, "unknown state policy")
-    body = {k:v for k,v in schedule.items() if k not in {"found", "plan_sha256", "expanded_nodes", "generated_nodes"}}
+    check(valid_schedule_budget_report(schedule['budget_report']), 'invalid search audit metadata')
+    check(all(type(schedule[key]) is int and schedule[key] >= 0
+              for key in ('stored_field_count', 'expanded_nodes', 'generated_nodes')), 'invalid schedule counters')
+    body = state_schedule_semantics(schedule)
     check(canonical_sha256(body) == schedule["plan_sha256"], "schedule hash mismatch")
     check(schedule["knowledge_witness_sha256"] == witness["witness_sha256"], "schedule binds another knowledge witness")
 

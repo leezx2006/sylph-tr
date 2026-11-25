@@ -1,10 +1,13 @@
 "use client";
+import {RepairProgress} from "./RepairProgress";
+import {retrievalDeliveryLabel, workflowReasonLabel} from "../lib/workflowContract";
 
 import { useState, type KeyboardEvent } from "react";
 import { buildWorkspace, record, rows, text, type Artifact } from "../lib/workflowWorkspace";
 import { executionResultDisplay, workflowResultDisplay } from "../lib/strictVerdict";
 import { GraphPathList } from "./WorkflowPipeline";
 import type { RagGraphPath } from "../types";
+import { CompetitionEvidence } from "./CompetitionEvidence";
 
 const statusLabels: Record<string, string> = { active: "正在执行", stopped: "已停止", available: "可查看产物", pending: "尚无产物", skipped: "未启用" };
 const executionLabels: Record<string, string> = { idle: "等待提交", queued: "排队中", running: "执行中", submitting: "提交中", cancelling: "正在取消", cancelled: "已取消", failed: "执行失败", rejected: "已拒绝", timeout: "已超时", interrupted: "已中断", awaiting_fidelity: "等待保真审核" };
@@ -37,7 +40,7 @@ export function WorkflowDetail({ data, panel, lane = "semantic_action", onNaviga
 }) {
   const step = data.steps.find(item => item.id === panel);
   const verdict = workflowResultDisplay(data.workflow);
-  if (panel === "repairs") return <section className="evidence-detail"><header className="evidence-detail-heading"><div><h3>本次任务的修复记录</h3><p>后端返回的修改原因与处理过程；修复是否有效，以重新验证的结果为准。</p></div></header>{data.repairs.map(item => <ArtifactCard key={item.key} artifact={item} />)}</section>;
+  if (panel === "repairs") return <section className="evidence-detail"><header className="evidence-detail-heading"><div><h3>本次任务的修复记录</h3><p>后端返回的修改原因与处理过程；修复是否有效，以重新验证的结果为准。</p></div></header><RepairProgress workflow={data.workflow}/>{data.repairs.map(item => <ArtifactCard key={item.key} artifact={item} />)}</section>;
   if (panel === "artifacts") return <section className="evidence-detail">
     <header className="evidence-detail-heading"><div><span>本次运行 · {data.artifacts.length} 项</span><h3>产物目录</h3><p>每项内容都标明生成方和所在阶段。</p></div></header>
     <div className="studio-artifact-list">{data.artifacts.length ? data.artifacts.map(artifact => <button type="button" key={artifact.key} disabled={!onNavigate} onClick={() => onNavigate?.(artifact.step)}>
@@ -47,7 +50,7 @@ export function WorkflowDetail({ data, panel, lane = "semantic_action", onNaviga
   if (panel === "model_calls") return <section className="evidence-detail" id="workflow-model-calls">
     <header className="evidence-detail-heading"><div><span>调用记录 · {data.calls.length} 次</span><h3>大语言模型调用</h3><p>{data.modelNote}</p></div></header>
     {data.calls.map((call, index) => <details className="model-call" key={text(call.call_id) || index}>
-      <summary><strong>{text(call.model) || "模型未记录"}</strong> · {text(call.node ?? call.langgraph_node) || "节点未记录"} · {call.success === true ? "响应已返回" : "调用未成功"}</summary>
+      <summary><strong>{text(call.model) || "模型未记录"}</strong> · {text(call.node ?? call.langgraph_node) || "节点未记录"} · {call.success === true ? "响应已返回" : call.success === false ? "调用未成功" : "响应结果未记录"}</summary>
       <dl><div><dt>用途</dt><dd>{text(call.purpose) || "未记录"}</dd></div><div><dt>调用标识</dt><dd>{text(call.call_id ?? call.model_call_id)}</dd></div><div><dt>用量 / 耗时</dt><dd>{typeof call.total_tokens === "number" ? `${call.total_tokens} tokens` : "用量未返回"} / {typeof call.duration_seconds === "number" ? `${call.duration_seconds.toFixed(1)} 秒` : "耗时未返回"}</dd></div><div><dt>证据存放位置</dt><dd>{text(call.artifact_directory) || "后端未公开文件位置"}</dd></div></dl>
       <pre>{content(call)}</pre>
     </details>)}
@@ -56,11 +59,12 @@ export function WorkflowDetail({ data, panel, lane = "semantic_action", onNaviga
   if (!step) return null;
   return <section className="evidence-detail" id={`workflow-section-${step.id}`}>
     <header className="evidence-detail-heading"><div><span>阶段 {data.steps.indexOf(step) + 1} / {data.steps.length}</span><h3>{step.title}</h3><p>{step.description}</p></div><span className={`workflow-stage-state ${step.status}`}>{statusLabels[step.status]}</span></header>
-    {step.id === "retrieval" ? <div id="workflow-knowledge"><p className="evidence-footnote">{data.ragNote}</p>{data.knowledge.length ? data.knowledge.map((item, index) => <article className="knowledge-card" key={`${item.id}-${index}`}>
-      <header><div><small>{item.kind}</small><h4>{item.title}</h4></div><span className={item.calls.length ? "knowledge-bound" : "knowledge-unbound"}>{item.calls.length ? "已送入模型" : "尚无调用绑定证据"}</span></header>
-      <dl><div><dt>知识标识</dt><dd><code>{item.id}</code></dd></div><div><dt>来源</dt><dd>{item.source}</dd></div><div><dt>内容指纹</dt><dd><code>{item.sourceHash || "后端未返回"}</code></dd></div><div><dt>绑定调用</dt><dd>{item.calls.join("、") || "未确认"}</dd></div></dl>
+    {step.id === "retrieval" ? <div id="workflow-knowledge"><p className="evidence-footnote">{data.ragNote}</p>{rows(data.workflow.retrieval_delivery).map((row, index) => <p className="retrieval-delivery" key={index}>请求 {index + 1}：{retrievalDeliveryLabel(row.delivery_state)}</p>)}{data.knowledge.length ? data.knowledge.map((item, index) => <article className="knowledge-card" key={`${item.id}-${index}`}>
+      <header><div><small>{item.kind}</small><h4>{item.title}</h4></div><span className={item.calls.length ? "knowledge-bound" : "knowledge-unbound"}>{item.calls.length ? "模型请求已携带" : "尚无调用绑定证据"}</span></header>
+      <p>来源：{item.source}</p><details><summary>来源标识、调用绑定与知识原文（审计）</summary>
+      <dl><div><dt>知识标识</dt><dd><code>{item.id}</code></dd></div><div><dt>内容指纹</dt><dd><code>{item.sourceHash || "后端未返回"}</code></dd></div><div><dt>绑定调用</dt><dd>{item.calls.join("、") || "未确认"}</dd></div></dl>
       {item.value.text ? <pre>{text(item.value.text)}</pre> : <pre>{content(item.value.contract ?? item.value)}</pre>}
-      {Array.isArray(item.value.graph_paths) && item.value.graph_paths.length ? <GraphPathList paths={item.value.graph_paths as RagGraphPath[]} /> : null}
+      {Array.isArray(item.value.graph_paths) && item.value.graph_paths.length ? <GraphPathList paths={item.value.graph_paths as RagGraphPath[]} /> : null}</details>
     </article>) : <p className="workflow-empty">{step.status === "skipped" ? "此运行路径无需检索知识。" : "后端尚未返回检索条目。独立检索页面的结果不会当成本次调用证据。"}</p>}</div> : null}
     {step.artifacts.map(artifact => <ArtifactCard artifact={artifact} key={artifact.key} />)}
     {!step.artifacts.length && !["retrieval", "result"].includes(step.id) ? <div className="stage-empty"><span aria-hidden="true">{String(data.steps.indexOf(step) + 1).padStart(2, "0")}</span><h4>{step.status === "active" ? "正在处理这个阶段" : "此阶段还没有返回产物"}</h4><p>{step.status === "active" ? "后端返回内容后会自动更新，您也可以查看其他阶段。" : step.id === "sketch" && lane === "sketch" ? "提交草图后，这里会展示固定骨架与填充结果。" : "这里保留该阶段的位置，不会把缺少证据的步骤标为完成。"}</p></div> : null}
@@ -89,9 +93,10 @@ export function WorkflowWorkspace({ workflow, lane = "semantic_action", initialP
     document.getElementById(`workflow-tab-${tabs[next].id}`)?.focus();
   }
   return <section className="workflow-workspace evidence-workbench" aria-label="流程与产物">
-    <header className="evidence-run-heading"><div><span className={`runtime-dot state-${data.state}`} /><h2>流程与产物</h2><strong role="status" aria-live="polite">{execution.label ?? executionLabels[data.state] ?? data.state}</strong></div><code title={id}>{id || "尚未创建任务"}</code></header>
+    <header className="evidence-run-heading"><div><span className={`runtime-dot state-${data.state}`} /><h2>流程与产物</h2><strong role="status" aria-live="polite">{execution.label ?? executionLabels[data.state] ?? "等待后端更新"}</strong></div><details><summary>任务审计标识</summary><code>{id || "尚未创建任务"}</code></details></header>
     <div className="evidence-current"><div><span>当前阶段</span><strong>{data.steps.find(step => step.id === data.current)?.title ?? "后端执行中"}</strong><small>{data.steps.find(step => step.id === data.current)?.description || "正在等待后台返回具体进度。"}</small></div><button type="button" aria-pressed={following} onClick={() => setSelection(null)}>{following ? "正在跟随进度" : "跟随当前步骤"}</button></div>
-    {data.workflow.error || data.workflow.terminal_reason ? <p className="workflow-reason">{text(data.workflow.error ?? data.workflow.terminal_reason)}</p> : null}
+    {data.workflow.error || data.workflow.terminal_reason ? <p className="workflow-reason">{workflowReasonLabel(text(data.workflow.error ?? data.workflow.terminal_reason))}</p> : null}
+    <details className="workspace-observation"><summary>公开观察与回放（审计）</summary><CompetitionEvidence workflow={workflow} /></details>
     <div className="evidence-split"><aside className="evidence-navigation"><p>运行阶段</p><div role="tablist" aria-label="阶段与证据" aria-orientation="vertical">
       {tabs.map((tab, index) => <button key={tab.id} id={`workflow-tab-${tab.id}`} type="button" role="tab" aria-controls="workflow-detail" aria-selected={selected === tab.id} aria-current={data.current === tab.id ? "step" : undefined} tabIndex={selected === tab.id ? 0 : -1} className={`evidence-nav-item ${tab.status}`} onClick={() => choose(tab.id)} onKeyDown={event => moveTab(event, index)}>
         <span className="evidence-nav-number">{index < data.steps.length ? String(index + 1).padStart(2, "0") : index === data.steps.length ? "AI" : "↗"}</span><div><strong>{tab.title}</strong><small>{tab.detail}</small></div>{data.current === tab.id ? <i aria-hidden="true" /> : null}

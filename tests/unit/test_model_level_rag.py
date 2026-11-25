@@ -5,8 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from sylph_tr.rag.governance import build_governance
-from sylph_tr.rag.model_level import ModelLevelIndex, build_model_level_index
+from sylph_tr.rag.governance import KnowledgeGovernanceIndex, build_governance
+from sylph_tr.rag.model_level import ModelLevelIndex, build_model_level_index, logical_index_sha256
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -64,9 +64,22 @@ class ModelLevelRagTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             governance = build_governance(ROOT, root / "governance")
-            self.assertEqual(governance["corpus_hash"], self.index.governance.corpus_hash)
+            second = build_governance(ROOT, root / "second-governance")
+            self.assertEqual(governance, second)
+            for name in ("manifest.json", "documents.jsonl", "duplicate_clusters.json"):
+                self.assertEqual((root / "governance" / name).read_bytes(), (root / "second-governance" / name).read_bytes())
+            self.assertEqual(governance["schema_version"], "3.0")
+            self.assertTrue(governance["source_normalization"]["diagnostics"])
+            checked = KnowledgeGovernanceIndex(root / "governance", repository_root=ROOT)
+            self.assertEqual(checked.corpus_hash, governance["corpus_hash"])
+            # Historical v2 bytes are evidence, not the expected result of v3.
+            self.assertNotEqual(governance["corpus_hash"], self.index.governance.corpus_hash)
             rebuilt = build_model_level_index(ROOT, root / "model_level.sqlite3")
-            self.assertEqual(rebuilt["index_sha256"], self.index.manifest["index_sha256"])
+            second_index = build_model_level_index(ROOT, root / "second-model-level.sqlite3")
+            self.assertEqual(rebuilt["index_sha256"], second_index["index_sha256"])
+            # SQLite binary bytes need not match across runtime releases. Every
+            # table/column/record must still match the immutable distributed DB.
+            self.assertEqual(rebuilt["logical_content_sha256"], logical_index_sha256(ROOT / "knowledge_base/governance/model_level.sqlite3"))
 
 
 if __name__ == "__main__":

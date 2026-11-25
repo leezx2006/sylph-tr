@@ -1,0 +1,17 @@
+import SylphTRFormal.CanonicalRefinementV2
+
+/-! Local v2 audit; the frozen Paper-B manifest remains unchanged. -/
+#print axioms SylphTRFormal.CanonicalRefinementV2.encode_injective
+#print axioms SylphTRFormal.CanonicalRefinementV2.substitution_commutes
+#print axioms SylphTRFormal.CanonicalRefinementV2.signing_commutes
+#print axioms SylphTRFormal.CanonicalRefinementV2.registered_verification_commutes
+#print axioms SylphTRFormal.CanonicalRefinementV2.wrong_key_identity_rejected
+#print axioms SylphTRFormal.CanonicalRefinementV2.equality_guard_commutes
+#print axioms SylphTRFormal.CanonicalRefinementV2.encodeFrame_injective
+#print axioms SylphTRFormal.CanonicalRefinementV2.linear_consume_commutes
+#print axioms SylphTRFormal.CanonicalRefinementV2.consume_removes_exactly_one
+#print axioms SylphTRFormal.CanonicalRefinementV2.single_frame_cannot_be_reused
+#print axioms SylphTRFormal.CanonicalRefinementV2.create_then_consume
+#print axioms SylphTRFormal.CanonicalRefinementV2.checked_computation_instantiates
+#print axioms SylphTRFormal.CanonicalRefinementV2.checked_obligation_instantiates
+#print axioms SylphTRFormal.CanonicalRefinementV2.checked_all_obligations

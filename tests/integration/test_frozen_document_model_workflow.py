@@ -1,17 +1,18 @@
 """An existing protocol is analyzed as supplied, never redesigned to pass."""
 from copy import deepcopy
+from dataclasses import replace
 import threading
 from unittest.mock import patch
 
 import pytest
 
 from sylph_tr.generation.protocol_document_contract import DOCUMENT_CONTRACT_VERSION
-from sylph_tr.generation.semantic_action_plan import validate_requirement_environment
-from sylph_tr.hashing import text_sha256
+from sylph_tr.generation.semantic_action_plan import validate_requirement_environment, compile_semantic_action_plan
+from sylph_tr.hashing import text_sha256, canonical_sha256
 from integration.test_semantic_action_server_adapter import _runtime
-from integration.test_semantic_action_pipeline import adapter
+from integration.test_semantic_action_pipeline import adapter, _fixture_toolchain_identity  # noqa: F401
 from unit.test_semantic_asymmetric_encryption import encrypted_secret_fixture
-from sylph_tr.verification.proofs import ProofResult
+from sylph_tr.verification.proofs import run_proof as run_fake_proof
 
 
 SOURCE = "Alice freshly generates a secret, encrypts it for Bob, and Bob decrypts the delivery."
@@ -19,8 +20,30 @@ SOURCE = "Alice freshly generates a secret, encrypts it for Bob, and Bob decrypt
 
 def frozen_payload(leak=False):
     raw, plan = encrypted_secret_fixture(leak)
-    env = dict(validate_requirement_environment(raw).normalized)
     source = SOURCE + (" Alice also sends the secret in plaintext." if leak else "")
+    # Explicit semantics for this encryption fixture, independent of the
+    # signing-fixture helper and without any source-text inference.
+    raw['threat_model'] = {'network': 'active_dolev_yao', 'compromises': []}
+    from current_requirements import source_message_occurrences
+    for message in raw['messages']:
+        message['receive_fields'] = list(message['fields'])
+    for value in raw['values']:
+        value['source'] = 'fresh' if value['id'] == 'secret' else 'derived'
+    raw['events'][0].update(id='SecrecySecret', emitter_roles=['Alice'])
+    next(op for op in plan['steps'][0]['operations'] if op['kind'] == 'emit_secret')['event_id'] = 'SecrecySecret'
+    from current_requirements import source_atomic_groups
+    raw['source_semantics'] = {'schema_version': 'sylph-tr.source-semantics/3.0',
+        'task_mode': 'model_existing', 'goal_contexts': [],
+        'secrecy_contexts': [dict(goal_id='Secrecy', observer_role='Alice', scope='global', session_ref=None,
+            trigger_kind='fresh_value', trigger_ref='secret', data_refs=['secret'], compromise_exceptions=[])],
+        'behavior_constraints': source_message_occurrences(raw['messages']),'atomic_groups':source_atomic_groups(plan)}
+    next(key for key in raw['keys'] if key['id'] == 'bob_dec')['initialization'] = 'repeatable'
+    raw['provenance'] = {'schema_version': 'sylph-tr.requirement-provenance/1.0',
+        'source_kind': 'trusted_import', 'natural_language_sha256': canonical_sha256(source),
+        'requirement_semantic_plan_sha256': canonical_sha256({'public_encryption_fixture': raw}),
+        'threat_assumptions': ['Dolev-Yao; all private keys are never compromised.'],
+        'modeling_abstractions': ['Repeatable Bob decryption-key registration; symbolic encryption; requires independent review.']}
+    env = dict(validate_requirement_environment(raw).normalized)
     contract = {
         "schema_version": DOCUMENT_CONTRACT_VERSION, "protocol_id": env["protocol_id"],
         "task_mode": "model_existing",
@@ -47,11 +70,36 @@ def start(runtime, payload):
 
 def execute(runtime, job):
     # A deterministic model must work even when generation and retrieval are unavailable.
-    with patch.object(runtime, "_call_generation_chat", side_effect=AssertionError("fixed model invoked LLM")), patch(
-        "sylph_tr.benchmark.server.build_semantic_action_retrieval", side_effect=AssertionError("fixed model invoked RAG")
-    ):
+    with patch.object(runtime, "_call_generation_chat", side_effect=AssertionError("fixed model invoked LLM")), patch.object(
+        runtime, "_build_workflow_retrieval", side_effect=AssertionError("fixed model invoked RAG")):
         runtime._execute_semantic_action_workflow(job.workflow_id, threading.Event())
     return runtime.get_generation_workflow(job.workflow_id)
+
+
+def registered_frozen_payload(runtime, payload):
+    """This public test owns a host task; candidate input cannot create it."""
+    projection = compile_semantic_action_plan(payload['fixed_semantic_action_plan'], payload['requirement_environment'])
+    runtime._contract_store.registry['tasks']['public-existing-encryption'] = {
+        **{key: deepcopy(payload[key]) for key in ('natural_language', 'requirement_environment', 'document_contract', 'task_mode')},
+        'threat_model': deepcopy(payload['requirement_environment']['threat_model']),
+        'property_ast': projection['compiled_protocol']['property_ast'],
+        'review_scope': ['source', 'model', 'threat_model', 'properties'],
+        'interpretation_status': 'needs_review', 'benchmark_mode': False}
+    return {**payload, 'host_task_id': 'public-existing-encryption'}
+
+
+def scripted_proof(path, lemma, quantifier, config, outcome):
+    # Run only the bundled Python fake, preserving the real supervisor, snapshot
+    # and invocation receipt. Script the returned proof outcome at this explicit
+    # test boundary; no result here is an actual Tamarin proof.
+    result = run_fake_proof(path, lemma, quantifier, config)
+    assert result.status == 'verified', result
+    if quantifier == 'exists-trace':
+        return result
+    stdout = (f'analyzed: {path.name}\nsummary of summaries:\n{lemma} ({quantifier}): {outcome} (1 steps)\n'
+              if outcome == 'falsified' else '')
+    return replace(result, status=outcome, return_code=0 if outcome in {'falsified', 'unknown'} else None,
+        stdout=stdout, stderr='', diagnostic='scripted public test outcome: ' + outcome)
 
 
 def test_existing_model_runs_without_generation_provider_and_never_claims_fidelity(tmp_path):
@@ -85,17 +133,57 @@ def test_existing_model_requires_exact_frozen_source_bound_inputs(tmp_path, chan
     elif change == "changed_plan":
         payload["fixed_semantic_action_plan"]["steps"][0]["operations"].pop(1)
     elif change == "changed_environment":
-        payload["requirement_environment"]["messages"][0]["fields"].append("secret")
+        message = payload['requirement_environment']['messages'][0]
+        message['fields'].append('secret'); message['receive_fields'].append('secret')
+        next(r for r in payload['requirement_environment']['source_semantics']['behavior_constraints']
+             if r['direction'] == 'receive_message')['receive_fields'].append('secret')
     elif change == "ambiguous":
         payload["document_contract"]["ambiguities"] = [{"id": "ambiguous", "description": "Unresolved encryption meaning.", "source_spans": [{"start": 0, "end": 5, "quote": "Alice"}]}]
     else:
         payload["task_mode"] = payload["document_contract"]["task_mode"] = "synthesize_new"
     runtime = _runtime(tmp_path)
     try:
-        with pytest.raises(ValueError, match="frozen_model"):
+        expected = 'clarification.required' if change == 'ambiguous' else 'requirement.task_mode_binding' if change == 'design_mode' else 'frozen_model'
+        with pytest.raises(ValueError, match=expected):
             start(runtime, payload)
+        assert runtime._workflow_jobs == {}
     finally:
         runtime.close()
+
+
+def test_existing_import_cannot_omit_task_mode_binding(tmp_path):
+    payload = frozen_payload()
+    payload['requirement_environment']['source_semantics'].pop('task_mode')
+    runtime = _runtime(tmp_path)
+    try:
+        with pytest.raises(ValueError, match='requirement.task_mode_binding'):
+            start(runtime, payload)
+        assert runtime._workflow_jobs == {}
+    finally:
+        runtime.close()
+
+
+def test_restore_missing_existing_mode_preserves_snapshot_and_requires_review(tmp_path):
+    import json
+    runtime = _runtime(tmp_path)
+    job = start(runtime, frozen_payload())
+    snapshot = runtime.artifacts_root / 'generation-workflows' / job.workflow_id / 'workflow.json'
+    runtime.close()
+    saved = json.loads(snapshot.read_text(encoding='utf-8'))
+    saved['input']['requirement_environment']['source_semantics'].pop('task_mode')
+    snapshot.write_text(json.dumps(saved), encoding='utf-8')
+    before = snapshot.read_bytes()
+    restored = _runtime(tmp_path)
+    try:
+        record = restored.get_generation_workflow(job.workflow_id)
+        assert record.state == 'blocked'
+        assert 'requirement.task_mode_binding' in record.result['legacy_semantics_review']['reason']
+        assert record.public_dict()['accepted'] is False
+        assert snapshot.read_bytes() == before
+        with pytest.raises(ValueError, match='needs_clarification'):
+            restored.retry_generation_workflow(job.workflow_id)
+    finally:
+        restored.close()
 
 
 def test_frozen_inputs_survive_restart_and_retry_and_do_not_alias_caller(tmp_path):
@@ -127,18 +215,14 @@ def test_frozen_inputs_survive_restart_and_retry_and_do_not_alias_caller(tmp_pat
 def test_failed_existing_protocol_is_not_automatically_repaired(tmp_path, outcome):
     runtime = _runtime(tmp_path)
     runtime.tamarin = str(adapter(tmp_path))
-    payload = frozen_payload(leak=True)
+    payload = registered_frozen_payload(runtime, frozen_payload(leak=True))
 
-    def proof(_path, lemma, quantifier, _config):
-        status = "verified" if quantifier == "exists-trace" else outcome
-        return ProofResult(lemma=lemma, trace_quantifier=quantifier, status=status,
-            return_code=0 if status in {"verified", "falsified", "unknown"} else None,
-            duration_seconds=0.01, steps=1, command=["test-proof-boundary"],
-            diagnostic=status, stdout="", stderr="", output_truncated=False)
+    def proof(path, lemma, quantifier, config):
+        return scripted_proof(path, lemma, quantifier, config, outcome)
 
     try:
         job = start(runtime, payload)
-        with patch("sylph_tr.benchmark.semantic_action_pipeline.run_proof", side_effect=proof):
+        with patch("sylph_tr.verification.resumable_proofs.run_proof", side_effect=proof):
             done = execute(runtime, job)
         assert done.result["security_goal_proved"] is False
         assert done.result["accepted"] is False
@@ -162,15 +246,12 @@ def test_fidelity_review_can_confirm_an_unsafe_model_without_certifying_it(tmp_p
     )
     runtime = _runtime(tmp_path)
     runtime.tamarin = str(adapter(tmp_path))
-    payload = frozen_payload(leak=True)
+    payload = registered_frozen_payload(runtime, frozen_payload(leak=True))
     private = Ed25519PrivateKey.generate()
     runtime._semantic_fidelity_trust = {"independent-test-reviewer": private.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)}
 
-    def proof(_path, lemma, quantifier, _config):
-        return ProofResult(lemma=lemma, trace_quantifier=quantifier,
-            status="verified" if quantifier == "exists-trace" else "falsified", return_code=0,
-            duration_seconds=0.01, steps=1, command=["test-proof-boundary"],
-            diagnostic="test boundary", stdout="", stderr="", output_truncated=False)
+    def proof(path, lemma, quantifier, config):
+        return scripted_proof(path, lemma, quantifier, config, 'falsified')
 
     try:
         job = start(runtime, payload)
@@ -178,14 +259,16 @@ def test_fidelity_review_can_confirm_an_unsafe_model_without_certifying_it(tmp_p
             requirement_environment=payload["requirement_environment"],
             semantic_action_plan=payload["fixed_semantic_action_plan"],
             document_contract=payload["document_contract"], source_text=payload["natural_language"])
-        evidence = make_semantic_action_fidelity_evidence(binding,
-            checks={name: True for name in REQUIRED_SEMANTIC_FIDELITY_CHECKS}, evaluator="independent-test-reviewer",
-            signing_private_key=private.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()),
-            evaluation_report_sha256="a" * 64)
-        with patch("sylph_tr.benchmark.semantic_action_pipeline.run_proof", side_effect=proof):
+        with patch("sylph_tr.verification.resumable_proofs.run_proof", side_effect=proof):
             done = execute(runtime, job)
             assert done.public_dict()["fidelity_review_available"] is True
-            reviewed = runtime.submit_semantic_action_fidelity(job.workflow_id, evidence)
+            from sylph_tr.acceptance.strict_verdict import strict_review_binding
+            review = strict_review_binding(runtime._contract_store.load(job.workflow_id), done.result)
+            evidence = make_semantic_action_fidelity_evidence(binding,
+                checks={name: True for name in REQUIRED_SEMANTIC_FIDELITY_CHECKS}, evaluator="independent-test-reviewer",
+                signing_private_key=private.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()),
+                evaluation_report_sha256=canonical_sha256(review))
+            reviewed = runtime.submit_semantic_action_fidelity(job.workflow_id, {'review': review, 'evidence': evidence})
         assert reviewed.result["semantic_fidelity_passed"] is True
         assert reviewed.result["attack_found"] is True
         assert reviewed.result["analysis_complete"] is True

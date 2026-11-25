@@ -1,0 +1,26 @@
+theory Phase2_MLS_Group_Key_Update
+begin
+
+// Independent MLS group messaging epoch/update pattern derived from RFC 9420.
+builtins: hashing, symmetric-encryption
+
+rule MLS_Create_Group:
+  [ Fr(~epoch_secret) ]
+  --[ GroupCreated($Group,'0') ]->
+  [ GroupEpoch($Group,'0',~epoch_secret) ]
+
+rule MLS_Add_Member:
+  [ GroupEpoch($Group,epoch,key), Fr(~member_secret) ]
+  --[ MemberAdded($Group,$Member,epoch) ]->
+  [ GroupEpoch($Group,epoch,key), MemberState($Group,$Member,epoch,h(<key,~member_secret>)) ]
+
+rule MLS_Commit_Update:
+  [ GroupEpoch($Group,epoch,key), Fr(~commit_secret) ]
+  --[ GroupKeyUpdate($Group,epoch,h(epoch)), ForwardSecrecyEpoch(epoch) ]->
+  [ GroupEpoch($Group,h(epoch),h(<key,~commit_secret>)), Out(<'commit',$Group,h(epoch)>) ]
+
+lemma mls_update_executable:
+  exists-trace
+  "Ex G old new #i. GroupKeyUpdate(G,old,new)@i"
+
+end

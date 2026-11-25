@@ -12,6 +12,7 @@ from sylph_tr.hashing import canonical_sha256
 from integration.test_retrieval_search_server import runtime
 from unit.test_signature_goal_search import signature_goal
 from unit.test_sketch_guidance import public_fixture
+from current_requirements import current_import_fixture
 
 
 def _goal_payload():
@@ -86,7 +87,7 @@ def test_search_persists_in_flight_before_native_work_and_settles_after_stop(run
 def test_concurrent_owner_search_is_rejected_without_queued_duplicate_work(runtime, monkeypatch, entry):
     environment, _ = public_fixture()
     job = runtime.start_semantic_action_workflow({"natural_language": "Authenticate Alice to Bob.",
-        "requirement_environment": environment, "provider": "deepseek"})
+        "requirement_environment": current_import_fixture(environment, "Authenticate Alice to Bob."), "provider": "deepseek"})
     entered, release = threading.Event(), threading.Event()
     budget = SearchBudget(SearchLimits(max_branch_attempts=0))
     runtime._workflow_search_budgets[job.workflow_id] = budget
@@ -141,7 +142,7 @@ def test_incomplete_or_foreign_budget_ledger_cannot_restore(runtime, damage):
     environment, _ = public_fixture()
     job = runtime.start_semantic_action_workflow({
         "natural_language": "Authenticate Alice to Bob.",
-        "requirement_environment": environment, "executable_operator_mode": True,
+        "requirement_environment": current_import_fixture(environment, "Authenticate Alice to Bob."), "executable_operator_mode": True,
         "text_rag_enabled": False, "provider": "deepseek"})
     runtime._update_workflow_job(job.workflow_id, state="interrupted")
     path = runtime._workflow_job_dir(job.workflow_id) / "search-budget.json"
@@ -207,7 +208,7 @@ def test_caller_cannot_supply_search_allowance(runtime):
     environment, _ = public_fixture()
     with pytest.raises(ValueError, match="host authority"):
         runtime.start_semantic_action_workflow({"natural_language": "Authenticate Alice to Bob.",
-            "requirement_environment": environment, "provider": "deepseek",
+            "requirement_environment": current_import_fixture(environment, "Authenticate Alice to Bob."), "provider": "deepseek",
             "search_budget": {"max_expanded_nodes": 999999999}})
 
 
@@ -217,7 +218,7 @@ def test_worker_search_observes_cancellation_set_after_retrieval(runtime, monkey
     environment, _ = public_fixture()
     job = runtime.start_semantic_action_workflow({
         "natural_language": "Authenticate Alice to Bob.",
-        "requirement_environment": environment, "executable_operator_mode": True,
+        "requirement_environment": current_import_fixture(environment, "Authenticate Alice to Bob."), "executable_operator_mode": True,
         "text_rag_enabled": False, "provider": "deepseek"})
     cancelled = threading.Event()
     retrieve = runtime._build_workflow_retrieval
@@ -246,7 +247,7 @@ def test_legacy_workflow_without_budget_cannot_retry_with_fresh_allowance(runtim
     environment, _ = public_fixture()
     job = runtime.start_semantic_action_workflow({
         "natural_language": "Authenticate Alice to Bob.",
-        "requirement_environment": environment, "executable_operator_mode": True,
+        "requirement_environment": current_import_fixture(environment, "Authenticate Alice to Bob."), "executable_operator_mode": True,
         "text_rag_enabled": False, "provider": "deepseek"})
     runtime._update_workflow_job(job.workflow_id, state="interrupted")
     directory = runtime._workflow_job_dir(job.workflow_id)

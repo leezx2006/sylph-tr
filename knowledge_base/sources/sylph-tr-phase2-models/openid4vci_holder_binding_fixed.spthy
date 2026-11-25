@@ -1,0 +1,32 @@
+theory Phase2_OpenID4VCI_Holder_Binding_Fixed
+begin
+
+// Independent OpenID4VCI holder-binding and nonce pattern.
+builtins: hashing, signing
+
+rule VCI_Holder_Key:
+  [ Fr(~sk) ]
+  -->
+  [ !HolderKey($H,~sk), Out(pk(~sk)) ]
+
+rule VCI_Issuer_Nonce:
+  [ Fr(~nonce) ]
+  --[ CredentialNonce($Issuer,$H,~nonce) ]->
+  [ VCINonce($Issuer,$H,~nonce), Out(<'c_nonce',$Issuer,$H,~nonce>) ]
+
+rule VCI_Holder_Proof:
+  [ !HolderKey($H,sk), In(<'c_nonce',issuer,$H,nonce>) ]
+  --[ HolderProofCreated($H,issuer,nonce) ]->
+  [ Out(<'proof',pk(sk),nonce,sign(h(<issuer,nonce>),sk)>) ]
+
+rule VCI_Issue_Bound:
+  [ VCINonce($Issuer,$H,nonce), !HolderKey($H,sk),
+    In(<'proof',pk(sk),nonce,sign(h(<$Issuer,nonce>),sk)>) ]
+  --[ CredentialIssued($Issuer,$H,pk(sk),nonce), HolderBinding(pk(sk)) ]->
+  [ Out(<'credential',pk(sk),h(nonce)>) ]
+
+lemma vci_executable:
+  exists-trace
+  "Ex I H key nonce #i. CredentialIssued(I,H,key,nonce)@i"
+
+end

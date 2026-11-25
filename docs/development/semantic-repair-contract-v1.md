@@ -1,13 +1,13 @@
 # Host-owned semantic correction contracts v1
 
-The canonical deterministic repair stage consumes two executable templates.
+The canonical deterministic repair stage consumes three executable templates.
 The runtime obtains the frozen contract from the host store. A model may not
 provide a replacement host contract, classification, success flag or proof.
 
 | Class | Meaning | Current authority |
 | --- | --- | --- |
 | Representation preserving | Reorder an existing local producer or split a same-step internal state schedule, subject to the existing footprint checks. | A proposed bounded representation transformation; complete reanalysis remains required. No general trace equivalence is claimed. |
-| Modeling correction | Restore a representation obligation required by the unchanged frozen environment. | Two checked semantic templates below. The incorrect parent's complete trace set need not be preserved. |
+| Modeling correction | Restore a representation obligation required by the unchanged frozen environment. | Three checked semantic templates below. The incorrect parent's complete trace set need not be preserved. |
 | Protocol redesign | Change the real message flow, attacker, goal or protocol assumptions. | A new explicitly authorized contract revision is required. The repair strategy policy cannot grant this authority. |
 
 `continuation.restore_declared_flow.v1` restores omitted creation and consumption
@@ -24,6 +24,19 @@ compares the complete before/after plans and rejects any other change. It is a
 modeling correction, not permission to add a stronger protocol mechanism after
 an actual attack. A fully fixed model stays analysis-only.
 
+`comparison.restore_declared_acceptance.v1` restores one omitted, ordered
+`compare_bound_field` immediately before its declared acceptance event. A unique
+frozen comparison, input message, same-role acceptance and atomic group must
+match the actual parent, with that comparison as the only absent group operation.
+Existing comparisons are not moved or rebound. A source with no such comparison
+does not authorize this correction. Missing verification, an ambiguous group,
+tool failure and an already well-formed unsafe source are not repair targets.
+The independent delta checker erases the inserted operation and requires exact
+equality of all remaining plan bytes. `RepairComparisonV1` checks a closed
+insertion-footprint theorem; `SourceComparisonV6` separately proves the local
+guard semantics and unchanged local resources. Neither establishes equivalence
+of an erroneous parent and its correction, or authentication security.
+
 The constructor and checker are separate. `check_semantic_repair` does not call
 the proposal constructor: it replays the actual parent's failure, checks exact
 diagnosed slot and host bindings, checks the real delta, attempts full candidate
@@ -36,13 +49,14 @@ again; no old proof or review is promoted to the new candidate.
 The correction report additionally records `evidence_dependency_impact`: actual
 changed steps/operation slots and the reachable union of old/new declared
 message/state dependencies. Removing an edge cannot hide its old consumers.
+Both linear consumers and every `read_persistent_state` reader are dependencies.
 This explains a bounded static impact range, not global or cross-session
 independence. It authorizes neither local-evidence nor proof reuse; complete
 reverification and every original refinement blocker remain required.
 
-The executable report schema/checker is now `1.1` (template IDs stay `v1`).
+The executable report schema/checker is now `1.3` (template IDs stay `v1`).
 `checked=true` means the actual delta meets the template footprint, including
-the carry kernel when applicable. It does **not** mean complete elaboration.
+the carry or comparison kernel when applicable. It does **not** mean complete elaboration.
 An incomplete typed result includes `elaboration_diagnostic`; the carry witness
 then says `typed_postconditions=pending_complete_elaboration` and contains no
 claimed scope/lifecycle proof. Such a candidate remains rejected by the full
@@ -51,6 +65,55 @@ replays its own diagnostic, uses its own parent/child hashes and exact allowed
 locations, and retains its lossless `actual_delta` plus digest. No trace set is
 assigned to an unelaborated plan, and no equivalence with an erroneous parent
 is claimed.
+
+## Structured failure evidence and presentation independence
+
+The current compiler attaches `sylph-tr.semantic-failure-evidence/1.0` to the
+supported missing-continuation, missing-local-value, transcript-mismatch and
+declared-comparison failures. It binds the actual parent plan, frozen requirement,
+failure code/location and producer source identity. Separate details retain the
+host-derived missing references, declared transcript components or comparison,
+and original operation mapping where available. These facts grant no repair or
+proof authority and expose no internal local-binding tokens as runtime facts.
+
+Repair discovery replays the actual parent through the current elaborator. A
+supplied evidence record must equal the freshly reconstructed record; changing
+its references, binding, version or hash cannot create permission. Legacy
+code/path/message inputs remain callable: the host reconstructs their evidence
+and checks their code/path instead of parsing their message. Unknown failures
+and well-formed parents cannot become repair targets this way. Display strings
+may be translated or reformatted without changing the selected correction.
+
+The transcript and local-producer operators, declared-continuation selector,
+comparison selector and legacy unconfirmed-continuation validation all use this
+replayed evidence. The old human-readable messages are retained for compatibility;
+their embedded JSON and English suffixes are no longer consumed as repair
+authority. The three-argument `SemanticActionError` constructor and its plain
+three-field serialization remain unchanged when no evidence is present.
+
+Each checked correction additionally records `edit_dependency_binding`: the
+parent/child and frozen requirement identities, actual failure-evidence digest,
+full delta digest, old/new impact-inventory digest, contract read fields and
+actual changed operation locations. This binds the bounded edit to its evidence;
+it neither proves dependency independence nor permits proof reuse. Re-entry
+stagnation identities ignore display text, so wording changes cannot buy another
+attempt. Existing cumulative limits, full revalidation and all acceptance gates
+remain required.
+
+The existing sequential three-template driver is still failure guided: each
+committed correction yields a new parent, a fresh actual diagnostic and a new
+independent delta check. This update does not invent alternative edits when
+the frozen source has multiple possible continuations, and does not add a
+generic repair search or weaken the existing ambiguity stop. Cases with two
+transcript mismatches or a continuation plus a transcript are already supported
+by bounded composition; unknown, cancelled or tool-failed checks never become
+search counterexamples or successful repairs.
+
+The focused regression module is `tests/unit/test_structured_repair_evidence.py`.
+It covers translated messages, legacy replay, rehashed forged/stale evidence,
+source-operation mappings, proposer-independent delta checking and shared
+stagnation budgets. Offline tests and synthetic kernel controls grant no Lean
+or Tamarin authority; real-tool checks remain separate formal-group obligations.
 
 ## Five result layers
 

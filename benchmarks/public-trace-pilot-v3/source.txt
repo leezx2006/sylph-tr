@@ -1,0 +1,11 @@
+SignedChallenge public pilot, revision 3
+
+Alice and Bob have public identities alice_id and bob_id. AliceAuthentication names Alice's signing key pair. Key registration is repeatable: each registration creates a fresh private key owned by Alice, binds its verification key to Alice through the trusted registration mechanism, and publishes that public key. No private key is ever compromised. The network is controlled by an active Dolev-Yao attacker who may observe, block, replay, and construct messages using known terms and the declared symbolic signature operations. No additional signature-forging capability is granted.
+
+Bob creates a fresh challenge, stores it in PendingChallenge linear state owned and accessed only by Bob, and sends the challenge to Alice. Alice constructs auth_transcript as the ordered tuple (alice_id, bob_id, challenge), signs it using AliceAuthentication, emits a Running event for that tuple and its fields, and sends both the transcript and its signature to Bob.
+
+Bob consumes the stored PendingChallenge exactly once. He reconstructs auth_transcriptLocalAtBob from the public identities and that stored challenge, requires it to equal the received auth_transcript, and verifies the signature using Alice's registered public key. Only then may Bob emit Commit for the same identities, challenge, and transcript and terminate.
+
+Require an executable run reaching Bob's acceptance and injective agreement: every Bob Commit has a preceding matching Alice Running, and two distinct Bob Commits cannot share the same agreement fields. Registration and protocol rules may run repeatedly and concurrent sessions are permitted. This draft imposes no global session bound, no single-key-registration restriction, and no network scheduling restriction. Finite pilot executions are examples only; they do not establish an unbounded security theorem.
+
+This is a public, hand-authored proposed requirement for human review. It is not a user confirmation, a generated model response, or a proof. The negative case keeps this requirement and the action plan unchanged and deliberately corrupts only the compiled target's state persistence to test the independent source-to-target gate.

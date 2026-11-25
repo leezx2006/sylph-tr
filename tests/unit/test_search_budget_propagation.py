@@ -15,6 +15,7 @@ def small_goal():
         "schema_version": "sylph-tr.signature-goal/1.0",
         "protocol_id": "BudgetExample", "signer": "Alice", "verifier": "Bob",
         "inputs": [], "agreement_fields": [], "trusted_key_source": "registered",
+        "key_initialization": "repeatable",
         "injective": False, "freshness_allowed": False, "before_challenge": [],
         "confirmation_required": False, "max_messages": 1,
         "threat_model": {"network": "active", "signing_keys": "uncompromised"},

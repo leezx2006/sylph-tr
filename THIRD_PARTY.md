@@ -21,6 +21,7 @@ all dataset rights. Historical training inputs stay in the local artifact tree.
 | Nine Phase 2 public test references | Exact files under `knowledge_base/sources/sylph-tr-phase2-models/` selected by the frozen `benchmarks/effectiveness/verifier-search-repair-v1.json`; the existing source registry records MIT for these independently authored abstractions |
 | Embedding model | Distribution manifest fixes source, pooling, dimension and ONNX hash; model files are excluded from Git |
 | Python/frontend dependencies | `pyproject.toml`, `constraints/`, frontend package manifest and pnpm lockfile; install from their upstream distributions |
+| V8 LoRA adapter and its base | Step 450 is distributed as an adapter. The base and tokenizer are obtained separately from Qwen. See [V8 manifests and setup](deploy/v8/README.md) and the [upstream Apache-2.0 license](deploy/v8/QWEN-LICENSE.txt). |
 
 The original code's lack of an open-source grant does not override any upstream
 license. Before distributing mixed derived datasets, the owner must determine

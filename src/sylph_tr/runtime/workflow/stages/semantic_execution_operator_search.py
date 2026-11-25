@@ -5,7 +5,7 @@ Callbacks must revalidate the current candidate; returned candidates are not
 acceptance receipts. This extraction does not widen repair authority.
 """
 from __future__ import annotations
-from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
+from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import EvaluateCandidate
 from copy import deepcopy

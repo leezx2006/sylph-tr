@@ -201,17 +201,24 @@ def _run_bound_semantic_pipeline(self, job, *, _ports: Dependencies, **kwargs):
             raise ValueError("candidate changed frozen host natural_language")
         kwargs["source_text"] = job.natural_language
     if job.clarification_id and 'requirement_environment' in kwargs:
-        from sylph_tr.runtime.api.runtime_clarification import bind_clarification
+        from sylph_tr.runtime.api.runtime_clarification import bind_clarification, get_requirement_clarification
         from sylph_tr.requirements.structured_requirement_review import check_candidate_relations
         bound = bind_clarification(self, {'clarification_id': job.clarification_id})
         if bound.get('requirement_environment'):
             check_candidate_relations(bound['requirement_environment'], kwargs['requirement_environment'])
+        review = get_requirement_clarification(self, job.clarification_id)
+        if review.get('semantic_plan') and review.get('elaboration'):
+            kwargs['source_review'] = deepcopy(review)
     kwargs["frozen_properties"] = self._frozen_properties(job)
     kwargs["config"] = replace(kwargs["config"],
         proof_store_dir=self.artifacts_root / "canonical-proof-store-v1")
     kwargs["on_proof_progress"] = lambda manifest: self._update_workflow_job(job.workflow_id,
         result={**dict(job.result or {}), "proof_progress": deepcopy(dict(manifest)),
                 "proof_resume_run_id": kwargs["run_id"]})
+    if job.candidate_generation.get("provider") == "v7_lora":
+        from sylph_tr.runtime.providers.local_lora_provider import run_bound_lora_pipeline
+        return run_bound_lora_pipeline(self, job, pipeline_kwargs=kwargs,
+                                       evaluate_pipeline=_ports.run_semantic_action_pipeline)
     return _ports.run_semantic_action_pipeline(**kwargs)
 
 
@@ -368,7 +375,7 @@ def submit_semantic_action_fidelity(
     *,
     _ports: Dependencies,
 ) -> CanonicalWorkflowJob:
-    """Verify signed, candidate-bound fidelity evidence and rerun all proof gates."""
+    """Verify fidelity against the frozen candidate and its exact proof report."""
 
     job = self.get_generation_workflow(workflow_id)
     if job is None:
@@ -389,6 +396,10 @@ def submit_semantic_action_fidelity(
         raise ValueError("review is not bound to the current frozen task and proof report")
     updated = {**prior, "strict_fidelity_review": deepcopy(evidence["review"]),
                "strict_fidelity_evidence": deepcopy(evidence["evidence"])}
+    if 'candidate_evidence_manifest' in updated:
+        from sylph_tr.verification.evidence_inventory import attach_candidate_evidence
+        updated = attach_candidate_evidence(updated, source_text=contract['natural_language'],
+            actual_model=_ports.verified_model_bytes(updated, self.artifacts_root / "semantic-action-workflows"))
     updated.pop("result_sha256", None)
     updated["result_sha256"] = _ports.canonical_sha256(updated)
     old_receipt = self._execution_receipts.get(workflow_id)

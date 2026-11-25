@@ -1,4 +1,4 @@
-"""Frozen cases for the finite signature-operator synthesis pilot.
+"""Versioned public cases for the finite signature-operator synthesis pilot.
 
 The public cases contain requirement semantics and expected gate behavior only.
 They intentionally contain no Semantic Action Plan, Tamarin model, proof, or
@@ -11,6 +11,8 @@ from copy import deepcopy
 from typing import Any
 
 from sylph_tr.requirements.requirement_semantic_plan import elaborate_requirement_semantic_plan
+
+CASE_SET_VERSION = "2.0-explicit-semantics-20261016"
 
 
 def _environment(
@@ -149,6 +151,7 @@ def _environment(
                 "evidence_ref": evidence,
                 "verified_ref": verified,
                 "verification_trust_source": "registered",
+                "key_initialization": "repeatable",
             }
         ],
         "dh_exchanges": [],
@@ -163,15 +166,16 @@ def _environment(
                 "verified_ref": verified,
             },
         ],
-        "threat_assumptions": ["The adversary controls the public network."],
+        "threat_assumptions": ["Dolev-Yao without key compromise."],
+        "threat_model": {"network": "active_dolev_yao", "compromises": []},
         "modeling_abstractions": [
-            "The signing key is uncompromised in this finite pilot.",
             "The verifier challenge or nonce is freshly generated for each symbolic run.",
         ],
     }
     source = (
         f"{signer} authenticates to {verifier} with a registered signature over "
         f"the frozen transcript components {', '.join(components)}."
+        " Key registration is repeatable. Use an active Dolev-Yao network with no key compromise."
     )
     return elaborate_requirement_semantic_plan(plan, source_text=source)[
         "requirement_environment"
@@ -288,7 +292,7 @@ def build_signature_operator_pilot_cases() -> list[dict[str, Any]]:
             {
                 "case_id": "unsat_missing_signing_key",
                 "expected": "rejected_before_tamarin",
-                "expected_code": "search.signature_key_contract_unsatisfied",
+                "expected_code": "search.invalid_requirement_environment",
                 "requirement_environment": deepcopy(base_negative),
                 "synthesis_constraints": {},
             },
@@ -325,7 +329,11 @@ def build_signature_operator_pilot_cases() -> list[dict[str, Any]]:
     missing_key["keys"] = [
         row for row in missing_key["keys"] if row["kind"] != "signing_private"
     ]
+    for case in cases:
+        case["case_set_version"] = CASE_SET_VERSION
+        if "natural_language" in case:
+            case["natural_language"] += " Key registration is repeatable; active Dolev-Yao network; no key compromise."
     return cases
 
 
-__all__ = ["build_signature_operator_pilot_cases"]
+__all__ = ["CASE_SET_VERSION", "build_signature_operator_pilot_cases"]

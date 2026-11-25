@@ -8,10 +8,10 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Mapping, Sequence
 
-from sylph_tr.generation.planning.semantic_action_types import IDENTIFIER
-from sylph_tr.generation.planning.semantic_action_types import SEMANTIC_ACTION_PLAN_PATCH_VERSION
-from sylph_tr.generation.planning.semantic_action_types import SEMANTIC_ACTION_PLAN_VERSION
-from sylph_tr.generation.planning.semantic_action_types import _identifier
+from sylph_tr.domain.semantic_types import IDENTIFIER
+from sylph_tr.domain.semantic_types import SEMANTIC_ACTION_PLAN_PATCH_VERSION
+from sylph_tr.domain.semantic_types import SEMANTIC_ACTION_PLAN_VERSION
+from sylph_tr.domain.semantic_types import _identifier
 
 from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
 from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
@@ -42,6 +42,9 @@ def _static_operation_domains(operations, env, role=None):
         "decrypt_owned": {"ciphertext_ref": {"Ciphertext"}},
         "compute_mac": {"output_ref": {"Mac"}},
         "verify_mac": {"mac_ref": {"Mac"}, "output_ref": {"Verified"}},
+        "encrypt_shared": {"output_ref": {"AeadCiphertext"}},
+        "decrypt_shared": {"ciphertext_ref": {"AeadCiphertext"}},
+        "verify_shared_ciphertext": {"ciphertext_ref": {"AeadCiphertext"}, "output_ref": {"Verified"}},
         "build_pair": {"output_ref": {"Pair"}},
         "project_pair": {"pair_ref": {"Pair"}},
         "contribute_dh_share": {"exponent_ref": {"DhExponent"}, "output_ref": {"DhShare"}},
@@ -51,7 +54,8 @@ def _static_operation_domains(operations, env, role=None):
     }
     key_kinds = {"sign_registered": "signing_private", "derive_public_key": "signing_private",
                  "verify_registered_signature": "verification_public", "encrypt_registered": "encryption_public",
-                 "decrypt_owned": "decryption_private", "compute_mac": "shared", "verify_mac": "shared"}
+                 "decrypt_owned": "decryption_private", "compute_mac": "shared", "verify_mac": "shared",
+                 "encrypt_shared": "shared", "decrypt_shared": "shared", "verify_shared_ciphertext": "shared"}
     result = []
     for original in operations:
         row = deepcopy(original)
@@ -61,7 +65,8 @@ def _static_operation_domains(operations, env, role=None):
             props[field] = {"type": "string", "enum": sorted(ref for ref, typ in env.values.items() if typ.kind in kinds)}
         if kind == "fresh_value":
             props["value_ref"]["enum"] = [ref for ref in props["value_ref"]["enum"]
-                if env.value_creators[ref] in env.roles and (role is None or env.value_creators[ref] == role)]
+                if env.value_creators[ref] in env.roles and (role is None or env.value_creators[ref] == role)
+                and next(v.get('source') for v in env.normalized['values'] if v['id'] == ref) in {None, 'fresh'}]
         if kind in key_kinds:
             keys = []
             for ref, key in env.keys.items():
@@ -164,6 +169,9 @@ def semantic_action_plan_contract(environment: RequirementEnvironment | Mapping[
         op("verify_registered_signature", {"key_ref": key_ref, "message_ref": value_ref, "signature_ref": value_ref, "output_ref": value_ref, "public_key_ref": value_ref}, ["key_ref", "message_ref", "signature_ref", "output_ref"]),
         op("compute_mac", {"key_ref": key_ref, "message_ref": value_ref, "output_ref": value_ref}, ["key_ref", "message_ref", "output_ref"]),
         op("verify_mac", {"key_ref": key_ref, "message_ref": value_ref, "mac_ref": value_ref, "output_ref": value_ref}, ["key_ref", "message_ref", "mac_ref", "output_ref"]),
+        op("encrypt_shared", {"key_ref": key_ref, "message_ref": value_ref, "output_ref": value_ref}, ["key_ref", "message_ref", "output_ref"]),
+        op("decrypt_shared", {"key_ref": key_ref, "ciphertext_ref": value_ref, "output_ref": value_ref}, ["key_ref", "ciphertext_ref", "output_ref"]),
+        op("verify_shared_ciphertext", {"key_ref": key_ref, "message_ref": value_ref, "ciphertext_ref": value_ref, "output_ref": value_ref}, ["key_ref", "message_ref", "ciphertext_ref", "output_ref"]),
         op("contribute_dh_share", {"exponent_ref": value_ref, "output_ref": value_ref}, ["exponent_ref", "output_ref"]),
         op("derive_session_key", {"exponent_ref": value_ref, "peer_share_ref": value_ref, "output_ref": value_ref}, ["exponent_ref", "peer_share_ref", "output_ref"]),
         op("hash_value", {"input_ref": value_ref, "output_ref": value_ref}, ["input_ref", "output_ref"]),
@@ -175,7 +183,7 @@ def semantic_action_plan_contract(environment: RequirementEnvironment | Mapping[
         op("terminate", {}, []),
     ]
     if "translation_profile" in env.normalized:
-        from sylph_tr.generation.bounded_signature import SUPPORTED_OPERATIONS
+        from sylph_tr.domain.signature_profile import SUPPORTED_OPERATIONS
         operations = [row for row in operations if row["properties"]["kind"]["enum"][0] in SUPPORTED_OPERATIONS]
         for row in operations:
             if row["properties"]["kind"]["enum"] == ["build_transcript"]:

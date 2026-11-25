@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import json
 import threading
 from typing import Any, Callable, Protocol
-from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
+from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import GenerationHost
 
@@ -38,7 +38,7 @@ def prepare_requirements(host: GenerationHost, job: CanonicalWorkflowJob, workfl
     requirement_semantic_plan: dict[str, Any] | None = None
     requirement_elaboration: dict[str, Any] | None = None
     requirement_semantic_plan_attempts: list[dict[str, Any]] = []
-    atomic_only_retrieval = job.executable_operator_mode or job.signature_goal is not None
+    atomic_only_retrieval = job.retrieval_scope == "atomic_only"
     design_retrieval = host._build_workflow_retrieval(job, phase="initial",
         natural_language=job.natural_language,
         atomic_only=atomic_only_retrieval,
@@ -73,6 +73,8 @@ def prepare_requirements(host: GenerationHost, job: CanonicalWorkflowJob, workfl
                     "Do not invent requirements absent from the user text. "
                     "Set signing_key_available to false if the signer has no usable signing key; "
                     "do not silently provision a key or delegate signing. "
+                    "Set key_initialization only from an explicit registration cardinality: repeatable or at_most_once; "
+                    "when the source does not decide it, return null and leave lowering blocked. "
                     "Preserve explicit demands for Commit before verification in commit_order, "
                     "anonymity in anonymity_required, and agreed fields the verifier cannot obtain "
                     "in unavailable_verifier_fields. Do not repair contradictory requirements during extraction. "
@@ -196,7 +198,8 @@ def prepare_requirements(host: GenerationHost, job: CanonicalWorkflowJob, workfl
             "instruction": (
                 "Return only public requirement-level semantic choices. Do not emit semantic type objects, "
                 "keys, event guards, Property AST, variables, terms, state arguments, Tamarin code, lemmas, "
-                "or proof claims. Record ambiguity as a modeling abstraction; do not invent hidden requirements."
+                "or proof claims. Declare shared-key identities, independent goal subjects/session and source behavior constraints. "
+                "Missing semantic choices require clarification; free-text abstractions cannot fill them. Do not invent hidden requirements."
             ),
         }
         host._update_workflow_job(
@@ -247,7 +250,8 @@ def prepare_requirements(host: GenerationHost, job: CanonicalWorkflowJob, workfl
             "instruction": (
                 "Return only public requirement-level semantic choices. Do not emit semantic type objects, "
                 "keys, event guards, Property AST, variables, terms, state arguments, Tamarin code, lemmas, "
-                "or proof claims. Record ambiguity as a modeling abstraction; do not invent hidden requirements."
+                "or proof claims. Declare shared-key identities, independent goal subjects/session and source behavior constraints. "
+                "Missing semantic choices require clarification; free-text abstractions cannot fill them. Do not invent hidden requirements."
             ),
         }
         if direct_signature_goal:

@@ -148,14 +148,14 @@ class HostContractStore:
         Exclusive creation also prevents cross-process overwriting. A partial
         interrupted write fails closed on read, it is not auto-repaired.
         """
-        if stage not in {"draft", "resolution"}:
+        if stage not in {"draft", "resolution", "extraction"}:
             raise ValueError("invalid clarification stage")
         body = {"clarification_id": _identifier(identity), "stage": stage, "record": deepcopy(dict(record))}
         path = self.root / "clarifications" / identity / f"{stage}.json"
         _write_new(path, {**body, "authentication": self._tag(body)})
 
     def load_clarification(self, identity: str, stage: str) -> dict | None:
-        if stage not in {"draft", "resolution"}:
+        if stage not in {"draft", "resolution", "extraction"}:
             raise ValueError("invalid clarification stage")
         path = self.root / "clarifications" / _identifier(identity) / f"{stage}.json"
         if not path.exists():
@@ -184,6 +184,7 @@ class HostContractStore:
         if source.get("natural_language") != task.get("natural_language"):
             raise ValueError("request differs from frozen host natural_language")
         self._validate_modeling_identity(task, source)
+        self._validate_requirement_semantics(task)
         environment = task["requirement_environment"]
         for key, expected in (("protocol_id", environment["protocol_id"]),
                               ("requirement_version", task.get("requirement_version")),
@@ -206,7 +207,7 @@ class HostContractStore:
         if "task_mode" not in task:
             return
         from sylph_tr.requirements.protocol_document_contract import validate_document_contract
-        from sylph_tr.generation.planning.signature_source_admission import validate_task_mode
+        from sylph_tr.requirements.signature_source_admission import validate_task_mode
         validate_task_mode(task["task_mode"])
         document = task.get("document_contract")
         if document is not None:
@@ -219,10 +220,23 @@ class HostContractStore:
         parent = self.load(parent_workflow_id)
         if parent is None:
             raise ValueError("parent host contract missing; needs_revalidation")
+        self._validate_requirement_semantics(parent)
         body = {**deepcopy(parent), "workflow_id": _identifier(workflow_id),
                 "parent_workflow_id": parent_workflow_id, "parent_contract_sha256": canonical_sha256(parent)}
         _write_new(self.root / "contracts" / f"{workflow_id}.json", {"contract": body, "authentication": self._tag(body)})
         return body
+
+    @staticmethod
+    def _validate_requirement_semantics(task: Mapping):
+        """Current host authority cannot be issued for legacy structural defaults.
+
+        load() deliberately remains read-only and accepts authenticated historical
+        envelopes. Issuing a new contract, lineage or receipt is a new authority
+        boundary and must recheck the actual environment/source, not a flag.
+        """
+        from sylph_tr.requirements.semantic_action_environment import validate_canonical_requirement_environment
+        return validate_canonical_requirement_environment(task.get('requirement_environment'),
+            source_text=task.get('natural_language'))
 
     def _validate_authorized_revision(self, workflow_id: str, task: Mapping) -> None:
         """Only a registered host task may authorize a separate design revision.
@@ -268,8 +282,7 @@ class HostContractStore:
         for key in ("natural_language", "requirement_environment"):
             if source.get(key) != task[key]:
                 raise ValueError(f"request differs from frozen host {key}")
-        from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
-        validate_requirement_environment(task["requirement_environment"])
+        self._validate_requirement_semantics(task)
         targets = validate_compiled_property_document(task["property_ast"])
         properties = task["property_ast"]["properties"]
         body = {"schema_version": CONTRACT_SCHEMA, "acceptance_policy_version": POLICY_VERSION,
@@ -317,6 +330,7 @@ class HostContractStore:
         contract = self.load(workflow_id)
         if contract is None:
             raise ValueError("host contract missing")
+        self._validate_requirement_semantics(contract)
         body = {"schema_version": "sylph-tr.host-execution-receipt/1.0", "workflow_id": workflow_id,
                 "contract_sha256": canonical_sha256(contract), "result_sha256": canonical_sha256(result),
                 "source_fingerprint": self.source_fingerprint}

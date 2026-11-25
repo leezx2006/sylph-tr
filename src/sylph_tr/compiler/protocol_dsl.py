@@ -37,6 +37,7 @@ TERM_KINDS = frozenset(
         "public_constant",
         "tuple",
         "hash",
+        "symmetric_key_hash",
         "symmetric_encrypt",
         "symmetric_decrypt",
         "asymmetric_encrypt",
@@ -193,7 +194,7 @@ def protocol_dsl_contract() -> dict[str, Any]:
         object_schema({"kind": {"enum": ["public_constant"]}, "value": identifier, "type": semantic_type}, ["kind", "value"]),
         object_schema({"kind": {"enum": ["tuple"]}, "items": {"type": "array", "items": term_ref, "minItems": 2}}, ["kind", "items"]),
     ]
-    for kind in sorted({"hash", "dh_exponent", "dh_share", "attacker_knowledge"}):
+    for kind in sorted({"hash", "symmetric_key_hash", "dh_exponent", "dh_share", "attacker_knowledge"}):
         term_variants.append(object_schema({"kind": {"enum": [kind]}, "term": term_ref}, ["kind", "term"]))
     term_variants.append(
         object_schema(
@@ -246,8 +247,8 @@ def protocol_dsl_contract() -> dict[str, Any]:
             "roles": {"type": "array", "minItems": 2, "items": object_schema({"id": identifier, "initial_knowledge": identifier_array}, ["id", "initial_knowledge"])},
             "terms": {"type": "array", "items": object_schema({"id": identifier, "type": semantic_type, "owner": {"type": ["string", "null"], "pattern": IDENTIFIER.pattern}}, ["id", "type", "owner"])},
             "long_term_keys": {"type": "array", "items": object_schema({"id": identifier, "owner": identifier, "public": identifier, "initialization": {"type": "string", "enum": ["repeatable", "at_most_once"]}}, ["id", "owner", "public"])},
-            "shared_keys": {"type": "array", "items": object_schema({"id": identifier, "owners": {"type": "array", "items": identifier, "minItems": 2, "uniqueItems": True}}, ["id", "owners"])},
-            "states": {"type": "array", "items": object_schema({"id": identifier, "owner": identifier, "access_roles": identifier_array, "persistent": {"type": "boolean"}, "initial": {"type": "boolean"}, "terminal": {"type": "boolean"}, "fields": {"type": "array", "items": object_schema({"name": identifier, "type": semantic_type}, ["name", "type"])}}, ["id", "owner", "persistent", "initial", "fields"])},
+            "shared_keys": {"type": "array", "items": object_schema({"id": identifier, "owners": {"type": "array", "items": identifier, "minItems": 2, "uniqueItems": True}, "initialization": {"enum": ["repeatable", "at_most_once"]}}, ["id", "owners"])},
+            "states": {"type": "array", "items": object_schema({"id": identifier, "owner": identifier, "access_roles": identifier_array, "persistent": {"type": "boolean"}, "initial": {"type": "boolean"}, "initialization": {"enum": ["repeatable", "at_most_once"]}, "terminal": {"type": "boolean"}, "fields": {"type": "array", "items": object_schema({"name": identifier, "type": semantic_type}, ["name", "type"])}}, ["id", "owner", "persistent", "initial", "fields"])},
             "transitions": {"type": "array", "minItems": 1, "items": object_schema({
                 "id": identifier, "role": identifier,
                 "pre_state": {"oneOf": [{"type": "null"}, state_instance]},
@@ -260,7 +261,7 @@ def protocol_dsl_contract() -> dict[str, Any]:
                 "knowledge_effects": {"type": "array", "items": object_schema({"term": identifier, "origin": {"type": "string", "enum": sorted(KNOWLEDGE_ORIGINS)}}, ["term", "origin"])},
                 "emitted_actions": {"type": "array", "items": action},
             }, ["id", "role", "pre_state", "receive", "fresh", "requires_knowledge", "let_bindings", "send", "post_state", "knowledge_effects", "emitted_actions"])},
-            "compromise_capabilities": {"type": "array", "items": object_schema({"id": identifier, "kind": {"type": "string", "enum": ["reveal_long_term_key", "reveal_shared_key"]}, "key_id": identifier}, ["id", "kind", "key_id"])},
+            "compromise_capabilities": {"type": "array", "items": object_schema({"id": identifier, "kind": {"type": "string", "enum": ["reveal_long_term_key", "reveal_shared_key"]}, "key_id": identifier, "after_event": identifier}, ["id", "kind", "key_id"])},
             "honest_trace": {"type": "array", "minItems": 1, "items": identifier},
             "security_properties": {"type": "array", "minItems": 1, "items": object_schema({
                 "id": identifier, "kind": {"type": "string", "enum": sorted(PROPERTY_KINDS)},
@@ -274,12 +275,21 @@ def protocol_dsl_contract() -> dict[str, Any]:
     }
     old_property = schema["properties"]["security_properties"]["items"]
     secrecy_property = deepcopy(old_property)
+    from sylph_tr.requirements.authentication_exceptions import authentication_exception_schema
+    old_property['properties']['authentication_exceptions'] = authentication_exception_schema(identifier)
     secrecy_property["properties"]["kind"] = {"const": "secrecy"}
     secrecy_property["properties"]["events"]["maxItems"] = 1
     secrecy_property["description"] = "One trigger per secrecy property. Declare separate properties explicitly for independent claims; multiple triggers are not implicitly combined."
     old_property["properties"]["kind"]["enum"] = sorted(PROPERTY_KINDS - {"authentication_evidence", "secrecy"})
     schema["properties"]["security_properties"]["items"] = {"oneOf": [old_property, secrecy_property,
         object_schema({"id": identifier, "kind": {"const": "authentication_evidence"}, "evidence": {"type": "object"}}, ["id", "kind", "evidence"])]}
+    from sylph_tr.requirements.value_initialization import initialization_schema
+    schema['properties']['terms']['items']['properties'].update(
+        source={'enum':['public','fresh','initial','received','derived','association']},initialization=initialization_schema(identifier))
+    from sylph_tr.requirements.shared_associations import association_schema
+    schema['properties']['shared_associations'] = association_schema()
+    schema['properties']['task_mode'] = {'type': 'string', 'enum': ['model_existing', 'synthesize_new']}
+    schema['properties']['states']['items']['properties']['fields']['items']['properties']['initial_value'] = term_ref
     return schema
 
 
@@ -319,7 +329,7 @@ _SHORTHAND_KEY_KINDS = {
 }
 
 _UNARY_TERM_KINDS = frozenset(
-    {"hash", "dh_exponent", "dh_share", "projection", "checked_pair_projection", "attacker_knowledge"}
+    {"hash", "symmetric_key_hash", "dh_exponent", "dh_share", "projection", "checked_pair_projection", "attacker_knowledge"}
 )
 
 _PROTOCOL_DSL_FIELDS = frozenset(
@@ -609,9 +619,9 @@ def _type_of(
         for index, child in enumerate(items):
             _type_of(child, variables=variables, long_term_keys=long_term_keys, shared_keys=shared_keys, issues=issues, path=f"{path}.items[{index}]")
         return "tuple"
-    if kind == "hash":
+    if kind in {"hash","symmetric_key_hash"}:
         _type_of(term.get("term"), variables=variables, long_term_keys=long_term_keys, shared_keys=shared_keys, issues=issues, path=f"{path}.term")
-        return "hash"
+        return "symmetric_key" if kind=='symmetric_key_hash' else "hash"
     if kind in {"symmetric_encrypt", "symmetric_decrypt", "mac"}:
         _type_of(term.get("message"), variables=variables, long_term_keys=long_term_keys, shared_keys=shared_keys, issues=issues, path=f"{path}.message")
         key_type = _type_of(term.get("key"), variables=variables, long_term_keys=long_term_keys, shared_keys=shared_keys, issues=issues, path=f"{path}.key")
@@ -842,6 +852,10 @@ def analyze_knowledge_flow(dsl: Mapping[str, Any]) -> dict[str, Any]:
     roles = [str(row.get("id")) for row in dsl.get("roles", []) if isinstance(row, Mapping)]
     long_term_keys = {str(row.get("id")): row for row in dsl.get("long_term_keys", []) if isinstance(row, Mapping)}
     shared_keys = {str(row.get("id")): row for row in dsl.get("shared_keys", []) if isinstance(row, Mapping)}
+    # An associated key is available through an actual entry-state argument,
+    # not merely because the transition's role is listed as an owner.
+    association_key_ids = {row['key_id'] for row in dsl.get('shared_associations', []) if isinstance(row, Mapping) and isinstance(row.get('key_id'), str)}
+    shared_keys = {kid: row for kid, row in shared_keys.items() if kid not in association_key_ids}
     role_rows = {str(row.get("id")): row for row in dsl.get("roles", []) if isinstance(row, Mapping)}
     known: dict[str, set[str]] = {
         role: set(str(item) for item in role_rows.get(role, {}).get("initial_knowledge", []) if isinstance(item, str)) | _persistent_knowledge(role, long_term_keys, shared_keys)
@@ -1111,7 +1125,7 @@ def validate_protocol_dsl(raw: Any) -> dict[str, Any]:
         return {"schema_version": SCHEMA_VERSION, "passed": False, "violations": [_issue("dsl.object", "protocol_dsl", "DSL must be an object")], "protocol_dsl": {}, "protocol_dsl_sha256": canonical_hash({}), "knowledge_flow": {}, "state_lifecycle": {}}
     dsl = json.loads(_canonical(dict(raw)))
     normalizations: list[dict[str, Any]] = []
-    for field in sorted(set(dsl) - _PROTOCOL_DSL_FIELDS):
+    for field in sorted(set(dsl) - _PROTOCOL_DSL_FIELDS - {'shared_associations', 'task_mode'}):
         issues.append(
             _issue(
                 "dsl.unknown_top_level_field",
@@ -1120,6 +1134,9 @@ def validate_protocol_dsl(raw: Any) -> dict[str, Any]:
                 observed=field,
             )
         )
+
+    if 'task_mode' in dsl and dsl['task_mode'] not in ('model_existing', 'synthesize_new'):
+        issues.append(_issue('dsl.task_mode', 'task_mode', 'explicit supported task mode required'))
 
     def normalize_agent_aliases(value: Any, path: str) -> None:
         if isinstance(value, list):
@@ -1177,6 +1194,7 @@ def validate_protocol_dsl(raw: Any) -> dict[str, Any]:
             value.get("kind") == "variable"
             and value.get("type") == "agent"
             and value.get("name") in roles
+            and not any(t.get('id') == value.get('name') and t.get('source') == 'association' for t in dsl.get('terms', []) if isinstance(t, dict))
         ):
             role = str(value["name"])
             value.clear()
@@ -1250,8 +1268,8 @@ def validate_protocol_dsl(raw: Any) -> dict[str, Any]:
             issues.append(_issue("dsl.shared_key", f"shared_keys[{index}]", "shared key must be an object"))
             continue
         key_id = _validate_identifier(row.get("id"), f"shared_keys[{index}].id", issues)
-        if "initialization" in row:
-            issues.append(_issue("dsl.key.initialization", f"shared_keys[{index}].initialization", "shared-key registration policies are not supported by this experimental asymmetric-key fragment"))
+        if 'initialization' in row and row['initialization'] not in {'repeatable', 'at_most_once'}:
+            issues.append(_issue('dsl.key.initialization', f'shared_keys[{index}].initialization', 'unknown registration policy'))
         key_owners = row.get("owners")
         if not isinstance(key_owners, list) or len(set(key_owners)) < 2 or any(owner not in roles for owner in key_owners):
             issues.append(_issue("dsl.shared_key.owners", f"shared_keys[{index}].owners", "shared key requires at least two declared owners"))
@@ -1262,15 +1280,28 @@ def validate_protocol_dsl(raw: Any) -> dict[str, Any]:
         for key_id, row in long_term_keys.items()
     }
     compromise_ids: list[str] = []
+    compromise_keys: set[str] = set()
     for index, row in enumerate(dsl.get("compromise_capabilities", [])):
         if not isinstance(row, Mapping):
             issues.append(_issue("dsl.compromise.object", f"compromise_capabilities[{index}]", "compromise capability must be an object"))
             continue
         capability_id = _validate_identifier(row.get("id"), f"compromise_capabilities[{index}].id", issues)
+        if set(row) - {"id", "kind", "key_id", "after_event"}:
+            issues.append(_issue("dsl.compromise.fields", f"compromise_capabilities[{index}]", "unsupported compromise conditions cannot be ignored"))
+        if "after_event" in row:
+            gate = row["after_event"]
+            emitted_names = {action.get("name") for transition in dsl.get("transitions", []) if isinstance(transition, Mapping)
+                             for action in transition.get("emitted_actions", []) if isinstance(action, Mapping)}
+            if not isinstance(gate, str) or gate not in emitted_names:
+                issues.append(_issue("dsl.compromise.completion_event", f"compromise_capabilities[{index}].after_event", "completion gate must name an emitted action"))
         if capability_id:
             compromise_ids.append(capability_id)
         kind = row.get("kind")
         key_id = row.get("key_id")
+        if isinstance(key_id, str):
+            if key_id in compromise_keys:
+                issues.append(_issue("dsl.compromise.duplicate_key_policy", f"compromise_capabilities[{index}].key_id", "one reveal policy per key is required; timing restrictions must not constrain a different capability"))
+            compromise_keys.add(key_id)
         expected_kind = (
             "reveal_long_term_key"
             if key_id in long_term_keys
@@ -1390,7 +1421,7 @@ def validate_protocol_dsl(raw: Any) -> dict[str, Any]:
                 already_bound=pre_receive_origins, available_keys=set())
             pre_receive_origins.update(row[0] for row in readable)
             for term_path, term in _walk_terms(receive, f"transitions[{index}].receive"):
-                if term.get("kind") == "hash":
+                if term.get("kind") in {"hash","symmetric_key_hash"}:
                     hidden = sorted(
                         _term_variables(term.get("term")) - pre_receive_origins
                     )
@@ -1610,6 +1641,43 @@ def validate_protocol_dsl(raw: Any) -> dict[str, Any]:
         if prop.get("kind") not in PROPERTY_KINDS:
             issues.append(_issue("dsl.property.kind", f"security_properties[{index}].kind", "unsupported property kind", observed=prop.get("kind")))
         events = prop.get("events")
+        if 'authentication_exceptions' in prop:
+            def exception_issue(message):
+                issues.append(_issue('dsl.property.authentication_exceptions', f'security_properties[{index}]', message))
+            rows = prop['authentication_exceptions']
+            if (prop.get('kind') not in {'injective_agreement', 'noninjective_agreement'}
+                    or prop.get('compromise_exceptions') or 'authentication_compromise_timing' in prop):
+                exception_issue('explicit shared-key authentication alternatives cannot be mixed with other exception contracts')
+            producers = {t['id']: t for t in transitions if isinstance(t, Mapping) and isinstance(t.get('id'), str)}
+            owners = []
+            if isinstance(events, list) and len(events) == 2 and all(isinstance(e, Mapping) for e in events):
+                for event in events:
+                    producer_id = event.get('producer_transition')
+                    producer = producers.get(producer_id, {}) if isinstance(producer_id, str) else {}
+                    if not isinstance(producer_id, str) or event.get('action') not in transition_action_names.get(producer_id, set()):
+                        exception_issue('each goal event must bind its actual producing transition')
+                    owners.append(producer.get('role'))
+            if len(owners) != 2 or any(not isinstance(r, str) for r in owners) or owners[0] == owners[1]:
+                exception_issue('two distinct actual event-producing roles are required')
+            if not isinstance(rows, list) or not rows:
+                exception_issue('nonempty closed shared-key alternatives required')
+                rows = []
+            seen = set()
+            for row in rows:
+                if (not isinstance(row, Mapping) or set(row) != {'key_id', 'timing'}
+                        or not isinstance(row.get('key_id'), str) or row.get('timing') not in ('any_time', 'before_commit')):
+                    exception_issue('each alternative needs exactly key_id and explicit any_time or before_commit timing')
+                    continue
+                kid = row['key_id']; key = shared_keys.get(kid, {})
+                if kid in seen:
+                    exception_issue('one unambiguous alternative per shared key required')
+                seen.add(kid)
+                if (not key or key.get('initialization') != 'at_most_once'
+                        or sorted(key.get('owners', [])) != sorted(r for r in owners if isinstance(r, str))):
+                    exception_issue('shared key must be the fixed global association of both event-producing roles')
+                reveals = [r for r in dsl.get('compromise_capabilities', []) if isinstance(r, Mapping) and r.get('key_id') == kid]
+                if len(reveals) != 1 or reveals[0].get('kind') != 'reveal_shared_key' or 'after_event' in reveals[0]:
+                    exception_issue('a matching unrestricted shared-key disclosure capability is required')
         if prop.get("kind") == "secrecy":
             _secrecy_secret(prop, action_signatures, path=f"security_properties[{index}]", issues=issues)
         if prop.get("kind") in {"noninjective_agreement", "injective_agreement"} and (not isinstance(events, list) or len(events) != 2):
@@ -1855,7 +1923,7 @@ def validate_protocol_dsl(raw: Any) -> dict[str, Any]:
             last = events[-1] if isinstance(events[-1], Mapping) else {}
             first_positions = honest_action_positions.get(str(first.get("action")), [])
             last_positions = honest_action_positions.get(str(last.get("action")), [])
-            if first_positions and last_positions and not any(
+            if dsl.get('task_mode') != 'model_existing' and first_positions and last_positions and not any(
                 witness <= trigger
                 for witness in first_positions
                 for trigger in last_positions
@@ -1951,6 +2019,12 @@ def validate_protocol_dsl(raw: Any) -> dict[str, Any]:
                 observed=sorted(signature_modes),
             )
         )
+    if not issues:
+        from sylph_tr.compiler.shared_association_actions import validate_association_dsl
+        try:
+            validate_association_dsl(dsl)
+        except ValueError as error:
+            issues.append(_issue('dsl.association_instance', 'shared_associations', str(error)))
     knowledge = analyze_knowledge_flow(dsl)
     lifecycle = analyze_state_lifecycle(dsl)
     issues.extend(deepcopy(knowledge.get("violations", [])))
@@ -1976,57 +2050,78 @@ def _tamarin_action_name(semantic_id: str) -> str:
     return _safe_name("Event", semantic_id)
 
 
+def _allocate_internal_name(stem: str, used: set[str]) -> str:
+    """Keep backend binders disjoint from source values and other binders."""
+    name, index = stem, 1
+    while name in used:
+        name = f'{stem}__host_{index}'
+        index += 1
+    used.add(name)
+    return name
+
+
 def render_typed_term(
     term: Mapping[str, Any],
     *,
     role_constants: Mapping[str, str],
     fresh_names: frozenset[str] = frozenset(),
     private_key_ids: frozenset[str] = frozenset(),
+    key_names: Mapping[str, str] | None = None,
+    value_names: Mapping[str, str] | None = None,
+    variable_sorts: Mapping[str, str] | None = None,
 ) -> str:
+    def render(child):
+        return render_typed_term(child, role_constants=role_constants, fresh_names=fresh_names,
+                                 private_key_ids=private_key_ids, key_names=key_names,value_names=value_names,variable_sorts=variable_sorts)
+    def key_name(prefix, key_id):
+        stem = prefix + str(key_id)
+        return (key_names or {}).get(stem, stem)
     kind = term["kind"]
     if kind == "variable":
         name = str(term["name"])
-        return "~" + name if name in fresh_names else name
+        target = (value_names or {}).get(name,name)
+        sort = (variable_sorts or {}).get(name)
+        return ('$' if sort == 'pub' else '~' if sort == 'fresh' or name in fresh_names else '') + target
     if kind == "agent":
         return role_constants[str(term["role"])]
     if kind == "public_constant":
         return "'" + str(term["value"]).replace("'", "") + "'"
     if kind == "tuple":
-        return "<" + ", ".join(render_typed_term(item, role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) for item in term["items"]) + ">"
-    if kind == "hash":
-        return "h(" + render_typed_term(term["term"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ")"
+        return "<" + ", ".join(render(item) for item in term["items"]) + ">"
+    if kind in {"hash","symmetric_key_hash"}:
+        return "h(" + render(term['term']) + ")"
     if kind == "symmetric_encrypt":
-        return "senc(" + render_typed_term(term["message"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ", " + render_typed_term(term["key"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ")"
+        return "senc(" + render(term['message']) + ", " + render(term['key']) + ")"
     if kind == "symmetric_decrypt":
-        return "sdec(" + render_typed_term(term["message"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ", " + render_typed_term(term["key"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ")"
+        return "sdec(" + render(term['message']) + ", " + render(term['key']) + ")"
     if kind == "asymmetric_encrypt":
-        return "aenc(" + render_typed_term(term["message"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ", " + render_typed_term(term["key"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ")"
+        return "aenc(" + render(term['message']) + ", " + render(term['key']) + ")"
     if kind == "asymmetric_decrypt":
-        return "adec(" + render_typed_term(term["message"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ", " + render_typed_term(term["key"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ")"
+        return "adec(" + render(term['message']) + ", " + render(term['key']) + ")"
     if kind in {"signature", "revealing_signature"}:
-        return "sign(" + render_typed_term(term["message"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ", " + render_typed_term(term["key"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ")"
+        return "sign(" + render(term['message']) + ", " + render(term['key']) + ")"
     if kind == "signature_verify":
-        return "verify(" + render_typed_term(term["signature"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ", " + render_typed_term(term["message"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ", " + render_typed_term(term["key"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ")"
+        return "verify(" + render(term['signature']) + ", " + render(term['message']) + ", " + render(term['key']) + ")"
     if kind == "mac":
-        return "mac(" + render_typed_term(term["message"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ", " + render_typed_term(term["key"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ")"
+        return "mac(" + render(term['message']) + ", " + render(term['key']) + ")"
     if kind == "public_key":
         key_id = str(term["key_id"])
-        return "pk(ltk_" + key_id + ")" if key_id in private_key_ids else "pk_" + key_id
+        return 'pk(' + key_name('ltk_', key_id) + ')' if key_id in private_key_ids else key_name('pk_', key_id)
     if kind == "long_term_private_key":
-        return "ltk_" + str(term["key_id"])
+        return key_name('ltk_', term['key_id'])
     if kind == "shared_key":
-        return "key_" + str(term["key_id"])
+        return key_name('key_', term['key_id'])
     if kind == "dh_exponent":
-        return render_typed_term(term["term"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids)
+        return render(term['term'])
     if kind == "dh_share":
-        return "'g' ^ " + render_typed_term(term["term"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids)
+        return "'g' ^ " + render(term['term'])
     if kind == "dh_shared":
-        return "(" + render_typed_term(term["share"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ") ^ " + render_typed_term(term["exponent"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids)
+        return "(" + render(term['share']) + ") ^ " + render(term['exponent'])
     if kind in {"projection", "checked_pair_projection"}:
         projection = "fst" if term["index"] == 0 else "snd"
-        return projection + "(" + render_typed_term(term["term"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) + ")"
+        return projection + "(" + render(term['term']) + ")"
     if kind == "attacker_knowledge":
-        return render_typed_term(term["term"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids)
+        return render(term['term'])
     raise ValueError(f"unsupported typed term kind: {kind}")
 
 
@@ -2116,7 +2211,14 @@ def _rename_term_variables(
     return renamed
 
 
-def _compile_protocol_properties(dsl: Mapping[str, Any], action_signatures: Mapping[str, Sequence[str]]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def _compile_protocol_properties(dsl: Mapping[str, Any], action_signatures: Mapping[str, Sequence[str]], value_names=None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    def rename(value):
+        if isinstance(value,list): return [rename(v) for v in value]
+        if not isinstance(value,dict): return value
+        result = {k:rename(v) for k,v in value.items()}
+        if result.get('kind')=='variable': result['name'] = (value_names or {}).get(result['name'],result['name'])
+        return result
+    dsl = {**dsl,'security_properties':rename(dsl.get('security_properties',[]))}
     role_constants = {str(row["id"]): "'" + str(row["id"]) + "'" for row in dsl.get("roles", []) if isinstance(row, Mapping)}
     action_producers: dict[str, set[str]] = defaultdict(set)
     for transition in dsl.get("transitions", []):
@@ -2314,6 +2416,23 @@ def _compile_protocol_properties(dsl: Mapping[str, Any], action_signatures: Mapp
                             _formula_event(_safe_name("Reveal", key_id), [role_constants[keys[key_id]["owner"]]], name),
                             {"kind": "order", "left": "#" + name, "right": "#" + trigger_time, "operator": "<"}])})
                 formula["body"]["right"] = _combine("or", alternatives)
+            if prop.get('authentication_exceptions'):
+                shared = {row['id']: row for row in dsl['shared_keys']}
+                occupied = {row['name'] for row in _formula_variables(trigger_terms + peer_terms, [trigger_time, peer_time, 'i2'])}
+                alternatives = [formula['body']['right']]
+                for number, exception in enumerate(prop['authentication_exceptions'], 1):
+                    name = f'auth_shared_reveal_{number}'
+                    while name in occupied:
+                        name += '_fresh'
+                    occupied.add(name)
+                    kid = exception['key_id']
+                    terms = [role_constants[owner] for owner in shared[kid]['owners']]
+                    observed = [_formula_event(_safe_name('Reveal', kid), terms, name)]
+                    if exception['timing'] == 'before_commit':
+                        observed.append({'kind': 'order', 'left': '#' + name, 'right': '#' + trigger_time, 'operator': '<'})
+                    alternatives.append({'kind': 'quantifier', 'quantifier': 'exists',
+                        'variables': [{'name': name, 'sort': 'time'}], 'body': _combine('and', observed)})
+                formula['body']['right'] = _combine('or', alternatives)
         unit = {"kind": "lemma", "name": str(prop["id"]), "trace_quantifier": trace_quantifier, "attributes": [], "formula": formula}
         property_rows.append({"id": prop["id"], "kind": kind, "events": deepcopy(events), "formula_ast": formula, "trace_quantifier": trace_quantifier})
         lemma_units.append(unit)
@@ -2332,12 +2451,41 @@ def _compile_protocol_properties(dsl: Mapping[str, Any], action_signatures: Mapp
     return ast, lemma_units
 
 
-def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fields: bool = False, allow_experimental_key_initialization: bool = False) -> dict[str, Any]:
+def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fields: bool = False, allow_experimental_key_initialization: bool = False,
+                         allow_experimental_shared_associations: bool = False,
+                         allow_experimental_derived_mac_keys: bool = False,
+                         allow_experimental_derived_aead_keys: bool = False,
+                         reserved_symbols: Iterable[str] = ()) -> dict[str, Any]:
     validation = validate_protocol_dsl(raw)
     if not validation["passed"]:
         codes = ", ".join(row["code"] for row in validation["violations"][:8])
         raise ValueError(f"protocol DSL validation failed: {codes}")
     dsl = validation["protocol_dsl"]
+    from sylph_tr.compiler.shared_association_actions import validate_association_dsl
+    from sylph_tr.compiler.shared_association_initialization import _compile_association_units, _name as association_name
+    association = validate_association_dsl(dsl)
+    def contains_key_hash(node):
+        if isinstance(node,Mapping):return node.get('kind')=='symmetric_key_hash' or any(contains_key_hash(v) for v in node.values())
+        return isinstance(node,list) and any(contains_key_hash(v) for v in node)
+    experimental_derived_mac_keys=contains_key_hash(dsl)
+    if experimental_derived_mac_keys and not allow_experimental_derived_mac_keys:
+        raise ValueError('experimental_derived_mac_keys requires explicit opt-in and retains its refinement blocker')
+    derived_key_values={binding['name'] for transition in dsl['transitions']
+        for binding in transition.get('let_bindings',[])
+        if isinstance(binding.get('term'),Mapping) and binding['term'].get('kind')=='symmetric_key_hash'}
+    def uses_derived_aead(node):
+        if isinstance(node,Mapping):
+            key=node.get('key',{})
+            if (node.get('kind') in {'symmetric_encrypt','symmetric_decrypt'} and isinstance(key,Mapping)
+                    and (key.get('kind')=='symmetric_key_hash' or key.get('kind')=='variable' and key.get('name') in derived_key_values)):
+                return True
+            return any(uses_derived_aead(value) for value in node.values())
+        return isinstance(node,list) and any(uses_derived_aead(value) for value in node)
+    experimental_derived_aead_keys=uses_derived_aead(dsl)
+    if experimental_derived_aead_keys and not allow_experimental_derived_aead_keys:
+        raise ValueError('experimental_derived_aead_keys requires explicit opt-in and retains its refinement blocker')
+    if association['declarations'] and not allow_experimental_shared_associations:
+        raise ValueError('experimental_shared_associations requires an explicit opt-in and retains its refinement blocker')
     experimental_pair_fields = any(
         isinstance(binding, Mapping) and isinstance(binding.get("term"), Mapping)
         and binding["term"].get("kind") == "checked_pair_projection"
@@ -2345,7 +2493,8 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
     )
     if experimental_pair_fields and not allow_experimental_pair_fields:
         raise ValueError("experimental_pair_fields requires the typed semantic-action path with its refinement certification blocker")
-    experimental_key_initialization = any(row.get("initialization") == "at_most_once" for row in dsl.get("long_term_keys", []))
+    experimental_key_initialization = any(row.get('initialization') == 'at_most_once'
+        for group in ('long_term_keys', 'shared_keys', 'states') for row in dsl.get(group, []))
     if experimental_key_initialization and not allow_experimental_key_initialization:
         raise ValueError("experimental_key_initialization requires the typed semantic-action path with its refinement certification blocker")
     role_constants = {str(row["id"]): "'" + str(row["id"]) + "'" for row in dsl["roles"]}
@@ -2357,6 +2506,27 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
     long_term_keys = {str(row["id"]): row for row in dsl.get("long_term_keys", [])}
     shared_keys = {str(row["id"]): row for row in dsl.get("shared_keys", [])}
     states = {str(row["id"]): row for row in dsl.get("states", [])}
+    used_symbols = set(declared_terms) | set(reserved_symbols)
+    from sylph_tr.compiler.symbols import source_variable_symbols
+    value_names = source_variable_symbols(used_symbols)
+    used_symbols.update(value_names.values())
+    for transition in dsl['transitions']:
+        used_symbols.update(str(row['name']) for row in transition.get('let_bindings', []))
+        used_symbols.update(str(row['name']) for row in transition.get('fresh', []))
+        used_symbols.update(str(term['name']) for _, term in _walk_terms(transition) if term.get('kind') == 'variable')
+    for row in association['declarations']:
+        for ref in [b['value_ref'] for b in row['identity_bindings']] + [row['key_value_ref']]:
+            value_names[ref] = _allocate_internal_name(association_name('assoc', row['association_id'], ref), used_symbols)
+    association_units, association_bindings = _compile_association_units(association['declarations'], value_names)
+    association_state_names = {sid: association_name('AssocState', aid, sid)
+                               for sid, aid in association['state_bindings'].items()}
+    key_stems = sorted([prefix + kid for kid in long_term_keys for prefix in ('ltk_', 'pk_')]
+                       + ['key_' + kid for kid in shared_keys])
+    # Reserve every preferred key name first, so an escape cannot capture a
+    # different key's ordinary name. Noncolliding output remains byte-identical.
+    collisions = used_symbols & set(key_stems)
+    used_symbols.update(key_stems)
+    key_names = {stem: _allocate_internal_name(stem, used_symbols) if stem in collisions else stem for stem in key_stems}
     initial_roles_by_term: dict[str, list[str]] = defaultdict(list)
     for role_row in dsl.get("roles", []):
         if not isinstance(role_row, Mapping):
@@ -2396,6 +2566,7 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
                 kind = term.get("kind")
                 builtins |= {
                     "hash": {"hashing"},
+                    "symmetric_key_hash": {"hashing"},
                     "symmetric_encrypt": {"symmetric-encryption"},
                     "symmetric_decrypt": {"symmetric-encryption"},
                     "asymmetric_encrypt": {"asymmetric-encryption"},
@@ -2411,20 +2582,34 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
                     functions.add(("mac", 2))
     units: list[dict[str, Any]] = []
     plan_rules: list[dict[str, Any]] = []
+    units.extend(association_units)
+    plan_rules.extend(dict(name=u['name'], kind='association_setup') for u in association_units)
+    def unique_source_initialization(name, action, arity):
+        # Only invoked for an explicit source at_most_once policy. It is a
+        # trace restriction, not existence or a newly proved invariant.
+        args = ['owner' + str(i) for i in range(arity)]
+        return {'kind': 'restriction', 'name': name, 'formula': {
+            'kind': 'quantifier', 'quantifier': 'all',
+            'variables': [*({'name': arg, 'sort': 'message'} for arg in args),
+                          {'name': 'i', 'sort': 'time'}, {'name': 'j', 'sort': 'time'}],
+            'body': {'kind': 'implies', 'left': {'kind': 'and', 'operands': [
+                _formula_event(action, args, 'i'), _formula_event(action, args, 'j')]},
+                'right': {'kind': 'equality', 'left': '#i', 'right': '#j', 'operator': '='}}}}
     # Non-key private initial knowledge needs a real Tamarin source.  The
     # abstract interpreter has always treated role.initial_knowledge as bound,
     # but the old renderer emitted no premise for it, allowing local checks to
     # pass while Rule Seal reported an unbound variable.  Generate one fresh
     # backend-owned value and persistent role capabilities deterministically.
     for term_id, knowing_roles in sorted(initial_roles_by_term.items()):
-        fresh_name = "initial_" + term_id
+        fresh_name = _allocate_internal_name("initial_" + term_id, used_symbols)
+        policy = declared_terms[term_id].get('initialization')
         fact_name = _safe_name("Initial", term_id)
         rule = {
             "kind": "rule",
             "name": _safe_name("SetupInitial", term_id),
             "let_bindings": [],
             "premises": [_fact("Fr", ["~" + fresh_name])],
-            "actions": [],
+            "actions": [_fact(_safe_name('Provisioned',term_id),[role_constants[r] for r in knowing_roles])] if policy else [],
             "conclusions": [
                 _fact(
                     fact_name,
@@ -2435,6 +2620,9 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
             ],
         }
         units.append(rule)
+        if policy and policy['policy'] == 'at_most_once':
+            units.append(unique_source_initialization(_safe_name('UniqueProvisioning',term_id),
+                _safe_name('Provisioned',term_id),len(knowing_roles)))
         plan_rules.append(
             {
                 "name": rule["name"],
@@ -2446,7 +2634,8 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
     for key_id, row in sorted(long_term_keys.items()):
         owner = str(row["owner"])
         action = _safe_name("Registered", key_id)
-        rule = {"kind": "rule", "name": _safe_name("SetupLtk", key_id), "let_bindings": [], "premises": [_fact("Fr", ["~ltk_" + key_id])], "actions": [_fact(action, [role_constants[owner]])], "conclusions": [_fact(_safe_name("Ltk", key_id), [role_constants[owner], "~ltk_" + key_id], persistent=True), _fact(_safe_name("Pk", key_id), [role_constants[owner], "pk(~ltk_" + key_id + ")"], persistent=True), _fact("Out", ["pk(~ltk_" + key_id + ")"])]}
+        private = '~' + key_names['ltk_' + key_id]
+        rule = {"kind": "rule", "name": _safe_name("SetupLtk", key_id), "let_bindings": [], "premises": [_fact("Fr", [private])], "actions": [_fact(action, [role_constants[owner]])], "conclusions": [_fact(_safe_name("Ltk", key_id), [role_constants[owner], private], persistent=True), _fact(_safe_name("Pk", key_id), [role_constants[owner], "pk(" + private + ")"], persistent=True), _fact("Out", ["pk(" + private + ")"])]}
         units.append(rule)
         plan_rules.append({"name": rule["name"], "kind": "setup", "key_id": key_id})
         if row.get("initialization") == "at_most_once":
@@ -2458,18 +2647,33 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
                     "body": {"kind": "implies", "left": {"kind": "and", "operands": [_formula_event(action, ["owner"], "i"), _formula_event(action, ["owner"], "j")]},
                         "right": {"kind": "equality", "left": "#i", "right": "#j", "operator": "="}}}})
     for key_id, row in sorted(shared_keys.items()):
+        if key_id in association['key_ids']:
+            continue
         owners_list = [str(owner) for owner in row["owners"]]
-        rule = {"kind": "rule", "name": _safe_name("SetupShared", key_id), "let_bindings": [], "premises": [_fact("Fr", ["~key_" + key_id])], "actions": [_fact(_safe_name("Registered", key_id), [role_constants[owner] for owner in owners_list])], "conclusions": [_fact(_safe_name("Shared", key_id), [*(role_constants[owner] for owner in owners_list), "~key_" + key_id], persistent=True)]}
+        private = '~' + key_names['key_' + key_id]
+        rule = {"kind": "rule", "name": _safe_name("SetupShared", key_id), "let_bindings": [], "premises": [_fact("Fr", [private])], "actions": [_fact(_safe_name("Registered", key_id), [role_constants[owner] for owner in owners_list])], "conclusions": [_fact(_safe_name("Shared", key_id), [*(role_constants[owner] for owner in owners_list), private], persistent=True)]}
         units.append(rule)
         plan_rules.append({"name": rule["name"], "kind": "setup", "key_id": key_id})
+        if row.get('initialization') == 'at_most_once':
+            units.append(unique_source_initialization(_safe_name('UniqueRegistration', key_id),
+                _safe_name('Registered', key_id), len(owners_list)))
     for state_id, state in sorted(states.items()):
-        if not state.get("initial"):
+        if not state.get("initial") or state_id in association['initial_states']:
             continue
         owner = str(state["owner"])
         args = [role_constants[owner]]
         premises: list[dict[str, Any]] = []
         for field in state.get("fields", []):
             name = str(field["name"])
+            if 'initial_value' in field:
+                expression = field['initial_value']
+                for ref in sorted(_term_variables(expression)):
+                    if ref not in initial_roles_by_term or owner not in initial_roles_by_term[ref]:
+                        raise ValueError('initializer references an unavailable provisioned input: '+ref)
+                    premise = _fact(_safe_name('Initial',ref),[role_constants[owner],ref],persistent=True)
+                    if premise not in premises: premises.append(premise)
+                args.append(render_typed_term(expression,role_constants=role_constants,value_names=value_names))
+                continue
             knowing_roles = initial_roles_by_term.get(name, [])
             if knowing_roles:
                 # An initial state that carries a role-initial value must refer
@@ -2500,6 +2704,9 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
         rule = {"kind": "rule", "name": _safe_name("SetupState", state_id), "let_bindings": [], "premises": premises, "actions": [_fact(_safe_name("Initialized", state_id), [role_constants[owner]])], "conclusions": [_fact(fact_name, args, persistent=bool(state.get("persistent")))]}
         units.append(rule)
         plan_rules.append({"name": rule["name"], "kind": "state_setup", "state": state_id})
+        if state.get('initialization') == 'at_most_once':
+            units.append(unique_source_initialization(_safe_name('UniqueInitialization', state_id),
+                _safe_name('Initialized', state_id), 1))
     for index, transition in enumerate(dsl["transitions"]):
         role = str(transition["role"])
         fresh_names = frozenset(
@@ -2512,6 +2719,9 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
             for item in transition.get("requires_knowledge", [])
             if str(item) in long_term_keys
         )
+        def render(term):
+            return render_typed_term(term, role_constants=role_constants, fresh_names=fresh_names,
+                                     private_key_ids=private_key_ids, key_names=key_names,value_names=value_names,variable_sorts=association['value_sorts'])
         premises: list[dict[str, Any]] = []
         conclusions: list[dict[str, Any]] = []
         for term_id in sorted(
@@ -2526,19 +2736,19 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
             premises.append(
                 _fact(
                     _safe_name("Initial", term_id),
-                    [role_constants[role], term_id],
+                    [role_constants[role], value_names.get(term_id,term_id)],
                     persistent=True,
                 )
             )
         for fresh in transition.get("fresh", []):
-            premises.append(_fact("Fr", ["~" + str(fresh["name"])]))
+            premises.append(_fact("Fr", ["~" + value_names.get(str(fresh['name']),str(fresh['name']))]))
         for key_id in sorted(set(str(item) for item in transition.get("requires_knowledge", []))):
             if key_id in long_term_keys:
                 owner = str(long_term_keys[key_id]["owner"])
-                premises.append(_fact(_safe_name("Ltk", key_id), [role_constants[owner], "ltk_" + key_id], persistent=True))
+                premises.append(_fact(_safe_name("Ltk", key_id), [role_constants[owner], key_names['ltk_' + key_id]], persistent=True))
             elif key_id in shared_keys:
                 owners_list = [str(owner) for owner in shared_keys[key_id]["owners"]]
-                premises.append(_fact(_safe_name("Shared", key_id), [*(role_constants[owner] for owner in owners_list), "key_" + key_id], persistent=True))
+                premises.append(_fact(_safe_name("Shared", key_id), [*(role_constants[owner] for owner in owners_list), key_names['key_' + key_id]], persistent=True))
         public_key_ids = {
             str(term.get("key_id"))
             for field in ("receive", "send")
@@ -2554,26 +2764,22 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
                 }
         for key_id in sorted(public_key_ids - private_key_ids):
             owner = str(long_term_keys[key_id]["owner"])
-            premises.append(_fact(_safe_name("Pk", key_id), [role_constants[owner], "pk_" + key_id], persistent=True))
+            premises.append(_fact(_safe_name("Pk", key_id), [role_constants[owner], key_names['pk_' + key_id]], persistent=True))
         pre = transition.get("pre_state")
         if isinstance(pre, Mapping):
             state = states[str(pre["state"])]
             state_owner = str(state["owner"])
-            args = [role_constants[state_owner], *(render_typed_term(term, role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) for term in pre.get("arguments", []))]
-            premises.append(_fact(_safe_name("State", str(pre["state"])), args, persistent=bool(state.get("persistent"))))
+            prefix = [] if pre['state'] in association_state_names else [role_constants[state_owner]]
+            args = [*prefix, *(render(term) for term in pre.get("arguments", []))]
+            premises.append(_fact(association_state_names.get(pre['state'], _safe_name("State", str(pre["state"]))), args, persistent=bool(state.get("persistent"))))
         receive = transition.get("receive")
         if isinstance(receive, Mapping):
-            premises.append(_fact("In", [render_typed_term(receive, role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids)]))
+            premises.append(_fact("In", [render(receive)]))
         actions = [
             _fact(
                 _tamarin_action_name(str(action["name"])),
                 [
-                    render_typed_term(
-                        term,
-                        role_constants=role_constants,
-                        fresh_names=fresh_names,
-                        private_key_ids=private_key_ids,
-                    )
+                    render(term)
                     for term in action.get("arguments", [])
                 ],
             )
@@ -2581,24 +2787,25 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
         ]
         send = transition.get("send")
         if isinstance(send, Mapping):
-            conclusions.append(_fact("Out", [render_typed_term(send, role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids)]))
+            conclusions.append(_fact("Out", [render(send)]))
         post = transition.get("post_state")
         if isinstance(post, Mapping):
             state = states[str(post["state"])]
             state_owner = str(state["owner"])
-            args = [role_constants[state_owner], *(render_typed_term(term, role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids) for term in post.get("arguments", []))]
-            conclusions.append(_fact(_safe_name("State", str(post["state"])), args, persistent=bool(state.get("persistent"))))
-        let_bindings = [{"name": str(binding["name"]), "term": render_typed_term(binding["term"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids)} for binding in transition.get("let_bindings", []) if isinstance(binding, Mapping)]
+            prefix = [] if post['state'] in association_state_names else [role_constants[state_owner]]
+            args = [*prefix, *(render(term) for term in post.get("arguments", []))]
+            conclusions.append(_fact(association_state_names.get(post['state'], _safe_name("State", str(post["state"]))), args, persistent=bool(state.get("persistent"))))
+        let_bindings = [{"name": value_names.get(str(binding['name']),str(binding['name'])), "term": render(binding['term'])} for binding in transition.get("let_bindings", []) if isinstance(binding, Mapping)]
         for binding in transition.get("let_bindings", []):
             if isinstance(binding, Mapping) and isinstance(binding.get("term"), Mapping) and binding["term"].get("kind") == "checked_pair_projection":
-                operand = render_typed_term(binding["term"]["term"], role_constants=role_constants, fresh_names=fresh_names, private_key_ids=private_key_ids)
+                operand = render(binding['term']['term'])
                 # Tamarin destructors are total terms. This image test excludes
                 # non-pairs; neither a type annotation nor fst/snd alone suffices.
                 actions.append(_fact("Eq", [operand, f"<fst({operand}), snd({operand})>"]))
             if isinstance(binding, Mapping) and isinstance(binding.get("term"), Mapping) and binding["term"].get("kind") == "signature_verify":
                 # `true` is the nullary constructor provided by Tamarin's
                 # signing builtin. Quoting it creates an unrelated constant.
-                actions.append(_fact("Eq", [str(binding["name"]), "true"]))
+                actions.append(_fact("Eq", [value_names.get(str(binding['name']),str(binding['name'])), "true"]))
         rule = {"kind": "rule", "name": _safe_name("Step", str(transition["id"])), "let_bindings": let_bindings, "premises": premises, "actions": actions, "conclusions": conclusions}
         units.append(rule)
         plan_rules.append({"name": rule["name"], "kind": "transition", "transition_id": transition["id"], "step": index + 1, "consumes_state": pre.get("state") if isinstance(pre, Mapping) else None, "produces_state": post.get("state") if isinstance(post, Mapping) else None, "actions": [action["name"] for action in transition.get("emitted_actions", [])]})
@@ -2612,15 +2819,31 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
         compromise_actions[str(capability["id"])] = action
         if key_id in long_term_keys:
             owner = str(long_term_keys[key_id]["owner"])
-            rule = {"kind": "rule", "name": _safe_name("Compromise", str(capability["id"])), "let_bindings": [], "premises": [_fact(_safe_name("Ltk", key_id), [role_constants[owner], "ltk_" + key_id], persistent=True)], "actions": [_fact(action, [role_constants[owner]])], "conclusions": [_fact("Out", ["ltk_" + key_id])]}
+            variable = key_names['ltk_' + key_id]
+            rule = {"kind": "rule", "name": _safe_name("Compromise", str(capability["id"])), "let_bindings": [], "premises": [_fact(_safe_name("Ltk", key_id), [role_constants[owner], variable], persistent=True)], "actions": [_fact(action, [role_constants[owner]])], "conclusions": [_fact("Out", [variable])]}
         elif key_id in shared_keys:
             owners_list = [str(owner) for owner in shared_keys[key_id]["owners"]]
-            rule = {"kind": "rule", "name": _safe_name("Compromise", str(capability["id"])), "let_bindings": [], "premises": [_fact(_safe_name("Shared", key_id), [*(role_constants[owner] for owner in owners_list), "key_" + key_id], persistent=True)], "actions": [_fact(action, [role_constants[owner] for owner in owners_list])], "conclusions": [_fact("Out", ["key_" + key_id])]}
+            variable = key_names['key_' + key_id]
+            rule = {"kind": "rule", "name": _safe_name("Compromise", str(capability["id"])), "let_bindings": [], "premises": [_fact(_safe_name("Shared", key_id), [*(role_constants[owner] for owner in owners_list), variable], persistent=True)], "actions": [_fact(action, [role_constants[owner] for owner in owners_list])], "conclusions": [_fact("Out", [variable])]}
         else:
             continue
         units.append(rule)
         plan_rules.append({"name": rule["name"], "kind": "compromise", "capability_id": capability["id"]})
-    property_ast, lemma_units = _compile_protocol_properties(dsl, validation["action_signatures"])
+        if capability.get("after_event"):
+            # A global, explicitly selected completion event permits a later
+            # reveal. No per-session/per-key-instance guarantee is inferred.
+            gate = str(capability["after_event"])
+            argument_count = len(validation["action_signatures"][gate])
+            gate_arguments = [f"completion_arg_{i}" for i in range(argument_count)]
+            owner_arguments = [role_constants[str(long_term_keys[key_id]["owner"])]] if key_id in long_term_keys else [role_constants[str(owner)] for owner in shared_keys[key_id]["owners"]]
+            units.append({"kind": "restriction", "name": _safe_name("RevealAfter", str(capability["id"])),
+                "formula": {"kind": "quantifier", "quantifier": "all", "variables": [{"name": "reveal_time", "sort": "time"}],
+                    "body": {"kind": "implies", "left": _formula_event(action, owner_arguments, "reveal_time"),
+                        "right": {"kind": "quantifier", "quantifier": "exists",
+                            "variables": [{"name": arg, "sort": "message"} for arg in gate_arguments] + [{"name": "completion_time", "sort": "time"}],
+                            "body": _combine("and", [_formula_event(_tamarin_action_name(gate), gate_arguments, "completion_time"),
+                                {"kind": "order", "left": "#completion_time", "right": "#reveal_time", "operator": "<"}])}}}})
+    property_ast, lemma_units = _compile_protocol_properties(dsl, validation["action_signatures"],value_names)
     # Eq actions can also originate from decryption, MAC verification or a
     # source-level comparison. Inspect actual emitted rules, not a whitelist
     # of let-binding kinds: an unconstrained Eq event enforces nothing.
@@ -2657,7 +2880,7 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
     if not local_derivability["passed"]:
         raise ScopedDerivabilityError(local_derivability)
     scoped_hash = scoped_ir["scoped_ir_sha256"]
-    experimental_features = (["typed_pair_fields"] if experimental_pair_fields else []) + (["key_initialization"] if experimental_key_initialization else [])
+    experimental_features = (["typed_pair_fields"] if experimental_pair_fields else []) + (["key_initialization"] if experimental_key_initialization else []) + (["shared_association_instances"] if association['declarations'] else []) + (["derived_mac_keys"] if experimental_derived_mac_keys else []) + (["derived_aead_keys"] if experimental_derived_aead_keys else [])
     compiler_report = {
         **({"experimental_features": experimental_features, "certification_blockers": [f"{feature}.concrete_refinement_unproved" for feature in experimental_features]} if experimental_features else {}),
         "schema_version": SCHEMA_VERSION,
@@ -2699,6 +2922,7 @@ def compile_protocol_dsl(raw: Mapping[str, Any], *, allow_experimental_pair_fiel
         "property_ast": property_ast,
         "model_spthy": source,
         "compiler_report": compiler_report,
+        "source_variable_symbols": value_names,
         "protocol_dsl_sha256": dsl_hash,
         "model_sha256": model_hash,
         "codegen_units": units,

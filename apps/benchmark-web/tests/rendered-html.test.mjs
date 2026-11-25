@@ -26,10 +26,11 @@ test("server-renders the real sylphtr workspace", async () => {
 
   const html = await response.text();
   assert.match(html, /<title>sylphtr · 协议生成与可信验证控制台<\/title>/i);
-  assert.match(html, /协议工作台/);
-  assert.match(html, /描述需求/);
+  assert.match(html, /id="workbench-stage-title"[^>]*>协议输入/);
+  assert.doesNotMatch(html, /本地控制台认证|会话口令|登录本地会话/);
+  assert.match(html, /aria-label="协议工作流"/);
   assert.match(html, /自然语言需求/);
-  assert.match(html, /填写需求/);
+  assert.match(html, /保存与确认/);
   assert.doesNotMatch(html, /<h2>核心能力<\/h2>/);
   for (const label of ["协议任务", "运行历史", "连接设置"]) {
     assert.match(html, new RegExp(label));
@@ -52,6 +53,7 @@ test("uses centralized real API contracts and keeps product metadata", async () 
   ]);
 
   assert.match(page, /BenchmarkConsole/);
+  assert.doesNotMatch(page + consoleSource, /LocalSession|ensureLocalSession|sylph-local-session-ready/);
   assert.match(layout, /协议生成与可信验证控制台/);
   assert.match(layout, /\/og-workbench\.png/);
   assert.match(consoleSource, /new SylphApi/);
@@ -94,7 +96,8 @@ test("uses centralized real API contracts and keeps product metadata", async () 
   assert.match(consoleSource, /Console API auth/);
   assert.match(consoleSource, /workflow\?\.pipeline/);
   assert.match(consoleSource, /GraphPathList/);
-  assert.match(pipelineSource, /C_sys certified/);
+  assert.match(pipelineSource, /严格验收/);
+  assert.doesNotMatch(pipelineSource, /接受真值|真值所有者|C_sys certified/);
   assert.match(pipelineSource, /确定性图路径|GraphPathList/);
   assert.doesNotMatch(layout, /codex-preview|Starter Project|_sites-preview/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
@@ -120,8 +123,8 @@ test("same-origin proxy injects only the server-side console token", async (t) =
 
   const previousBackend = process.env.SYLPH_TR_BACKEND_URL;
   const previousToken = process.env.SYLPH_TR_CONSOLE_TOKEN;
-  const previousSession = process.env.SYLPH_TR_LOCAL_SESSION_TOKEN;
-  process.env.SYLPH_TR_LOCAL_SESSION_TOKEN = "local-test-session";
+  const previousMode = process.env.SYLPH_TR_PROXY_AUTH_MODE;
+  process.env.SYLPH_TR_PROXY_AUTH_MODE = "local";
   process.env.SYLPH_TR_BACKEND_URL = `http://127.0.0.1:${address.port}`;
   process.env.SYLPH_TR_CONSOLE_TOKEN = "proxy-test-token";
   t.after(() => {
@@ -129,8 +132,8 @@ test("same-origin proxy injects only the server-side console token", async (t) =
     else process.env.SYLPH_TR_BACKEND_URL = previousBackend;
     if (previousToken === undefined) delete process.env.SYLPH_TR_CONSOLE_TOKEN;
     else process.env.SYLPH_TR_CONSOLE_TOKEN = previousToken;
-    if (previousSession === undefined) delete process.env.SYLPH_TR_LOCAL_SESSION_TOKEN;
-    else process.env.SYLPH_TR_LOCAL_SESSION_TOKEN = previousSession;
+    if (previousMode === undefined) delete process.env.SYLPH_TR_PROXY_AUTH_MODE;
+    else process.env.SYLPH_TR_PROXY_AUTH_MODE = previousMode;
   });
 
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -141,17 +144,20 @@ test("same-origin proxy injects only the server-side console token", async (t) =
     { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
     { waitUntil() {}, passThroughOnException() {} },
   );
-  assert.equal(anonymous.status, 401);
-  assert.deepEqual(await anonymous.json(), {
-    error: "authentication_required",
-    message: "请先登录后再访问 Sylph-TR 后端。",
-  });
+  assert.equal(anonymous.status, 200);
+  assert.deepEqual(await anonymous.json(), { accepted: true });
+  assert.equal(anonymous.headers.get("set-cookie"), null);
+  const remote = await worker.fetch(
+    new Request("http://remote.example/api/sylph/api/history?limit=1"),
+    { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
+    { waitUntil() {}, passThroughOnException() {} },
+  );
+  assert.equal(remote.status, 403);
 
   const response = await worker.fetch(
     new Request("http://localhost/api/sylph/api/history?limit=1", {
       headers: {
         authorization: "Bearer browser-controlled-token",
-        cookie: "sylph_local_session=local-test-session",
       },
     }),
     { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
@@ -167,17 +173,19 @@ test("same-origin proxy injects only the server-side console token", async (t) =
 });
 
 test("same-origin proxy enforces the request limit without Content-Length", async (t) => {
-  const previous = process.env.SYLPH_TR_LOCAL_SESSION_TOKEN;
-  process.env.SYLPH_TR_LOCAL_SESSION_TOKEN = "limit-test-session";
-  t.after(() => { if (previous === undefined) delete process.env.SYLPH_TR_LOCAL_SESSION_TOKEN; else process.env.SYLPH_TR_LOCAL_SESSION_TOKEN = previous; });
+  for (const [key, value] of Object.entries({SYLPH_TR_PROXY_AUTH_MODE: "local", SYLPH_TR_CONSOLE_TOKEN: "synthetic-limit-token", SYLPH_TR_BACKEND_URL: "http://127.0.0.1:8788"})) {
+    const previous = process.env[key]; process.env[key] = value;
+    t.after(() => { if (previous === undefined) delete process.env[key]; else process.env[key] = previous; });
+  }
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("proxy-limit-test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
   const request = new Request("http://localhost/api/sylph/api/checks", {
     method: "POST",
     headers: {
-      "content-type": "application/octet-stream",
-      cookie: "sylph_local_session=limit-test-session",
+      "content-type": "application/json",
+      origin: "http://localhost",
+      "sec-fetch-site": "same-origin",
     },
     body: new Uint8Array(8 * 1024 * 1024 + 1),
   });

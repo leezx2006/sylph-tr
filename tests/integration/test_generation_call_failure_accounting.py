@@ -40,7 +40,7 @@ def test_workflow_ledger_retains_failed_provider_call_and_budget(tmp_path, monke
             events += '{"type":"item.completed","item":{"type":"command_execution","command":"forbidden"}}\n'
         return subprocess.CompletedProcess(command, 1 if failure == "exit_error" else 0, events, "failed" if failure == "exit_error" else "")
 
-    monkeypatch.setattr(subprocess, "run", external)
+    monkeypatch.setattr("sylph_tr.runtime.providers.codex_cli_provider._run_cancellable_cli", external)
     args = dict(messages=[{"role": "user", "content": "Return an object."}],
                 model="gpt-5.6-sol", temperature=0, max_tokens=100,
                 timeout_seconds=30, response_schema={"type": "object", "additionalProperties": True})

@@ -30,10 +30,29 @@ def model_fixture():
     p["states"] = [{"state_id": s["id"], "lifecycle": "linear", **{k:s[k] for k in ("owner","access_roles","initial","fields")}} for s in env["states"]]
     p["security_intents"] = [{"goal_id": "HostExecutable", "kind": "exists_trace"},
         {"goal_id": "HostInjectiveAgreement", "kind": "injective_agreement",
+         "claimant_role": goal['signer'], "verifier_role": goal['verifier'],
+         "session_ref": "HostSignatureChallenge", "acceptance_id": "HostAcceptance",
          "agreement_fields": ["HostSignerIdentity","HostVerifierIdentity","HostSignatureChallenge"],
          "verified_ref": "HostSignatureVerified"}]
-    p["threat_assumptions"] = ["The adversary controls the public network."]
+    p['behavior_constraints'] = [dict(constraint_id='HostAcceptance', kind='accept', role=goal['verifier'],
+        goal_id='HostInjectiveAgreement', state_id='HostSignatureChallenge_pending_state', state_access='consume_state',
+        verified_refs=['HostSignatureVerified'], condition='all_verified')]
+    from current_requirements import source_message_occurrences
+    p['behavior_constraints'].extend(source_message_occurrences(p['messages']))
+    p["threat_model"] = {"network": "active_dolev_yao", "compromises": []}
+    p["threat_assumptions"] = ["The adversary controls the public network.", "Dolev-Yao without key compromise."]
     p["modeling_abstractions"] = ["Two fixed identities; uncompromised signing key."]
+    from current_requirements import source_atomic_groups
+    actions=candidate['semantic_action_plan']
+    comparisons=[]
+    for step in actions['steps']:
+        for op in step['operations']:
+            if op['kind']=='compare_bound_field':
+                comparisons.append(dict(constraint_id='HostPayloadCheck',kind='compare',role=step['role'],
+                    left_ref=op['left_ref'],right_ref=op['right_ref'],acceptance_id='HostAcceptance',
+                    input_message_id=p['messages'][1]['message_id']))
+    p['behavior_constraints'].extend(comparisons)
+    p['atomic_groups']=source_atomic_groups(actions,comparisons)
     return goal, p, candidate["semantic_action_plan"]
 
 
@@ -56,12 +75,12 @@ def test_frozen_goal_llm_route_never_searches_or_exposes_template_and_checks_goa
         calls.append(kwargs["schema_name"])
         return deepcopy(design if kwargs["schema_name"] == "requirement_semantic_plan" else plan)
     try:
-        with patch.object(runtime,"_require_capability"), patch.object(runtime._task_executor,"submit"), patch("sylph_tr.benchmark.server.synthesize_signature_operator_graph",side_effect=no_search):
+        with patch.object(runtime,"_require_capability"), patch.object(runtime._task_executor,"submit"), patch("sylph_tr.generation.search.retrieval_search.synthesize_signature_operator_graph",side_effect=no_search):
             job=runtime.start_semantic_action_workflow({"natural_language":"Authenticate the badge.",
                 "signature_goal":goal,"executable_operator_mode":False,"text_rag_enabled":False})
         assert job.requirement_environment == {}
         assert job.result["requirement_stage"]["protocol_id"] == goal["protocol_id"]
-        with patch.object(runtime,"_call_generation_chat",side_effect=model), patch("sylph_tr.benchmark.server.synthesize_signature_operator_graph",side_effect=no_search), patch("sylph_tr.benchmark.server.run_semantic_action_pipeline",return_value={
+        with patch.object(runtime,"_call_generation_chat",side_effect=model), patch("sylph_tr.generation.search.retrieval_search.synthesize_signature_operator_graph",side_effect=no_search), patch("sylph_tr.benchmark.server.run_semantic_action_pipeline",return_value={
             "status":"semantic_action_rejected" if weaken == "malformed" else "semantic_fidelity_required",
             "diagnostic":{"code":"semantic.fields"} if weaken == "malformed" else None,
             "accepted":False,"semantic_fidelity_passed":False,
@@ -91,7 +110,7 @@ def test_frozen_goal_llm_route_never_searches_or_exposes_template_and_checks_goa
             assert unchanged.result == previous_result
             assert unchanged.public_dict()["accepted"] is False
             assert unchanged.public_dict()["unified_verdict"]["status"] == "needs_revalidation"
-        with patch.object(runtime,"_require_capability"), patch.object(runtime._task_executor,"submit"), patch("sylph_tr.benchmark.server.synthesize_signature_operator_graph",side_effect=no_search):
+        with patch.object(runtime,"_require_capability"), patch.object(runtime._task_executor,"submit"), patch("sylph_tr.generation.search.retrieval_search.synthesize_signature_operator_graph",side_effect=no_search):
             retried=runtime.retry_generation_workflow(job.workflow_id)
         assert retried.executable_operator_mode is False
         assert retried.signature_goal == goal

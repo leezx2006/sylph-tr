@@ -9,6 +9,7 @@ classification.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from functools import wraps
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -26,6 +27,9 @@ from sylph_tr.verification.checker import CheckConfig, CheckStatus, check_file
 from sylph_tr.acceptance.paper_b_security_endpoint import SECURITY_INTERFACE_VERSION
 from sylph_tr.acceptance.paper_b_security_endpoint import evaluate_paper_b_security_endpoint
 from sylph_tr.acceptance.paper_b_security_endpoint import paper_b_property_bundle
+from sylph_tr.execution.budget import (
+    ExecutionBudget, execution_budget_scope, current_budget_reports, check_execution_deadline,
+)
 
 
 FidelityEvidenceProvider = Callable[
@@ -36,7 +40,7 @@ FidelityEvidenceProvider = Callable[
 def _sealed_result(body: Mapping[str, Any]) -> dict[str, Any]:
     """Attach a deterministic digest to every terminal canonical result."""
 
-    material = dict(body)
+    material = {**body, "execution_budgets": current_budget_reports()}
     from sylph_tr.acceptance.strict_verdict import finalize_result_acceptance
     return finalize_result_acceptance({**material, "result_sha256": canonical_sha256(material)})
 
@@ -50,8 +54,22 @@ class CanonicalPipelineConfig:
     max_model_calls: int = 24
     max_rejected_proposals: int = 8
     benchmark_mode: bool = False
+    max_wall_seconds: float = 600.0
+    max_tamarin_calls: int = 12
 
 
+def _pipeline_budget(function):
+    @wraps(function)
+    def scoped(**kwargs):
+        config = kwargs["config"]
+        budget = ExecutionBudget(str(kwargs["run_id"]), config.max_wall_seconds,
+                                 config.max_model_calls, config.max_tamarin_calls)
+        with execution_budget_scope(budget):
+            return function(**kwargs)
+    return scoped
+
+
+@_pipeline_budget
 def run_canonical_pipeline(
     *,
     run_id: str,
@@ -128,12 +146,14 @@ def run_canonical_pipeline(
         CheckConfig(
             tamarin=config.tamarin,
             timeout_seconds=config.static_timeout_seconds,
+            cancelled=cancelled,
         ),
     )
     static_data = asdict(static)
+    check_execution_deadline()
     fidelity_evidence = (
         fidelity_evidence_provider(source, bundle)
-        if fidelity_evidence_provider is not None
+        if fidelity_evidence_provider is not None and not (cancelled and cancelled())
         else None
     )
     endpoint = evaluate_paper_b_security_endpoint(
@@ -144,7 +164,9 @@ def run_canonical_pipeline(
         timeout_seconds=config.proof_timeout_seconds,
         semantic_fidelity_evidence=fidelity_evidence,
         trusted_semantic_fidelity_evaluators=trusted_semantic_fidelity_evaluators,
+        cancelled=cancelled,
     )
+    check_execution_deadline()
     triple = {
         "executability_proved": endpoint.get("executability_proved") is True,
         "security_goal_proved": endpoint.get("security_goal_proved") is True,
@@ -155,7 +177,10 @@ def run_canonical_pipeline(
         and all(triple.values())
         and endpoint.get("primary_endpoint_passed") is True
     )
-    if accepted:
+    if (cancelled and cancelled()) or static.status == CheckStatus.CANCELLED.value or endpoint.get("status") == "cancelled":
+        accepted = False
+        status = "cancelled"
+    elif accepted:
         status = "verified"
     elif static.status != CheckStatus.PASSED.value:
         status = "static_rejected"

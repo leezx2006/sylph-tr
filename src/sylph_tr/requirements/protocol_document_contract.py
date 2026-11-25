@@ -14,7 +14,7 @@ import re
 from typing import Any, Mapping
 
 from sylph_tr.hashing import canonical_sha256, text_sha256
-from sylph_tr.generation.planning.signature_source_admission import validate_task_mode
+from sylph_tr.requirements.signature_source_admission import validate_task_mode
 
 
 DOCUMENT_CONTRACT_VERSION = "sylph-tr.protocol-document-contract/1.0"

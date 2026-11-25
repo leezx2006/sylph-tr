@@ -26,7 +26,7 @@ def run_with_responses(tmp_path, monkeypatch, responses, budget=7):
         Path(command[command.index("--output-last-message")+1]).write_text(response, encoding="utf-8")
         return subprocess.CompletedProcess(command, 0,
             '{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":4}}\n', "")
-    monkeypatch.setattr(subprocess, "run", external)
+    monkeypatch.setattr("sylph_tr.runtime.providers.codex_cli_provider._run_cancellable_cli", external)
     def invoke():
         try:
             return provider.call_json(messages=originals,
@@ -97,7 +97,7 @@ def test_nonformat_failure_never_retries_even_with_spare_budget(tmp_path, monkey
             Path(command[command.index("--output-last-message")+1]).write_text('{', encoding="utf-8")
         events = '{"type":"item.completed","item":{"type":"command_execution"}}\n' if failure == "tool_call" else ""
         return subprocess.CompletedProcess(command, 1 if failure == "exit_error" else 0, events, "failed")
-    monkeypatch.setattr(subprocess, "run", external)
+    monkeypatch.setattr("sylph_tr.runtime.providers.codex_cli_provider._run_cancellable_cli", external)
     with pytest.raises((TimeoutError, RuntimeError)):
         provider.call_json(messages=[], response_schema={"type":"object"}, timeout_seconds=30)
     assert len(calls) == 1

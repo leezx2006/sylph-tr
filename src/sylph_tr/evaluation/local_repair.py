@@ -9,10 +9,77 @@ import json
 from typing import Any, Mapping, Sequence
 
 from sylph_tr.hashing import canonical_sha256
-from sylph_tr.generation.planning.semantic_action_plan import compile_semantic_action_plan
+from sylph_tr.compiler.semantic_action_compilation import compile_semantic_action_plan
 from sylph_tr.verification.proofs import classify_proof_output
 from sylph_tr.acceptance.candidate_property_binding import bind_property_documents
 from sylph_tr.acceptance.host_contracts import required_targets
+
+
+REPAIR_LEVEL_KEYS = ('template_applicable', 'delta_compliant', 'full_elaboration_succeeded',
+                     'revalidation_completed', 'task_accepted')
+
+
+def repair_levels(**values) -> dict[str, bool]:
+    """Five independent observations; none grants proof or acceptance authority."""
+    return {name: values.get(name) is True for name in REPAIR_LEVEL_KEYS}
+
+
+def actual_repair_delta(parent, candidate) -> list[dict[str, Any]]:
+    """Lossless changed slots; unequal length arrays are captured in full."""
+    rows = []
+    def visit(before, after, path):
+        if canonical_sha256(before) == canonical_sha256(after):
+            return
+        if isinstance(before, dict) and isinstance(after, dict) and set(before) == set(after):
+            for key in sorted(before):
+                visit(before[key], after[key], [*path, key])
+        elif isinstance(before, list) and isinstance(after, list) and len(before) == len(after):
+            for index, (left, right) in enumerate(zip(before, after)):
+                visit(left, right, [*path, index])
+        else:
+            rows.append({'path': path, 'before': deepcopy(before), 'after': deepcopy(after)})
+    visit(parent, candidate, [])
+    return rows
+
+
+def record_repair_revalidation(attempt, plan, environment, result):
+    """Record the current candidate only; never reuse a parent's proof flags.
+
+    Completion requires bound, definitive results for ALL compiled targets,
+    rule seals and static checks. A returned early rejection is an attempted
+    revalidation, not a completed proof chain. Fidelity remains a final gate.
+    """
+    levels = repair_levels(**attempt.get('repair_levels', {}))
+    levels['full_elaboration_succeeded'] = False
+    complete = accepted = False
+    try:
+        projection = compile_semantic_action_plan(plan, environment)
+        levels['full_elaboration_succeeded'] = True
+        proofs = _bound_proofs(result, projection)
+        seal, static = result.get('rule_seal_report'), result.get('static_check')
+        complete = (isinstance(seal, Mapping) and seal.get('passed') is True
+                    and isinstance(static, Mapping) and static.get('status') == 'passed')
+        strict, verdict = result.get('strict_acceptance'), result.get('unified_verdict')
+        accepted = (complete and levels['delta_compliant'] and levels['template_applicable']
+                    and isinstance(strict, Mapping) and strict.get('passed') is True
+                    and isinstance(verdict, Mapping) and verdict.get('accepted') is True
+                    and result.get('status') == 'verified' and result.get('accepted') is True
+                    and result.get('semantic_fidelity_passed') is True
+                    and all(status == 'verified' for status in proofs.values()))
+    except (ValueError, TypeError, KeyError):
+        pass
+    levels.update(revalidation_completed=complete, task_accepted=accepted)
+    attempt.update(repair_levels=levels, accepted=accepted, strict_acceptance_granted=accepted,
+        revalidation_attempted=True, revalidated_candidate_sha256=canonical_sha256(plan),
+        post_repair_status=result.get('status'), post_repair_diagnostic=deepcopy(result.get('diagnostic')))
+
+
+def repair_statistics(attempts):
+    """Count observed layers, never treat committed patches as accepted tasks."""
+    return {'attempts': len(attempts),
+        'candidate_committed': sum(row.get('candidate_committed') is True for row in attempts),
+        **{name: sum(row.get('repair_levels', {}).get(name) is True for row in attempts)
+           for name in REPAIR_LEVEL_KEYS}}
 
 
 def _bounded(value: Any, limit: int) -> Any:

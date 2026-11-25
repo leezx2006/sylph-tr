@@ -9,7 +9,7 @@ from sylph_tr.obligations import (
     layered_constraint_summary,
 )
 from sylph_tr.hashing import canonical_sha256
-from tests.test_obligation_workflow import MODEL, confirmed_ir, report
+from integration.test_obligation_workflow import MODEL, confirmed_ir, report
 
 
 class LayeredConstraintGateTests(unittest.TestCase):

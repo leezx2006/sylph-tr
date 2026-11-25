@@ -1,5 +1,14 @@
 # 当前入口与合同
 
+2026-10-21：动作规划策略为 `sylph-tr.action-planning/2.0`。已有协议分析保留违反目标
+顺序的源行为，公开 DY 输入与诚实发送覆盖分开；签名规划使用具体密钥身份。
+旧生成证据需要按当前源码重查，源需求确认不因工程策略调整自动重写。
+见[动作规划合同](../development/action-planning-policy.md)。
+
+2026-10-20：解译自动修复合同已升级为 `sylph-tr.requirement-auto-repair/3.0`，
+增加有限内容保持、连接义务、元数据隔离、案例隔离、真实请求预算与版本化证据适配。
+旧任务保持历史可读，不自动取得新政策执行资格。参见[修复合同](../development/requirement-auto-repair.md)。
+
 本页按 2026 年 10 月 18 日核查的源码说明职责。版本身份、已有测试和部署状态见[证据状态](../research/current-evidence-20261018-zh.md)。版本号相同只表示采用同类格式；具体任务仍须核对原文、合同、候选和检查器摘要。
 
 ## 当前与历史入口
@@ -14,6 +23,7 @@
 | V7 可选候选提供器 | 在已绑定需求和动作之后提供代码候选，默认来源仍为编译器。候选必须重新检查；真实推理状态另报。 |
 | CPU 驻留 worker | 宿主显式配置后可复用同一模型身份；有界排队、内存上限、取消、超时和回收。默认一次性模式不变，离线替身不取得真实推理资格。 |
 | 候选证据清单 | 记录原文、环境、计划、IR、模型、语义/检查器和工具引用依赖；自身无证明权限，严格验收重新核对。 |
+| 解译受控自动修复 | 同一六类投影上的有限多轮局部纠错；实际调用前持久化扣账，完整复查与保留检查后发布待确认草案，恢复不补充预算。见[合同](../development/requirement-auto-repair.md)。 |
 
 ## 版本及公开示例
 
@@ -21,7 +31,7 @@
 | --- | --- | --- |
 | `requirement_semantic_plan.py` | `requirement-semantic-plan/3.0` | 显式值来源、提供、独立目标、接受条件及原子组。 |
 | `source_semantics.py` | `source-semantics/3.0` | 源原子组固定检查与副作用的归组，实际动作不能擅自合并或拆分；初始值及状态不能用无关原子替代。 |
-| `structured_requirement_review.py` | `structured-requirement-review/1.0`；`review-diagnostics/13.0`；`relation-evidence/2.0` | 确认依赖当前解释、来源证据及类型化依赖政策。12.0 及更早记录须重新审核；逐字段审核不授予独立保真资格。 |
+| `structured_requirement_review.py` | `structured-requirement-review/1.0`；`review-diagnostics/18.0`；`relation-evidence/3.1`（2026-10-21 核对） | 确认依赖当前解释、来源证据及类型化依赖政策。17.0 及更早记录须重新审核；逐字段审核不授予独立保真资格。 |
 | `examples/lora-v7/request.json` | 当前 v3 手工开发请求 | 明确 Bob 挑战、Alice 签名、Bob 比较并验签；不是用户确认或模型响应。 |
 | `benchmarks/public-trace-pilot-v3/` | v3 是该试验包版本，内部需求草案仍为旧 `requirement-semantic-plan/1.0` | 原字节保留，专用于离线编译和目标故障对照；不能宣称它已成为当前可确认 v3 需求。 |
 | `examples/bounded-signature-v1/` | 旧结构开发输入，使用至多一次密钥初始化、非单射目标 | 与可重复登记、单射目标的贯穿案例不同。预期字段不是实际工具结果，不能合并版本和分母。 |
@@ -43,3 +53,28 @@
 | 严格接受 | 全部适用义务及证据资格满足；任一局部通过均不足以代替它。 |
 
 当前保真组件核验受信审核者、签名、候选绑定及六项检查结果。`evaluation_report_sha256` 在该验证入口只检查为长度 64 的字符串，未读取报告正文重算；不能写成已核验报告内容。实际语义判断、报告保管与可复查性仍依赖独立审核主体。用户确认、签名验证与语义正确性分别解释。
+
+当前诊断分层、词法提示降级及追问迁移规则见[诊断校准合同](../development/diagnostic-calibration.md)。
+
+来源缺项与提取遗漏的正交分类及裁决边界见[来源缺项合同](../development/requirement-source-gaps.md)。
+
+## 派生共享加密密钥与需求审核（2026-10-21）
+
+类型化动作入口可实验性地使用显式 `derived` 共享密钥进行 AEAD 建模。每个加密、解密和密文验证步骤必须实际计算声明的 hash 派生值，或从显式状态恢复该值；密钥归属与同名声明不能代替局部可获得性。目标使用该派生项，不得回退到预配密钥。这里的 AEAD 沿用既有符号对称加密、解密及成功比较模型，不宣称覆盖具体 AEAD 算法、独立 AAD 或 KDF 安全。
+
+直接 DSL 入口仍需显式开启 `allow_experimental_derived_aead_keys`。编译报告保留 `derived_aead_keys.concrete_refinement_unproved` 及其他适用 blocker；独立 canonical profile 仍拒绝超出其证明范围的候选。公开 `tests/fixtures/derived_aead/` 两例分别是关联密钥派生控制例和签名 DH 附加加密信封控制例，后者仍明文传输原签名记录，不能称为完整 SIGMA-I 或身份隐藏协议。
+
+关联输出支持始于 `review-dependencies/1.1`，当前依赖合同为 `1.2`。它识别合法 `shared_associations` 声明提供的身份、密钥值及 AEAD 解密输出。它们只建立声明引用关系，不建立运行时值相等、会话身份或结构化配对访问权限。无效关联节点不能提供声明；修改关联来源后相关审核依赖失效。明确为 `global` 或 `association` 的初始状态，其 `session_ref: null` 表示不适用；未知 scope 或会话 scope 下的空引用仍阻止完整展开。
+
+审核中的 `ready_to_resolve` 表示可以进入修订/确认界面，不表示允许生成或严格接受。未知项阻止展开，用户确认之后仍需独立保真及其他适用检查。针对上述路径的真实 HTTP 回归使用离线公开响应替身，不授予真实模型调用或协议证明资格。
+
+2026-10-21 后续补充：认证目标的状态定位值、会话保密事件的显式对应参数可使用已声明的 `DhShare`。该值仍须在对应状态或观察事件中实际携带；这不会授予新鲜性、唯一性、对端认证或 refinement 资格，也不允许用 `fresh_value` 直接生成 share。派生密钥、签名、任意身份值等不能替代会话定位值。审核入口同时允许已有的显式派生 MAC 来源，继续由完整展开器核对派生关系、角色与密钥身份，不能将 `registered` 等来源改写成 `initial`。
+
+`tests/fixtures/encrypted_sign_and_mac/` 是固定角色三消息加密 sign-and-MAC DH 开发控制例。后两条网络消息实际加密身份、签名和 MAC；接受保留三项验证以及原六项认证/保密目标。该控制例不包含证书链处理，不声称完整 SIGMA-I 对应或身份隐藏等价，也不能关闭已有 DH、派生密钥和结构化字段的证明 blocker。
+
+
+2026-10-21 公钥数据与联合接受接入：v3 需求可用可选 `public_key_values` 显式声明签名密钥对的公钥值。声明只建立 `VerificationKey` 类型及其私钥身份；不自动加入角色初始可获得值，也不建立对网络公钥的信任。动作仍须由私钥归属者计算公钥，并经实际消息/状态传递。`verify_registered_signature.public_key_ref` 使用收到的值验签，同时保留与登记公钥的 `Eq` pin；它不是令牌绑定 JWK/cnf、证书链或任意自签名信任。
+
+同一接受条件可保留多个不同来源方的验证。每个目标的声明方、验证方和主验证仍来自冻结需求；仅在确有额外来源方时，环境显式保存 `subject_verified_ref`，所有附加验证必须属于实际接受方且继续为必要 guard。旧同来源方环境及目标保持原字节；删除主验证、切换目标方或遗漏任何必要检查继续拒绝。
+
+当前诊断策略为 `review-diagnostics/18.0`，依赖规则为 `review-dependencies/1.2`，引用覆盖策略为 `relation-evidence/3.1`。公钥声明进入来源引用、编辑、类型诊断、依赖失效和映射检查；修改签名密钥声明会使依赖它的公钥及消息审核失效。词法覆盖依旧是提示，不是语义蕴含证明。`tests/fixtures/carried_public_key/` 是注册公钥 pin 的三角色开发例；HTTP 确认后仍要求独立保真审核，扩展语义仍被独立内核 profile 标为 unsupported，不能取得最终接受或完整协议证明资格。

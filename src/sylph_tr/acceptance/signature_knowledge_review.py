@@ -9,7 +9,7 @@ from copy import deepcopy
 from typing import Any, Mapping
 
 from sylph_tr.hashing import canonical_sha256
-from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
+from sylph_tr.domain.semantic_types import SemanticActionError
 
 
 def reviewed_transcript_tree(environment, root):

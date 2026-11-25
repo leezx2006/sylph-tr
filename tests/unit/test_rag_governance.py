@@ -8,6 +8,7 @@ import unittest
 
 from sylph_tr.rag.governance import (
     KnowledgeGovernanceIndex,
+    build_governance,
     SourceRegistry,
     governed_model,
     split_isolation_violations,
@@ -40,6 +41,54 @@ def model(*, names=("StateA", "StateB", "Sent"), variant="reference", outcome="v
 
 
 class GovernanceTests(unittest.TestCase):
+    def _project(self, root):
+        registry = root / "knowledge_base/source_registry.json"
+        registry.parent.mkdir(parents=True)
+        registry.write_text(json.dumps({"captured_at": "2026-10-16", "sources": []}), encoding="utf-8")
+        active = root / "knowledge_base/active"
+        active.mkdir()
+        (active / "models.jsonl").write_text(json.dumps(model()) + "\n", encoding="utf-8")
+        templates = root / "knowledge_base/security_property_templates"
+        templates.mkdir()
+        (templates / "templates.jsonl").write_text("", encoding="utf-8")
+
+    def test_projection_build_does_not_depend_on_unavailable_raw_source_or_ambient_logs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._project(root)
+            first = build_governance(root, root / "first")
+            raw = root / model()["source_path"]
+            raw.parent.mkdir(parents=True)
+            raw.write_text("arbitrary unbound local source", encoding="utf-8")
+            (root / "knowledge_base/security_property_templates/validation_results.jsonl").write_text(
+                '{"status":"verified"}', encoding="utf-8")
+            second = build_governance(root, root / "second")
+            self.assertEqual(first, second)
+            document = json.loads((root / "first/documents.jsonl").read_text(encoding="utf-8"))
+            self.assertIsNone(document["normalized_ast_sha256"])
+            self.assertFalse(document["raw_source_verified"])
+            self.assertEqual(first["source_normalization"]["projection_only_document_count"], 1)
+            self.assertTrue(first["source_normalization"]["diagnostics"])
+
+    def test_raw_build_requires_exact_source_and_never_rewrites_snapshot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._project(root)
+            with self.assertRaisesRegex(FileNotFoundError, "raw governance source is missing"):
+                build_governance(root, root / "new", build_profile="raw_source_v1")
+            raw = root / model()["source_path"]
+            raw.parent.mkdir(parents=True)
+            raw.write_text("not the catalog's pinned bytes", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "source hash mismatch"):
+                build_governance(root, root / "new", build_profile="raw_source_v1")
+            frozen = root / "knowledge_base/governance"
+            frozen.mkdir()
+            marker = frozen / "manifest.json"
+            marker.write_bytes(b"historical evidence")
+            with self.assertRaisesRegex(ValueError, "refusing to overwrite"):
+                build_governance(root)
+            self.assertEqual(marker.read_bytes(), b"historical evidence")
+
     def test_variable_rule_fact_and_lemma_renaming_is_semantic_duplicate(self):
         first = model()
         second = model(names=("CellX", "CellY", "Observed"))

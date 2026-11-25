@@ -1,0 +1,21 @@
+{
+  "provenance": "hand-authored review obligations; no model extraction results",
+  "cases": [
+    {"pair":"polarity","source":"Bob signs the received challenge.","review_obligation":"Require positive signing behaviour, with Bob as producer and the received input as subject.","expected_source_decision":"independent_review_required"},
+    {"pair":"polarity","source":"Bob does not sign the received challenge.","review_obligation":"Preserve the prohibition; the words Bob, signs and challenge cannot support a positive signing action.","expected_source_decision":"independent_review_required"},
+    {"pair":"roles","source":"Alice signs a challenge that Bob verifies.","review_obligation":"Preserve Alice as producer and Bob as verifier.","expected_source_decision":"independent_review_required"},
+    {"pair":"roles","source":"Bob signs a challenge that Alice verifies.","review_obligation":"Exchange producer and verifier; retaining the former roles changes the requirement.","expected_source_decision":"independent_review_required"},
+    {"pair":"direction","source":"Alice sends the request to Bob.","review_obligation":"Check Alice-to-Bob direction against the actual send and receive declarations.","expected_source_decision":"independent_review_required"},
+    {"pair":"direction","source":"Bob sends the request to Alice.","review_obligation":"Check Bob-to-Alice direction; identical message terminology does not preserve direction.","expected_source_decision":"independent_review_required"},
+    {"pair":"condition","source":"After checking the signature, Bob accepts and sends an acknowledgement.","review_obligation":"Review the condition and order of both acceptance and acknowledgement.","expected_source_decision":"independent_review_required"},
+    {"pair":"condition","source":"Bob sends an acknowledgement unconditionally; he accepts only after checking the signature.","review_obligation":"Do not extend the acceptance guard to the unconditional send.","expected_source_decision":"independent_review_required"},
+    {"pair":"keys","source":"Both authentication operations use the same registered key pair.","review_obligation":"Require common explicit key identity and consistent registration policy.","expected_source_decision":"independent_review_required"},
+    {"pair":"keys","source":"The authentication operations use two distinct registered key pairs.","review_obligation":"Require distinct explicit identities; matching owners do not establish reuse.","expected_source_decision":"independent_review_required"},
+    {"pair":"order","source":"Bob verifies the signature before accepting the peer.","review_obligation":"Check the declared order and acceptance dependencies.","expected_source_decision":"independent_review_required"},
+    {"pair":"order","source":"Bob accepts the peer before verifying the signature.","review_obligation":"Retain the defect or report the existing bounded language's explicit unsupported result; do not move acceptance.","expected_source_decision":"independent_review_required"},
+    {"pair":"paraphrase","source":"Alice signs both public identities and Bob's fresh challenge.","review_obligation":"Review the same producer and three signed components as in the paired Chinese wording.","expected_source_decision":"independent_review_required"},
+    {"pair":"paraphrase","source":"签名由 Alice 生成，覆盖双方的公开身份及 Bob 刚生成的挑战值。","review_obligation":"Preserve the producer, public identity fields and fresh challenge without adding trust or session assumptions.","expected_source_decision":"independent_review_required"},
+    {"pair":"ambiguity","source":"Bob generates a token.","review_obligation":"Retain generation; ask whether the value is a session identifier, challenge or another supported kind.","expected_source_decision":"independent_review_required"},
+    {"pair":"ambiguity","source":"Bob generates a fresh identifier for this protocol session.","review_obligation":"The session-identifier concept has explicit wording; arbitrary internal names must not change the coverage signal.","expected_source_decision":"independent_review_required"}
+  ]
+}

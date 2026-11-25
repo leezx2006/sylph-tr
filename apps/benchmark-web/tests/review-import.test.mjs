@@ -19,6 +19,14 @@ test('import binds the current parent and never changes existing-model mode or a
     draft_sha256:'b'.repeat(64),source_sha256:'c'.repeat(64),wire_proposal:wire});
 });
 
+test('anchored imports retain source IDs and refuse mixed citation contracts', () => {
+  const anchored = {...wire, assumption_citation_ids:{threat_assumptions:[],modeling_abstractions:[]}};
+  delete anchored.assumption_quotes;
+  assert.deepEqual(imports.reviewImportRequest(parent, JSON.stringify(anchored), source, 'Example').wire_proposal, anchored);
+  assert.throws(() => imports.reviewImportRequest(parent,
+    JSON.stringify({...anchored,assumption_quotes:{}}),source,'Example'));
+});
+
 test('import rejects receipts, mismatched input, huge files and confirmed parents before sending', () => {
   for (const text of ['{', JSON.stringify({...wire,accepted:true}), JSON.stringify(parent), ' '.repeat(256001)]) {
     assert.throws(() => imports.reviewImportRequest(parent,text,source,'Example'));
@@ -40,8 +48,8 @@ test('response for a different parent cannot replace the review panel', () => {
 });
 
 test('real import panel offers file and paste inputs without a generation or confirmation action', async () => {
-  const module = await loadSource(fileURLToPath(new URL('../app/components/RequirementDraftImport.tsx', import.meta.url)));
-  const html = renderToStaticMarkup(createElement(module.RequirementDraftImport, {
+  const sourceModule = await loadSource(fileURLToPath(new URL('../app/components/RequirementDraftImport.tsx', import.meta.url)));
+  const html = renderToStaticMarkup(createElement(sourceModule.RequirementDraftImport, {
     api:{},source,protocolId:'Example',disabled:false,parentId:parent.clarification_id,
     requestGate:new imports.ReviewRequestGate(),onImported:() => {},
   }));

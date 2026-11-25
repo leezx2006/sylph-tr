@@ -1,0 +1,167 @@
+name: Supported offline contracts and explicit proof resources
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      real_tamarin:
+        description: Run real proof tests on a configured Windows WSL2 self-hosted runner
+        type: boolean
+        default: false
+      historical_resources:
+        description: Diagnose separately distributed historical resource prerequisites; absent originals fail explicitly
+        type: boolean
+        default: false
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  SYLPH_TR_CASES_ROOT: benchmarks/sylph_tr_legacy/cases
+jobs:
+  release-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -c constraints/core.txt -c constraints/test.txt -c constraints/build.txt -e ".[test]" build
+      - run: python tools/reproducibility/check_release.py --output .local/release-audit.json
+      - run: python -m pytest -q tests/unit/test_release_preparation.py
+      - run: python tools/reproducibility/reproduce.py smoke --output .local/reproduce/smoke
+      - run: python -m build --wheel --outdir .local/package
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-smoke-evidence
+          path: |
+            .local/release-audit.json
+            .local/reproduce/smoke/report.json
+            .local/reproduce/smoke/*.log
+  offline:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: core
+            command: python tools/testing/run_test_group.py core
+          - group: api
+            command: python tools/testing/run_test_group.py api
+          - group: search
+            command: python tools/testing/run_test_group.py search
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # API integration exercises the real TypeScript proxy module with
+      # --experimental-strip-types; do not rely on the runner's ambient Node.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - name: Install fixed package manager for API rendering integration
+        if: matrix.group == 'api'
+        run: npm install --global pnpm@11.19.0
+      - name: Install frontend dependencies for API rendering integration
+        if: matrix.group == 'api'
+        working-directory: apps/benchmark-web
+        run: pnpm install --frozen-lockfile
+      - run: python -m pip install -c constraints/core.txt -c constraints/test.txt -e ".[test]"
+      - name: Install the exact repository Lean toolchain for mandatory kernel integration
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y elan
+          elan toolchain install "$(cat formal/lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the shared kernel and audit the versioned canonical theorems
+        run: python tools/reproducibility/reproduce.py formal --output .local/reproduce/formal-${{ matrix.group }}
+      - run: python tools/testing/run_test_group.py check
+      - name: Rebuild derived CPU indexes without replacing frozen manifests
+        run: |
+          python tools/rag/build_property_template_index.py
+          python -c "from pathlib import Path; from sylph_tr.rag.semantic_vector import build_semantic_vector_index; build_semantic_vector_index(Path('knowledge_base/active/models.jsonl'), Path('knowledge_base/security_property_templates/templates.jsonl'), Path('knowledge_base/hybrid_retrieval/semantic_vectors.sqlite3'))"
+      - run: ${{ matrix.command }}
+  vector:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SYLPH_TR_VECTOR_MODEL_CACHE: ${{ runner.temp }}/sylph-embedding-model
+      SYLPH_TR_VECTOR_STORE_ROOT: ${{ runner.temp }}/sylph-vector-store
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -c constraints/core.txt -c constraints/vector.txt -c constraints/test.txt -e ".[vector,test]"
+      - run: python tools/reproducibility/verify_distribution.py
+      - run: python tools/rag/prepare_embedding_model.py --cache "$SYLPH_TR_VECTOR_MODEL_CACHE"
+      - run: python tools/rag/build_property_template_index.py
+      - run: python -c "from pathlib import Path; from sylph_tr.rag.semantic_vector import build_semantic_vector_index; build_semantic_vector_index(Path('knowledge_base/active/models.jsonl'), Path('knowledge_base/security_property_templates/templates.jsonl'), Path('knowledge_base/hybrid_retrieval/semantic_vectors.sqlite3'))"
+      - run: python tools/reproducibility/verify_distribution.py --require-model --model-cache "$SYLPH_TR_VECTOR_MODEL_CACHE"
+      - run: python tools/rag/build_full_vector_store.py --output-dir "$SYLPH_TR_VECTOR_STORE_ROOT" --model-cache "$SYLPH_TR_VECTOR_MODEL_CACHE"
+      - run: python tools/rag/validate_vector_store.py --root "$SYLPH_TR_VECTOR_STORE_ROOT"
+      - run: python tools/testing/run_test_group.py vector
+        env:
+          HF_HUB_OFFLINE: '1'
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/benchmark-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.19.0'
+      - run: npm install --global pnpm@11.19.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm run lint
+      - run: pnpm test
+  real-tamarin:
+    if: github.event_name == 'workflow_dispatch' && inputs.real_tamarin
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -c constraints/core.txt -c constraints/test.txt -e ".[test]"
+      # Runner owner supplies TAMARIN_PROVER and a supported bounded runtime.
+      # Identity/memory failures stop the job before the legacy proof tests.
+      - run: python tools/environment/check_proof_runtime.py
+      - run: python tools/testing/run_test_group.py real-tamarin
+  historical-resources:
+    if: github.event_name == 'workflow_dispatch' && inputs.historical_resources
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -c constraints/core.txt -c constraints/test.txt -e ".[test]"
+      # A fresh checkout can lack separately distributed frozen originals.
+      # The nonzero preflight is intentional; no download, skip or fake input.
+      - run: python tools/testing/check_historical_resources.py --output historical-resource-preflight.json
+      - run: python tools/testing/run_test_group.py historical-resources
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-resource-preflight
+          path: historical-resource-preflight.json

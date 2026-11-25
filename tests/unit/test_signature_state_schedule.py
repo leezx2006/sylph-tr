@@ -73,6 +73,7 @@ def test_fidelity_rejects_state_schedule_forgery_even_when_ir_is_unchanged(fault
     goal = explicit_goal()
     result = synthesize_signature_operator_graph(goal)
     assert result["goal_search"].get("state_plan") is not None
+    assert review_signature_goal_fidelity(signature_goal=goal, operator_composition=result, evaluator='test')['passed']
     result = deepcopy(result)
     if fault == "missing_schedule": del result["goal_search"]["state_plan"]
     elif fault == "forged_final_state": result["goal_search"]["state_plan"]["frontier"]["state_frontier"]["consumed_states"] = []
@@ -95,7 +96,8 @@ def test_fidelity_rejects_state_schedule_forgery_even_when_ir_is_unchanged(fault
     if "state_plan" in result["goal_search"]:
         schedule = result["goal_search"]["state_plan"]
         schedule["plan_sha256"] = canonical_sha256({k:v for k,v in schedule.items()
-            if k not in {"found", "plan_sha256", "expanded_nodes", "generated_nodes"}})
+            if k not in {"found", "plan_sha256", "expanded_nodes", "generated_nodes", "budget_report"}})
     result["composition_sha256"] = canonical_sha256({k:v for k,v in result.items() if k != "composition_sha256"})
     review = review_signature_goal_fidelity(signature_goal=goal, operator_composition=result, evaluator="test")
     assert review["passed"] is False
+    assert not any('hash mismatch' in violation['message'] for violation in review['violations'])

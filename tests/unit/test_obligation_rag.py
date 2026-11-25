@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
+import shutil
+import tempfile
 import unittest
 
 from sylph_tr.rag import ObligationAwareRetriever, retrieval_query_from_workflow
@@ -12,10 +15,13 @@ ROOT = Path(__file__).resolve().parents[2]
 class ObligationAwareRagTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.retriever = ObligationAwareRetriever.from_repository(ROOT)
+        # Book entries in the released governance snapshot authorize teaching
+        # interpretation, not production generation. Keep that policy intact.
+        cls.retriever = ObligationAwareRetriever.from_repository(ROOT, capability="interpretation")
 
     def test_corpus_is_chunked_and_known_buggy_models_are_excluded(self) -> None:
         stats = self.retriever.stats()
+        self.assertEqual(stats["requested_capability"], "interpretation")
         self.assertGreaterEqual(stats["source_count"], 40)
         self.assertGreaterEqual(stats["chunk_count"], 70)
         self.assertNotIn("benchmark_reference", stats["source_tiers"])
@@ -29,6 +35,56 @@ class ObligationAwareRagTests(unittest.TestCase):
         self.assertFalse(any("buggy_" in path for path in paths))
         self.assertFalse(any(path.startswith("benchmark/upstream/") for path in paths))
         self.assertFalse(any(path.startswith("benchmarks/sylph_tr_legacy/") for path in paths))
+
+    def test_generation_does_not_promote_interpretation_only_book_entries(self):
+        generation = ObligationAwareRetriever.from_repository(ROOT)
+        self.assertEqual(generation.stats()["requested_capability"], "generation")
+        self.assertFalse(any(chunk.source_family == "tamarin_book" for chunk in generation.chunks))
+        self.assertGreater(self.retriever.stats()["distributed_book_chunks"], 0)
+
+    def test_raw_book_checkout_and_manifest_cannot_grant_capabilities(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            book = root / "third_party/tamarin-book"
+            book.mkdir(parents=True)
+            source = book / "unregistered.spthy"
+            source.write_text("theory Unregistered begin rule Injected: [] --> [] end", encoding="utf-8")
+            kb = root / "knowledge_base"
+            kb.mkdir()
+            (kb / "manifest.json").write_text(json.dumps({"sources": [{
+                "local_path": "third_party/tamarin-book/unregistered.spthy",
+                "family": "tamarin_book", "tier": "teaching_example",
+            }]}), encoding="utf-8")
+            for capability in ("generation", "interpretation", "completion"):
+                with self.subTest(capability=capability):
+                    retriever = ObligationAwareRetriever.from_repository(root, capability=capability)
+                    self.assertEqual(retriever.chunks, ())
+
+    def test_raw_checkout_does_not_replace_governed_release_projection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "knowledge_base/active").mkdir(parents=True)
+            for relative in ("active/chunks.jsonl", "distribution-manifest.json"):
+                shutil.copyfile(ROOT / "knowledge_base" / relative, root / "knowledge_base" / relative)
+            for relative in (
+                "knowledge_base/active/models.jsonl",
+                "knowledge_base/security_property_templates/templates.jsonl",
+                "knowledge_base/source_registry.json",
+                "benchmarks/effectiveness/verifier-search-repair-v1.json",
+            ):
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / relative, target)
+            shutil.copytree(ROOT / "knowledge_base/governance", root / "knowledge_base/governance")
+            book = root / "third_party/tamarin-book"
+            book.mkdir(parents=True)
+            (book / "unregistered.spthy").write_text("unregistered acquisition bytes", encoding="utf-8")
+            actual = ObligationAwareRetriever.from_repository(root, capability="interpretation")
+            expected = {chunk.chunk_id for chunk in self.retriever.chunks if chunk.source_family == "tamarin_book"}
+            self.assertEqual({chunk.chunk_id for chunk in actual.chunks}, expected)
+            self.assertGreater(actual.stats()["distributed_book_chunks"], 0)
+            generation = ObligationAwareRetriever.from_repository(root, capability="generation")
+            self.assertFalse(any(chunk.source_family == "tamarin_book" for chunk in generation.chunks))
 
     def test_vost_proof_state_drives_failure_specific_retrieval(self) -> None:
         query, obligations = retrieval_query_from_workflow(

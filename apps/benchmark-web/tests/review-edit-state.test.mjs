@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {loadSource} from './helpers/render-source.mjs';
+import {graphFixture} from './helpers/review-graph.mjs';
 const path=fileURLToPath(new URL('../app/lib/reviewEditState.ts',import.meta.url));
 const mod=existsSync(path)?loadSource(path):{};
 const saved={status:'needs_outline_confirmation',ready_to_resolve:true};
@@ -69,4 +70,38 @@ test('invalid JSON cannot apply even via handler; explicit undo restores staged 
   assert.equal(applied,false);
   buttons[1].props.onClick();
   assert.equal(cleared,true);
+});
+
+function recoveryFixture() {
+  return {clarification_id:'a'.repeat(24),draft_sha256:'b'.repeat(64),source_sha256:'c'.repeat(64),semantic_plan_sha256:'d'.repeat(64),
+    review_version:'sylph-tr.structured-requirement-review/1.0',status:'needs_outline_confirmation',
+    correction_fields:[{target:'messages/m/fields',operation:'replace'}],issues:[]};
+}
+test('recovery is bound to backend, record, draft and source and grants no confirmation',()=>{
+  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  const draft=recoveryFixture();
+  const input={editState:{buffers:{'messages/m/fields':'['},edits:{}},sourceQuote:'source',supplement:'',issueReasons:{},confirmed:true,accepted:true};
+  assert.equal(mod.storeReviewInput(storage,'api',draft,input),true);
+  const restored=mod.restoreReviewInput(storage,'api',draft);
+  assert.equal(restored.editState.buffers['messages/m/fields'],'[');assert.equal(restored.confirmed,undefined);assert.equal(restored.accepted,undefined);
+  assert.equal(mod.restoreReviewInput(storage,'other-api',draft),null);
+  assert.equal(mod.restoreReviewInput(storage,'api',{...draft,draft_sha256:'e'.repeat(64)}),null);
+  assert.throws(()=>mod.requireSavedReviewEdits(restored.editState));
+  mod.clearReviewInput(storage,'api',draft);assert.equal(mod.restoreReviewInput(storage,'api',draft),null);
+});
+test('corrupt, out of scope and confirmed-draft recovery data cannot restore editable authority',()=>{
+  const draft=recoveryFixture();
+  const values=['{',JSON.stringify({editState:{buffers:{},edits:{'forbidden/field':1}},sourceQuote:'',supplement:'',issueReasons:{}})];
+  for(const raw of values) assert.equal(mod.restoreReviewInput({getItem:()=>raw},'api',draft),null);
+  assert.equal(mod.storeReviewInput({setItem:()=>{throw Error('quota');}},'api',draft,{}),false);
+});
+test('dependency prompts use only matching source and plan context and stay conservative',()=>{
+  const original=recoveryFixture();
+  const draft={...original,...graphFixture(original.source_sha256,original.semantic_plan_sha256)};
+  const issue={target:'messages/m',relation_context:{binding:draft.relation_analysis.binding,
+    focus:['messages/m'],backward_inputs:[],forward_impact:['security_intents/g'],complete:true}};
+  const state={buffers:{'messages/m/fields':'['},edits:{}};
+  const result=mod.reviewDependencyImpact(state,{...draft,issues:[issue]});
+  assert.deepEqual(result.impacts,['security_intents/g']);assert.equal(result.checks.length,4);
+  assert.deepEqual(mod.reviewDependencyImpact(state,{...draft,issues:[{...issue,relation_context:{...issue.relation_context,binding:{source_sha256:'stale'}}}]}).impacts,[]);
 });

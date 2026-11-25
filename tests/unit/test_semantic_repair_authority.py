@@ -265,15 +265,19 @@ def local_stage(parent, proposed_operations, *, reorder_steps=False):
         apply_semantic_action_plan_patch=apply_semantic_action_plan_patch,
         SemanticActionError=SemanticActionError, previous_patch_feedback=lambda *a: [],
         _make_semantic_action_checkpoint=lambda *a, **k: {})
+    job = stage_job()
+    frozen_contract = {'task_id': 'trusted-test', 'hidden_property': 'NEVER_EXPOSE_HIDDEN_PROPERTY',
+        'natural_language': job.natural_language, 'requirement_environment': deepcopy(env.normalized),
+        'task_mode': job.task_mode, 'document_contract': job.document_contract}
     result = run_local_repair(host, atomic_only_retrieval=False, cancel_event=threading.Event(),
-        environment=env, evaluate=evaluate, job=stage_job(), model_local_repair_count=0,
+        environment=env, evaluate=evaluate, job=job, model_local_repair_count=0,
         operator_composition={}, operator_repair_decision=None, plan=parent, public_environment={},
         repair_attempts=attempts, repair_deterministic_lifecycle_failures=lambda p, r, e: (p, r),
         repair_policy=SimpleNamespace(begin=lambda **k: "local", finish=lambda **k: None),
         requirement_semantic_plan=None,
         result={"status": "semantic_action_rejected", "accepted": False, "diagnostic": failed.value.to_data()},
         workflow_id="repair-test", _ports=ports,
-        host_contract={"task_id": "trusted-test", "hidden_property": "NEVER_EXPOSE_HIDDEN_PROPERTY"})
+        host_contract=frozen_contract)
     return result, requests, evaluations, attempts
 
 

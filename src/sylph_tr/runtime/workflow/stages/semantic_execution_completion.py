@@ -5,6 +5,7 @@ from copy import deepcopy
 import threading
 from typing import Any, Callable, Protocol
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import CompletionHost
+from sylph_tr.evaluation.local_repair import repair_levels, repair_statistics
 
 class Dependencies(Protocol):
     TaskCancelledError: type[Exception]
@@ -31,6 +32,11 @@ def complete_workflow(host: CompletionHost, workflow_id: str, cancel_event: thre
     if cancel_event.is_set():
         raise _ports.TaskCancelledError("workflow cancelled during local semantic repair")
     ledger = host._model_ledger_snapshot(workflow_id)
+    all_repairs = [*repair_attempts, *global_repair_attempts, *cross_layer_feedback]
+    for attempt in all_repairs:
+        attempt.setdefault('repair_levels', repair_levels())
+        attempt['accepted'] = attempt['repair_levels'].get('task_accepted') is True
+        attempt.setdefault('candidate_committed', False)
     result = {
         **result,
         **ledger,
@@ -46,6 +52,7 @@ def complete_workflow(host: CompletionHost, workflow_id: str, cancel_event: thre
         "semantic_action_repairs": repair_attempts,
         "semantic_action_global_repairs": global_repair_attempts,
         "cross_layer_feedback": cross_layer_feedback,
+        "repair_statistics": repair_statistics(all_repairs),
         "repair_policy": repair_policy.summary(),
         "current_node": str(result.get("status", "complete")),
         "terminal_reason": (

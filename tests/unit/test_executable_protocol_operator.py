@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from pathlib import Path
+import pytest
 
 from sylph_tr.benchmark.semantic_action_pipeline import (
     SemanticActionPipelineConfig,
@@ -18,7 +19,7 @@ from sylph_tr.generation.executable_protocol_operator import (
 from sylph_tr.generation.requirement_semantic_plan import (
     elaborate_requirement_semantic_plan,
 )
-from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
+from sylph_tr.generation.semantic_action_plan import SemanticActionError, compile_semantic_action_plan
 
 
 def _signed_login_plan() -> dict:
@@ -58,6 +59,7 @@ def _signed_login_plan() -> dict:
                 "evidence_ref": "login_signature",
                 "verified_ref": "login_signature_verified",
                 "verification_trust_source": "registered",
+                "key_initialization": "repeatable",
             }
         ],
         "dh_exchanges": [],
@@ -101,6 +103,7 @@ def _signed_login_plan() -> dict:
             },
         ],
         "threat_assumptions": [
+            "Dolev-Yao without key compromise.",
             "The adversary controls the network.",
             "The Client verification key is obtained from a registered source.",
         ],
@@ -229,11 +232,30 @@ def test_unique_prechallenge_request_is_received_and_carried_in_state() -> None:
     }
     pending = composition["augmented_requirement_environment"]["states"][0]
     assert "account" in pending["fields"]
+    response = next(
+        message for message in composition["augmented_requirement_environment"]["messages"]
+        if message["id"] == "client_signed_login"
+    )
+    assert "account" not in response["fields"]
     projection = compile_semantic_action_plan(
         composition["semantic_action_plan"],
         composition["augmented_requirement_environment"],
     )
     assert projection["typed_action_ir"]["deterministic"] is True
+
+
+def test_explicit_response_and_request_rebinding_stays_blocked() -> None:
+    environment = _environment()
+    environment["messages"].insert(0, {
+        "id": "client_login_request", "sender": "Client", "receiver": "Server", "fields": ["account"],
+    })
+    response = next(message for message in environment["messages"] if message["id"] == "client_signed_login")
+    response["fields"].append("account")
+    composition = compose_signed_challenge_vertical_slice(environment)
+    augmented = composition["augmented_requirement_environment"]
+    assert "account" in next(message for message in augmented["messages"] if message["id"] == "client_signed_login")["fields"]
+    with pytest.raises(SemanticActionError, match="capability.ambiguous_state_evidence_binding"):
+        compile_semantic_action_plan(composition["semantic_action_plan"], augmented)
 
 
 def test_unknown_signer_value_is_removed_from_prechallenge_state() -> None:

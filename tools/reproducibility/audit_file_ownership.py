@@ -11,6 +11,9 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from release_support import PUBLIC_REFERENCE_PATHS
+
 DIST = ROOT / "knowledge_base" / "distribution-manifest.json"
 
 LOCAL_PREFIXES = (
@@ -53,14 +56,16 @@ def _git(*args: str) -> str:
 
 def _in_git_worktree() -> bool:
     completed = subprocess.run(
-        ["git", "rev-parse", "--is-inside-work-tree"], cwd=ROOT,
+        ["git", "rev-parse", "--show-toplevel"], cwd=ROOT,
         check=False, capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
-    return completed.returncode == 0 and completed.stdout.strip() == "true"
+    return completed.returncode == 0 and Path(completed.stdout.strip()).resolve() == ROOT.resolve()
 
 
 def classify(relative: str, lfs_paths: set[str]) -> str:
     path = relative.replace("\\", "/")
+    if path in PUBLIC_REFERENCE_PATHS:
+        return "ordinary_git"
     if path in PRIVATE_NAMES or (path.startswith(".env.") and path != ".env.example"):
         return "private_or_machine_specific"
     if path in DERIVED_PATHS or path.endswith((".pyc", ".tsbuildinfo")):

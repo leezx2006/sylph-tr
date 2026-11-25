@@ -1,0 +1,932 @@
+{
+  "source_text": "Complete authored three-flight AEAD nonce-exchange control. Bob opens a nonce challenge. Alice chooses a fresh nonce and locally hashes the actual association seed, Alice nonce and Bob nonce in that order to form the ciphertext key. Bob and Alice perform the same explicit local key derivation before each received ciphertext is decrypted and checked. No role obtains this derived ciphertext key from a pre-shared setup rule. Each receiver compares the entire recovered payload with its declared expected record. Both directions retain injective and noninjective agreement goals. The network is controlled by an active Dolev-Yao attacker. This control is a prerequisite exercise for derived session-key encryption, not SIGMA-I or an identity-privacy proof.\n{\"requirement_semantic_plan\": {\"schema_version\": \"sylph-tr.requirement-semantic-plan/3.0\", \"protocol_id\": \"DerivedAeadAssociationControl\", \"roles\": [{\"role_id\": \"Alice\"}, {\"role_id\": \"Bob\"}], \"base_values\": [{\"value_id\": \"nonce_a\", \"kind\": \"nonce\", \"source\": \"fresh\", \"source_role\": \"Alice\"}, {\"value_id\": \"nonce_b\", \"kind\": \"nonce\", \"source\": \"fresh\", \"source_role\": \"Bob\"}, {\"value_id\": \"direction_ab\", \"kind\": \"payload\", \"source\": \"public\", \"source_role\": null}, {\"value_id\": \"direction_ba\", \"kind\": \"payload\", \"source\": \"public\", \"source_role\": null}], \"transcripts\": [{\"transcript_id\": \"ABSent\", \"components\": [\"direction_ab\", \"nonce_a\", \"nonce_b\", \"bob_id\"]}, {\"transcript_id\": \"ABExpected\", \"components\": [\"direction_ab\", \"nonce_a\", \"nonce_b\", \"bob_id\"]}, {\"transcript_id\": \"BASent\", \"components\": [\"direction_ba\", \"nonce_b\", \"nonce_a\", \"alice_id\"]}, {\"transcript_id\": \"BAExpected\", \"components\": [\"direction_ba\", \"nonce_b\", \"nonce_a\", \"alice_id\"]}, {\"transcript_id\": \"CipherKeyInput\", \"components\": [\"association_key\", \"nonce_a\", \"nonce_b\"]}], \"authentications\": [{\"authentication_id\": \"AuthAB\", \"kind\": \"aead\", \"producer_role\": \"Alice\", \"verifier_role\": \"Bob\", \"message_ref\": \"ABSent\", \"evidence_ref\": \"evidenceAB\", \"verified_ref\": \"verifiedAB\", \"verification_trust_source\": \"derived\", \"shared_key_id\": \"SessionCipherKey\", \"verification_key_id\": \"SessionCipherKey\", \"decrypted_ref\": \"ABRecovered\"}, {\"authentication_id\": \"AuthBA\", \"kind\": \"aead\", \"producer_role\": \"Bob\", \"verifier_role\": \"Alice\", \"message_ref\": \"BASent\", \"evidence_ref\": \"evidenceBA\", \"verified_ref\": \"verifiedBA\", \"verification_trust_source\": \"derived\", \"shared_key_id\": \"SessionCipherKey\", \"verification_key_id\": \"SessionCipherKey\", \"decrypted_ref\": \"BARecovered\"}], \"dh_exchanges\": [], \"hash_bindings\": [{\"binding_id\": \"CipherKeyHash\", \"input_ref\": \"CipherKeyInput\", \"output_ref\": \"localCipherKey\"}], \"messages\": [{\"message_id\": \"Challenge\", \"sender\": \"Bob\", \"receiver\": \"Alice\", \"fields\": [\"nonce_b\"]}, {\"message_id\": \"ResponseAB\", \"sender\": \"Alice\", \"receiver\": \"Bob\", \"fields\": [\"nonce_a\", \"evidenceAB\"]}, {\"message_id\": \"ResponseBA\", \"sender\": \"Bob\", \"receiver\": \"Alice\", \"fields\": [\"evidenceBA\"]}], \"states\": [{\"state_id\": \"AwaitBob\", \"owner\": \"Alice\", \"access_roles\": [\"Alice\"], \"lifecycle\": \"linear\", \"initial\": false, \"fields\": [\"alice_id\", \"bob_id\", \"association_key\", \"nonce_a\", \"nonce_b\"]}, {\"state_id\": \"AwaitAlice\", \"owner\": \"Bob\", \"access_roles\": [\"Bob\"], \"lifecycle\": \"linear\", \"initial\": false, \"fields\": [\"alice_id\", \"bob_id\", \"association_key\", \"nonce_b\"]}, {\"state_id\": \"StartAlice\", \"owner\": \"Alice\", \"access_roles\": [\"Alice\"], \"lifecycle\": \"linear\", \"initial\": true, \"fields\": [\"alice_id\", \"bob_id\", \"association_key\"], \"initialization\": \"repeatable\", \"initialization_scope\": \"association\", \"session_ref\": null}, {\"state_id\": \"StartBob\", \"owner\": \"Bob\", \"access_roles\": [\"Bob\"], \"lifecycle\": \"linear\", \"initial\": true, \"fields\": [\"alice_id\", \"bob_id\", \"association_key\"], \"initialization\": \"repeatable\", \"initialization_scope\": \"association\", \"session_ref\": null}], \"security_intents\": [{\"goal_id\": \"ABInjective\", \"kind\": \"injective_agreement\", \"agreement_fields\": [\"alice_id\", \"bob_id\", \"nonce_a\", \"nonce_b\", \"ABSent\"], \"verified_ref\": \"verifiedAB\", \"claimant_role\": \"Alice\", \"verifier_role\": \"Bob\", \"session_ref\": \"nonce_b\", \"acceptance_id\": \"ABInjectiveAccept\", \"received_agreement_fields\": [\"alice_id\", \"bob_id\", \"nonce_a\", \"nonce_b\", \"ABRecovered\"]}, {\"goal_id\": \"ABAgreement\", \"kind\": \"noninjective_agreement\", \"agreement_fields\": [\"alice_id\", \"bob_id\", \"nonce_a\", \"nonce_b\", \"ABSent\"], \"verified_ref\": \"verifiedAB\", \"claimant_role\": \"Alice\", \"verifier_role\": \"Bob\", \"session_ref\": \"nonce_b\", \"acceptance_id\": \"ABAgreementAccept\", \"received_agreement_fields\": [\"alice_id\", \"bob_id\", \"nonce_a\", \"nonce_b\", \"ABRecovered\"]}, {\"goal_id\": \"BAInjective\", \"kind\": \"injective_agreement\", \"agreement_fields\": [\"alice_id\", \"bob_id\", \"nonce_a\", \"nonce_b\", \"BASent\"], \"verified_ref\": \"verifiedBA\", \"claimant_role\": \"Bob\", \"verifier_role\": \"Alice\", \"session_ref\": \"nonce_a\", \"acceptance_id\": \"BAInjectiveAccept\", \"received_agreement_fields\": [\"alice_id\", \"bob_id\", \"nonce_a\", \"nonce_b\", \"BARecovered\"]}, {\"goal_id\": \"BAAgreement\", \"kind\": \"noninjective_agreement\", \"agreement_fields\": [\"alice_id\", \"bob_id\", \"nonce_a\", \"nonce_b\", \"BASent\"], \"verified_ref\": \"verifiedBA\", \"claimant_role\": \"Bob\", \"verifier_role\": \"Alice\", \"session_ref\": \"nonce_a\", \"acceptance_id\": \"BAAgreementAccept\", \"received_agreement_fields\": [\"alice_id\", \"bob_id\", \"nonce_a\", \"nonce_b\", \"BARecovered\"]}], \"threat_assumptions\": [\"Active Dolev-Yao network.\"], \"modeling_abstractions\": [\"Explicitly authored complete three-flight AEAD nonce-exchange development control.\", \"Role initial states carry the association seed. Participant identity inputs are public. Role continuations carry the actual association tuple and both nonces.\", \"Local derivation is h(<association_seed,nonce_a,nonce_b>). This value must be actually computed or explicitly carried.\", \"All four authentication goals and every declared control-flow operation are retained. No KDF security or complete protocol refinement is claimed.\"], \"threat_model\": {\"network\": \"active_dolev_yao\", \"compromises\": []}, \"shared_keys\": [{\"key_id\": \"SessionCipherKey\", \"kind\": \"derived\", \"owners\": [\"Alice\", \"Bob\"], \"derivation_ref\": \"localCipherKey\"}], \"behavior_constraints\": [{\"constraint_id\": \"ABInjectiveAccept\", \"kind\": \"accept\", \"role\": \"Bob\", \"goal_id\": \"ABInjective\", \"state_id\": \"AwaitAlice\", \"state_access\": \"consume_state\", \"verified_refs\": [\"verifiedAB\"], \"condition\": \"all_verified\"}, {\"constraint_id\": \"ABAgreementAccept\", \"kind\": \"accept\", \"role\": \"Bob\", \"goal_id\": \"ABAgreement\", \"state_id\": \"AwaitAlice\", \"state_access\": \"consume_state\", \"verified_refs\": [\"verifiedAB\"], \"condition\": \"all_verified\"}, {\"constraint_id\": \"ABCompare\", \"kind\": \"compare\", \"role\": \"Bob\", \"left_ref\": \"ABRecovered\", \"right_ref\": \"ABExpected\", \"acceptance_id\": \"ABInjectiveAccept\", \"input_message_id\": null}, {\"constraint_id\": \"BAInjectiveAccept\", \"kind\": \"accept\", \"role\": \"Alice\", \"goal_id\": \"BAInjective\", \"state_id\": \"AwaitBob\", \"state_access\": \"consume_state\", \"verified_refs\": [\"verifiedBA\"], \"condition\": \"all_verified\"}, {\"constraint_id\": \"BAAgreementAccept\", \"kind\": \"accept\", \"role\": \"Alice\", \"goal_id\": \"BAAgreement\", \"state_id\": \"AwaitBob\", \"state_access\": \"consume_state\", \"verified_refs\": [\"verifiedBA\"], \"condition\": \"all_verified\"}, {\"constraint_id\": \"BACompare\", \"kind\": \"compare\", \"role\": \"Alice\", \"left_ref\": \"BARecovered\", \"right_ref\": \"BAExpected\", \"acceptance_id\": \"BAInjectiveAccept\", \"input_message_id\": null}, {\"constraint_id\": \"Challengesend_message\", \"kind\": \"message_occurrence\", \"role\": \"Bob\", \"message_id\": \"Challenge\", \"direction\": \"send_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": []}, {\"constraint_id\": \"Challengereceive_message\", \"kind\": \"message_occurrence\", \"role\": \"Alice\", \"message_id\": \"Challenge\", \"direction\": \"receive_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": [\"nonce_b\"]}, {\"constraint_id\": \"ResponseABsend_message\", \"kind\": \"message_occurrence\", \"role\": \"Alice\", \"message_id\": \"ResponseAB\", \"direction\": \"send_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": []}, {\"constraint_id\": \"ResponseABreceive_message\", \"kind\": \"message_occurrence\", \"role\": \"Bob\", \"message_id\": \"ResponseAB\", \"direction\": \"receive_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": [\"nonce_a\", \"evidenceAB\"]}, {\"constraint_id\": \"ResponseBAsend_message\", \"kind\": \"message_occurrence\", \"role\": \"Bob\", \"message_id\": \"ResponseBA\", \"direction\": \"send_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": []}, {\"constraint_id\": \"ResponseBAreceive_message\", \"kind\": \"message_occurrence\", \"role\": \"Alice\", \"message_id\": \"ResponseBA\", \"direction\": \"receive_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": [\"evidenceBA\"]}], \"atomic_groups\": [{\"group_id\": \"BobChallengeAtomic\", \"role\": \"Bob\", \"operations\": [{\"kind\": \"consume_state\", \"ref\": \"StartBob\"}, {\"kind\": \"fresh_value\", \"ref\": \"nonce_b\"}, {\"kind\": \"create_state\", \"ref\": \"AwaitAlice\"}, {\"kind\": \"send_message\", \"ref\": \"Challenge\"}]}, {\"group_id\": \"AliceRespondAtomic\", \"role\": \"Alice\", \"operations\": [{\"kind\": \"consume_state\", \"ref\": \"StartAlice\"}, {\"kind\": \"receive_message\", \"ref\": \"Challenge\"}, {\"kind\": \"fresh_value\", \"ref\": \"nonce_a\"}, {\"kind\": \"build_transcript\", \"ref\": \"ABSent\"}, {\"kind\": \"build_transcript\", \"ref\": \"CipherKeyInput\"}, {\"kind\": \"hash_value\", \"ref\": \"localCipherKey\"}, {\"kind\": \"encrypt_shared\", \"ref\": \"evidenceAB\"}, {\"kind\": \"emit_running\", \"ref\": \"ABInjectiveRunning\"}, {\"kind\": \"emit_running\", \"ref\": \"ABAgreementRunning\"}, {\"kind\": \"create_state\", \"ref\": \"AwaitBob\"}, {\"kind\": \"send_message\", \"ref\": \"ResponseAB\"}]}, {\"group_id\": \"BobAcceptRespondAtomic\", \"role\": \"Bob\", \"operations\": [{\"kind\": \"consume_state\", \"ref\": \"AwaitAlice\"}, {\"kind\": \"receive_message\", \"ref\": \"ResponseAB\"}, {\"kind\": \"build_transcript\", \"ref\": \"ABExpected\"}, {\"kind\": \"build_transcript\", \"ref\": \"CipherKeyInput\"}, {\"kind\": \"hash_value\", \"ref\": \"localCipherKey\"}, {\"kind\": \"decrypt_shared\", \"ref\": \"ABRecovered\"}, {\"kind\": \"compare_bound_field\", \"ref\": \"ABCompare\"}, {\"kind\": \"verify_shared_ciphertext\", \"ref\": \"verifiedAB\"}, {\"kind\": \"emit_commit\", \"ref\": \"ABInjectiveCommit\"}, {\"kind\": \"emit_commit\", \"ref\": \"ABAgreementCommit\"}, {\"kind\": \"build_transcript\", \"ref\": \"BASent\"}, {\"kind\": \"encrypt_shared\", \"ref\": \"evidenceBA\"}, {\"kind\": \"emit_running\", \"ref\": \"BAInjectiveRunning\"}, {\"kind\": \"emit_running\", \"ref\": \"BAAgreementRunning\"}, {\"kind\": \"send_message\", \"ref\": \"ResponseBA\"}]}, {\"group_id\": \"AliceAcceptAtomic\", \"role\": \"Alice\", \"operations\": [{\"kind\": \"consume_state\", \"ref\": \"AwaitBob\"}, {\"kind\": \"receive_message\", \"ref\": \"ResponseBA\"}, {\"kind\": \"build_transcript\", \"ref\": \"BAExpected\"}, {\"kind\": \"build_transcript\", \"ref\": \"CipherKeyInput\"}, {\"kind\": \"hash_value\", \"ref\": \"localCipherKey\"}, {\"kind\": \"decrypt_shared\", \"ref\": \"BARecovered\"}, {\"kind\": \"compare_bound_field\", \"ref\": \"BACompare\"}, {\"kind\": \"verify_shared_ciphertext\", \"ref\": \"verifiedBA\"}, {\"kind\": \"emit_commit\", \"ref\": \"BAInjectiveCommit\"}, {\"kind\": \"emit_commit\", \"ref\": \"BAAgreementCommit\"}]}], \"shared_associations\": [{\"association_id\": \"RuntimeAB\", \"key_id\": \"SharedAB\", \"key_value_ref\": \"association_key\", \"identity_bindings\": [{\"role\": \"Alice\", \"value_ref\": \"alice_id\"}, {\"role\": \"Bob\", \"value_ref\": \"bob_id\"}], \"initial_states\": [\"StartAlice\", \"StartBob\"], \"identity_source\": \"attacker_selected_public_names\", \"registration\": \"repeatable\", \"session_creation\": \"joint_repeatable\", \"disclosure\": \"none\"}]}, \"semantic_action_plan\": {\"schema_version\": \"sylph-tr.semantic-action-plan/1.0\", \"protocol_id\": \"DerivedAeadAssociationControl\", \"steps\": [{\"step_id\": \"BobChallenge\", \"role\": \"Bob\", \"operations\": [{\"kind\": \"consume_state\", \"state_id\": \"StartBob\"}, {\"kind\": \"fresh_value\", \"value_ref\": \"nonce_b\"}, {\"kind\": \"create_state\", \"state_id\": \"AwaitAlice\"}, {\"kind\": \"send_message\", \"message_id\": \"Challenge\"}]}, {\"step_id\": \"AliceRespond\", \"role\": \"Alice\", \"operations\": [{\"kind\": \"consume_state\", \"state_id\": \"StartAlice\"}, {\"kind\": \"receive_message\", \"message_id\": \"Challenge\"}, {\"kind\": \"fresh_value\", \"value_ref\": \"nonce_a\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"ABSent\", \"components\": [\"direction_ab\", \"nonce_a\", \"nonce_b\", \"bob_id\"]}, {\"kind\": \"build_transcript\", \"output_ref\": \"CipherKeyInput\", \"components\": [\"association_key\", \"nonce_a\", \"nonce_b\"]}, {\"kind\": \"hash_value\", \"input_ref\": \"CipherKeyInput\", \"output_ref\": \"localCipherKey\"}, {\"kind\": \"encrypt_shared\", \"key_ref\": \"SessionCipherKey\", \"message_ref\": \"ABSent\", \"output_ref\": \"evidenceAB\"}, {\"kind\": \"emit_running\", \"event_id\": \"ABInjectiveRunning\"}, {\"kind\": \"emit_running\", \"event_id\": \"ABAgreementRunning\"}, {\"kind\": \"create_state\", \"state_id\": \"AwaitBob\"}, {\"kind\": \"send_message\", \"message_id\": \"ResponseAB\"}]}, {\"step_id\": \"BobAcceptRespond\", \"role\": \"Bob\", \"operations\": [{\"kind\": \"consume_state\", \"state_id\": \"AwaitAlice\"}, {\"kind\": \"receive_message\", \"message_id\": \"ResponseAB\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"ABExpected\", \"components\": [\"direction_ab\", \"nonce_a\", \"nonce_b\", \"bob_id\"]}, {\"kind\": \"build_transcript\", \"output_ref\": \"CipherKeyInput\", \"components\": [\"association_key\", \"nonce_a\", \"nonce_b\"]}, {\"kind\": \"hash_value\", \"input_ref\": \"CipherKeyInput\", \"output_ref\": \"localCipherKey\"}, {\"kind\": \"decrypt_shared\", \"key_ref\": \"SessionCipherKey\", \"ciphertext_ref\": \"evidenceAB\", \"output_ref\": \"ABRecovered\"}, {\"kind\": \"compare_bound_field\", \"left_ref\": \"ABRecovered\", \"right_ref\": \"ABExpected\"}, {\"kind\": \"verify_shared_ciphertext\", \"key_ref\": \"SessionCipherKey\", \"message_ref\": \"ABRecovered\", \"ciphertext_ref\": \"evidenceAB\", \"output_ref\": \"verifiedAB\"}, {\"kind\": \"emit_commit\", \"event_id\": \"ABInjectiveCommit\"}, {\"kind\": \"emit_commit\", \"event_id\": \"ABAgreementCommit\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"BASent\", \"components\": [\"direction_ba\", \"nonce_b\", \"nonce_a\", \"alice_id\"]}, {\"kind\": \"encrypt_shared\", \"key_ref\": \"SessionCipherKey\", \"message_ref\": \"BASent\", \"output_ref\": \"evidenceBA\"}, {\"kind\": \"emit_running\", \"event_id\": \"BAInjectiveRunning\"}, {\"kind\": \"emit_running\", \"event_id\": \"BAAgreementRunning\"}, {\"kind\": \"send_message\", \"message_id\": \"ResponseBA\"}]}, {\"step_id\": \"AliceAccept\", \"role\": \"Alice\", \"operations\": [{\"kind\": \"consume_state\", \"state_id\": \"AwaitBob\"}, {\"kind\": \"receive_message\", \"message_id\": \"ResponseBA\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"BAExpected\", \"components\": [\"direction_ba\", \"nonce_b\", \"nonce_a\", \"alice_id\"]}, {\"kind\": \"build_transcript\", \"output_ref\": \"CipherKeyInput\", \"components\": [\"association_key\", \"nonce_a\", \"nonce_b\"]}, {\"kind\": \"hash_value\", \"input_ref\": \"CipherKeyInput\", \"output_ref\": \"localCipherKey\"}, {\"kind\": \"decrypt_shared\", \"key_ref\": \"SessionCipherKey\", \"ciphertext_ref\": \"evidenceBA\", \"output_ref\": \"BARecovered\"}, {\"kind\": \"compare_bound_field\", \"left_ref\": \"BARecovered\", \"right_ref\": \"BAExpected\"}, {\"kind\": \"verify_shared_ciphertext\", \"key_ref\": \"SessionCipherKey\", \"message_ref\": \"BARecovered\", \"ciphertext_ref\": \"evidenceBA\", \"output_ref\": \"verifiedBA\"}, {\"kind\": \"emit_commit\", \"event_id\": \"BAInjectiveCommit\"}, {\"kind\": \"emit_commit\", \"event_id\": \"BAAgreementCommit\"}, {\"kind\": \"terminate\"}]}]}}",
+  "requirement_semantic_plan": {
+    "schema_version": "sylph-tr.requirement-semantic-plan/3.0",
+    "protocol_id": "DerivedAeadAssociationControl",
+    "roles": [
+      {
+        "role_id": "Alice"
+      },
+      {
+        "role_id": "Bob"
+      }
+    ],
+    "base_values": [
+      {
+        "value_id": "nonce_a",
+        "kind": "nonce",
+        "source": "fresh",
+        "source_role": "Alice"
+      },
+      {
+        "value_id": "nonce_b",
+        "kind": "nonce",
+        "source": "fresh",
+        "source_role": "Bob"
+      },
+      {
+        "value_id": "direction_ab",
+        "kind": "payload",
+        "source": "public",
+        "source_role": null
+      },
+      {
+        "value_id": "direction_ba",
+        "kind": "payload",
+        "source": "public",
+        "source_role": null
+      }
+    ],
+    "transcripts": [
+      {
+        "transcript_id": "ABSent",
+        "components": [
+          "direction_ab",
+          "nonce_a",
+          "nonce_b",
+          "bob_id"
+        ]
+      },
+      {
+        "transcript_id": "ABExpected",
+        "components": [
+          "direction_ab",
+          "nonce_a",
+          "nonce_b",
+          "bob_id"
+        ]
+      },
+      {
+        "transcript_id": "BASent",
+        "components": [
+          "direction_ba",
+          "nonce_b",
+          "nonce_a",
+          "alice_id"
+        ]
+      },
+      {
+        "transcript_id": "BAExpected",
+        "components": [
+          "direction_ba",
+          "nonce_b",
+          "nonce_a",
+          "alice_id"
+        ]
+      },
+      {
+        "transcript_id": "CipherKeyInput",
+        "components": [
+          "association_key",
+          "nonce_a",
+          "nonce_b"
+        ]
+      }
+    ],
+    "authentications": [
+      {
+        "authentication_id": "AuthAB",
+        "kind": "aead",
+        "producer_role": "Alice",
+        "verifier_role": "Bob",
+        "message_ref": "ABSent",
+        "evidence_ref": "evidenceAB",
+        "verified_ref": "verifiedAB",
+        "verification_trust_source": "derived",
+        "shared_key_id": "SessionCipherKey",
+        "verification_key_id": "SessionCipherKey",
+        "decrypted_ref": "ABRecovered"
+      },
+      {
+        "authentication_id": "AuthBA",
+        "kind": "aead",
+        "producer_role": "Bob",
+        "verifier_role": "Alice",
+        "message_ref": "BASent",
+        "evidence_ref": "evidenceBA",
+        "verified_ref": "verifiedBA",
+        "verification_trust_source": "derived",
+        "shared_key_id": "SessionCipherKey",
+        "verification_key_id": "SessionCipherKey",
+        "decrypted_ref": "BARecovered"
+      }
+    ],
+    "dh_exchanges": [],
+    "hash_bindings": [
+      {
+        "binding_id": "CipherKeyHash",
+        "input_ref": "CipherKeyInput",
+        "output_ref": "localCipherKey"
+      }
+    ],
+    "messages": [
+      {
+        "message_id": "Challenge",
+        "sender": "Bob",
+        "receiver": "Alice",
+        "fields": [
+          "nonce_b"
+        ]
+      },
+      {
+        "message_id": "ResponseAB",
+        "sender": "Alice",
+        "receiver": "Bob",
+        "fields": [
+          "nonce_a",
+          "evidenceAB"
+        ]
+      },
+      {
+        "message_id": "ResponseBA",
+        "sender": "Bob",
+        "receiver": "Alice",
+        "fields": [
+          "evidenceBA"
+        ]
+      }
+    ],
+    "states": [
+      {
+        "state_id": "AwaitBob",
+        "owner": "Alice",
+        "access_roles": [
+          "Alice"
+        ],
+        "lifecycle": "linear",
+        "initial": false,
+        "fields": [
+          "alice_id",
+          "bob_id",
+          "association_key",
+          "nonce_a",
+          "nonce_b"
+        ]
+      },
+      {
+        "state_id": "AwaitAlice",
+        "owner": "Bob",
+        "access_roles": [
+          "Bob"
+        ],
+        "lifecycle": "linear",
+        "initial": false,
+        "fields": [
+          "alice_id",
+          "bob_id",
+          "association_key",
+          "nonce_b"
+        ]
+      },
+      {
+        "state_id": "StartAlice",
+        "owner": "Alice",
+        "access_roles": [
+          "Alice"
+        ],
+        "lifecycle": "linear",
+        "initial": true,
+        "fields": [
+          "alice_id",
+          "bob_id",
+          "association_key"
+        ],
+        "initialization": "repeatable",
+        "initialization_scope": "association",
+        "session_ref": null
+      },
+      {
+        "state_id": "StartBob",
+        "owner": "Bob",
+        "access_roles": [
+          "Bob"
+        ],
+        "lifecycle": "linear",
+        "initial": true,
+        "fields": [
+          "alice_id",
+          "bob_id",
+          "association_key"
+        ],
+        "initialization": "repeatable",
+        "initialization_scope": "association",
+        "session_ref": null
+      }
+    ],
+    "security_intents": [
+      {
+        "goal_id": "ABInjective",
+        "kind": "injective_agreement",
+        "agreement_fields": [
+          "alice_id",
+          "bob_id",
+          "nonce_a",
+          "nonce_b",
+          "ABSent"
+        ],
+        "verified_ref": "verifiedAB",
+        "claimant_role": "Alice",
+        "verifier_role": "Bob",
+        "session_ref": "nonce_b",
+        "acceptance_id": "ABInjectiveAccept",
+        "received_agreement_fields": [
+          "alice_id",
+          "bob_id",
+          "nonce_a",
+          "nonce_b",
+          "ABRecovered"
+        ]
+      },
+      {
+        "goal_id": "ABAgreement",
+        "kind": "noninjective_agreement",
+        "agreement_fields": [
+          "alice_id",
+          "bob_id",
+          "nonce_a",
+          "nonce_b",
+          "ABSent"
+        ],
+        "verified_ref": "verifiedAB",
+        "claimant_role": "Alice",
+        "verifier_role": "Bob",
+        "session_ref": "nonce_b",
+        "acceptance_id": "ABAgreementAccept",
+        "received_agreement_fields": [
+          "alice_id",
+          "bob_id",
+          "nonce_a",
+          "nonce_b",
+          "ABRecovered"
+        ]
+      },
+      {
+        "goal_id": "BAInjective",
+        "kind": "injective_agreement",
+        "agreement_fields": [
+          "alice_id",
+          "bob_id",
+          "nonce_a",
+          "nonce_b",
+          "BASent"
+        ],
+        "verified_ref": "verifiedBA",
+        "claimant_role": "Bob",
+        "verifier_role": "Alice",
+        "session_ref": "nonce_a",
+        "acceptance_id": "BAInjectiveAccept",
+        "received_agreement_fields": [
+          "alice_id",
+          "bob_id",
+          "nonce_a",
+          "nonce_b",
+          "BARecovered"
+        ]
+      },
+      {
+        "goal_id": "BAAgreement",
+        "kind": "noninjective_agreement",
+        "agreement_fields": [
+          "alice_id",
+          "bob_id",
+          "nonce_a",
+          "nonce_b",
+          "BASent"
+        ],
+        "verified_ref": "verifiedBA",
+        "claimant_role": "Bob",
+        "verifier_role": "Alice",
+        "session_ref": "nonce_a",
+        "acceptance_id": "BAAgreementAccept",
+        "received_agreement_fields": [
+          "alice_id",
+          "bob_id",
+          "nonce_a",
+          "nonce_b",
+          "BARecovered"
+        ]
+      }
+    ],
+    "threat_assumptions": [
+      "Active Dolev-Yao network."
+    ],
+    "modeling_abstractions": [
+      "Explicitly authored complete three-flight AEAD nonce-exchange development control.",
+      "Role initial states carry the association seed. Participant identity inputs are public. Role continuations carry the actual association tuple and both nonces.",
+      "Local derivation is h(<association_seed,nonce_a,nonce_b>). This value must be actually computed or explicitly carried.",
+      "All four authentication goals and every declared control-flow operation are retained. No KDF security or complete protocol refinement is claimed."
+    ],
+    "threat_model": {
+      "network": "active_dolev_yao",
+      "compromises": []
+    },
+    "shared_keys": [
+      {
+        "key_id": "SessionCipherKey",
+        "kind": "derived",
+        "owners": [
+          "Alice",
+          "Bob"
+        ],
+        "derivation_ref": "localCipherKey"
+      }
+    ],
+    "behavior_constraints": [
+      {
+        "constraint_id": "ABInjectiveAccept",
+        "kind": "accept",
+        "role": "Bob",
+        "goal_id": "ABInjective",
+        "state_id": "AwaitAlice",
+        "state_access": "consume_state",
+        "verified_refs": [
+          "verifiedAB"
+        ],
+        "condition": "all_verified"
+      },
+      {
+        "constraint_id": "ABAgreementAccept",
+        "kind": "accept",
+        "role": "Bob",
+        "goal_id": "ABAgreement",
+        "state_id": "AwaitAlice",
+        "state_access": "consume_state",
+        "verified_refs": [
+          "verifiedAB"
+        ],
+        "condition": "all_verified"
+      },
+      {
+        "constraint_id": "ABCompare",
+        "kind": "compare",
+        "role": "Bob",
+        "left_ref": "ABRecovered",
+        "right_ref": "ABExpected",
+        "acceptance_id": "ABInjectiveAccept",
+        "input_message_id": null
+      },
+      {
+        "constraint_id": "BAInjectiveAccept",
+        "kind": "accept",
+        "role": "Alice",
+        "goal_id": "BAInjective",
+        "state_id": "AwaitBob",
+        "state_access": "consume_state",
+        "verified_refs": [
+          "verifiedBA"
+        ],
+        "condition": "all_verified"
+      },
+      {
+        "constraint_id": "BAAgreementAccept",
+        "kind": "accept",
+        "role": "Alice",
+        "goal_id": "BAAgreement",
+        "state_id": "AwaitBob",
+        "state_access": "consume_state",
+        "verified_refs": [
+          "verifiedBA"
+        ],
+        "condition": "all_verified"
+      },
+      {
+        "constraint_id": "BACompare",
+        "kind": "compare",
+        "role": "Alice",
+        "left_ref": "BARecovered",
+        "right_ref": "BAExpected",
+        "acceptance_id": "BAInjectiveAccept",
+        "input_message_id": null
+      },
+      {
+        "constraint_id": "Challengesend_message",
+        "kind": "message_occurrence",
+        "role": "Bob",
+        "message_id": "Challenge",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      {
+        "constraint_id": "Challengereceive_message",
+        "kind": "message_occurrence",
+        "role": "Alice",
+        "message_id": "Challenge",
+        "direction": "receive_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": [
+          "nonce_b"
+        ]
+      },
+      {
+        "constraint_id": "ResponseABsend_message",
+        "kind": "message_occurrence",
+        "role": "Alice",
+        "message_id": "ResponseAB",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      {
+        "constraint_id": "ResponseABreceive_message",
+        "kind": "message_occurrence",
+        "role": "Bob",
+        "message_id": "ResponseAB",
+        "direction": "receive_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": [
+          "nonce_a",
+          "evidenceAB"
+        ]
+      },
+      {
+        "constraint_id": "ResponseBAsend_message",
+        "kind": "message_occurrence",
+        "role": "Bob",
+        "message_id": "ResponseBA",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      {
+        "constraint_id": "ResponseBAreceive_message",
+        "kind": "message_occurrence",
+        "role": "Alice",
+        "message_id": "ResponseBA",
+        "direction": "receive_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": [
+          "evidenceBA"
+        ]
+      }
+    ],
+    "atomic_groups": [
+      {
+        "group_id": "BobChallengeAtomic",
+        "role": "Bob",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "ref": "StartBob"
+          },
+          {
+            "kind": "fresh_value",
+            "ref": "nonce_b"
+          },
+          {
+            "kind": "create_state",
+            "ref": "AwaitAlice"
+          },
+          {
+            "kind": "send_message",
+            "ref": "Challenge"
+          }
+        ]
+      },
+      {
+        "group_id": "AliceRespondAtomic",
+        "role": "Alice",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "ref": "StartAlice"
+          },
+          {
+            "kind": "receive_message",
+            "ref": "Challenge"
+          },
+          {
+            "kind": "fresh_value",
+            "ref": "nonce_a"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "ABSent"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "CipherKeyInput"
+          },
+          {
+            "kind": "hash_value",
+            "ref": "localCipherKey"
+          },
+          {
+            "kind": "encrypt_shared",
+            "ref": "evidenceAB"
+          },
+          {
+            "kind": "emit_running",
+            "ref": "ABInjectiveRunning"
+          },
+          {
+            "kind": "emit_running",
+            "ref": "ABAgreementRunning"
+          },
+          {
+            "kind": "create_state",
+            "ref": "AwaitBob"
+          },
+          {
+            "kind": "send_message",
+            "ref": "ResponseAB"
+          }
+        ]
+      },
+      {
+        "group_id": "BobAcceptRespondAtomic",
+        "role": "Bob",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "ref": "AwaitAlice"
+          },
+          {
+            "kind": "receive_message",
+            "ref": "ResponseAB"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "ABExpected"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "CipherKeyInput"
+          },
+          {
+            "kind": "hash_value",
+            "ref": "localCipherKey"
+          },
+          {
+            "kind": "decrypt_shared",
+            "ref": "ABRecovered"
+          },
+          {
+            "kind": "compare_bound_field",
+            "ref": "ABCompare"
+          },
+          {
+            "kind": "verify_shared_ciphertext",
+            "ref": "verifiedAB"
+          },
+          {
+            "kind": "emit_commit",
+            "ref": "ABInjectiveCommit"
+          },
+          {
+            "kind": "emit_commit",
+            "ref": "ABAgreementCommit"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "BASent"
+          },
+          {
+            "kind": "encrypt_shared",
+            "ref": "evidenceBA"
+          },
+          {
+            "kind": "emit_running",
+            "ref": "BAInjectiveRunning"
+          },
+          {
+            "kind": "emit_running",
+            "ref": "BAAgreementRunning"
+          },
+          {
+            "kind": "send_message",
+            "ref": "ResponseBA"
+          }
+        ]
+      },
+      {
+        "group_id": "AliceAcceptAtomic",
+        "role": "Alice",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "ref": "AwaitBob"
+          },
+          {
+            "kind": "receive_message",
+            "ref": "ResponseBA"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "BAExpected"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "CipherKeyInput"
+          },
+          {
+            "kind": "hash_value",
+            "ref": "localCipherKey"
+          },
+          {
+            "kind": "decrypt_shared",
+            "ref": "BARecovered"
+          },
+          {
+            "kind": "compare_bound_field",
+            "ref": "BACompare"
+          },
+          {
+            "kind": "verify_shared_ciphertext",
+            "ref": "verifiedBA"
+          },
+          {
+            "kind": "emit_commit",
+            "ref": "BAInjectiveCommit"
+          },
+          {
+            "kind": "emit_commit",
+            "ref": "BAAgreementCommit"
+          }
+        ]
+      }
+    ],
+    "shared_associations": [
+      {
+        "association_id": "RuntimeAB",
+        "key_id": "SharedAB",
+        "key_value_ref": "association_key",
+        "identity_bindings": [
+          {
+            "role": "Alice",
+            "value_ref": "alice_id"
+          },
+          {
+            "role": "Bob",
+            "value_ref": "bob_id"
+          }
+        ],
+        "initial_states": [
+          "StartAlice",
+          "StartBob"
+        ],
+        "identity_source": "attacker_selected_public_names",
+        "registration": "repeatable",
+        "session_creation": "joint_repeatable",
+        "disclosure": "none"
+      }
+    ]
+  },
+  "semantic_action_plan": {
+    "schema_version": "sylph-tr.semantic-action-plan/1.0",
+    "protocol_id": "DerivedAeadAssociationControl",
+    "steps": [
+      {
+        "step_id": "BobChallenge",
+        "role": "Bob",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "state_id": "StartBob"
+          },
+          {
+            "kind": "fresh_value",
+            "value_ref": "nonce_b"
+          },
+          {
+            "kind": "create_state",
+            "state_id": "AwaitAlice"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "Challenge"
+          }
+        ]
+      },
+      {
+        "step_id": "AliceRespond",
+        "role": "Alice",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "state_id": "StartAlice"
+          },
+          {
+            "kind": "receive_message",
+            "message_id": "Challenge"
+          },
+          {
+            "kind": "fresh_value",
+            "value_ref": "nonce_a"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "ABSent",
+            "components": [
+              "direction_ab",
+              "nonce_a",
+              "nonce_b",
+              "bob_id"
+            ]
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "CipherKeyInput",
+            "components": [
+              "association_key",
+              "nonce_a",
+              "nonce_b"
+            ]
+          },
+          {
+            "kind": "hash_value",
+            "input_ref": "CipherKeyInput",
+            "output_ref": "localCipherKey"
+          },
+          {
+            "kind": "encrypt_shared",
+            "key_ref": "SessionCipherKey",
+            "message_ref": "ABSent",
+            "output_ref": "evidenceAB"
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "ABInjectiveRunning"
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "ABAgreementRunning"
+          },
+          {
+            "kind": "create_state",
+            "state_id": "AwaitBob"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "ResponseAB"
+          }
+        ]
+      },
+      {
+        "step_id": "BobAcceptRespond",
+        "role": "Bob",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "state_id": "AwaitAlice"
+          },
+          {
+            "kind": "receive_message",
+            "message_id": "ResponseAB"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "ABExpected",
+            "components": [
+              "direction_ab",
+              "nonce_a",
+              "nonce_b",
+              "bob_id"
+            ]
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "CipherKeyInput",
+            "components": [
+              "association_key",
+              "nonce_a",
+              "nonce_b"
+            ]
+          },
+          {
+            "kind": "hash_value",
+            "input_ref": "CipherKeyInput",
+            "output_ref": "localCipherKey"
+          },
+          {
+            "kind": "decrypt_shared",
+            "key_ref": "SessionCipherKey",
+            "ciphertext_ref": "evidenceAB",
+            "output_ref": "ABRecovered"
+          },
+          {
+            "kind": "compare_bound_field",
+            "left_ref": "ABRecovered",
+            "right_ref": "ABExpected"
+          },
+          {
+            "kind": "verify_shared_ciphertext",
+            "key_ref": "SessionCipherKey",
+            "message_ref": "ABRecovered",
+            "ciphertext_ref": "evidenceAB",
+            "output_ref": "verifiedAB"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "ABInjectiveCommit"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "ABAgreementCommit"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "BASent",
+            "components": [
+              "direction_ba",
+              "nonce_b",
+              "nonce_a",
+              "alice_id"
+            ]
+          },
+          {
+            "kind": "encrypt_shared",
+            "key_ref": "SessionCipherKey",
+            "message_ref": "BASent",
+            "output_ref": "evidenceBA"
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "BAInjectiveRunning"
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "BAAgreementRunning"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "ResponseBA"
+          }
+        ]
+      },
+      {
+        "step_id": "AliceAccept",
+        "role": "Alice",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "state_id": "AwaitBob"
+          },
+          {
+            "kind": "receive_message",
+            "message_id": "ResponseBA"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "BAExpected",
+            "components": [
+              "direction_ba",
+              "nonce_b",
+              "nonce_a",
+              "alice_id"
+            ]
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "CipherKeyInput",
+            "components": [
+              "association_key",
+              "nonce_a",
+              "nonce_b"
+            ]
+          },
+          {
+            "kind": "hash_value",
+            "input_ref": "CipherKeyInput",
+            "output_ref": "localCipherKey"
+          },
+          {
+            "kind": "decrypt_shared",
+            "key_ref": "SessionCipherKey",
+            "ciphertext_ref": "evidenceBA",
+            "output_ref": "BARecovered"
+          },
+          {
+            "kind": "compare_bound_field",
+            "left_ref": "BARecovered",
+            "right_ref": "BAExpected"
+          },
+          {
+            "kind": "verify_shared_ciphertext",
+            "key_ref": "SessionCipherKey",
+            "message_ref": "BARecovered",
+            "ciphertext_ref": "evidenceBA",
+            "output_ref": "verifiedBA"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "BAInjectiveCommit"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "BAAgreementCommit"
+          },
+          {
+            "kind": "terminate"
+          }
+        ]
+      }
+    ]
+  }
+}

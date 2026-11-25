@@ -7,24 +7,24 @@ import { EmptyState, StatusPill } from "./Primitives";
 const stageLabels: Record<string, string> = {
   intake: "输入规范化",
   requirement_analysis: "需求分析",
-  retrieval: "Hybrid / GraphRAG",
-  design_retrieve: "Design RAG / GraphRAG",
-  protocol_ir: "Protocol IR",
-  tamarin_plan: "TamarinPlan",
+  retrieval: "查找参考知识",
+  design_retrieve: "查找设计参考",
+  protocol_ir: "组织协议结构",
+  tamarin_plan: "准备验证计划",
   generation: "源码生成",
-  constraint_gate: "确定性约束门",
+  constraint_gate: "检查建模约束",
   verification: "Tamarin 验证",
-  obligation_closure: "义务闭包",
+  obligation_closure: "核对验收证据",
   repair: "受约束修复",
   terminal: "最终判定",
-  protocol_intent: "ProtocolIntent",
-  protocol_dsl: "Typed Protocol DSL",
-  dsl_constraint_gate: "DSL / Knowledge / Lifecycle Gate",
+  protocol_intent: "明确协议意图",
+  protocol_dsl: "构建协议状态机",
+  dsl_constraint_gate: "检查知识与状态使用",
   deterministic_compile: "确定性编译",
   source_constraint_gate: "源码约束门",
   tamarin_check: "真实 Tamarin",
   audit: "证据审计",
-  cegis_repair: "有限 CEGIS",
+  cegis_repair: "依据反例检查修复",
 };
 
 const statusLabels: Record<string, string> = {
@@ -36,11 +36,6 @@ const statusLabels: Record<string, string> = {
   skipped: "跳过",
 };
 
-function compact(value: string | null | undefined) {
-  if (!value) return "—";
-  return value.length > 22 ? `${value.slice(0, 10)}…${value.slice(-6)}` : value;
-}
-
 export function WorkflowPipelineView({ pipeline, result }: { pipeline?: WorkflowPipeline | null; result?: StrictVerdictCarrier | null }) {
   if (!pipeline) {
     return <EmptyState title="等待规范工作流" detail="运行义务闭环后显示后端实时推导的十三阶段流水线。" />;
@@ -49,9 +44,8 @@ export function WorkflowPipelineView({ pipeline, result }: { pipeline?: Workflow
   return (
     <div className="workflow-pipeline" data-pipeline-id={pipeline.pipeline_id}>
       <div className="pipeline-summary">
-        <div><span>当前阶段</span><strong>{stageLabels[pipeline.current_stage] ?? pipeline.current_stage}</strong></div>
-        <div><span>验证结果</span><strong>{pipeline.verification_outcome ?? "—"}</strong></div>
-        <div><span>接受真值</span><strong>{verdict.accepted ? "C_sys certified" : verdict.label}</strong></div>
+        <div><span>当前阶段</span><strong>{stageLabels[pipeline.current_stage] ?? "其他处理步骤"}</strong></div>
+        <div><span>严格验收</span><strong>{verdict.label}</strong></div>
       </div>
       <ol className="pipeline-stages">
         {pipeline.stages.map((stage, index) => (
@@ -60,26 +54,26 @@ export function WorkflowPipelineView({ pipeline, result }: { pipeline?: Workflow
             <span className="pipeline-marker" aria-hidden="true" />
             <div className="pipeline-stage-body">
               <div>
-                <strong>{stageLabels[stage.id] ?? stage.id}</strong>
+                <strong>{stageLabels[stage.id] ?? "其他处理步骤"}</strong>
                 <StatusPill state={stage.status}>{statusLabels[stage.status] ?? stage.status}</StatusPill>
               </div>
-              <small>真值所有者：{stage.owner}</small>
+              <details><summary>阶段审计信息</summary><small>内部阶段：{stage.id} · 判定来源：{stage.owner}</small>
               {stage.artifacts.length ? (
                 <div className="pipeline-artifacts">
                   {stage.artifacts.map((name) => (
                     <code key={name} title={pipeline.artifacts[name] ?? undefined}>
-                      {name}={compact(pipeline.artifacts[name])}
+                      {name}={pipeline.artifacts[name] ?? "—"}
                     </code>
                   ))}
                 </div>
-              ) : null}
+              ) : null}</details>
             </div>
           </li>
         ))}
       </ol>
       {pipeline.execution_events?.length ? (
-        <div className="pipeline-events">
-          <strong>真实节点执行轨迹</strong>
+        <details className="pipeline-events"><summary>后端节点执行轨迹与原始结果（审计）</summary>
+          <p>工具原始结果：{pipeline.verification_outcome ?? "未返回"}</p>
           {pipeline.execution_events.map((event, index) => (
             <div key={`${event.node}-${event.started_at}-${index}`}>
               <code>{event.node}</code>
@@ -87,7 +81,7 @@ export function WorkflowPipelineView({ pipeline, result }: { pipeline?: Workflow
               <small>{event.started_at} → {event.ended_at} · route={event.route_reason}</small>
             </div>
           ))}
-        </div>
+        </details>
       ) : <p className="pipeline-terminal">该旧任务没有节点事件，前端不会根据字段猜测其阶段已执行。</p>}
       {pipeline.terminal_reason ? <p className="pipeline-terminal">{pipeline.terminal_reason}</p> : null}
     </div>

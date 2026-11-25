@@ -200,7 +200,7 @@ def build_attack_dependency_graph(
     instances.
     """
 
-    if attack_trace.get("verdict") != "falsified":
+    if not isinstance(attack_trace, Mapping) or attack_trace.get("verdict") != "falsified":
         raise AttackCausalityError("causal analysis requires a falsified lemma")
     lemma = attack_trace.get("lemma")
     if not isinstance(lemma, str) or not lemma:
@@ -222,7 +222,7 @@ def build_attack_dependency_graph(
     property_actions = _property_actions(property_ast, lemma)
     formula = str(attack_trace.get("counterexample_formula") or "")
     formula_tokens = _term_tokens(formula)
-    knowledge_violation = bool(re.search(r"\bK\s*\(", formula))
+    knowledge_violation = "K" in property_actions or bool(re.search(r"\bK\s*\(", formula))
 
     nodes: dict[str, dict[str, Any]] = {}
     edges: list[dict[str, Any]] = []

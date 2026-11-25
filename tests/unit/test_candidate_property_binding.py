@@ -8,12 +8,17 @@ from sylph_tr.hashing import canonical_sha256
 from unit.test_semantic_action_plan import base_environment, base_plan
 
 
-def documents():
-    plan = base_plan()
-    renamed = deepcopy(plan)
+def renamed_plan():
+    renamed = base_plan()
     for index, step in enumerate(renamed['steps']):
         step['step_id'] = f'CandidatePhase{index}'
-    left, right = [compile_semantic_action_plan(p, base_environment()) for p in (plan, renamed)]
+    return renamed
+
+
+def documents(environment=None):
+    plan, renamed = base_plan(), renamed_plan()
+    environment = base_environment() if environment is None else environment
+    left, right = [compile_semantic_action_plan(p, environment) for p in (plan, renamed)]
     return left['compiled_protocol']['property_ast'], right['compiled_protocol']['property_ast'], right
 
 
@@ -23,9 +28,9 @@ def test_strict_gate_checks_candidate_proofs_after_step_renaming(tmp_path, monke
     import unit.test_canonical_strict_authority as fixtures
     from sylph_tr.benchmark.strict_verdict import evaluate_strict_verdict
     task, _ = fixtures.complete_host_task()
-    _, candidate, projection = documents()
+    _, candidate, projection = documents(task['requirement_environment'])
     monkeypatch.setattr(fixtures, 'complete_host_task', lambda: (task, projection))
-    _, result, context = fixtures.strict_unit_fixture(tmp_path)
+    _, result, context = fixtures.strict_unit_fixture(tmp_path, semantic_action_plan=renamed_plan())
     result['proof_queue']['properties'] = deepcopy(candidate['properties'])
     result.pop('strict_fidelity_evidence')  # no old review may authorize this candidate
     result['result_sha256'] = canonical_sha256({k: v for k, v in result.items() if k != 'result_sha256'})
@@ -120,9 +125,9 @@ def test_binding_never_authorizes_stale_or_missing_evidence(tmp_path, monkeypatc
     from sylph_tr.benchmark.strict_verdict import evaluate_strict_verdict
     from sylph_tr.benchmark.candidate_property_binding import bind_property_documents
     task, old_projection = fixtures.complete_host_task()
-    _, candidate, projection = documents()
+    _, candidate, projection = documents(task['requirement_environment'])
     monkeypatch.setattr(fixtures, 'complete_host_task', lambda: (task, projection))
-    _, result, context = fixtures.strict_unit_fixture(tmp_path)
+    _, result, context = fixtures.strict_unit_fixture(tmp_path, semantic_action_plan=renamed_plan())
     result['proof_queue']['properties'] = deepcopy(candidate['properties'])
     result['candidate_property_binding'] = bind_property_documents(task['property_ast'], candidate)
     if change == 'binding_report':

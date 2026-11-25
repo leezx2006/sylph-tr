@@ -74,14 +74,17 @@ def test_registered_contract_is_frozen_and_authenticated(tmp_path):
 def complete_host_task():
     from unit.test_semantic_action_plan import base_environment, base_plan
     from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
-    projection = compile_semantic_action_plan(base_plan(), base_environment())
-    return {"natural_language": "signed authentication requirement",
-            "requirement_environment": base_environment(), "threat_model": {"network": "hostile", "compromise": "none"},
+    from current_requirements import current_import_fixture
+    source = 'signed authentication requirement'
+    environment = current_import_fixture(base_environment(), source)
+    projection = compile_semantic_action_plan(base_plan(), environment)
+    return {"natural_language": source,
+            "requirement_environment": environment, "threat_model": {"network": "hostile", "compromise": "none"},
             "property_ast": projection["compiled_protocol"]["property_ast"],
             "review_scope": ["requirements", "threat_model"], "interpretation_status": "needs_review"}, projection
 
 
-def strict_unit_fixture(tmp_path):
+def strict_unit_fixture(tmp_path, *, semantic_action_plan=None):
     """Real compiler, filesystem and Ed25519; queue trust is a unit-only boundary."""
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from cryptography.hazmat.primitives import serialization
@@ -120,6 +123,13 @@ def strict_unit_fixture(tmp_path):
               "model_path": str(model), "typed_action_ir": deepcopy(projection["typed_action_ir"]),
               "property_ast": deepcopy(compiled["property_ast"]), "static_check": static, "rule_seal_report": seal,
               "certification_blockers": [], "frozen_contract_status": "matched"}
+    from unit.test_semantic_action_plan import base_plan
+    from kernel_double import synthetic_report
+    result.update(requirement_environment=deepcopy(task["requirement_environment"]),
+                  semantic_action_plan=deepcopy(semantic_action_plan) if semantic_action_plan is not None else base_plan(),
+                  protocol_dsl=deepcopy(projection["protocol_dsl"]))
+    report = synthetic_report(projection, task["requirement_environment"], result["semantic_action_plan"])
+    result.update(canonical_kernel_check=report, canonical_kernel_check_sha256=canonical_sha256(report))
     key = Ed25519PrivateKey.generate()
     private = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
     public = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)

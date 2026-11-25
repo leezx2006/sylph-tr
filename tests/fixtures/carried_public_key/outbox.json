@@ -1,0 +1,1150 @@
+{
+  "source_text": "Authored three-role signed-token request development core. Active Dolev-Yao attacker without key compromise. The ResourceServer uses registered Client and Issuer verification keys. The carried public key is explicitly derived, transported, and pinned to the registered Client key; this profile does not implement token-bound JWK trust, age or replay-cache semantics. All frozen declarations and atomic operations follow.\nRole declaration: {\"role_id\": \"AuthorizationServer\"}\nRole declaration: {\"role_id\": \"Client\"}\nRole declaration: {\"role_id\": \"ResourceServer\"}\nPublic identity or fresh challenge value declaration: {\"value_id\": \"issuer_id\", \"kind\": \"agent\", \"source\": \"public\", \"source_role\": null}\nPublic identity or fresh challenge value declaration: {\"value_id\": \"client_id\", \"kind\": \"agent\", \"source\": \"public\", \"source_role\": null}\nPublic identity or fresh challenge value declaration: {\"value_id\": \"resource_id\", \"kind\": \"agent\", \"source\": \"public\", \"source_role\": null}\nPublic identity or fresh challenge value declaration: {\"value_id\": \"token_type\", \"kind\": \"payload\", \"source\": \"public\", \"source_role\": null}\nPublic identity or fresh challenge value declaration: {\"value_id\": \"proof_type\", \"kind\": \"payload\", \"source\": \"public\", \"source_role\": null}\nPublic identity or fresh challenge value declaration: {\"value_id\": \"scope_label\", \"kind\": \"payload\", \"source\": \"public\", \"source_role\": null}\nPublic identity or fresh challenge value declaration: {\"value_id\": \"method\", \"kind\": \"request\", \"source\": \"initial\", \"source_role\": \"Client\", \"initialization\": {\"policy\": \"repeatable\", \"instance_scope\": \"transition\", \"holders\": [\"Client\"]}}\nPublic identity or fresh challenge value declaration: {\"value_id\": \"uri\", \"kind\": \"request\", \"source\": \"initial\", \"source_role\": \"Client\", \"initialization\": {\"policy\": \"repeatable\", \"instance_scope\": \"transition\", \"holders\": [\"Client\"]}}\nPublic identity or fresh challenge value declaration: {\"value_id\": \"token_nonce\", \"kind\": \"nonce\", \"source\": \"fresh\", \"source_role\": \"AuthorizationServer\"}\nPublic identity or fresh challenge value declaration: {\"value_id\": \"server_nonce\", \"kind\": \"nonce\", \"source\": \"fresh\", \"source_role\": \"ResourceServer\"}\nPublic identity or fresh challenge value declaration: {\"value_id\": \"jti\", \"kind\": \"nonce\", \"source\": \"fresh\", \"source_role\": \"Client\"}\nPublic identity or fresh challenge value declaration: {\"value_id\": \"challenge_token_nonce\", \"kind\": \"nonce\", \"source\": \"received\", \"source_role\": \"Client\"}\nTranscript binds the following ordered components: {\"transcript_id\": \"TokenBodySent\", \"components\": [\"token_type\", \"issuer_id\", \"client_id\", \"resource_id\", \"scope_label\", \"token_nonce\"]}\nTranscript binds the following ordered components: {\"transcript_id\": \"TokenExpectedEarly\", \"components\": [\"token_type\", \"issuer_id\", \"client_id\", \"resource_id\", \"scope_label\", \"token_nonce\"]}\nTranscript binds the following ordered components: {\"transcript_id\": \"TokenExpectedFinal\", \"components\": [\"token_type\", \"issuer_id\", \"client_id\", \"resource_id\", \"scope_label\", \"token_nonce\"]}\nTranscript binds the following ordered components: {\"transcript_id\": \"TokenWireSent\", \"components\": [\"TokenBodySent\", \"IssuerSig\"]}\nTranscript binds the following ordered components: {\"transcript_id\": \"ClientWireExpected\", \"components\": [\"TokenBodySent\", \"IssuerSig\"]}\nTranscript binds the following ordered components: {\"transcript_id\": \"ResourceWireExpected\", \"components\": [\"TokenBodySent\", \"IssuerSig\"]}\nTranscript binds the following ordered components: {\"transcript_id\": \"ProofSent\", \"components\": [\"CarriedClientKey\", \"proof_type\", \"client_id\", \"resource_id\", \"method\", \"uri\", \"jti\", \"server_nonce\", \"SentAth\"]}\nTranscript binds the following ordered components: {\"transcript_id\": \"ProofExpected\", \"components\": [\"CarriedClientKey\", \"proof_type\", \"client_id\", \"resource_id\", \"method\", \"uri\", \"jti\", \"server_nonce\", \"ExpectedAth\"]}\nSignature authentication and required verification declaration: {\"authentication_id\": \"IssuerAuth\", \"kind\": \"signature\", \"producer_role\": \"AuthorizationServer\", \"verifier_role\": \"ResourceServer\", \"message_ref\": \"TokenBodySent\", \"evidence_ref\": \"IssuerSig\", \"verified_ref\": \"TokenVerified\", \"verification_trust_source\": \"registered\", \"key_pair_id\": \"IssuerKey\", \"key_initialization\": \"repeatable\"}\nSignature authentication and required verification declaration: {\"authentication_id\": \"ProofAuth\", \"kind\": \"signature\", \"producer_role\": \"Client\", \"verifier_role\": \"ResourceServer\", \"message_ref\": \"ProofSent\", \"evidence_ref\": \"ProofSig\", \"verified_ref\": \"ProofVerified\", \"verification_trust_source\": \"registered\", \"key_pair_id\": \"ClientKey\", \"key_initialization\": \"repeatable\"}\nHash digest declaration: {\"binding_id\": \"SentAthBinding\", \"output_ref\": \"SentAth\", \"input_ref\": \"TokenWireSent\"}\nHash digest declaration: {\"binding_id\": \"ExpectedAthBinding\", \"output_ref\": \"ExpectedAth\", \"input_ref\": \"TokenWireSent\"}\nSend and receive message declaration: {\"message_id\": \"TokenDelivery\", \"sender\": \"AuthorizationServer\", \"receiver\": \"Client\", \"fields\": [\"token_nonce\", \"TokenBodySent\", \"IssuerSig\", \"TokenWireSent\"]}\nSend and receive message declaration: {\"message_id\": \"InitialAccess\", \"sender\": \"Client\", \"receiver\": \"ResourceServer\", \"fields\": [\"token_nonce\", \"TokenBodySent\", \"IssuerSig\", \"TokenWireSent\", \"method\", \"uri\"]}\nSend and receive message declaration: {\"message_id\": \"NonceChallenge\", \"sender\": \"ResourceServer\", \"receiver\": \"Client\", \"fields\": [\"token_nonce\", \"server_nonce\"]}\nSend and receive message declaration: {\"message_id\": \"ProofAccess\", \"sender\": \"Client\", \"receiver\": \"ResourceServer\", \"fields\": [\"jti\", \"CarriedClientKey\", \"ProofSent\", \"ProofSig\"]}\nLinear or persistent protocol state declaration: {\"state_id\": \"ClientReady\", \"owner\": \"Client\", \"access_roles\": [\"Client\"], \"initial\": true, \"lifecycle\": \"linear\", \"fields\": [\"method\", \"uri\"], \"initialization\": \"repeatable\", \"initialization_scope\": \"global\", \"session_ref\": null}\nLinear or persistent protocol state declaration: {\"state_id\": \"ClientPending\", \"owner\": \"Client\", \"access_roles\": [\"Client\"], \"initial\": false, \"lifecycle\": \"linear\", \"fields\": [\"token_nonce\", \"TokenBodySent\", \"IssuerSig\", \"TokenWireSent\", \"method\", \"uri\"]}\nLinear or persistent protocol state declaration: {\"state_id\": \"ResourceWindow\", \"owner\": \"ResourceServer\", \"access_roles\": [\"ResourceServer\"], \"initial\": false, \"lifecycle\": \"linear\", \"fields\": [\"token_nonce\", \"TokenBodySent\", \"IssuerSig\", \"TokenWireSent\", \"method\", \"uri\", \"server_nonce\"]}\nLinear or persistent protocol state declaration: {\"state_id\": \"ClientProofOutbox\", \"owner\": \"Client\", \"access_roles\": [\"Client\"], \"initial\": false, \"lifecycle\": \"linear\", \"fields\": [\"CarriedClientKey\", \"jti\", \"ProofSent\", \"ProofSig\"]}\nAuthentication agreement security goal declaration: {\"goal_id\": \"IssuerAuthorization\", \"kind\": \"noninjective_agreement\", \"claimant_role\": \"AuthorizationServer\", \"verifier_role\": \"ResourceServer\", \"verified_ref\": \"TokenVerified\", \"session_ref\": \"token_nonce\", \"agreement_fields\": [\"issuer_id\", \"client_id\", \"resource_id\", \"token_nonce\", \"TokenBodySent\"], \"acceptance_id\": \"IssuerAuthorizationAccept\"}\nAuthentication agreement security goal declaration: {\"goal_id\": \"RequestAgreement\", \"kind\": \"noninjective_agreement\", \"claimant_role\": \"Client\", \"verifier_role\": \"ResourceServer\", \"verified_ref\": \"ProofVerified\", \"session_ref\": \"server_nonce\", \"agreement_fields\": [\"client_id\", \"resource_id\", \"method\", \"uri\", \"jti\", \"server_nonce\", \"TokenWireSent\", \"CarriedClientKey\", \"ProofSent\"], \"acceptance_id\": \"RequestAgreementAccept\"}\nAuthentication agreement security goal declaration: {\"goal_id\": \"ProofSingleAcceptance\", \"kind\": \"injective_agreement\", \"claimant_role\": \"Client\", \"verifier_role\": \"ResourceServer\", \"verified_ref\": \"ProofVerified\", \"session_ref\": \"server_nonce\", \"agreement_fields\": [\"client_id\", \"resource_id\", \"method\", \"uri\", \"jti\", \"server_nonce\", \"TokenWireSent\", \"CarriedClientKey\", \"ProofSent\"], \"acceptance_id\": \"ProofSingleAcceptanceAccept\"}\nthreat_assumptions: \"Active Dolev-Yao network.\"\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"IssuerAuthorizationAccept\", \"kind\": \"accept\", \"role\": \"ResourceServer\", \"goal_id\": \"IssuerAuthorization\", \"state_id\": \"ResourceWindow\", \"state_access\": \"consume_state\", \"verified_refs\": [\"TokenVerified\", \"ProofVerified\"], \"condition\": \"all_verified\"}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"RequestAgreementAccept\", \"kind\": \"accept\", \"role\": \"ResourceServer\", \"goal_id\": \"RequestAgreement\", \"state_id\": \"ResourceWindow\", \"state_access\": \"consume_state\", \"verified_refs\": [\"TokenVerified\", \"ProofVerified\"], \"condition\": \"all_verified\"}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"ProofSingleAcceptanceAccept\", \"kind\": \"accept\", \"role\": \"ResourceServer\", \"goal_id\": \"ProofSingleAcceptance\", \"state_id\": \"ResourceWindow\", \"state_access\": \"consume_state\", \"verified_refs\": [\"TokenVerified\", \"ProofVerified\"], \"condition\": \"all_verified\"}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"ClientWireCheck\", \"kind\": \"compare\", \"role\": \"Client\", \"left_ref\": \"ClientWireExpected\", \"right_ref\": \"TokenWireSent\", \"acceptance_id\": null, \"input_message_id\": \"TokenDelivery\"}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"ChallengeTokenCheck\", \"kind\": \"compare\", \"role\": \"Client\", \"left_ref\": \"token_nonce\", \"right_ref\": \"challenge_token_nonce\", \"acceptance_id\": null, \"input_message_id\": \"NonceChallenge\"}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"EarlyIssuerRecord\", \"kind\": \"compare\", \"role\": \"ResourceServer\", \"left_ref\": \"TokenExpectedEarly\", \"right_ref\": \"TokenBodySent\", \"acceptance_id\": null, \"input_message_id\": \"InitialAccess\"}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"ResourceWireCheck\", \"kind\": \"compare\", \"role\": \"ResourceServer\", \"left_ref\": \"ResourceWireExpected\", \"right_ref\": \"TokenWireSent\", \"acceptance_id\": null, \"input_message_id\": \"InitialAccess\"}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"FinalIssuerRecord\", \"kind\": \"compare\", \"role\": \"ResourceServer\", \"left_ref\": \"TokenExpectedFinal\", \"right_ref\": \"TokenBodySent\", \"acceptance_id\": \"IssuerAuthorizationAccept\", \"input_message_id\": null}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"RequestBinding\", \"kind\": \"compare\", \"role\": \"ResourceServer\", \"left_ref\": \"ProofExpected\", \"right_ref\": \"ProofSent\", \"acceptance_id\": \"RequestAgreementAccept\", \"input_message_id\": null}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"TokenDeliverysend_message\", \"kind\": \"message_occurrence\", \"role\": \"AuthorizationServer\", \"message_id\": \"TokenDelivery\", \"direction\": \"send_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": []}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"TokenDeliveryreceive_message\", \"kind\": \"message_occurrence\", \"role\": \"Client\", \"message_id\": \"TokenDelivery\", \"direction\": \"receive_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": [\"token_nonce\", \"TokenBodySent\", \"IssuerSig\", \"TokenWireSent\"]}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"InitialAccesssend_message\", \"kind\": \"message_occurrence\", \"role\": \"Client\", \"message_id\": \"InitialAccess\", \"direction\": \"send_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": []}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"InitialAccessreceive_message\", \"kind\": \"message_occurrence\", \"role\": \"ResourceServer\", \"message_id\": \"InitialAccess\", \"direction\": \"receive_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": [\"token_nonce\", \"TokenBodySent\", \"IssuerSig\", \"TokenWireSent\", \"method\", \"uri\"]}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"NonceChallengesend_message\", \"kind\": \"message_occurrence\", \"role\": \"ResourceServer\", \"message_id\": \"NonceChallenge\", \"direction\": \"send_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": []}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"NonceChallengereceive_message\", \"kind\": \"message_occurrence\", \"role\": \"Client\", \"message_id\": \"NonceChallenge\", \"direction\": \"receive_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": [\"challenge_token_nonce\", \"server_nonce\"]}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"ProofAccesssend_message\", \"kind\": \"message_occurrence\", \"role\": \"Client\", \"message_id\": \"ProofAccess\", \"direction\": \"send_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": []}\nSend receive order, comparison and acceptance constraint: {\"constraint_id\": \"ProofAccessreceive_message\", \"kind\": \"message_occurrence\", \"role\": \"ResourceServer\", \"message_id\": \"ProofAccess\", \"direction\": \"receive_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": [\"jti\", \"CarriedClientKey\", \"ProofSent\", \"ProofSig\"]}\nmodeling_abstractions: \"Symbolic cryptography.\"\nmodeling_abstractions: \"Authored three-role resource-access exercise referencing RFC 9449. Full standard equivalence is outside the stated source scope.\"\nmodeling_abstractions: \"Trusted registered Client-role validation replaces per-token JWK thumbprints and dynamic public-key validation in this exercise.\"\nmodeling_abstractions: \"The declared mandatory server window is a chosen exercise policy. A jti-indexed replay cache and numeric clock semantics are absent.\"\nmodeling_abstractions: \"Request method and URI are explicit Client inputs. HTTP canonicalization, JOSE parsing and OAuth grant authorization are abstracted.\"\nmodeling_abstractions: \"Every source goal remains a requirement with an unknown actual security result.\"\nAtomic operation order declaration: {\"group_id\": \"IssueTokenAtomic\", \"role\": \"AuthorizationServer\", \"operations\": [{\"kind\": \"fresh_value\", \"ref\": \"token_nonce\"}, {\"kind\": \"build_transcript\", \"ref\": \"TokenBodySent\"}, {\"kind\": \"sign_registered\", \"ref\": \"IssuerSig\"}, {\"kind\": \"build_transcript\", \"ref\": \"TokenWireSent\"}, {\"kind\": \"emit_running\", \"ref\": \"IssuerAuthorizationRunning\"}, {\"kind\": \"send_message\", \"ref\": \"TokenDelivery\"}]}\nAtomic operation order declaration: {\"group_id\": \"ClientStartAtomic\", \"role\": \"Client\", \"operations\": [{\"kind\": \"consume_state\", \"ref\": \"ClientReady\"}, {\"kind\": \"receive_message\", \"ref\": \"TokenDelivery\"}, {\"kind\": \"build_transcript\", \"ref\": \"ClientWireExpected\"}, {\"kind\": \"compare_bound_field\", \"ref\": \"ClientWireCheck\"}, {\"kind\": \"create_state\", \"ref\": \"ClientPending\"}, {\"kind\": \"send_message\", \"ref\": \"InitialAccess\"}]}\nAtomic operation order declaration: {\"group_id\": \"ResourceChallengeAtomic\", \"role\": \"ResourceServer\", \"operations\": [{\"kind\": \"receive_message\", \"ref\": \"InitialAccess\"}, {\"kind\": \"build_transcript\", \"ref\": \"TokenExpectedEarly\"}, {\"kind\": \"compare_bound_field\", \"ref\": \"EarlyIssuerRecord\"}, {\"kind\": \"verify_registered_signature\", \"ref\": \"TokenVerified\"}, {\"kind\": \"build_transcript\", \"ref\": \"ResourceWireExpected\"}, {\"kind\": \"compare_bound_field\", \"ref\": \"ResourceWireCheck\"}, {\"kind\": \"fresh_value\", \"ref\": \"server_nonce\"}, {\"kind\": \"create_state\", \"ref\": \"ResourceWindow\"}, {\"kind\": \"send_message\", \"ref\": \"NonceChallenge\"}]}\nAtomic operation order declaration: {\"group_id\": \"ClientProofPrepareAtomic\", \"role\": \"Client\", \"operations\": [{\"kind\": \"consume_state\", \"ref\": \"ClientPending\"}, {\"kind\": \"receive_message\", \"ref\": \"NonceChallenge\"}, {\"kind\": \"fresh_value\", \"ref\": \"jti\"}, {\"kind\": \"compare_bound_field\", \"ref\": \"ChallengeTokenCheck\"}, {\"kind\": \"hash_value\", \"ref\": \"SentAth\"}, {\"kind\": \"derive_public_key\", \"ref\": \"CarriedClientKey\"}, {\"kind\": \"build_transcript\", \"ref\": \"ProofSent\"}, {\"kind\": \"sign_registered\", \"ref\": \"ProofSig\"}, {\"kind\": \"emit_running\", \"ref\": \"RequestAgreementRunning\"}, {\"kind\": \"emit_running\", \"ref\": \"ProofSingleAcceptanceRunning\"}, {\"kind\": \"create_state\", \"ref\": \"ClientProofOutbox\"}]}\nAtomic operation order declaration: {\"group_id\": \"ClientProofAtomic\", \"role\": \"Client\", \"operations\": [{\"kind\": \"consume_state\", \"ref\": \"ClientProofOutbox\"}, {\"kind\": \"send_message\", \"ref\": \"ProofAccess\"}]}\nAtomic operation order declaration: {\"group_id\": \"ResourceAcceptAtomic\", \"role\": \"ResourceServer\", \"operations\": [{\"kind\": \"consume_state\", \"ref\": \"ResourceWindow\"}, {\"kind\": \"receive_message\", \"ref\": \"ProofAccess\"}, {\"kind\": \"build_transcript\", \"ref\": \"TokenExpectedFinal\"}, {\"kind\": \"compare_bound_field\", \"ref\": \"FinalIssuerRecord\"}, {\"kind\": \"verify_registered_signature\", \"ref\": \"TokenVerified\"}, {\"kind\": \"hash_value\", \"ref\": \"ExpectedAth\"}, {\"kind\": \"build_transcript\", \"ref\": \"ProofExpected\"}, {\"kind\": \"compare_bound_field\", \"ref\": \"RequestBinding\"}, {\"kind\": \"verify_registered_signature\", \"ref\": \"ProofVerified\"}, {\"kind\": \"emit_commit\", \"ref\": \"IssuerAuthorizationCommit\"}, {\"kind\": \"emit_commit\", \"ref\": \"RequestAgreementCommit\"}, {\"kind\": \"emit_commit\", \"ref\": \"ProofSingleAcceptanceCommit\"}]}\nDerived public key value declaration: {\"key_pair_id\": \"ClientKey\", \"output_ref\": \"CarriedClientKey\"}",
+  "requirement_semantic_plan": {
+    "schema_version": "sylph-tr.requirement-semantic-plan/3.0",
+    "protocol_id": "DpopCore_client_outbox",
+    "roles": [
+      {
+        "role_id": "AuthorizationServer"
+      },
+      {
+        "role_id": "Client"
+      },
+      {
+        "role_id": "ResourceServer"
+      }
+    ],
+    "base_values": [
+      {
+        "value_id": "issuer_id",
+        "kind": "agent",
+        "source": "public",
+        "source_role": null
+      },
+      {
+        "value_id": "client_id",
+        "kind": "agent",
+        "source": "public",
+        "source_role": null
+      },
+      {
+        "value_id": "resource_id",
+        "kind": "agent",
+        "source": "public",
+        "source_role": null
+      },
+      {
+        "value_id": "token_type",
+        "kind": "payload",
+        "source": "public",
+        "source_role": null
+      },
+      {
+        "value_id": "proof_type",
+        "kind": "payload",
+        "source": "public",
+        "source_role": null
+      },
+      {
+        "value_id": "scope_label",
+        "kind": "payload",
+        "source": "public",
+        "source_role": null
+      },
+      {
+        "value_id": "method",
+        "kind": "request",
+        "source": "initial",
+        "source_role": "Client",
+        "initialization": {
+          "policy": "repeatable",
+          "instance_scope": "transition",
+          "holders": [
+            "Client"
+          ]
+        }
+      },
+      {
+        "value_id": "uri",
+        "kind": "request",
+        "source": "initial",
+        "source_role": "Client",
+        "initialization": {
+          "policy": "repeatable",
+          "instance_scope": "transition",
+          "holders": [
+            "Client"
+          ]
+        }
+      },
+      {
+        "value_id": "token_nonce",
+        "kind": "nonce",
+        "source": "fresh",
+        "source_role": "AuthorizationServer"
+      },
+      {
+        "value_id": "server_nonce",
+        "kind": "nonce",
+        "source": "fresh",
+        "source_role": "ResourceServer"
+      },
+      {
+        "value_id": "jti",
+        "kind": "nonce",
+        "source": "fresh",
+        "source_role": "Client"
+      },
+      {
+        "value_id": "challenge_token_nonce",
+        "kind": "nonce",
+        "source": "received",
+        "source_role": "Client"
+      }
+    ],
+    "transcripts": [
+      {
+        "transcript_id": "TokenBodySent",
+        "components": [
+          "token_type",
+          "issuer_id",
+          "client_id",
+          "resource_id",
+          "scope_label",
+          "token_nonce"
+        ]
+      },
+      {
+        "transcript_id": "TokenExpectedEarly",
+        "components": [
+          "token_type",
+          "issuer_id",
+          "client_id",
+          "resource_id",
+          "scope_label",
+          "token_nonce"
+        ]
+      },
+      {
+        "transcript_id": "TokenExpectedFinal",
+        "components": [
+          "token_type",
+          "issuer_id",
+          "client_id",
+          "resource_id",
+          "scope_label",
+          "token_nonce"
+        ]
+      },
+      {
+        "transcript_id": "TokenWireSent",
+        "components": [
+          "TokenBodySent",
+          "IssuerSig"
+        ]
+      },
+      {
+        "transcript_id": "ClientWireExpected",
+        "components": [
+          "TokenBodySent",
+          "IssuerSig"
+        ]
+      },
+      {
+        "transcript_id": "ResourceWireExpected",
+        "components": [
+          "TokenBodySent",
+          "IssuerSig"
+        ]
+      },
+      {
+        "transcript_id": "ProofSent",
+        "components": [
+          "CarriedClientKey",
+          "proof_type",
+          "client_id",
+          "resource_id",
+          "method",
+          "uri",
+          "jti",
+          "server_nonce",
+          "SentAth"
+        ]
+      },
+      {
+        "transcript_id": "ProofExpected",
+        "components": [
+          "CarriedClientKey",
+          "proof_type",
+          "client_id",
+          "resource_id",
+          "method",
+          "uri",
+          "jti",
+          "server_nonce",
+          "ExpectedAth"
+        ]
+      }
+    ],
+    "authentications": [
+      {
+        "authentication_id": "IssuerAuth",
+        "kind": "signature",
+        "producer_role": "AuthorizationServer",
+        "verifier_role": "ResourceServer",
+        "message_ref": "TokenBodySent",
+        "evidence_ref": "IssuerSig",
+        "verified_ref": "TokenVerified",
+        "verification_trust_source": "registered",
+        "key_pair_id": "IssuerKey",
+        "key_initialization": "repeatable"
+      },
+      {
+        "authentication_id": "ProofAuth",
+        "kind": "signature",
+        "producer_role": "Client",
+        "verifier_role": "ResourceServer",
+        "message_ref": "ProofSent",
+        "evidence_ref": "ProofSig",
+        "verified_ref": "ProofVerified",
+        "verification_trust_source": "registered",
+        "key_pair_id": "ClientKey",
+        "key_initialization": "repeatable"
+      }
+    ],
+    "dh_exchanges": [],
+    "hash_bindings": [
+      {
+        "binding_id": "SentAthBinding",
+        "output_ref": "SentAth",
+        "input_ref": "TokenWireSent"
+      },
+      {
+        "binding_id": "ExpectedAthBinding",
+        "output_ref": "ExpectedAth",
+        "input_ref": "TokenWireSent"
+      }
+    ],
+    "shared_keys": [],
+    "messages": [
+      {
+        "message_id": "TokenDelivery",
+        "sender": "AuthorizationServer",
+        "receiver": "Client",
+        "fields": [
+          "token_nonce",
+          "TokenBodySent",
+          "IssuerSig",
+          "TokenWireSent"
+        ]
+      },
+      {
+        "message_id": "InitialAccess",
+        "sender": "Client",
+        "receiver": "ResourceServer",
+        "fields": [
+          "token_nonce",
+          "TokenBodySent",
+          "IssuerSig",
+          "TokenWireSent",
+          "method",
+          "uri"
+        ]
+      },
+      {
+        "message_id": "NonceChallenge",
+        "sender": "ResourceServer",
+        "receiver": "Client",
+        "fields": [
+          "token_nonce",
+          "server_nonce"
+        ]
+      },
+      {
+        "message_id": "ProofAccess",
+        "sender": "Client",
+        "receiver": "ResourceServer",
+        "fields": [
+          "jti",
+          "CarriedClientKey",
+          "ProofSent",
+          "ProofSig"
+        ]
+      }
+    ],
+    "states": [
+      {
+        "state_id": "ClientReady",
+        "owner": "Client",
+        "access_roles": [
+          "Client"
+        ],
+        "initial": true,
+        "lifecycle": "linear",
+        "fields": [
+          "method",
+          "uri"
+        ],
+        "initialization": "repeatable",
+        "initialization_scope": "global",
+        "session_ref": null
+      },
+      {
+        "state_id": "ClientPending",
+        "owner": "Client",
+        "access_roles": [
+          "Client"
+        ],
+        "initial": false,
+        "lifecycle": "linear",
+        "fields": [
+          "token_nonce",
+          "TokenBodySent",
+          "IssuerSig",
+          "TokenWireSent",
+          "method",
+          "uri"
+        ]
+      },
+      {
+        "state_id": "ResourceWindow",
+        "owner": "ResourceServer",
+        "access_roles": [
+          "ResourceServer"
+        ],
+        "initial": false,
+        "lifecycle": "linear",
+        "fields": [
+          "token_nonce",
+          "TokenBodySent",
+          "IssuerSig",
+          "TokenWireSent",
+          "method",
+          "uri",
+          "server_nonce"
+        ]
+      },
+      {
+        "state_id": "ClientProofOutbox",
+        "owner": "Client",
+        "access_roles": [
+          "Client"
+        ],
+        "initial": false,
+        "lifecycle": "linear",
+        "fields": [
+          "CarriedClientKey",
+          "jti",
+          "ProofSent",
+          "ProofSig"
+        ]
+      }
+    ],
+    "security_intents": [
+      {
+        "goal_id": "IssuerAuthorization",
+        "kind": "noninjective_agreement",
+        "claimant_role": "AuthorizationServer",
+        "verifier_role": "ResourceServer",
+        "verified_ref": "TokenVerified",
+        "session_ref": "token_nonce",
+        "agreement_fields": [
+          "issuer_id",
+          "client_id",
+          "resource_id",
+          "token_nonce",
+          "TokenBodySent"
+        ],
+        "acceptance_id": "IssuerAuthorizationAccept"
+      },
+      {
+        "goal_id": "RequestAgreement",
+        "kind": "noninjective_agreement",
+        "claimant_role": "Client",
+        "verifier_role": "ResourceServer",
+        "verified_ref": "ProofVerified",
+        "session_ref": "server_nonce",
+        "agreement_fields": [
+          "client_id",
+          "resource_id",
+          "method",
+          "uri",
+          "jti",
+          "server_nonce",
+          "TokenWireSent",
+          "CarriedClientKey",
+          "ProofSent"
+        ],
+        "acceptance_id": "RequestAgreementAccept"
+      },
+      {
+        "goal_id": "ProofSingleAcceptance",
+        "kind": "injective_agreement",
+        "claimant_role": "Client",
+        "verifier_role": "ResourceServer",
+        "verified_ref": "ProofVerified",
+        "session_ref": "server_nonce",
+        "agreement_fields": [
+          "client_id",
+          "resource_id",
+          "method",
+          "uri",
+          "jti",
+          "server_nonce",
+          "TokenWireSent",
+          "CarriedClientKey",
+          "ProofSent"
+        ],
+        "acceptance_id": "ProofSingleAcceptanceAccept"
+      }
+    ],
+    "threat_model": {
+      "network": "active_dolev_yao",
+      "compromises": []
+    },
+    "threat_assumptions": [
+      "Active Dolev-Yao network."
+    ],
+    "behavior_constraints": [
+      {
+        "constraint_id": "IssuerAuthorizationAccept",
+        "kind": "accept",
+        "role": "ResourceServer",
+        "goal_id": "IssuerAuthorization",
+        "state_id": "ResourceWindow",
+        "state_access": "consume_state",
+        "verified_refs": [
+          "TokenVerified",
+          "ProofVerified"
+        ],
+        "condition": "all_verified"
+      },
+      {
+        "constraint_id": "RequestAgreementAccept",
+        "kind": "accept",
+        "role": "ResourceServer",
+        "goal_id": "RequestAgreement",
+        "state_id": "ResourceWindow",
+        "state_access": "consume_state",
+        "verified_refs": [
+          "TokenVerified",
+          "ProofVerified"
+        ],
+        "condition": "all_verified"
+      },
+      {
+        "constraint_id": "ProofSingleAcceptanceAccept",
+        "kind": "accept",
+        "role": "ResourceServer",
+        "goal_id": "ProofSingleAcceptance",
+        "state_id": "ResourceWindow",
+        "state_access": "consume_state",
+        "verified_refs": [
+          "TokenVerified",
+          "ProofVerified"
+        ],
+        "condition": "all_verified"
+      },
+      {
+        "constraint_id": "ClientWireCheck",
+        "kind": "compare",
+        "role": "Client",
+        "left_ref": "ClientWireExpected",
+        "right_ref": "TokenWireSent",
+        "acceptance_id": null,
+        "input_message_id": "TokenDelivery"
+      },
+      {
+        "constraint_id": "ChallengeTokenCheck",
+        "kind": "compare",
+        "role": "Client",
+        "left_ref": "token_nonce",
+        "right_ref": "challenge_token_nonce",
+        "acceptance_id": null,
+        "input_message_id": "NonceChallenge"
+      },
+      {
+        "constraint_id": "EarlyIssuerRecord",
+        "kind": "compare",
+        "role": "ResourceServer",
+        "left_ref": "TokenExpectedEarly",
+        "right_ref": "TokenBodySent",
+        "acceptance_id": null,
+        "input_message_id": "InitialAccess"
+      },
+      {
+        "constraint_id": "ResourceWireCheck",
+        "kind": "compare",
+        "role": "ResourceServer",
+        "left_ref": "ResourceWireExpected",
+        "right_ref": "TokenWireSent",
+        "acceptance_id": null,
+        "input_message_id": "InitialAccess"
+      },
+      {
+        "constraint_id": "FinalIssuerRecord",
+        "kind": "compare",
+        "role": "ResourceServer",
+        "left_ref": "TokenExpectedFinal",
+        "right_ref": "TokenBodySent",
+        "acceptance_id": "IssuerAuthorizationAccept",
+        "input_message_id": null
+      },
+      {
+        "constraint_id": "RequestBinding",
+        "kind": "compare",
+        "role": "ResourceServer",
+        "left_ref": "ProofExpected",
+        "right_ref": "ProofSent",
+        "acceptance_id": "RequestAgreementAccept",
+        "input_message_id": null
+      },
+      {
+        "constraint_id": "TokenDeliverysend_message",
+        "kind": "message_occurrence",
+        "role": "AuthorizationServer",
+        "message_id": "TokenDelivery",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      {
+        "constraint_id": "TokenDeliveryreceive_message",
+        "kind": "message_occurrence",
+        "role": "Client",
+        "message_id": "TokenDelivery",
+        "direction": "receive_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": [
+          "token_nonce",
+          "TokenBodySent",
+          "IssuerSig",
+          "TokenWireSent"
+        ]
+      },
+      {
+        "constraint_id": "InitialAccesssend_message",
+        "kind": "message_occurrence",
+        "role": "Client",
+        "message_id": "InitialAccess",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      {
+        "constraint_id": "InitialAccessreceive_message",
+        "kind": "message_occurrence",
+        "role": "ResourceServer",
+        "message_id": "InitialAccess",
+        "direction": "receive_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": [
+          "token_nonce",
+          "TokenBodySent",
+          "IssuerSig",
+          "TokenWireSent",
+          "method",
+          "uri"
+        ]
+      },
+      {
+        "constraint_id": "NonceChallengesend_message",
+        "kind": "message_occurrence",
+        "role": "ResourceServer",
+        "message_id": "NonceChallenge",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      {
+        "constraint_id": "NonceChallengereceive_message",
+        "kind": "message_occurrence",
+        "role": "Client",
+        "message_id": "NonceChallenge",
+        "direction": "receive_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": [
+          "challenge_token_nonce",
+          "server_nonce"
+        ]
+      },
+      {
+        "constraint_id": "ProofAccesssend_message",
+        "kind": "message_occurrence",
+        "role": "Client",
+        "message_id": "ProofAccess",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      {
+        "constraint_id": "ProofAccessreceive_message",
+        "kind": "message_occurrence",
+        "role": "ResourceServer",
+        "message_id": "ProofAccess",
+        "direction": "receive_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": [
+          "jti",
+          "CarriedClientKey",
+          "ProofSent",
+          "ProofSig"
+        ]
+      }
+    ],
+    "modeling_abstractions": [
+      "Symbolic cryptography.",
+      "Authored three-role resource-access exercise referencing RFC 9449. Full standard equivalence is outside the stated source scope.",
+      "Trusted registered Client-role validation replaces per-token JWK thumbprints and dynamic public-key validation in this exercise.",
+      "The declared mandatory server window is a chosen exercise policy. A jti-indexed replay cache and numeric clock semantics are absent.",
+      "Request method and URI are explicit Client inputs. HTTP canonicalization, JOSE parsing and OAuth grant authorization are abstracted.",
+      "Every source goal remains a requirement with an unknown actual security result."
+    ],
+    "atomic_groups": [
+      {
+        "group_id": "IssueTokenAtomic",
+        "role": "AuthorizationServer",
+        "operations": [
+          {
+            "kind": "fresh_value",
+            "ref": "token_nonce"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "TokenBodySent"
+          },
+          {
+            "kind": "sign_registered",
+            "ref": "IssuerSig"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "TokenWireSent"
+          },
+          {
+            "kind": "emit_running",
+            "ref": "IssuerAuthorizationRunning"
+          },
+          {
+            "kind": "send_message",
+            "ref": "TokenDelivery"
+          }
+        ]
+      },
+      {
+        "group_id": "ClientStartAtomic",
+        "role": "Client",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "ref": "ClientReady"
+          },
+          {
+            "kind": "receive_message",
+            "ref": "TokenDelivery"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "ClientWireExpected"
+          },
+          {
+            "kind": "compare_bound_field",
+            "ref": "ClientWireCheck"
+          },
+          {
+            "kind": "create_state",
+            "ref": "ClientPending"
+          },
+          {
+            "kind": "send_message",
+            "ref": "InitialAccess"
+          }
+        ]
+      },
+      {
+        "group_id": "ResourceChallengeAtomic",
+        "role": "ResourceServer",
+        "operations": [
+          {
+            "kind": "receive_message",
+            "ref": "InitialAccess"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "TokenExpectedEarly"
+          },
+          {
+            "kind": "compare_bound_field",
+            "ref": "EarlyIssuerRecord"
+          },
+          {
+            "kind": "verify_registered_signature",
+            "ref": "TokenVerified"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "ResourceWireExpected"
+          },
+          {
+            "kind": "compare_bound_field",
+            "ref": "ResourceWireCheck"
+          },
+          {
+            "kind": "fresh_value",
+            "ref": "server_nonce"
+          },
+          {
+            "kind": "create_state",
+            "ref": "ResourceWindow"
+          },
+          {
+            "kind": "send_message",
+            "ref": "NonceChallenge"
+          }
+        ]
+      },
+      {
+        "group_id": "ClientProofPrepareAtomic",
+        "role": "Client",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "ref": "ClientPending"
+          },
+          {
+            "kind": "receive_message",
+            "ref": "NonceChallenge"
+          },
+          {
+            "kind": "fresh_value",
+            "ref": "jti"
+          },
+          {
+            "kind": "compare_bound_field",
+            "ref": "ChallengeTokenCheck"
+          },
+          {
+            "kind": "hash_value",
+            "ref": "SentAth"
+          },
+          {
+            "kind": "derive_public_key",
+            "ref": "CarriedClientKey"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "ProofSent"
+          },
+          {
+            "kind": "sign_registered",
+            "ref": "ProofSig"
+          },
+          {
+            "kind": "emit_running",
+            "ref": "RequestAgreementRunning"
+          },
+          {
+            "kind": "emit_running",
+            "ref": "ProofSingleAcceptanceRunning"
+          },
+          {
+            "kind": "create_state",
+            "ref": "ClientProofOutbox"
+          }
+        ]
+      },
+      {
+        "group_id": "ClientProofAtomic",
+        "role": "Client",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "ref": "ClientProofOutbox"
+          },
+          {
+            "kind": "send_message",
+            "ref": "ProofAccess"
+          }
+        ]
+      },
+      {
+        "group_id": "ResourceAcceptAtomic",
+        "role": "ResourceServer",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "ref": "ResourceWindow"
+          },
+          {
+            "kind": "receive_message",
+            "ref": "ProofAccess"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "TokenExpectedFinal"
+          },
+          {
+            "kind": "compare_bound_field",
+            "ref": "FinalIssuerRecord"
+          },
+          {
+            "kind": "verify_registered_signature",
+            "ref": "TokenVerified"
+          },
+          {
+            "kind": "hash_value",
+            "ref": "ExpectedAth"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "ProofExpected"
+          },
+          {
+            "kind": "compare_bound_field",
+            "ref": "RequestBinding"
+          },
+          {
+            "kind": "verify_registered_signature",
+            "ref": "ProofVerified"
+          },
+          {
+            "kind": "emit_commit",
+            "ref": "IssuerAuthorizationCommit"
+          },
+          {
+            "kind": "emit_commit",
+            "ref": "RequestAgreementCommit"
+          },
+          {
+            "kind": "emit_commit",
+            "ref": "ProofSingleAcceptanceCommit"
+          }
+        ]
+      }
+    ],
+    "public_key_values": [
+      {
+        "key_pair_id": "ClientKey",
+        "output_ref": "CarriedClientKey"
+      }
+    ]
+  },
+  "semantic_action_plan": {
+    "schema_version": "sylph-tr.semantic-action-plan/1.0",
+    "protocol_id": "DpopCore_client_outbox",
+    "steps": [
+      {
+        "step_id": "IssueToken",
+        "role": "AuthorizationServer",
+        "operations": [
+          {
+            "kind": "fresh_value",
+            "value_ref": "token_nonce"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "TokenBodySent",
+            "components": [
+              "token_type",
+              "issuer_id",
+              "client_id",
+              "resource_id",
+              "scope_label",
+              "token_nonce"
+            ]
+          },
+          {
+            "kind": "sign_registered",
+            "key_ref": "IssuerKeySigningPrivateKey",
+            "message_ref": "TokenBodySent",
+            "output_ref": "IssuerSig"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "TokenWireSent",
+            "components": [
+              "TokenBodySent",
+              "IssuerSig"
+            ]
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "IssuerAuthorizationRunning"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "TokenDelivery"
+          }
+        ]
+      },
+      {
+        "step_id": "ClientStart",
+        "role": "Client",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "state_id": "ClientReady"
+          },
+          {
+            "kind": "receive_message",
+            "message_id": "TokenDelivery"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "ClientWireExpected",
+            "components": [
+              "TokenBodySent",
+              "IssuerSig"
+            ]
+          },
+          {
+            "kind": "compare_bound_field",
+            "left_ref": "ClientWireExpected",
+            "right_ref": "TokenWireSent"
+          },
+          {
+            "kind": "create_state",
+            "state_id": "ClientPending"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "InitialAccess"
+          }
+        ]
+      },
+      {
+        "step_id": "ResourceChallenge",
+        "role": "ResourceServer",
+        "operations": [
+          {
+            "kind": "receive_message",
+            "message_id": "InitialAccess"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "TokenExpectedEarly",
+            "components": [
+              "token_type",
+              "issuer_id",
+              "client_id",
+              "resource_id",
+              "scope_label",
+              "token_nonce"
+            ]
+          },
+          {
+            "kind": "compare_bound_field",
+            "left_ref": "TokenExpectedEarly",
+            "right_ref": "TokenBodySent"
+          },
+          {
+            "kind": "verify_registered_signature",
+            "key_ref": "IssuerKeyVerificationKey",
+            "message_ref": "TokenExpectedEarly",
+            "signature_ref": "IssuerSig",
+            "output_ref": "TokenVerified"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "ResourceWireExpected",
+            "components": [
+              "TokenBodySent",
+              "IssuerSig"
+            ]
+          },
+          {
+            "kind": "compare_bound_field",
+            "left_ref": "ResourceWireExpected",
+            "right_ref": "TokenWireSent"
+          },
+          {
+            "kind": "fresh_value",
+            "value_ref": "server_nonce"
+          },
+          {
+            "kind": "create_state",
+            "state_id": "ResourceWindow"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "NonceChallenge"
+          }
+        ]
+      },
+      {
+        "step_id": "ClientProofPrepare",
+        "role": "Client",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "state_id": "ClientPending"
+          },
+          {
+            "kind": "receive_message",
+            "message_id": "NonceChallenge"
+          },
+          {
+            "kind": "fresh_value",
+            "value_ref": "jti"
+          },
+          {
+            "kind": "compare_bound_field",
+            "left_ref": "token_nonce",
+            "right_ref": "challenge_token_nonce"
+          },
+          {
+            "kind": "hash_value",
+            "input_ref": "TokenWireSent",
+            "output_ref": "SentAth"
+          },
+          {
+            "kind": "derive_public_key",
+            "key_ref": "ClientKeySigningPrivateKey",
+            "output_ref": "CarriedClientKey"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "ProofSent",
+            "components": [
+              "CarriedClientKey",
+              "proof_type",
+              "client_id",
+              "resource_id",
+              "method",
+              "uri",
+              "jti",
+              "server_nonce",
+              "SentAth"
+            ]
+          },
+          {
+            "kind": "sign_registered",
+            "key_ref": "ClientKeySigningPrivateKey",
+            "message_ref": "ProofSent",
+            "output_ref": "ProofSig"
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "RequestAgreementRunning"
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "ProofSingleAcceptanceRunning"
+          },
+          {
+            "kind": "create_state",
+            "state_id": "ClientProofOutbox"
+          }
+        ]
+      },
+      {
+        "step_id": "ClientProof",
+        "role": "Client",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "state_id": "ClientProofOutbox"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "ProofAccess"
+          }
+        ]
+      },
+      {
+        "step_id": "ResourceAccept",
+        "role": "ResourceServer",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "state_id": "ResourceWindow"
+          },
+          {
+            "kind": "receive_message",
+            "message_id": "ProofAccess"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "TokenExpectedFinal",
+            "components": [
+              "token_type",
+              "issuer_id",
+              "client_id",
+              "resource_id",
+              "scope_label",
+              "token_nonce"
+            ]
+          },
+          {
+            "kind": "compare_bound_field",
+            "left_ref": "TokenExpectedFinal",
+            "right_ref": "TokenBodySent"
+          },
+          {
+            "kind": "verify_registered_signature",
+            "key_ref": "IssuerKeyVerificationKey",
+            "message_ref": "TokenExpectedFinal",
+            "signature_ref": "IssuerSig",
+            "output_ref": "TokenVerified"
+          },
+          {
+            "kind": "hash_value",
+            "input_ref": "TokenWireSent",
+            "output_ref": "ExpectedAth"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "ProofExpected",
+            "components": [
+              "CarriedClientKey",
+              "proof_type",
+              "client_id",
+              "resource_id",
+              "method",
+              "uri",
+              "jti",
+              "server_nonce",
+              "ExpectedAth"
+            ]
+          },
+          {
+            "kind": "compare_bound_field",
+            "left_ref": "ProofExpected",
+            "right_ref": "ProofSent"
+          },
+          {
+            "kind": "verify_registered_signature",
+            "key_ref": "ClientKeyVerificationKey",
+            "message_ref": "ProofExpected",
+            "signature_ref": "ProofSig",
+            "output_ref": "ProofVerified",
+            "public_key_ref": "CarriedClientKey"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "IssuerAuthorizationCommit"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "RequestAgreementCommit"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "ProofSingleAcceptanceCommit"
+          },
+          {
+            "kind": "terminate"
+          }
+        ]
+      }
+    ]
+  }
+}

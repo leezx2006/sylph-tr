@@ -1,0 +1,373 @@
+{
+  "source_text": "SignedChallenge public pilot, revision 4\n\nAlice and Bob have public identities alice_id and bob_id. AliceAuthentication names Alice's signing key pair. Key registration is repeatable: each registration creates a fresh private key owned by Alice, binds its verification key to Alice through the trusted registration mechanism, and publishes that public key. No private key is ever compromised. The network is controlled by an active Dolev-Yao attacker who may observe, block, replay, and construct messages using known terms and the declared symbolic signature operations. No additional signature-forging capability is granted.\n\nBob creates a fresh challenge, stores it in PendingChallenge linear state owned and accessed only by Bob, and sends the challenge to Alice. Alice constructs auth_transcript as the ordered tuple (alice_id, bob_id, challenge), signs it using AliceAuthentication, emits a Running event for that tuple and its fields, and sends both the transcript and its signature to Bob.\n\nBob consumes the stored PendingChallenge exactly once. He reconstructs auth_transcriptLocalAtBob from the public identities and that stored challenge, requires it to equal the received auth_transcript, and verifies the signature using Alice's registered public key. Only then may Bob emit Commit for the same identities, challenge, and transcript and terminate.\n\nRequire an executable run reaching Bob's acceptance and injective agreement: every Bob Commit has a preceding matching Alice Running, and two distinct Bob Commits cannot share the same agreement fields. Registration and protocol rules may run repeatedly and concurrent sessions are permitted. This draft imposes no global session bound, no single-key-registration restriction, and no network scheduling restriction. Finite pilot executions are examples only; they do not establish an unbounded security theorem.\n\nThis is a public, hand-authored proposed requirement for human review. It is not a user confirmation, a generated model response, or a proof. The negative case keeps this requirement and the action plan unchanged and deliberately corrupts only the compiled target's state persistence to test the independent source-to-target gate.\n\nThe draft declares three atomic transitions: BobChallenge, AliceResponse, and BobAccept. Each transition keeps the actions described in its paragraph together. The payload comparison belongs to BobAccept and checks AuthenticationMessage.\n",
+  "requirement_semantic_plan": {
+    "schema_version": "sylph-tr.requirement-semantic-plan/3.0",
+    "protocol_id": "SignedChallenge",
+    "roles": [
+      {
+        "role_id": "Alice"
+      },
+      {
+        "role_id": "Bob"
+      }
+    ],
+    "base_values": [
+      {
+        "value_id": "alice_id",
+        "kind": "agent",
+        "source": "public",
+        "source_role": null
+      },
+      {
+        "value_id": "bob_id",
+        "kind": "agent",
+        "source": "public",
+        "source_role": null
+      },
+      {
+        "value_id": "challenge",
+        "kind": "challenge",
+        "source": "fresh",
+        "source_role": "Bob"
+      }
+    ],
+    "transcripts": [
+      {
+        "transcript_id": "auth_transcript",
+        "components": [
+          "alice_id",
+          "bob_id",
+          "challenge"
+        ]
+      },
+      {
+        "transcript_id": "auth_transcriptLocalAtBob",
+        "components": [
+          "alice_id",
+          "bob_id",
+          "challenge"
+        ]
+      }
+    ],
+    "authentications": [
+      {
+        "authentication_id": "AliceAuthentication",
+        "kind": "signature",
+        "producer_role": "Alice",
+        "verifier_role": "Bob",
+        "message_ref": "auth_transcript",
+        "evidence_ref": "alice_signature",
+        "verified_ref": "verified_auth",
+        "verification_trust_source": "registered",
+        "key_initialization": "repeatable",
+        "key_pair_id": "AliceAuthentication"
+      }
+    ],
+    "dh_exchanges": [],
+    "hash_bindings": [],
+    "messages": [
+      {
+        "message_id": "ChallengeMessage",
+        "sender": "Bob",
+        "receiver": "Alice",
+        "fields": [
+          "challenge"
+        ]
+      },
+      {
+        "message_id": "AuthenticationMessage",
+        "sender": "Alice",
+        "receiver": "Bob",
+        "fields": [
+          "auth_transcript",
+          "alice_signature"
+        ]
+      }
+    ],
+    "states": [
+      {
+        "state_id": "PendingChallenge",
+        "owner": "Bob",
+        "access_roles": [
+          "Bob"
+        ],
+        "lifecycle": "linear",
+        "initial": false,
+        "fields": [
+          "challenge"
+        ]
+      }
+    ],
+    "security_intents": [
+      {
+        "goal_id": "InjectiveAgreement",
+        "kind": "injective_agreement",
+        "agreement_fields": [
+          "alice_id",
+          "bob_id",
+          "challenge",
+          "auth_transcript"
+        ],
+        "verified_ref": "verified_auth",
+        "claimant_role": "Alice",
+        "verifier_role": "Bob",
+        "session_ref": "challenge",
+        "acceptance_id": "BobAcceptance"
+      }
+    ],
+    "threat_assumptions": [
+      "Dolev-Yao network attacker; long-term signing key is not compromised."
+    ],
+    "modeling_abstractions": [
+      "The registration channel is represented as trusted initial public-key binding."
+    ],
+    "threat_model": {
+      "network": "active_dolev_yao",
+      "compromises": []
+    },
+    "shared_keys": [],
+    "behavior_constraints": [
+      {
+        "constraint_id": "BobAcceptance",
+        "kind": "accept",
+        "role": "Bob",
+        "goal_id": "InjectiveAgreement",
+        "state_id": "PendingChallenge",
+        "state_access": "consume_state",
+        "verified_refs": [
+          "verified_auth"
+        ],
+        "condition": "all_verified"
+      },
+      {
+        "constraint_id": "ChallengeMessageSend",
+        "kind": "message_occurrence",
+        "role": "Bob",
+        "message_id": "ChallengeMessage",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      {
+        "constraint_id": "ChallengeMessageReceive",
+        "kind": "message_occurrence",
+        "role": "Alice",
+        "message_id": "ChallengeMessage",
+        "direction": "receive_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": [
+          "challenge"
+        ]
+      },
+      {
+        "constraint_id": "AuthenticationMessageSend",
+        "kind": "message_occurrence",
+        "role": "Alice",
+        "message_id": "AuthenticationMessage",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      {
+        "constraint_id": "AuthenticationMessageReceive",
+        "kind": "message_occurrence",
+        "role": "Bob",
+        "message_id": "AuthenticationMessage",
+        "direction": "receive_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": [
+          "auth_transcript",
+          "alice_signature"
+        ]
+      },
+      {
+        "constraint_id": "CompareExpectedPayload",
+        "kind": "compare",
+        "role": "Bob",
+        "left_ref": "auth_transcriptLocalAtBob",
+        "right_ref": "auth_transcript",
+        "acceptance_id": "BobAcceptance",
+        "input_message_id": "AuthenticationMessage"
+      }
+    ],
+    "atomic_groups": [
+      {
+        "group_id": "BobChallengeAtomic",
+        "role": "Bob",
+        "operations": [
+          {
+            "kind": "fresh_value",
+            "ref": "challenge"
+          },
+          {
+            "kind": "create_state",
+            "ref": "PendingChallenge"
+          },
+          {
+            "kind": "send_message",
+            "ref": "ChallengeMessage"
+          }
+        ]
+      },
+      {
+        "group_id": "AliceResponseAtomic",
+        "role": "Alice",
+        "operations": [
+          {
+            "kind": "receive_message",
+            "ref": "ChallengeMessage"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "auth_transcript"
+          },
+          {
+            "kind": "sign_registered",
+            "ref": "alice_signature"
+          },
+          {
+            "kind": "emit_running",
+            "ref": "InjectiveAgreementRunning"
+          },
+          {
+            "kind": "send_message",
+            "ref": "AuthenticationMessage"
+          }
+        ]
+      },
+      {
+        "group_id": "BobAcceptAtomic",
+        "role": "Bob",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "ref": "PendingChallenge"
+          },
+          {
+            "kind": "receive_message",
+            "ref": "AuthenticationMessage"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "auth_transcriptLocalAtBob"
+          },
+          {
+            "kind": "compare_bound_field",
+            "ref": "CompareExpectedPayload"
+          },
+          {
+            "kind": "verify_registered_signature",
+            "ref": "verified_auth"
+          },
+          {
+            "kind": "emit_commit",
+            "ref": "InjectiveAgreementCommit"
+          }
+        ]
+      }
+    ]
+  },
+  "semantic_action_plan": {
+    "schema_version": "sylph-tr.semantic-action-plan/1.0",
+    "protocol_id": "SignedChallenge",
+    "steps": [
+      {
+        "step_id": "BobChallenge",
+        "role": "Bob",
+        "operations": [
+          {
+            "kind": "fresh_value",
+            "value_ref": "challenge"
+          },
+          {
+            "kind": "create_state",
+            "state_id": "PendingChallenge"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "ChallengeMessage"
+          }
+        ]
+      },
+      {
+        "step_id": "AliceResponse",
+        "role": "Alice",
+        "operations": [
+          {
+            "kind": "receive_message",
+            "message_id": "ChallengeMessage"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "auth_transcript",
+            "components": [
+              "alice_id",
+              "bob_id",
+              "challenge"
+            ]
+          },
+          {
+            "kind": "sign_registered",
+            "key_ref": "AliceAuthenticationSigningPrivateKey",
+            "message_ref": "auth_transcript",
+            "output_ref": "alice_signature"
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "InjectiveAgreementRunning"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "AuthenticationMessage"
+          }
+        ]
+      },
+      {
+        "step_id": "BobAccept",
+        "role": "Bob",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "state_id": "PendingChallenge"
+          },
+          {
+            "kind": "receive_message",
+            "message_id": "AuthenticationMessage"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "auth_transcriptLocalAtBob",
+            "components": [
+              "alice_id",
+              "bob_id",
+              "challenge"
+            ]
+          },
+          {
+            "kind": "compare_bound_field",
+            "left_ref": "auth_transcriptLocalAtBob",
+            "right_ref": "auth_transcript"
+          },
+          {
+            "kind": "verify_registered_signature",
+            "key_ref": "AliceAuthenticationVerificationKey",
+            "message_ref": "auth_transcriptLocalAtBob",
+            "signature_ref": "alice_signature",
+            "output_ref": "verified_auth"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "InjectiveAgreementCommit"
+          },
+          {
+            "kind": "terminate"
+          }
+        ]
+      }
+    ]
+  }
+}

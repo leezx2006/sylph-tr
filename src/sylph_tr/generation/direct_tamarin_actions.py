@@ -65,14 +65,7 @@ class DirectDecision:
         }
 
 
-def contract_covered(state: DirectTamarinState) -> bool:
-    actions = {
-        (occurrence.signature.fact_id, occurrence.signature.arity)
-        for occurrence in state.committed_facts
-        if occurrence.position is RulePosition.ACTION
-        and occurrence.signature.kind is FactKind.ORDINARY
-    }
-    return all((row.fact_id, row.arity) in actions for row in state.required_actions)
+from sylph_tr.domain.msr_state import contract_covered
 
 
 def ready_to_finish(state: DirectTamarinState) -> bool:

@@ -36,6 +36,7 @@ def test_pilot_freezes_five_positive_and_five_negative_cases_without_answers() -
     negatives = [row for row in cases if row["expected"] == "rejected_before_tamarin"]
 
     assert len(cases) == 10
+    assert {case["case_set_version"] for case in cases} == {"2.0-explicit-semantics-20261016"}
     assert len(positives) == 5
     assert len(negatives) == 5
     assert len({row["case_id"] for row in cases}) == 10
@@ -43,6 +44,23 @@ def test_pilot_freezes_five_positive_and_five_negative_cases_without_answers() -
         assert "semantic_action_plan" not in case
         assert "model_spthy" not in case
         assert "reference_model" not in case
+
+
+def test_pilot_preserves_existing_evidence_before_tool_inspection(tmp_path, monkeypatch) -> None:
+    from types import SimpleNamespace
+    from tools.evaluation import run_signature_operator_search_pilot as cli
+    existing = tmp_path / "existing"
+    existing.mkdir()
+    report = existing / "REPORT.json"
+    original = b'{"frozen":true}'
+    report.write_bytes(original)
+    monkeypatch.setattr(cli, "parse_args", lambda: SimpleNamespace(artifact_dir=existing))
+    def forbidden(*args, **kwargs):
+        raise AssertionError("existing evidence must be refused before any external inspection")
+    monkeypatch.setattr(cli, "_tamarin_metadata", forbidden)
+    with pytest.raises(SystemExit, match="existing experiment evidence is preserved"):
+        cli.main()
+    assert report.read_bytes() == original
 
 
 def test_all_positive_pilot_cases_are_synthesized_by_operator_search() -> None:
@@ -432,7 +450,28 @@ def test_signer_origin_witness_can_be_well_typed_without_certifying_replay_safet
         signature_goal=goal, operator_composition=composition, evaluator="goal-reviewer"
     )
     assert fidelity["checks"]["cryptographic_bindings_preserved"] is True
-    assert fidelity["passed"] is False  # No linear verifier continuation; not a security proof.
+    # The current scheduler supplies the verifier's linear continuation. Its
+    # finite replay review can pass without certifying any Tamarin property.
+    verifier_states = [
+        state for state in composition["augmented_requirement_environment"]["states"]
+        if state["owner"] == goal["verifier"] and state["persistent"] is False
+    ]
+    assert verifier_states
+    for state in verifier_states:
+        for kind in ("create_state", "consume_state"):
+            assert any(
+                step["role"] == goal["verifier"]
+                and {"kind": kind, "state_id": state["id"]} in step["operations"]
+                for step in composition["semantic_action_plan"]["steps"]
+            )
+    assert fidelity["checks"]["state_lifecycle_preserved"] is True
+    assert fidelity["passed"] is True, fidelity["violations"]
+    assert composition["proof_authority"] == "none"
+    assert fidelity["evidence"]["natural_language_reviewed"] is False
+    assert fidelity["review_scope"] == "structured_signature_goal_to_candidate_not_natural_language_review"
+    assert fidelity["evidence"]["state_schedule_review"]["scope"] == (
+        "finite_rule_local_state_and_provenance_replay_not_trace_refinement"
+    )
 
 
 def test_goal_review_accepts_optional_signed_field_without_expanding_agreement_claim():

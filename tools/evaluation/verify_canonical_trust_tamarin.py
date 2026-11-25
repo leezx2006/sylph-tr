@@ -38,6 +38,7 @@ def prepare_fixtures(timeout: int, *, authentication_evidence: bool = False) -> 
     if type(timeout) is not int or not 10 <= timeout <= 86400:
         raise ValueError("timeout must be an integer between 10 and 86400")
     from unit.test_semantic_action_plan import base_environment, base_plan
+    from current_requirements import current_import_fixture
     from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan, validate_requirement_environment
     from sylph_tr.generation.protocol_document_contract import DOCUMENT_CONTRACT_VERSION, frozen_document_model_admission
     from sylph_tr.hashing import text_sha256
@@ -63,8 +64,12 @@ def prepare_fixtures(timeout: int, *, authentication_evidence: bool = False) -> 
             + ("Bob's stored challenge is persistent and may be read repeatedly. " if replay
                else "Bob consumes the stored challenge exactly once. ")
             + "Check honest executability and injective agreement under uncompromised signing keys "
-            "and a Dolev-Yao-controlled network. Do not repair or redesign this fixed model."
+            "and a Dolev-Yao-controlled network. Alice key registration is repeatable. "
+            "Do not repair or redesign this fixed model."
         )
+        environment = dict(validate_requirement_environment(current_import_fixture(environment, source,
+            state_access='read_persistent_state' if replay else 'consume_state')).normalized)
+        environment['source_semantics']['task_mode'] = 'model_existing'
         document = {
             "schema_version": DOCUMENT_CONTRACT_VERSION, "protocol_id": environment["protocol_id"],
             "task_mode": "model_existing",
@@ -91,6 +96,7 @@ def prepare_fixtures(timeout: int, *, authentication_evidence: bool = False) -> 
         if compile_semantic_action_plan(candidate, environment)["compiled_protocol"]["property_ast"] != fixed_properties:
             raise ValueError("development mutation changed the frozen Property AST")
         tasks[name] = {"natural_language": source, "requirement_environment": deepcopy(environment),
+            "task_mode": "model_existing", "document_contract": deepcopy(document),
             "threat_model": {"network": "Dolev-Yao adversary", "signing_keys": "uncompromised",
                 "identities": "fixed public constants", "sessions": "unbounded symbolic sessions"},
             "property_ast": deepcopy(fixed_properties), "review_scope": ["exact development source and root-bound ASTs",

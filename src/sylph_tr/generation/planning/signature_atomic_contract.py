@@ -8,9 +8,9 @@ application is deliberately NOT permission to execute or a security proof.
 from copy import deepcopy
 from typing import Any, Mapping
 
-from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
-from sylph_tr.generation.planning.semantic_action_plan import SemanticActionError
-from sylph_tr.generation.planning.semantic_action_plan import validate_requirement_environment
+from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.requirements.semantic_action_environment import validate_requirement_environment
 
 SIGNATURE_TYPED_CONTRACT_VERSION = "sylph-tr.signature-atomic-operator/4.0"
 SOURCES = ["initial_knowledge", "freshly_generated", "received_from_network", "loaded_from_state",

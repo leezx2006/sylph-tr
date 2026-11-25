@@ -70,3 +70,22 @@ test('verification choice sends separately stated context and rejects a mismatch
   assert.equal(wire.patches.length,1);assert.equal(wire.patches[0].target,relation.target);
   assert.throws(()=>review.requirementChoiceRequest(d,d.review_items[1],'V','answer',{...context,producer_role:'Alice'}));
 });
+
+test('same-value user reconfirmation remains available while generic and model field edits stay locked',()=>{
+  const d=draft();
+  const context={verifier_role:'Alice',producer_role:'Bob',kind:'signature',message_ref:'Payload',state_id:'Pending'};
+  const item=d.review_items[1];
+  item.candidates=[{...candidate,structurally_compatible:true}];
+  item.diagnostics=[{...relation,code:'review.choice_dependency_changed'}];
+  d.editable_fields.find(f=>f.target===relation.target).value='V';
+  d.correction_fields=[];
+  assert.throws(()=>review.requirementLocalPatchRequest(d,{[relation.target]:'V'},d.input.natural_language,'Demo','','new answer','model_existing'));
+  const wire=review.requirementChoiceRequest(d,item,'V','I explicitly reconfirm the current relation.',context);
+  assert.equal(wire.draft_sha256,d.draft_sha256);
+  assert.equal(wire.issue_decisions[0].decision,'confirm_choice');
+  assert.deepEqual(wire.patches,[{target:relation.target,value:'V',source_quotes:[],supplement_quotes:['I explicitly reconfirm the current relation.']}]);
+  assert.equal(wire.confirm_model_calls,undefined);
+  assert.throws(()=>review.requirementChoiceRequest({...d,status:'resolved_requires_fidelity_review'},item,'V','answer',context));
+  item.diagnostics=[relation];
+  assert.throws(()=>review.requirementChoiceRequest(d,item,'V','answer',context));
+});

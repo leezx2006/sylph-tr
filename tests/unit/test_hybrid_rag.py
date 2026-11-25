@@ -83,7 +83,7 @@ class HybridRagTests(unittest.TestCase):
             "max_total_hits": 8,
         }
         disabled = self.retriever.retrieve(**request, graph_enabled=False)
-        enabled = self.retriever.retrieve(**request, graph_rerank=True)
+        enabled = self.retriever.retrieve(**request, graph_enabled=True, graph_rerank=True)
         disabled_order = [row["chunk_id"] for row in disabled["hits"]]
         enabled_order = [row["chunk_id"] for row in enabled["hits"]]
 

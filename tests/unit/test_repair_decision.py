@@ -316,7 +316,7 @@ class RepairDecisionTests(unittest.TestCase):
 
     def test_diff_gate_rejects_property_weakening(self) -> None:
         from sylph_tr.generation import compile_property_ast
-        from tests.test_property_ast import property_document, protocol_ir
+        from unit.test_property_ast import property_document, protocol_ir
 
         ir = protocol_ir()
         document = property_document()

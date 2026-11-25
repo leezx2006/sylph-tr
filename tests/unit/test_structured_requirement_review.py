@@ -22,13 +22,16 @@ def semantic_proposal():
     # Current review contract requires semantic initialization to be explicit.
     plan['authentications'][0].update(key_pair_id='AliceAuthentication', key_initialization='repeatable')
     plan['messages'][1]['fields'] = ['auth_transcript', 'alice_signature']
-    for row in plan['security_intents']:
-        row.pop('claimant_role', None)
-        row.pop('verifier_role', None)
+    next(r for r in plan['behavior_constraints'] if r.get('message_id') == 'AuthenticationMessage'
+         and r.get('direction') == 'receive_message')['receive_fields'] = ['auth_transcript', 'alice_signature']
+    # This fixture receives the transcript and verifies that input. A local
+    # reconstruction/comparison is a separate source declaration (see the
+    # existing-review handoff fixture), never an automatic strengthening.
+    plan['atomic_groups'][-1]['operations']=[o for o in plan['atomic_groups'][-1]['operations'] if o['kind']!='build_transcript']
     # Relations use existing IDs, not JSON array offsets or a new protocol DSL.
     identities = {'roles': 'role_id', 'base_values': 'value_id', 'transcripts': 'transcript_id',
                   'authentications': 'authentication_id', 'messages': 'message_id',
-                  'states': 'state_id', 'security_intents': 'goal_id'}
+                  'states': 'state_id', 'security_intents': 'goal_id', 'shared_keys': 'key_id', 'behavior_constraints': 'constraint_id','atomic_groups':'group_id'}
     provenance = [{'target': f'{group}/{row[key]}', 'quotes': [SOURCE]}
                   for group, key in identities.items() for row in plan[group]]
     provenance += [{'target': group, 'quotes': [SOURCE]} for group in ('threat_assumptions', 'modeling_abstractions')]
@@ -85,9 +88,12 @@ def test_mac_certificate_trust_is_not_silently_dropped_by_legacy_elaborator():
     proposal = semantic_proposal()
     proposal['semantic_plan']['authentications'][0].update(kind='mac', verification_trust_source='certificate')
     proposal['semantic_plan']['authentications'][0].pop('key_initialization', None)
-    result = confirm(build_outline(review_request(), proposal))
-    assert result['status'] == 'unsupported_semantics'
-    assert result['generation_input'] is None
+    proposal['semantic_plan']['authentications'][0].pop('key_pair_id', None)
+    draft = build_outline(review_request(), proposal)
+    assert draft['status'] == 'unsupported_semantics'
+    assert draft['ready_to_resolve'] is False
+    with pytest.raises(ValueError, match='unsupported_semantics'):
+        confirm(draft)
 
 
 def test_existing_protocol_requires_document_contract_not_design_search():

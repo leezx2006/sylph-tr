@@ -45,8 +45,8 @@ from sylph_tr.generation import (
 )
 from sylph_tr.hashing import canonical_sha256
 from sylph_tr.rag.graphrag import DeterministicGraphRag
-from tests.test_test_time_search import BASE as SEARCH_BASE, IR as SEARCH_IR, PLAN as SEARCH_PLAN, passed as search_gate, report as search_report, rule_patch
-from tests.test_protocol_dsl import challenge_response
+from unit.test_test_time_search import BASE as SEARCH_BASE, IR as SEARCH_IR, PLAN as SEARCH_PLAN, passed as search_gate, report as search_report, rule_patch
+from unit.test_protocol_dsl import challenge_response
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -116,7 +116,7 @@ class BenchmarkApiTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temp:
             expected = (
-                Path(temp) / "src" / "sylph_tr" / "benchmark" / "server.py"
+                Path(temp) / "src" / "sylph_tr" / "runtime" / "api" / "server.py"
             )
             expected.parent.mkdir(parents=True)
             expected.write_text("# stale or unrelated server\n", encoding="utf-8")
@@ -142,6 +142,16 @@ class BenchmarkApiTests(unittest.TestCase):
             )
             cls.tamarin.chmod(0o755)
 
+        # This class tests HTTP control flow with an explicitly synthetic
+        # version response. The fake executable itself remains not-ready in
+        # the dedicated real version-probe boundary tests.
+        from sylph_tr.benchmark import server as api
+        original_version=api.get_tamarin_version
+        versions=patch.object(api, 'get_tamarin_version', side_effect=lambda path:
+            'tamarin-prover 1.12.0 (synthetic HTTP fixture)' if Path(path).resolve()==cls.tamarin.resolve()
+            else original_version(path))
+        versions.start()
+        cls.addClassCleanup(versions.stop)
         runtime = BenchmarkApiRuntime(
             repository_root=ROOT,
             cases_path=SMOKE_CASE,
@@ -201,6 +211,30 @@ class BenchmarkApiTests(unittest.TestCase):
         except HTTPError as exc:
             response = exc
         return response.status, json.loads(response.read()), response.headers
+
+    @contextmanager
+    def offline_forwarding_worker(self, runtime):
+        """Exercise deprecated-route forwarding without dispatching a model.
+
+        The retired search hook is no longer the canonical worker's port.
+        Keep the actual queued entry replaced until its task has exited.
+        """
+        original = runtime._execute_generation_workflow
+        calls = []
+        def worker(workflow_id, cancel_event):
+            calls.append(workflow_id)
+            runtime._update_workflow_job(workflow_id, state="cancelled")
+        runtime._execute_generation_workflow = worker
+        try:
+            yield calls
+        finally:
+            deadline = time.monotonic() + 10
+            while runtime._task_executor.stats()["tracked"] and time.monotonic() < deadline:
+                time.sleep(.01)
+            active = runtime._task_executor.stats()["tracked"]
+            if not active:
+                runtime._execute_generation_workflow = original
+            self.assertFalse(active, "forwarding fixture still active; real worker remains disabled")
 
     @contextmanager
     def secured_server(self, **security_options):
@@ -281,8 +315,10 @@ class BenchmarkApiTests(unittest.TestCase):
             payload["capabilities"]["verifier_guided_beam_search"],
             payload["capabilities"]["status_matrix"]["verifier_guided_test_time_search"]["functionally_verified"],
         )
-        self.assertFalse(payload["capabilities"]["status_matrix"]["local_adapter_generation"]["supported"])
-        self.assertEqual(payload["generation_provider"]["adapter_claim_status"], "not_a_production_capability")
+        self.assertTrue(payload["capabilities"]["status_matrix"]["local_adapter_generation"]["supported"])
+        self.assertFalse(payload["capabilities"]["status_matrix"]["local_adapter_generation"]["functionally_verified"])
+        self.assertFalse(payload["generation_provider"]["adapter_loaded"])
+        self.assertEqual(payload["generation_provider"]["adapter_claim_status"], "integrated_candidate_provider_not_protocol_acceptance")
         self.assertTrue(payload["capabilities"]["typed_hash_bound_patches"])
         self.assertTrue(payload["capabilities"]["langgraph_runtime"])
         self.assertTrue(payload["capabilities"]["obligation_guided_generation"])
@@ -994,6 +1030,50 @@ class BenchmarkApiTests(unittest.TestCase):
             finally:
                 runtime.close()
 
+    def test_unenforced_wsl_memory_disables_prover_capabilities(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            launcher = Path(temp) / "tamarin-wsl.cmd"
+            launcher.write_text("offline fixture", encoding="utf-8")
+            runtime = BenchmarkApiRuntime(repository_root=ROOT, cases_path=SMOKE_CASE,
+                                          artifacts_root=Path(temp) / "artifacts", tamarin=str(launcher))
+            runtime._rag = self.DeterministicRag()
+            try:
+                with patch("sylph_tr.benchmark.server.resolve_tamarin_binary", return_value=str(launcher)), \
+                        patch("sylph_tr.benchmark.server.get_tamarin_version", return_value="tamarin-prover 1.12.0"), \
+                        patch("sylph_tr.benchmark.server.execution_runtime_identity", return_value={
+                            "backend": "wsl-linux-supervisor", "memory_limit_enforced": False}):
+                    status, payload = runtime.health()
+                    self.assertEqual(status, 503)
+                    check = payload["checks"]["tamarin"]
+                    self.assertTrue(check["installed"])
+                    self.assertFalse(check["ready"])
+                    self.assertEqual(check["blockers"][0]["code"], "tamarin.runtime.memory_limit_unsupported")
+                    for capability in ("run_benchmark", "candidate_upload", "generic_check", "synchronous_tamarin_in_loop"):
+                        self.assertFalse(payload["capabilities"][capability], capability)
+                    with self.assertRaisesRegex(RuntimeError, "unsupported memory"):
+                        runtime._require_capability("generic_check")
+            finally:
+                runtime.close()
+
+    def test_wsl_memory_probe_errors_are_not_ready(self) -> None:
+        from sylph_tr.runtime.api.runtime_readiness import _tamarin_readiness
+        ports = SimpleNamespace(resolve_tamarin_binary=lambda _value: "tamarin-wsl.cmd",
+                                get_tamarin_version=lambda _path: "tamarin-prover 1.12.0",
+                                _sha256_file=lambda _path: "a" * 64,
+                                execution_runtime_identity=lambda _path: (_ for _ in ()).throw(ValueError("probe unknown")))
+        check = _tamarin_readiness(SimpleNamespace(tamarin="tamarin-wsl.cmd"), _ports=ports)
+        self.assertFalse(check["ready"])
+        self.assertTrue(check["installed"])
+        self.assertIn("probe unknown", check["message"])
+
+    def test_verified_wsl_memory_guard_keeps_ready(self) -> None:
+        from sylph_tr.runtime.api.runtime_readiness import _tamarin_readiness
+        ports = SimpleNamespace(resolve_tamarin_binary=lambda _value: "tamarin-wsl.cmd",
+                                get_tamarin_version=lambda _path: "tamarin-prover 1.12.0",
+                                _sha256_file=lambda _path: "a" * 64,
+                                execution_runtime_identity=lambda _path: {"memory_limit_enforced": True})
+        self.assertTrue(_tamarin_readiness(SimpleNamespace(tamarin="tamarin-wsl.cmd"), _ports=ports)["ready"])
+
     def test_release_identity_verifies_manifest_and_detects_source_drift(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -1384,10 +1464,12 @@ class BenchmarkApiTests(unittest.TestCase):
             self.assertEqual(job.result, original_result)
             snapshot_path = root / "generation-workflows" / workflow_id / "workflow.json"
             snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
-            # Historical closure is readable, but no longer grants a current
-            # strict success even before the deliberately injected drift.
-            self.assertEqual(snapshot["state"], "rejected")
+            # Execution state is historical; the current independent verdict
+            # must already deny strict acceptance before any injected drift.
+            self.assertEqual(snapshot["state"], "succeeded")
+            self.assertEqual(snapshot["execution_state"], "succeeded")
             self.assertFalse(snapshot["accepted"])
+            self.assertFalse(snapshot["strict_acceptance"]["passed"])
             self.assertEqual(snapshot["acceptance_status"], "legacy_unverified")
             snapshot["model_spthy"] += "// drift"
             snapshot_path.write_text(json.dumps(snapshot), encoding="utf-8")
@@ -1413,9 +1495,11 @@ class BenchmarkApiTests(unittest.TestCase):
                 self.assertEqual(public["model_spthy"], model + "// drift")
                 self.assertEqual(public["bound_ir"], bound)
                 self.assertEqual(snapshot_path.read_bytes(), drifted_snapshot_bytes)
-                # Rejection predates the recovery hash check, so an invented
-                # hash-mismatch diagnostic would misdescribe the evidence.
-                self.assertIsNone(restored.error)
+                # Recovery sees the old succeeded execution state and rejects
+                # reuse without current bound evidence. It never recertifies
+                # the tampered bytes or rewrites the historical snapshot.
+                self.assertIn("workflow recovery rejected", restored.error)
+                self.assertFalse(public["strict_acceptance"]["passed"])
             finally:
                 restored_runtime.close()
 
@@ -1543,11 +1627,17 @@ end
             timeout_seconds=10,
             lemma_names=["authentication"],
         )
-        self.assertEqual(report["return_code"], 0)
+        # This targeted call proves the requested property only. With no
+        # execution witness requested, the generic aggregate stays unknown;
+        # it must not be promoted to a complete successful verification.
+        self.assertEqual(report["return_code"], 2, report)
         metadata = report["summary"]["metadata"]
         self.assertEqual(metadata["targeted_lemmas"], ["authentication"])
         stages = report["results"][0]["stages"]
+        self.assertEqual(report["results"][0]["overall_outcome"], "unknown")
+        self.assertEqual(stages[1]["outcome"], "unknown")
         self.assertEqual(stages[1]["details"]["obligations"], [])
+        self.assertEqual(stages[2]["outcome"], "passed")
         self.assertEqual(
             [item["lemma"] for item in stages[2]["details"]["obligations"]],
             ["authentication"],
@@ -2119,6 +2209,7 @@ end
             }
 
         runtime._call_deepseek_chat = fake_deepseek_chat
+        forwarded_workflow_id = None
         try:
             status, completed, _ = self.request(
                 f"/api/generation-requests/{request_id}/deepseek-run",
@@ -2130,8 +2221,28 @@ end
                 },
                 client_header=True,
             )
+            forwarded_workflow_id = completed.get("workflow_id")
+            if forwarded_workflow_id:
+                # The route returns before its canonical worker completes.
+                # Keep the test provider installed until this worker exits;
+                # restoring it at 202 leaks calls into subsequent tests.
+                deadline = time.monotonic() + 10
+                while runtime._task_executor.is_active(f"workflow:{forwarded_workflow_id}"):
+                    self.assertLess(time.monotonic(), deadline, "forwarded fixture workflow did not finish")
+                    time.sleep(0.01)
         finally:
-            runtime._call_deepseek_chat = original
+            active = bool(forwarded_workflow_id and runtime._task_executor.is_active(f"workflow:{forwarded_workflow_id}"))
+            if active:
+                # Only this test's newly created workflow is cancelled. Keep
+                # the fake installed during cleanup, including failure paths.
+                runtime.cancel_generation_workflow(forwarded_workflow_id)
+                deadline = time.monotonic() + 10
+                while runtime._task_executor.is_active(f"workflow:{forwarded_workflow_id}") and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                active = runtime._task_executor.is_active(f"workflow:{forwarded_workflow_id}")
+            if not active:
+                runtime._call_deepseek_chat = original
+            self.assertFalse(active, "fixture worker survived cleanup; real provider remains disabled")
         self.assertEqual(status, 202)
         self.assertTrue(completed["deprecated"])
         self.assertTrue(completed["forwarded"])
@@ -2222,25 +2333,27 @@ end
                 },
             }
 
-        runtime._verifier_guided_test_time_search_result = deterministic_search
-        try:
-            status, completed, _ = self.request(
-                f"/api/generation-requests/{created['request_id']}/deepseek-run",
-                method="POST",
-                payload={
-                    "reasoning_mode": "verifier_guided_search",
-                    "beam_width": 2,
-                    "candidates_per_node": 1,
-                    "max_depth": 2,
-                    "max_model_calls": 3,
-                    "max_tamarin_calls": 3,
-                    "max_wall_seconds": 30,
-                    "per_tamarin_timeout": 7,
-                },
-                client_header=True,
-            )
-        finally:
-            runtime._verifier_guided_test_time_search_result = original
+        with self.offline_forwarding_worker(runtime) as forwarded_calls:
+            runtime._verifier_guided_test_time_search_result = deterministic_search
+            try:
+                status, completed, _ = self.request(
+                    f"/api/generation-requests/{created['request_id']}/deepseek-run",
+                    method="POST",
+                    payload={
+                        "reasoning_mode": "verifier_guided_search",
+                        "beam_width": 2,
+                        "candidates_per_node": 1,
+                        "max_depth": 2,
+                        "max_model_calls": 3,
+                        "max_tamarin_calls": 3,
+                        "max_wall_seconds": 30,
+                        "per_tamarin_timeout": 7,
+                    },
+                    client_header=True,
+                )
+            finally:
+                runtime._verifier_guided_test_time_search_result = original
+        self.assertEqual(forwarded_calls, [completed["workflow_id"]])
         self.assertEqual(status, 202)
         self.assertTrue(completed["forwarded"])
         self.assertEqual(completed["strategy"], "verifier_guided_search")
@@ -2312,23 +2425,25 @@ end
                 },
             }
 
-        runtime._verifier_guided_test_time_search_result = deterministic_timeout
-        try:
-            status, completed, _ = self.request(
-                f"/api/generation-requests/{created['request_id']}/deepseek-run",
-                method="POST",
-                payload={
-                    "reasoning_mode": "verifier_guided_search",
-                    "candidates_per_node": 1,
-                    "max_model_calls": 1,
-                    "max_tamarin_calls": 2,
-                    "max_wall_seconds": 10,
-                    "per_tamarin_timeout": 5,
-                },
-                client_header=True,
-            )
-        finally:
-            runtime._verifier_guided_test_time_search_result = original
+        with self.offline_forwarding_worker(runtime) as forwarded_calls:
+            runtime._verifier_guided_test_time_search_result = deterministic_timeout
+            try:
+                status, completed, _ = self.request(
+                    f"/api/generation-requests/{created['request_id']}/deepseek-run",
+                    method="POST",
+                    payload={
+                        "reasoning_mode": "verifier_guided_search",
+                        "candidates_per_node": 1,
+                        "max_model_calls": 1,
+                        "max_tamarin_calls": 2,
+                        "max_wall_seconds": 10,
+                        "per_tamarin_timeout": 5,
+                    },
+                    client_header=True,
+                )
+            finally:
+                runtime._verifier_guided_test_time_search_result = original
+        self.assertEqual(forwarded_calls, [completed["workflow_id"]])
         self.assertEqual(status, 202)
         self.assertTrue(completed["forwarded"])
         self.assertFalse(completed["accepted"])
@@ -2342,7 +2457,7 @@ end
     def test_verifier_cache_fingerprint_binds_version_timeout_and_binary(self) -> None:
         fake_binary = Path(self.tamarin)
         with patch("sylph_tr.benchmark.server.resolve_tamarin_binary", return_value=fake_binary), patch(
-            "sylph_tr.benchmark.server.get_tamarin_version", return_value="Tamarin 1.12.0"
+            "sylph_tr.benchmark.server.get_tamarin_version", return_value="tamarin-prover 1.12.0"
         ):
             first = verifier_cache_fingerprint(
                 str(fake_binary), timeout_seconds=5, extra_args=("--flag",), scope="test"
@@ -2351,7 +2466,7 @@ end
                 str(fake_binary), timeout_seconds=6, extra_args=("--flag",), scope="test"
             )
         with patch("sylph_tr.benchmark.server.resolve_tamarin_binary", return_value=fake_binary), patch(
-            "sylph_tr.benchmark.server.get_tamarin_version", return_value="Tamarin 1.13.0"
+            "sylph_tr.benchmark.server.get_tamarin_version", return_value="tamarin-prover 1.13.0"
         ):
             version_changed = verifier_cache_fingerprint(
                 str(fake_binary), timeout_seconds=5, extra_args=("--flag",), scope="test"
@@ -2744,7 +2859,9 @@ end
 
         with self.secured_server() as (base_url, runtime), patch(
             "sylph_tr.benchmark.server.CodexCliProvider", FakeCodexProvider
-        ), patch.object(LeanKernelClient, "discover", return_value=Kernel()):
+        ), patch.object(LeanKernelClient, "discover", return_value=Kernel()), patch.object(
+            runtime, "_codex_app_readiness", return_value={"ready": True}
+        ):
             runtime._rag = SimpleNamespace(retrieve=lambda **kwargs: {
                 "schema_version": "test/1.0", "retriever": "fake", "corpus_hash": "c" * 64,
                 "hits": [{"chunk_id": "safe", "source_path": "knowledge/safe", "source_sha256": "a" * 64, "text": "safe", "governance": {"generation_allowed": True}}],
@@ -2784,6 +2901,24 @@ end
         self.assertEqual(current["metrics"]["lean_checks"], 2)
         self.assertEqual(len(current["model_call_records"]), len(proposals_list))
         self.assertTrue(all(row["provider"] == "codex_app_cli" for row in current["model_call_records"]))
+
+    def test_direct_generation_codex_not_ready_blocks_before_provider(self) -> None:
+        with self.secured_server() as (base_url, runtime), patch.object(
+            runtime, "_codex_app_readiness", return_value={"ready": False}
+        ), patch("sylph_tr.benchmark.server.CodexCliProvider",
+                 side_effect=AssertionError("unready provider must not execute")) as provider:
+            status, current, _ = self.raw_request(
+                base_url, "/api/direct-generation-workflows", method="POST",
+                payload={"theory_name": "UnavailableCodex",
+                         "natural_language": "Emit Completed when the run completes.",
+                         "required_actions": [{"name": "Completed", "arity": 0}],
+                         "security_properties": ["authentication"], "max_model_calls": 1,
+                         "provider": "codex_app_cli", "model": "gpt-5.6-sol",
+                         "reasoning_effort": "low", "paid_provider_confirmed": True},
+                headers={"X-Sylph-TR-Client": "benchmark-console"})
+            self.assertEqual(status, 503, current)
+            self.assertEqual(current["error"], "backend_not_ready")
+            provider.assert_not_called()
 
     def wait_for_job(self, job_id: str) -> dict:
         completed = None

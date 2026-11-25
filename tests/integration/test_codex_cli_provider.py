@@ -139,6 +139,6 @@ def test_json_string_fallback_still_sends_action_schema_without_private_annotati
         Path(command[command.index("--output-last-message")+1]).write_text(
             json.dumps({"result_json":json.dumps({"operation":"send_message"})}),encoding="utf-8")
         return subprocess.CompletedProcess(command,0,'{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":4}}\n',"")
-    monkeypatch.setattr(subprocess,"run",external)
+    monkeypatch.setattr("sylph_tr.benchmark.codex_cli_provider._run_cancellable_cli",external)
     result=provider.call_json(messages=[{"role":"user","content":"Choose an operation."}],response_schema=host,timeout_seconds=30)
     assert result == {"operation":"send_message"}

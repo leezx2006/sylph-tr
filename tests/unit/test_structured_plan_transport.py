@@ -28,12 +28,6 @@ def test_complete_plan_has_inner_structured_constraints(kind):
     schema = (semantic_action_plan_contract(base_environment()) if kind == 'action'
               else requirement_semantic_plan_contract('SignedChallenge'))
     instance = base_plan() if kind == 'action' else signed_challenge_requirement_plan()
-    if kind == 'requirement':
-        # The legacy elaborator fixture includes these two migration fields;
-        # they were never allowed by the model-facing contract. Test the public
-        # contract rather than relaxing it to accept that historical fixture.
-        instance['security_intents'][0].pop('claimant_role')
-        instance['security_intents'][0].pop('verifier_role')
     assert valid(instance, schema)
     transport = codex_output_schema(schema)
     assert 'result' in transport['properties'], 'plan must not fall back to a free JSON string'
@@ -87,6 +81,10 @@ def test_conversion_is_deterministic_does_not_mutate_input_or_leak_annotations()
     {'oneOf': [{'type': 'integer'}, {'type': 'number'}]},
     {'allOf': [{'type': 'string'}]},
     {'type': ['string', 'null']},
+    # These host bounds are outside the reviewed provider transport subset.
+    # They must fail explicitly rather than silently disappear on the wire.
+    {'type': 'integer', 'maximum': 8},
+    {'type': 'string', 'maxLength': 64},
 ])
 def test_unsupported_structured_contract_fails_with_schema_path(branch):
     with pytest.raises(ValueError, match=r'\$.*properties.*value'):

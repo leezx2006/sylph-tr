@@ -24,6 +24,10 @@ def requirement_pair_fixture():
     compare = next(op for op in receiver if op["kind"] == "compare_bound_field")
     receiver.insert(receiver.index(compare), {"kind": "project_pair", "pair_ref": "decrypted", "index": 0, "output_ref": "recovered_transcript"})
     compare["left_ref"] = "recovered_transcript"
+    declaration=next(c for c in requirement['behavior_constraints'] if c['kind']=='compare')
+    declaration['left_ref']='recovered_transcript'
+    from current_requirements import source_atomic_groups
+    requirement['atomic_groups']=source_atomic_groups(plan,[declaration])
     return requirement, plan
 
 
@@ -42,8 +46,16 @@ def test_requirement_pair_relations_survive_elaboration_and_compilation():
 
 
 def test_pair_relation_preserves_repeated_fields_without_deduplication():
-    requirement, _ = requirement_pair_fixture()
+    requirement, plan = requirement_pair_fixture()
     requirement["pairs"][0].update(left_ref="challenge", right_ref="challenge")
+    for c in requirement['behavior_constraints']:
+        if c['kind'] == 'compare': c['right_ref'] = 'challenge'
+    for step in plan['steps']:
+        for op in step['operations']:
+            if op['kind'] == 'build_pair': op.update(left_ref='challenge', right_ref='challenge')
+            if op['kind'] == 'compare_bound_field': op['right_ref'] = 'challenge'
+    from current_requirements import source_atomic_groups
+    requirement['atomic_groups'] = source_atomic_groups(plan, [c for c in requirement['behavior_constraints'] if c['kind'] == 'compare'])
     env = elaborate_requirement_semantic_plan(requirement, source_text="This tuple repeats the same challenge twice.")["requirement_environment"]
     assert env["semantic_relations"]["pairs"]["envelope"] == ["challenge", "challenge"]
 
@@ -54,7 +66,14 @@ def test_same_typed_pair_fields_cannot_silently_swap_requirement_positions():
     # Both required fields now have Challenge type, yet their references differ.
     requirement["base_values"].append({"value_id": "other_challenge", "kind": "challenge", "source": "public", "source_role": None})
     requirement["pairs"][0]["right_ref"] = "other_challenge"
-    requirement["pair_projections"] = []
+    for c in requirement['behavior_constraints']:
+        if c['kind'] == 'compare': c['right_ref'] = 'challenge'
+    for step in plan['steps']:
+        for op in step['operations']:
+            if op['kind'] == 'build_pair': op.update(left_ref='challenge', right_ref='other_challenge')
+            if op['kind'] == 'compare_bound_field': op['right_ref'] = 'challenge'
+    from current_requirements import source_atomic_groups
+    requirement['atomic_groups'] = source_atomic_groups(plan, [c for c in requirement['behavior_constraints'] if c['kind'] == 'compare'])
     env = elaborate_requirement_semantic_plan(requirement, source_text="Keep challenge before other_challenge.")["requirement_environment"]
     for op in plan["steps"][1]["operations"]:
         if op["kind"] == "build_pair":

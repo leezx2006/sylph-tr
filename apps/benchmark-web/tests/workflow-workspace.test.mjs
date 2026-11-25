@@ -12,6 +12,16 @@ async function model() {
 }
 const base = { workflow_id: "test-run", workflow_kind: "semantic_action", state: "running", current_node: "host_elaboration_and_tamarin", input: { natural_language: "Alice signs a nonce", requirement_environment: {} }, options: { executable_operator_mode: true }, model_call_records: [] };
 
+test("kernel evidence remains a separate artifact and does not grant acceptance", async () => {
+  const { buildWorkspace } = await model();
+  const report = { status: "passed", passed: true, full_refinement_proved: false, protocol_security_proved: false };
+  const result = buildWorkspace({ ...base, canonical_kernel_check: report, accepted: false });
+  const artifact = result.artifacts.find(a => a.key === "canonical_kernel_check");
+  assert.deepEqual(artifact.value, report);
+  assert.match(artifact.title, /不代替协议证明与保真审核/);
+  assert.equal(result.steps.find(s => s.id === "result").status, "pending");
+});
+
 test("a coarse backend node does not fabricate completed proof stages", async () => {
   const { buildWorkspace } = await model();
   const result = buildWorkspace({ ...base, semantic_action_plan: { steps: [{ step_id: "send", role: "Alice", action: "send" }] } });

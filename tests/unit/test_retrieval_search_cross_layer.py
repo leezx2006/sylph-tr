@@ -41,6 +41,9 @@ def split_challenge_fixture():
     good = deepcopy(bad)
     good["steps"][1]["operations"].append({"kind": "create_state", "state_id": "AliceContinuation"})
     good["steps"][2]["operations"].insert(0, {"kind": "consume_state", "state_id": "AliceContinuation"})
+    from current_requirements import source_atomic_groups
+    requirement['atomic_groups']=source_atomic_groups(bad)
+    fixed_requirement['atomic_groups']=source_atomic_groups(good)
     return requirement, bad, fixed_requirement, good
 
 

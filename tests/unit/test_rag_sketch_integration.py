@@ -11,6 +11,7 @@ from sylph_tr.rag.governance import _verification
 from sylph_tr.generation.semantic_action_rag import build_ranked_semantic_action_retrieval
 from sylph_tr.generation.benchmark_rag_isolation import resolve_benchmark_rag_policy
 from unit.test_semantic_action_plan import base_environment
+from current_requirements import current_import_fixture
 
 
 def snapshot():
@@ -29,6 +30,31 @@ def snapshot():
         family_aliases={}, tasks={"test": {"target_family_ids": ["withheld-family"]}},
         documents=[dict(document_id=r["document_id"], kind="protocol_unit", family_ids=[r["family_id"]],
                         source_ids=r["source_ids"], content_sha256=canonical_sha256(r), derived_from=[]) for r in rows])
+    return rows, manifest
+
+
+def snapshot_with_repair_case():
+    """New public unit advice, not a copy or reconstruction of a frozen pilot.
+
+    Exercise all three usage classes without reading upstream reference models
+    or claiming the historical pilot's provenance, hashes or measurements.
+    """
+    rows, manifest = snapshot()
+    rows[0].update(document_id='public-fixture:signature-binding', pilot_id='public-fixture:signature-binding',
+        family_id='public-unit-mechanism-family', source_ids=['test:public:mechanism'])
+    rows[1].update(document_id='public-fixture:ordinary-signing-fragment', pilot_id='public-fixture:ordinary-signing-fragment')
+    repair = deepcopy(rows[1])
+    repair.update(document_id='public-fixture:verification-input-repair', pilot_id='public-fixture:verification-input-repair',
+        semantic_intent='Repair signature verification input with the declared registered verification key and transcript.')
+    repair['knowledge'].update(kind='repair_case', allowed_uses=['repair'],
+        operator_ids=['verify_signature'],
+        preconditions=['Preserve the host requirement and required transcript; use the registered verification key.'])
+    rows.append(repair)
+    manifest['policy_version'] = 'public-unit-advice-fixture-v2'
+    manifest['documents'] = [dict(document_id=row['document_id'],
+        kind='repair_case' if row is repair else 'protocol_unit', family_ids=[row['family_id']],
+        source_ids=row['source_ids'], content_sha256=canonical_sha256(row),
+        derived_from=[rows[1]['document_id']] if row is repair else []) for row in rows]
     return rows, manifest
 
 
@@ -181,12 +207,14 @@ def test_ordinary_runtime_uses_explicit_host_snapshot_for_every_phase(tmp_path, 
         manifest["tasks"] = {"ordinary": {"target_family_ids": [], "usage": "ordinary"}}
         runtime.public_rag_manifest = manifest
         runtime.trusted_public_rag_catalog = rows
-        job = runtime.start_semantic_action_workflow({"natural_language": "Authenticate Alice to Bob with a signature transcript challenge.",
-            "requirement_environment": base_environment(), "provider": "deepseek", "text_rag_enabled": True,
+        source = 'Authenticate Alice to Bob with a signature transcript challenge.'
+        environment = current_import_fixture(base_environment(), source)
+        job = runtime.start_semantic_action_workflow({"natural_language": source,
+            "requirement_environment": environment, "provider": "deepseek", "text_rag_enabled": True,
             "executable_operator_mode": False})
         for phase in ("initial", "retry", "repair"):
             packet = runtime._build_workflow_retrieval(job, phase=phase, natural_language=job.natural_language,
-                requirement_environment=base_environment())
+                requirement_environment=environment)
             assert {r["document_id"] for r in packet["retrieved_units"]} == {"mechanism", "fragment"}
             assert packet["isolation_audit"]["task_id"] == "ordinary"
     finally:
@@ -224,7 +252,8 @@ def test_explicit_public_assumption_conflicts_are_filtered_before_ranking(assump
 def test_unresolved_assumptions_remain_explicitly_conditional():
     out = retrieve("signature")
     assert out["ranking"]["compatibility"]["fragment"]["status"] == "conditional"
-    assert out["ranking"]["compatibility"]["fragment"]["pending"] == ["signature_theory"]
+    assert out["ranking"]["compatibility"]["fragment"]["pending"] == ["signature_theory", "legacy_reference_without_current_binding"]
+    assert out["ranking"]["compatibility"]["fragment"]["permitted_advice"] == "explanation_only"
 
 
 def test_target_alias_and_derived_fragment_never_reach_ranking():
@@ -238,8 +267,8 @@ def test_target_alias_and_derived_fragment_never_reach_ranking():
 
 
 @pytest.mark.parametrize("enabled", [True, False])
-@pytest.mark.parametrize("pilot_catalog", [False, True])
-def test_blended_generation_and_repair_arrive_at_actual_provider_boundary(tmp_path, monkeypatch, enabled, pilot_catalog):
+@pytest.mark.parametrize("with_repair_case", [False, True])
+def test_blended_generation_and_repair_arrive_at_actual_provider_boundary(tmp_path, monkeypatch, enabled, with_repair_case):
     import io
     import threading
     from sylph_tr.benchmark import server as api
@@ -249,6 +278,8 @@ def test_blended_generation_and_repair_arrive_at_actual_provider_boundary(tmp_pa
     fixture = runtime_fixture.__wrapped__(tmp_path, monkeypatch)
     runtime = next(fixture)
     environment, correct = public_fixture()
+    source = 'Authenticate Alice to Bob with a signature transcript challenge.'
+    environment = current_import_fixture(environment, source)
     bad = deepcopy(correct)
     failed = next(s for s in bad["steps"] if any(o["kind"] == "sign_registered" for o in s["operations"]))
     next(o for o in failed["operations"] if o["kind"] == "sign_registered")["key_ref"] = next(k["id"] for k in environment["keys"] if k["kind"] == "verification_public")
@@ -267,20 +298,12 @@ def test_blended_generation_and_repair_arrive_at_actual_provider_boundary(tmp_pa
         return dict(status="semantic_fidelity_required", accepted=False, semantic_fidelity_passed=False,
                     executability_proved=False, security_goal_proved=False, proofs=[])
     try:
-        rows, manifest = snapshot()
-        if pilot_catalog:
-            import importlib.util
-            from pathlib import Path
-            path = Path(__file__).resolve().parents[2] / "tools/evaluation/verify_rag_sketch_integration.py"
-            spec = importlib.util.spec_from_file_location("public_pilot", path)
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            rows, manifest = module.pilot()
+        rows, manifest = snapshot_with_repair_case() if with_repair_case else snapshot()
         manifest["tasks"] = {"ordinary": {"target_family_ids": [], "usage": "ordinary"}}
         runtime.public_rag_manifest, runtime.trusted_public_rag_catalog = manifest, rows
         monkeypatch.setattr(api, "urlopen", transport)
         monkeypatch.setattr(api, "run_semantic_action_pipeline", verify)
-        job = runtime.start_semantic_action_workflow(dict(natural_language="Authenticate Alice to Bob with a signature transcript challenge.",
+        job = runtime.start_semantic_action_workflow(dict(natural_language=source,
             requirement_environment=environment, provider="deepseek", executable_operator_mode=False, text_rag_enabled=enabled))
         runtime._execute_semantic_action_workflow(job.workflow_id, threading.Event())
         done = runtime.get_generation_workflow(job.workflow_id)
@@ -289,10 +312,10 @@ def test_blended_generation_and_repair_arrive_at_actual_provider_boundary(tmp_pa
             payload = json.loads(request["messages"][-1]["content"])
             delivered = payload["retrieved_cross_family_semantics"]
             expected = {"mechanism", "fragment"}
-            if pilot_catalog:
-                expected = {"pilot:signature-binding", "pilot:ordinary-signing-fragment"}
+            if with_repair_case:
+                expected = {"public-fixture:signature-binding", "public-fixture:ordinary-signing-fragment"}
                 if payload["retrieval_search_binding"]["phase"] == "repair":
-                    expected.add("pilot:verification-input-repair")
+                    expected.add("public-fixture:verification-input-repair")
             assert {r["document_id"] for r in delivered} == (expected if enabled else set())
             audit = next(r for r in done.result["retrieval_search_audit"] if r.get("binding", {}).get("candidate_id") == payload["retrieval_search_binding"]["candidate_id"])
             assert delivered == audit["prompt_context"]["retrieved_cross_family_semantics"]

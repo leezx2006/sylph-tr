@@ -63,6 +63,10 @@ def build_ranked_semantic_action_retrieval(
     ranking_mode: str = "bm25_rrf",
     phase: str = "initial",
     retrieval_enabled: bool = True,
+    retrieval_availability: Mapping[str, Any] | None = None,
+    candidate_plan: Mapping[str, Any] | None = None,
+    candidate_id: str | None = None,
+    dependency_context: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Retrieve public, cross-family guidance without granting proof authority."""
 
@@ -98,8 +102,22 @@ def build_ranked_semantic_action_retrieval(
         raise ValueError("non-atomic retrieval requires a host policy and reviewed trusted_catalog public catalog; legacy catalog unavailable")
     public_rows, blocked_documents = ([], []) if atomic_only or not retrieval_enabled else filter_public_documents(trusted_catalog, benchmark_policy)
     compatibility = {r["document_id"]: knowledge_eligibility(r, requirement_environment, phase=phase,
+        candidate_plan=candidate_plan, candidate_id=candidate_id,
+        dependency_context=dependency_context,
         operator_ids=[o["operator_id"] for o in atomic_catalog["operators"]]) for r in public_rows}
     public_rows = [r for r in public_rows if compatibility[r["document_id"]]["status"] != "excluded"]
+    # v1 snapshots remain readable as historical reference. New typed mechanism
+    # advice must establish its public preconditions before entering generation.
+    public_rows = [r for r in public_rows if not (
+        r.get("knowledge", {}).get("schema_version") == "sylph-tr.public-knowledge/2.0"
+        and r.get("knowledge", {}).get("advice_class", "mechanism") != "explanation_only"
+        and compatibility[r["document_id"]]["status"] == "conditional")]
+    # Source-bound cards never fill missing premises or bypass the native v2
+    # mechanism gates. Their four-state assessments remain in the audit.
+    from sylph_tr.rag.source_card_eligibility import TASK_BOUND_KNOWLEDGE_SCHEMAS
+    public_rows = [r for r in public_rows if not (
+        r.get('knowledge', {}).get('schema_version') in TASK_BOUND_KNOWLEDGE_SCHEMAS
+        and compatibility[r['document_id']].get('applicability', {}).get('state') != 'ready')]
     document_kinds = {} if benchmark_policy is None else {
         row["document_id"]: row["kind"] for row in benchmark_policy.manifest["documents"]
     }
@@ -223,6 +241,19 @@ def build_ranked_semantic_action_retrieval(
         "authority": "advisory_only_cannot_bypass_requirement_or_action_validators",
         "proof_authority": "none",
     }
+    if retrieval_availability is not None:
+        evidence.update({
+            "availability": deepcopy(retrieval_availability),
+            "channels": {
+                "public_knowledge": {"enabled": retrieval_enabled and not atomic_only,
+                    "candidate_count": len(catalog), "hit_count": len(selected)},
+                "public_composite_operators": {"enabled": retrieval_enabled and not atomic_only,
+                    "candidate_count": len(public_operators), "hit_count": len(selected_operators)},
+                "atomic_operators": {"enabled": retrieval_enabled,
+                    "candidate_count": len(atomic_catalog["operators"]) if retrieval_enabled else 0,
+                    "hit_count": len(selected_atomic_operators)},
+            },
+        })
     if benchmark_policy is not None:
         audit = audit_retrieval_content(evidence, benchmark_policy)
         evidence.update({

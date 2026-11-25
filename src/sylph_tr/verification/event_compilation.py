@@ -9,10 +9,11 @@ renderer semantics and complete Tamarin rule traces remain unproved.
 from __future__ import annotations
 
 from collections import Counter
+import re
 from typing import Any, Mapping
 
 from sylph_tr.hashing import canonical_sha256, text_sha256
-from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
+from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
 from sylph_tr.compiler.tamarin_ast import render_tamarin_unit
 
 
@@ -57,6 +58,8 @@ def _check_crypto_operations(environment, steps, units, fail):
     """
     checked = []
     needs_equality = False
+    from sylph_tr.compiler.symbols import source_variable_symbols
+    symbols = source_variable_symbols(environment.values)
     for step in steps:
         operations = step["operations"]
         selected = [(i, op) for i, op in enumerate(operations) if op["kind"] in _CRYPTO_OPERATION_KINDS]
@@ -71,30 +74,50 @@ def _check_crypto_operations(environment, steps, units, fail):
         fresh = {op["value_ref"] for op in operations if op["kind"] == "fresh_value"}
         private_ids = {op["key_ref"] for op in operations
                        if op["kind"] in {"sign_registered", "decrypt_owned", "derive_public_key"}}
+        key_bindings, helper_bindings = {}, set()
 
         def value(ref):
-            return "'" + ref + "'" if ref in environment.public_values else "~" + ref if ref in fresh else ref
+            return "'" + ref + "'" if ref in environment.public_values else "~" + symbols.get(ref,ref) if ref in fresh else symbols.get(ref,ref)
 
         def binding(name, term):
+            name = symbols.get(name,name)
             rows = [b for b in rule["let_bindings"] if b["name"] == name]
             if len(rows) != 1 or rows[0]["term"] != term:
                 fail("crypto_binding", rule_name + "." + name, "actual local computation differs from the source operation")
 
+        def key_binder(fact_name, owners):
+            rows = [p for p in rule['premises'] if p['name'] == fact_name]
+            name = rows[0]['arguments'][-1] if len(rows) == 1 and rows[0]['arguments'] else ''
+            expected = {'name': fact_name, 'arguments': [*owners, name], 'persistent': True}
+            if (rows != [expected] or re.fullmatch('[A-Za-z][A-Za-z0-9_]*', name) is None
+                    or name in environment.values
+                    or (name in key_bindings and key_bindings[name] != fact_name)):
+                fail('key_source', rule_name + '.' + fact_name,
+                     'key needs its exact owned persistent fact and a noncapturing binder')
+            key_bindings[name] = fact_name
+            return name
+
+        def helper(term, left):
+            # Read the actual guard-bound temporary, not a host naming convention.
+            rows = [b for b in rule['let_bindings'] if b['term'] == term
+                    and b['name'] not in environment.values and b['name'] not in helper_bindings
+                    and {'name': 'Eq', 'arguments': [left, b['name']], 'persistent': False} in rule['actions']]
+            if not rows:
+                fail('crypto_binding', rule_name, 'missing noncapturing helper computation and guard')
+                return ''
+            name = rows[0]['name']
+            helper_bindings.add(name)
+            return name
+
         def key(key_id, private=False):
             local_private = private or key_id in private_ids
-            prefix, variable = ("Ltk_", "ltk_") if local_private else ("Pk_", "pk_")
-            expected = {"name": prefix + key_id, "arguments": ["'" + environment.keys[key_id]["owner"] + "'", variable + key_id], "persistent": True}
-            rows = [p for p in rule["premises"] if p["name"] == expected["name"]]
-            if rows != [expected]:
-                fail("key_source", rule_name + "." + key_id, "key must come from the declared owner and exact persistent key fact")
-            return "ltk_" + key_id if private else "pk(ltk_" + key_id + ")" if local_private else "pk_" + key_id
+            name = key_binder(('Ltk_' if local_private else 'Pk_') + key_id,
+                              ["'" + environment.keys[key_id]['owner'] + "'"])
+            return name if private or not local_private else 'pk(' + name + ')'
 
         def shared_key(key_id):
-            expected = {"name": "Shared_" + key_id,
-                "arguments": [*("'" + owner + "'" for owner in environment.keys[key_id]["owners"]), "key_" + key_id], "persistent": True}
-            if [p for p in rule["premises"] if p["name"] == expected["name"]] != [expected]:
-                fail("key_source", rule_name + "." + key_id, "shared key must retain all declared owners and its exact persistent fact")
-            return "key_" + key_id
+            return key_binder('Shared_' + key_id,
+                              ["'" + owner + "'" for owner in environment.keys[key_id]['owners']])
 
         def guard(left, right):
             nonlocal needs_equality
@@ -120,7 +143,7 @@ def _check_crypto_operations(environment, steps, units, fail):
                 if kind == "compute_mac":
                     term = calculated
                 else:
-                    name = "calculated_" + output
+                    name = helper(calculated, value(op['mac_ref']))
                     binding(name, calculated)
                     guard(value(op["mac_ref"]), name)
                     term = "'verified'"
@@ -153,12 +176,11 @@ def _check_crypto_operations(environment, steps, units, fail):
                     private = candidates[0]
                 public_term = key(private)
                 if "public_key_ref" in op:
-                    registered = "registered_key_" + output
-                    binding(registered, public_term)
+                    registered = helper(public_term, value(op['public_key_ref']))
                     public_term = value(op["public_key_ref"])
                     guard(public_term, registered)
                 term = f"verify({value(op['signature_ref'])}, {value(op['message_ref'])}, {public_term})"
-                guard(output, "true")
+                guard(symbols.get(output,output), "true")
             binding(output, term)
     if needs_equality:
         expected = {"kind": "quantifier", "quantifier": "all",
@@ -179,6 +201,8 @@ def _check_state_routes(environment, steps, units, fail):
     facts are compared as multisets so duplicates cannot silently disappear.
     """
     expected, checked, initial = [], [], []
+    from sylph_tr.compiler.symbols import source_variable_symbols
+    symbols = source_variable_symbols(environment.values)
 
     def fact(state_id, arguments):
         return {"name": "State_" + state_id, "arguments": arguments,
@@ -195,7 +219,7 @@ def _check_state_routes(environment, steps, units, fail):
             state_id = op["state_id"]
             state = environment.states[state_id]
             args = ["'" + state["owner"] + "'"] + [
-                "'" + ref + "'" if ref in environment.public_values else "~" + ref if ref in fresh else ref
+                "'" + ref + "'" if ref in environment.public_values else "~" + symbols.get(ref,ref) if ref in fresh else symbols.get(ref,ref)
                 for ref in state["fields"]]
             section = "conclusions" if op["kind"] == "create_state" else "premises"
             row = fact(state_id, args)
@@ -208,7 +232,32 @@ def _check_state_routes(environment, steps, units, fail):
             continue
         initial.append(state_id)
         args, premises = ["'" + state["owner"] + "'"], []
+        values = {v['id']:v for v in environment.normalized['values']}
+        relations = environment.semantic_relations or {}
+        def initial_expression(ref,stack=()):
+            if ref in stack: raise ValueError('initializer cycle')
+            if ref in environment.public_values: return "'"+ref+"'"
+            if ref in environment.initial_values[state['owner']]:
+                name = symbols.get(ref,ref)
+                premise = {'name':'Initial_'+ref,'arguments':["'"+state['owner']+"'",name],'persistent':True}
+                if premise not in premises: premises.append(premise)
+                return name
+            nested = lambda r:initial_expression(r,(*stack,ref))
+            if values[ref].get('source')=='derived':
+                if ref in relations.get('transcripts',{}):
+                    return '<'+', '.join(nested(r) for r in relations['transcripts'][ref])+'>'
+                if ref in relations.get('hash_bindings',{}):
+                    return 'h('+nested(relations['hash_bindings'][ref]['input_ref'])+')'
+                if ref in relations.get('pairs',{}):
+                    pair=relations['pairs'][ref]
+                    return '<'+nested(pair['left_ref'])+', '+nested(pair['right_ref'])+'>'
+            raise ValueError('unavailable initializer input')
         for ref in state["fields"]:
+            if values[ref].get('source'):
+                try: args.append(initial_expression(ref))
+                except ValueError:
+                    fail('state_setup',state_id,'initializer does not preserve the declared value origin')
+                continue
             knowing = sorted(role for role, values in environment.initial_values.items()
                              if ref in values and ref not in environment.public_values)
             if knowing:
@@ -287,7 +336,9 @@ def check_event_compilation(environment: RequirementEnvironment, plan: Mapping[s
                 if query.get("producer_transition") != step["step_id"]:
                     fail("emission", event_id, "query producer does not match source step")
                 fresh = {op["value_ref"] for op in step["operations"] if op["kind"] == "fresh_value"}
-                expected_args = ["'" + ref + "'" if ref in environment.public_values else "~" + ref if ref in fresh else ref for ref in refs]
+                from sylph_tr.compiler.symbols import source_variable_symbols
+                symbols = source_variable_symbols(environment.values)
+                expected_args = ["'" + ref + "'" if ref in environment.public_values else "~" + symbols.get(ref,ref) if ref in fresh else symbols.get(ref,ref) for ref in refs]
                 emissions = [(u["name"], action) for u in units if u.get("kind") == "rule" for action in u["actions"] if action["name"] == "Event_" + event_id]
                 if len(emissions) != 1 or emissions[0][0] != "Step_" + step["step_id"] or emissions[0][1]["arguments"] != expected_args or emissions[0][1].get("persistent", False):
                     fail("emission", event_id, "actual rule must emit the source local observations in their original positions")
@@ -297,6 +348,22 @@ def check_event_compilation(environment: RequirementEnvironment, plan: Mapping[s
                 fail("binding", target, "corresponding observations do not share the same logical binder")
             names = [[q["name"] for q in event["arguments"]] for event in queries]
             expected_formula = _expected_formula(goal["kind"], *event_ids, *names, producers[0] == producers[1])
+            if goal.get('authentication_exceptions'):
+                occupied = {n for group in names for n in group} | {'i', 'j', 'i2'}
+                alternatives = [expected_formula['body']['right']]
+                for number, exception in enumerate(goal['authentication_exceptions'], 1):
+                    time = f'auth_shared_reveal_{number}'
+                    while time in occupied:
+                        time += '_fresh'
+                    occupied.add(time)
+                    kid = exception['key_id']; key = environment.keys[kid]
+                    parts = [{'kind': 'action', 'fact': {'name': 'Reveal_' + kid,
+                        'arguments': ["'" + r + "'" for r in key['owners']], 'persistent': False}, 'timepoint': '#' + time}]
+                    if exception['timing'] == 'before_commit':
+                        parts.append({'kind': 'order', 'left': '#' + time, 'right': '#' + ('i' if producers[0] == producers[1] else 'j'), 'operator': '<'})
+                    alternatives.append({'kind': 'quantifier', 'quantifier': 'exists',
+                        'variables': [{'name': time, 'sort': 'time'}], 'body': _conjunction(parts)})
+                expected_formula['body']['right'] = {'kind': 'or', 'operands': alternatives}
             if prop["formula_ast"] != expected_formula or lemma["formula"] != expected_formula or lemma.get("trace_quantifier") != "all-traces" or lemma.get("attributes") != []:
                 fail("formula", target, "formula or lemma does not express the declared full correspondence with its required order/injectivity")
 
@@ -311,8 +378,23 @@ def check_event_compilation(environment: RequirementEnvironment, plan: Mapping[s
         for unit in units:
             header.extend(["", render_tamarin_unit(unit)])
         header.extend(["", "end", ""])
-        if "\n".join(header) != compiled["model_spthy"]:
-            fail("model_render", "model_spthy", "actual verifier input differs from checked generated units")
+        rendered = "\n".join(header)
+        if rendered != compiled["model_spthy"]:
+            if compiled.get("external_model_candidate") is True:
+                # This separate, closed parser consumes the complete signing
+                # theory, including header, restrictions, formulas and end.
+                # The rule-only surface parser is insufficient for this check.
+                # Preserve the exact-byte compiler assertion for ordinary
+                # compilation, and require complete declaration equality for
+                # an explicitly supplied external candidate's presentation.
+                from sylph_tr.verification.canonical_formula_surface import actual_units, normalize_formula
+                actual, actual_surface = actual_units(compiled, environment.protocol_id)
+                expected, expected_surface = actual_units({"model_spthy": rendered}, environment.protocol_id)
+                if (normalize_formula(actual) != normalize_formula(expected)
+                        or actual_surface['crypto_declarations'] != expected_surface['crypto_declarations']):
+                    fail("model_render", "model_spthy", "actual complete declarations differ from checked generated units")
+            else:
+                fail("model_render", "model_spthy", "actual verifier input differs from checked generated units")
         if compiled.get("model_sha256") != text_sha256(compiled["model_spthy"]):
             fail("model_hash", "model_sha256", "compiler-supplied model hash does not bind the actual verifier input")
     except (KeyError, TypeError, ValueError, IndexError) as exc:

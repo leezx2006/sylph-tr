@@ -10,7 +10,11 @@ from sylph_tr.generation.signature_operator_search import synthesize_signature_o
 
 def fixture(method, index=2):
     goals = json.loads((Path(__file__).resolve().parents[2] / "configs/signature-goal-v3-positive-20260904.json").read_text(encoding="utf-8"))["cases"]
-    goal = goals[index]["signature_goal"]
+    # These are new unit-test candidates, not a replay of the frozen 20260904
+    # experiment. Select registration cardinality explicitly; never mutate or
+    # silently upgrade the historical input file.
+    goal = deepcopy(goals[index]["signature_goal"])
+    goal['key_initialization'] = 'repeatable'
     candidate = (compose_signature_goal_fixed_baseline(goal) if method == "fixed" else
                  synthesize_signature_operator_graph(goal, synthesis_constraints={
                      "transcript_construction_order": ["staged"], "public_key_mode": "derived_pinned"}))

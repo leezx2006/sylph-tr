@@ -74,8 +74,6 @@ def test_private_compiler_boundary_rejects_zero_secrecy_events():
 def test_asymmetric_initialization_must_be_explicit(group,missing):
     p=signed_challenge_requirement_plan()
     p['authentications'][0]['key_initialization']='repeatable'
-    p['security_intents'][0].pop('claimant_role',None)
-    p['security_intents'][0].pop('verifier_role',None)
     if group=='encryptions':
         p['encryptions']=[dict(encryption_id='Enc',key_pair_id='EncKey',producer_role='Alice',recipient_role='Bob',message_ref='challenge',ciphertext_ref='cipher',decrypted_ref='challenge',encryption_trust_source='initial')]
     p[group][0]['key_initialization']='repeatable'
@@ -95,7 +93,13 @@ def test_explicit_key_policy_preserved(policy):
 
 def test_mac_does_not_require_asymmetric_policy():
     p=signed_challenge_requirement_plan();p['authentications'][0].update(kind='mac',verification_trust_source='initial')
+    p['shared_keys'] = [dict(key_id='SharedAB', kind='initial', owners=['Alice', 'Bob'],
+        initialization='at_most_once', instance_scope='global')]
+    p['authentications'][0].update(shared_key_id='SharedAB', verification_key_id='SharedAB')
+    p['threat_assumptions'] = ['Dolev-Yao without key compromise.']
+    p['threat_model'] = {'network': 'active_dolev_yao', 'compromises': []}
     p['authentications'][0].pop('key_initialization',None)
+    p['authentications'][0].pop('key_pair_id',None)
     assert elaborate_requirement_semantic_plan(p,source_text='test')['requirement_environment']
 
 

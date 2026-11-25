@@ -7,6 +7,7 @@ Sylph-TR benchmark 的 Web 前端，用于浏览协议语料、漏洞变体和�
 [Benchmark Console 使用手册](../../docs/benchmark-web-manual.md)。
 
 当前结果页、需求保存与刷新恢复的操作见[结果解释与需求修改](RESULTS-AND-REVIEW.md)。
+当前请求、响应、能力边界与取消／下载行为见[当前接口与页面操作](CONTRACT-ALIGNMENT.md)。
 
 ## 功能
 
@@ -34,14 +35,16 @@ Bearer token；token 不会打包或下发到浏览器。虚拟机和 Benchmark 
 运行时，在线控制台可以通过该代理提交真实 Tamarin 任务；后端不可用时，
 仍可复制 `sylph-tr benchmark run` 命令手动运行并导入结果。
 
-代理要求本机会话，或显式设置 `SYLPH_TR_PROXY_AUTH_MODE=platform` 后由受信托管
-入口提供的已登录用户标识；公开或匿名访问不能借代理获得后端权限。
-本机启动器配置独立的 `SYLPH_TR_LOCAL_SESSION_TOKEN` 并建立 HttpOnly 会话。
-历史 `SYLPH_TR_PROXY_ALLOW_ANONYMOUS` 不再授予权限。
+本机页面已取消前端登录。默认 `SYLPH_TR_PROXY_AUTH_MODE=local` 仅允许前端与
+后端都使用回环地址，不需要浏览器口令或会话 Cookie。它不适用于共享或远程部署；
+托管部署必须显式使用 `platform`，并由受信入口提供已验证的用户身份。
+代理始终要求服务端后端密钥。旧会话 Cookie、`SYLPH_TR_LOCAL_SESSION_TOKEN`、
+`SYLPH_TR_LOCAL_AUTO_LOGIN` 和 `SYLPH_TR_PROXY_ALLOW_ANONYMOUS` 均不授予访问权限。
+旧 `/api/sylph/local-session` 返回 410，不再建立会话。
 
-所有代理写请求（包括登录）必须使用 `application/json`，且 `Origin` 必须与当前
+所有代理写请求必须使用 `application/json`，且 `Origin` 必须与当前
 页面的协议、主机和端口完全一致。不同本机端口也不例外；缺少 Origin 的脚本应
-使用后端有鉴权的 API，不应借浏览器会话代理。若提供 Fetch Metadata，
+使用后端有鉴权的 API，不应借本机页面代理。若提供 Fetch Metadata，
 `Sec-Fetch-Site` 必须为 `same-origin`，写请求不接受导航或 `no-cors` 模式。
 
 代理将客户端取消信号传给上游 fetch 和响应读取，并限制一次 HTTP 交换的总等待。
@@ -94,9 +97,9 @@ sylph-tr benchmark serve \
 
 - `POST /api/generation-workflows` 与
   `GET /api/generation-workflows/{workflow_id}` 是统一 Job 接口。论文主链固定使用
-  `workflow_kind=semantic_action`，页面直接消费其
-  `pipeline` 只读投影、GraphRAG 路径、Tamarin 结果、义务 attempt 和最终
-  `C_sys` 认证；轮询中的每个真实状态都会增量更新，而不是只在结束后刷新。
+  `workflow_kind=semantic_action`，页面读取需求、检索投递、动作计划、修复与验证的
+  公开投影，以 `unified_verdict` 展示当前后端严格判定；执行结束和旧端点字段
+  不能代替验收。创建、取消及恢复运行中任务后，页面持续只读查询当前状态。
   `typed_dsl`、`semantic_v3`、`online` 和 `sketch` 只保留给历史结果与消融，
   不得为论文主端点提供独立成功真值。`/api/direct-generation-workflows` 仅保留为
   兼容别名。
@@ -144,9 +147,10 @@ SYLPH_TR_CONSOLE_TOKEN=... \
 pnpm run dev
 ```
 
-上面的本机开发命令若没有托管登录上下文，还需设置独立的
-`SYLPH_TR_LOCAL_SESSION_TOKEN`，并通过控制台建立本机会话。也可以使用仓库的
-回环地址启动器；自动登录只在它显式启用并通过同源检查时可用。
+本机打开页面即可连接，无需登录。可使用仓库的回环地址启动器，或在开发服务的
+服务端环境中配置 `SYLPH_TR_CONSOLE_TOKEN_FILE` 指向已有后端令牌文件。
+开发 Worker 支持该文件配置；生产密钥仍须在运行时注入，不写入构建工件。
+缺少密钥时页面显示连接配置错误，不要求用户在浏览器输入密钥。
 
 除 `/api/health` 和使用独立 checker/agent token 的受信回调外，后端接口都要求
 Bearer token。`X-Sylph-TR-Client` 仅是客户端类型标识，不是认证凭据。
@@ -176,6 +180,31 @@ pnpm run test:rendered
 
 修改后运行 `pnpm run typecheck`、`pnpm run lint` 和 `pnpm test`。
 正式 `test:local-session` 入口包含代理的同源写入、取消和截止时间回归；这些测试
-使用合成会话与受控 fetch，不会向真实后端创建任务。lint 将警告也作为失败处理。
+使用合成后端令牌与受控 fetch，不会向真实后端创建任务。lint 将警告也作为失败处理。
 
 开发服务器使用 `pnpm run dev`。
+
+## 协议审核工作台
+
+工作台的布局参考 [TamarinAgent 的公开界面](https://github.com/laplace1002/TamarinAgent#ui-preview)，
+在现有组件上独立实现。左侧是唯一的工作流导航：协议输入、六类需求审核、保存确认、
+生成设置、运行产物及最终验收。输入页只展示原文与提取入口，模型设置与启动操作集中在生成设置页。
+审核时每次展示一个类别、一个对象，右侧显示该对象对应的已保存引文与相关诊断；
+对象、类别和页面切换不会卸载编辑器。普通查看运行历史后返回也会保留未保存的修改。
+保存与确认集中展示修改依据、差异和确认动作，继续沿用原有版本绑定与后端验收规则。
+窄屏将工作流收为可展开菜单，将对象依据移至字段下方。独立研究工具保留在侧栏折叠区。
+
+`pnpm run test:browser-workbench` 对已启动的本地构建检查页面隔离、编辑保留、保存失败、键盘导航及
+1440 / 1280 / 768 / 390 像素布局。设置 `SYLPH_PLAYWRIGHT_PATH` 为已安装 Playwright 的目录、
+`SYLPH_CHROME_PATH` 为 Chromium 浏览器可执行文件、`SYLPH_UI_EVIDENCE` 为输出目录；
+`SYLPH_UI_FIXTURE` 为含 `parent` 和 `failed` 的公开审核测试样例 JSON。
+`SYLPH_UI_ORIGIN` 默认 `http://127.0.0.1:3000`。该检查拦截 API 请求，截图仅为离线界面证据。
+
+# 需求解译自动修复
+
+需求审核页沿用同一份六类信息与局部修改范围。选择字段并授权有限轮数、调用次数及总时间后，
+“自动修复提取问题”会逐轮提交受限补丁、完整复查并展示历史差异。来源未知交给用户补充，
+不支持项保留；输出仍是待确认草案。任务编号可用于只读恢复进度，中断执行需明确授权按原
+剩余预算恢复。取消、返回父版本及普通人工编辑继续可用。调用数和 token 观察值均不代表金额上限。
+接口、预算、恢复和审核边界见[完整合同](../../docs/development/requirement-auto-repair.md)。
+

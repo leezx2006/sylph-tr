@@ -1,0 +1,125 @@
+theory SylphTR_EncryptedSignAndMacDH
+begin
+
+builtins: diffie-hellman, hashing, signing, symmetric-encryption
+
+functions: mac/2
+
+rule SetupLtk_AliceCredentialSigningPrivateKey:
+  [ Fr(~ltk_AliceCredentialSigningPrivateKey) ]
+  --[ Registered_AliceCredentialSigningPrivateKey('Alice') ]->
+  [ !Ltk_AliceCredentialSigningPrivateKey('Alice', ~ltk_AliceCredentialSigningPrivateKey), !Pk_AliceCredentialSigningPrivateKey('Alice', pk(~ltk_AliceCredentialSigningPrivateKey)), Out(pk(~ltk_AliceCredentialSigningPrivateKey)) ]
+
+restriction UniqueRegistration_AliceCredentialSigningPrivateKey:
+  "All owner #i #j. ((Registered_AliceCredentialSigningPrivateKey(owner) @ #i & Registered_AliceCredentialSigningPrivateKey(owner) @ #j)) ==> (#i = #j)"
+
+rule SetupLtk_BobCredentialSigningPrivateKey:
+  [ Fr(~ltk_BobCredentialSigningPrivateKey) ]
+  --[ Registered_BobCredentialSigningPrivateKey('Bob') ]->
+  [ !Ltk_BobCredentialSigningPrivateKey('Bob', ~ltk_BobCredentialSigningPrivateKey), !Pk_BobCredentialSigningPrivateKey('Bob', pk(~ltk_BobCredentialSigningPrivateKey)), Out(pk(~ltk_BobCredentialSigningPrivateKey)) ]
+
+restriction UniqueRegistration_BobCredentialSigningPrivateKey:
+  "All owner #i #j. ((Registered_BobCredentialSigningPrivateKey(owner) @ #i & Registered_BobCredentialSigningPrivateKey(owner) @ #j)) ==> (#i = #j)"
+
+rule Step_AliceInitiate:
+  let
+    alice_share = 'g' ^ ~alice_exponent
+  in
+  [ Fr(~alice_exponent) ]
+  --[ Event_HostStepReached_AliceInitiate(~alice_exponent, alice_share) ]->
+  [ Out(alice_share), State_AwaitBob('Alice', ~alice_exponent, alice_share) ]
+
+rule Step_BobRespond:
+  let
+    bob_share = 'g' ^ ~bob_exponent
+    session_key = (alice_share) ^ ~bob_exponent
+    MacKeyInput = <'mac_domain', session_key>
+    mac_key = h(MacKeyInput)
+    EncKeyInput = <'enc_domain', session_key>
+    enc_key = h(EncKeyInput)
+    SigBInput = <bob_share, alice_share>
+    sig_b = sign(SigBInput, ltk_BobCredentialSigningPrivateKey)
+    mac_b = mac('bob_id', mac_key)
+    AuthPairB = <sig_b, mac_b>
+    EnvelopeB = <'bob_id', AuthPairB>
+    cipher_b = senc(EnvelopeB, enc_key)
+  in
+  [ Fr(~bob_exponent), !Ltk_BobCredentialSigningPrivateKey('Bob', ltk_BobCredentialSigningPrivateKey), In(alice_share) ]
+  --[ Event_BAInjectiveRunning('alice_id', 'bob_id', alice_share, bob_share), Event_BAAgreementRunning('alice_id', 'bob_id', alice_share, bob_share), Event_HostStepReached_BobRespond(alice_share, ~bob_exponent, bob_share, cipher_b, session_key) ]->
+  [ Out(<bob_share, cipher_b>), State_AwaitAlice('Bob', ~bob_exponent, alice_share, bob_share, session_key) ]
+
+rule Step_AliceCheckRespond:
+  let
+    session_key = (bob_share) ^ alice_exponent
+    MacKeyInput = <'mac_domain', session_key>
+    mac_key = h(MacKeyInput)
+    EncKeyInput = <'enc_domain', session_key>
+    enc_key = h(EncKeyInput)
+    EnvelopeB = sdec(cipher_b, enc_key)
+    receivedBobIdentity = fst(EnvelopeB)
+    AuthPairB = snd(EnvelopeB)
+    sig_b = fst(AuthPairB)
+    mac_b = snd(AuthPairB)
+    SigBInput = <bob_share, alice_share>
+    verifiedSigB = verify(sig_b, SigBInput, pk_BobCredentialSigningPrivateKey)
+    calculated_verifiedMacB = mac('bob_id', mac_key)
+    verifiedMacB = 'verified'
+    verifiedCipherB = 'verified'
+    SigAInput = <alice_share, bob_share>
+    sig_a = sign(SigAInput, ltk_AliceCredentialSigningPrivateKey)
+    mac_a = mac('alice_id', mac_key)
+    AuthPairA = <sig_a, mac_a>
+    EnvelopeA = <'alice_id', AuthPairA>
+    cipher_a = senc(EnvelopeA, enc_key)
+  in
+  [ !Ltk_AliceCredentialSigningPrivateKey('Alice', ltk_AliceCredentialSigningPrivateKey), !Pk_BobCredentialSigningPrivateKey('Bob', pk_BobCredentialSigningPrivateKey), State_AwaitBob('Alice', alice_exponent, alice_share), In(<bob_share, cipher_b>) ]
+  --[ Eq(cipher_b, senc(EnvelopeB, enc_key)), Eq(receivedBobIdentity, 'bob_id'), Eq(mac_b, calculated_verifiedMacB), Eq(cipher_b, senc(EnvelopeB, enc_key)), Event_AliceSessionSecrecySecret(session_key, alice_share), Event_BAInjectiveCommit('alice_id', 'bob_id', alice_share, bob_share), Event_BAAgreementCommit('alice_id', 'bob_id', alice_share, bob_share), Event_ABInjectiveRunning('alice_id', 'bob_id', alice_share, bob_share), Event_ABAgreementRunning('alice_id', 'bob_id', alice_share, bob_share), Event_HostStepReached_AliceCheckRespond(alice_exponent, alice_share, bob_share, cipher_a, cipher_b), Eq(EnvelopeB, <fst(EnvelopeB), snd(EnvelopeB)>), Eq(EnvelopeB, <fst(EnvelopeB), snd(EnvelopeB)>), Eq(AuthPairB, <fst(AuthPairB), snd(AuthPairB)>), Eq(AuthPairB, <fst(AuthPairB), snd(AuthPairB)>), Eq(verifiedSigB, true) ]->
+  [ Out(cipher_a) ]
+
+rule Step_BobCheck:
+  let
+    MacKeyInput = <'mac_domain', session_key>
+    mac_key = h(MacKeyInput)
+    EncKeyInput = <'enc_domain', session_key>
+    enc_key = h(EncKeyInput)
+    EnvelopeA = sdec(cipher_a, enc_key)
+    receivedAliceIdentity = fst(EnvelopeA)
+    AuthPairA = snd(EnvelopeA)
+    sig_a = fst(AuthPairA)
+    mac_a = snd(AuthPairA)
+    SigAInput = <alice_share, bob_share>
+    verifiedSigA = verify(sig_a, SigAInput, pk_AliceCredentialSigningPrivateKey)
+    calculated_verifiedMacA = mac('alice_id', mac_key)
+    verifiedMacA = 'verified'
+    verifiedCipherA = 'verified'
+  in
+  [ !Pk_AliceCredentialSigningPrivateKey('Alice', pk_AliceCredentialSigningPrivateKey), State_AwaitAlice('Bob', bob_exponent, alice_share, bob_share, session_key), In(cipher_a) ]
+  --[ Eq(cipher_a, senc(EnvelopeA, enc_key)), Eq(receivedAliceIdentity, 'alice_id'), Eq(mac_a, calculated_verifiedMacA), Eq(cipher_a, senc(EnvelopeA, enc_key)), Event_BobSessionSecrecySecret(session_key, bob_share), Event_ABInjectiveCommit('alice_id', 'bob_id', alice_share, bob_share), Event_ABAgreementCommit('alice_id', 'bob_id', alice_share, bob_share), Event_HostStepReached_BobCheck(alice_share, bob_exponent, bob_share, cipher_a, session_key), Eq(EnvelopeA, <fst(EnvelopeA), snd(EnvelopeA)>), Eq(EnvelopeA, <fst(EnvelopeA), snd(EnvelopeA)>), Eq(AuthPairA, <fst(AuthPairA), snd(AuthPairA)>), Eq(AuthPairA, <fst(AuthPairA), snd(AuthPairA)>), Eq(verifiedSigA, true) ]->
+  [  ]
+
+restriction Equality:
+  "All x y #i. (Eq(x, y) @ #i) ==> (x = y)"
+
+lemma HostDerivedExecutability:
+  exists-trace
+  "Ex alice_exponent alice_share bob_exponent bob_share cipher_b session_key cipher_a #i #j #k #l. (Event_HostStepReached_AliceInitiate(alice_exponent, alice_share) @ #i & Event_HostStepReached_BobRespond(alice_share, bob_exponent, bob_share, cipher_b, session_key) @ #j & Event_HostStepReached_AliceCheckRespond(alice_exponent, alice_share, bob_share, cipher_a, cipher_b) @ #k & Event_HostStepReached_BobCheck(alice_share, bob_exponent, bob_share, cipher_a, session_key) @ #l & #i < #j & #j < #k & #k < #l)"
+
+lemma ABInjective:
+  "All alice_share bob_share #j. (Event_ABInjectiveCommit('alice_id', 'bob_id', alice_share, bob_share) @ #j) ==> (Ex #i. (Event_ABInjectiveRunning('alice_id', 'bob_id', alice_share, bob_share) @ #i & #i < #j & not (Ex #i2. (Event_ABInjectiveCommit('alice_id', 'bob_id', alice_share, bob_share) @ #i2 & not (#j = #i2)))))"
+
+lemma ABAgreement:
+  "All alice_share bob_share #j. (Event_ABAgreementCommit('alice_id', 'bob_id', alice_share, bob_share) @ #j) ==> (Ex #i. (Event_ABAgreementRunning('alice_id', 'bob_id', alice_share, bob_share) @ #i & #i < #j))"
+
+lemma BAInjective:
+  "All alice_share bob_share #j. (Event_BAInjectiveCommit('alice_id', 'bob_id', alice_share, bob_share) @ #j) ==> (Ex #i. (Event_BAInjectiveRunning('alice_id', 'bob_id', alice_share, bob_share) @ #i & #i < #j & not (Ex #i2. (Event_BAInjectiveCommit('alice_id', 'bob_id', alice_share, bob_share) @ #i2 & not (#j = #i2)))))"
+
+lemma BAAgreement:
+  "All alice_share bob_share #j. (Event_BAAgreementCommit('alice_id', 'bob_id', alice_share, bob_share) @ #j) ==> (Ex #i. (Event_BAAgreementRunning('alice_id', 'bob_id', alice_share, bob_share) @ #i & #i < #j))"
+
+lemma AliceSessionSecrecy:
+  "All session_key alice_share #i. (Event_AliceSessionSecrecySecret(session_key, alice_share) @ #i) ==> (not (Ex #j. K(session_key) @ #j))"
+
+lemma BobSessionSecrecy:
+  "All session_key bob_share #i. (Event_BobSessionSecrecySecret(session_key, bob_share) @ #i) ==> (not (Ex #j. K(session_key) @ #j))"
+
+end

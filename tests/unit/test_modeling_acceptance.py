@@ -37,6 +37,24 @@ def _digest(result):
 def modeling_fixture(tmp_path, monkeypatch, *, security='falsified', execution='verified', extra_security=None):
     _, result, _ = strict_unit_fixture(tmp_path / 'static-fixture')
     task, projection = complete_host_task()
+    if extra_security:
+        # Declare the additional frozen target at the requirement source, then
+        # obtain a new actual model and kernel witness for that contract.
+        # Appending only a target to old model bytes is now correctly stale.
+        goal = deepcopy(next(row for row in task['requirement_environment']['security_goals']
+                             if row['kind'] != 'exists_trace'))
+        goal['id'] = 'SecondAgreement'
+        task['requirement_environment']['security_goals'].append(goal)
+        semantics = task['requirement_environment']['source_semantics']
+        context = deepcopy(semantics['goal_contexts'][0])
+        acceptance = deepcopy(next(c for c in semantics['behavior_constraints'] if c['kind']=='accept'))
+        context.update(goal_id='SecondAgreement', acceptance_id='SecondAcceptance')
+        acceptance.update(goal_id='SecondAgreement', constraint_id='SecondAcceptance')
+        semantics['goal_contexts'].append(context)
+        semantics['behavior_constraints'].append(acceptance)
+        from sylph_tr.generation.planning.semantic_action_plan import compile_semantic_action_plan
+        projection = compile_semantic_action_plan(base_plan(), task['requirement_environment'])
+        task['property_ast'] = deepcopy(projection['compiled_protocol']['property_ast'])
     environment = dict(validate_requirement_environment(task['requirement_environment']).normalized)
     task['requirement_environment'] = environment
     task['task_mode'] = 'model_existing'
@@ -56,17 +74,8 @@ def modeling_fixture(tmp_path, monkeypatch, *, security='falsified', execution='
     # Extra target is deliberately a separate frozen target with the same formula,
     # not a second counted occurrence of one target.
     if extra_security:
-        prop = deepcopy(task['property_ast']['properties'][1])
-        prop['id'] = 'SecondAgreement'
-        task['property_ast']['properties'].append(prop)
-        task['property_ast']['property_ast_sha256'] = canonical_sha256({
-            k: v for k, v in task['property_ast'].items() if k != 'property_ast_sha256'})
-        from sylph_tr.compiler.tamarin_ast import render_tamarin_unit
         model = Path(result['model_path'])
-        source_model = model.read_text(encoding='utf-8')
-        unit = render_tamarin_unit({'kind': 'lemma', 'name': prop['id'], 'trace_quantifier': 'all-traces',
-                                   'attributes': [], 'formula': prop['formula_ast']})
-        model.write_text(source_model.rsplit('end', 1)[0] + unit + '\nend\n', encoding='utf-8', newline='\n')
+        model.write_text(projection['compiled_protocol']['model_spthy'], encoding='utf-8', newline='\n')
         import hashlib
         digest = hashlib.sha256(model.read_bytes()).hexdigest()
         result['model_sha256'] = digest
@@ -98,7 +107,10 @@ def modeling_fixture(tmp_path, monkeypatch, *, security='falsified', execution='
                          properties=contract['property_ast']['properties'])
     result.update(proof_queue=queue.resume('candidate'), property_ast=deepcopy(contract['property_ast']),
                   task_mode='model_existing', requirement_environment=environment, semantic_action_plan=plan,
-                  protocol_dsl=projection['protocol_dsl'])
+                  protocol_dsl=projection['protocol_dsl'], typed_action_ir=deepcopy(projection['typed_action_ir']))
+    from kernel_double import synthetic_report
+    report = synthetic_report(projection, environment, plan)
+    result.update(canonical_kernel_check=report, canonical_kernel_check_sha256=canonical_sha256(report))
     result['status'] = 'semantic_fidelity_required' if execution == security == 'verified' and not extra_security else 'proof_rejected'
     result['document_contract_check'] = check_document_obligations(document, source_text=source,
         artifacts={name: result[name] for name in ('requirement_environment', 'semantic_action_plan', 'protocol_dsl', 'typed_action_ir')})

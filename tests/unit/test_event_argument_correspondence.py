@@ -69,13 +69,15 @@ def test_invalid_argument_correspondence_fails_closed(change):
 
 def test_requirement_plan_can_name_receiver_local_fields():
     requirement, plan = requirement_pair_fixture()
-    requirement["security_intents"][0]["agreement_fields"] = ["auth_transcript"]
-    requirement["security_intents"][0]["received_agreement_fields"] = ["recovered_transcript"]
+    # The finite current source contract names the session observation directly.
+    requirement["security_intents"][0]["agreement_fields"] = ["challenge", "auth_transcript"]
+    requirement["security_intents"][0]["received_agreement_fields"] = ["challenge", "recovered_transcript"]
     env = elaborate_requirement_semantic_plan(requirement, source_text="Compare sent transcript to recovered transcript.")["requirement_environment"]
     goal = env["security_goals"][0]
-    assert goal["argument_correspondence"] == [{"running_ref": "auth_transcript", "commit_ref": "recovered_transcript"}]
+    assert goal["argument_correspondence"] == [{"running_ref": "challenge", "commit_ref": "challenge"},
+                                               {"running_ref": "auth_transcript", "commit_ref": "recovered_transcript"}]
     commit = next(e for e in env["events"] if e["kind"] == "commit")
-    assert commit["arguments"] == ["recovered_transcript"]
+    assert commit["arguments"] == ["challenge", "recovered_transcript"]
     compile_semantic_action_plan(plan, env)
 
 

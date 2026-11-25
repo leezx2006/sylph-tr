@@ -1,0 +1,1278 @@
+{
+  "source_text": "Complete authored three-message encrypted sign-and-MAC DH model. Alice publishes only her fresh DH share. Bob publishes his fresh share with an encrypted nested pair containing his identity, signature over ordered shares, and identity MAC. Alice derives the same local material, decrypts, projects the actual signature and MAC, compares the peer identity, and checks all three relations. Only this successful block constructs her encrypted identity/signature/MAC reply. Bob performs the reciprocal checks. Both directions retain injective and noninjective agreement over the identities and both shares; both endpoints declare session secrecy. Actual local DH shares index continuation contexts; no extra wire nonce or public dummy session label is introduced. The network is controlled by an active Dolev-Yao attacker. Keys are uncompromised. This explicit static-role symbolic development model does not claim identity-hiding equivalence or full standard conformance.\n{\"requirement_semantic_plan\": {\"schema_version\": \"sylph-tr.requirement-semantic-plan/3.0\", \"protocol_id\": \"EncryptedSignAndMacDH\", \"roles\": [{\"role_id\": \"Alice\"}, {\"role_id\": \"Bob\"}], \"base_values\": [{\"value_id\": \"alice_id\", \"kind\": \"agent\", \"source\": \"public\", \"source_role\": null}, {\"value_id\": \"bob_id\", \"kind\": \"agent\", \"source\": \"public\", \"source_role\": null}, {\"value_id\": \"mac_domain\", \"kind\": \"payload\", \"source\": \"public\", \"source_role\": null}, {\"value_id\": \"enc_domain\", \"kind\": \"payload\", \"source\": \"public\", \"source_role\": null}], \"transcripts\": [{\"transcript_id\": \"SigAInput\", \"components\": [\"alice_share\", \"bob_share\"]}, {\"transcript_id\": \"SigBInput\", \"components\": [\"bob_share\", \"alice_share\"]}, {\"transcript_id\": \"MacKeyInput\", \"components\": [\"mac_domain\", \"session_key\"]}, {\"transcript_id\": \"EncKeyInput\", \"components\": [\"enc_domain\", \"session_key\"]}], \"authentications\": [{\"authentication_id\": \"SigA\", \"kind\": \"signature\", \"producer_role\": \"Alice\", \"verifier_role\": \"Bob\", \"message_ref\": \"SigAInput\", \"evidence_ref\": \"sig_a\", \"verified_ref\": \"verifiedSigA\", \"verification_trust_source\": \"registered\", \"key_pair_id\": \"AliceCredential\", \"key_initialization\": \"at_most_once\"}, {\"authentication_id\": \"MacA\", \"kind\": \"mac\", \"producer_role\": \"Alice\", \"verifier_role\": \"Bob\", \"message_ref\": \"alice_id\", \"evidence_ref\": \"mac_a\", \"verified_ref\": \"verifiedMacA\", \"verification_trust_source\": \"derived\", \"shared_key_id\": \"MacKey\", \"verification_key_id\": \"MacKey\"}, {\"authentication_id\": \"CipherA\", \"kind\": \"aead\", \"producer_role\": \"Alice\", \"verifier_role\": \"Bob\", \"message_ref\": \"EnvelopeA\", \"evidence_ref\": \"cipher_a\", \"decrypted_ref\": \"EnvelopeA\", \"verified_ref\": \"verifiedCipherA\", \"verification_trust_source\": \"derived\", \"shared_key_id\": \"EncryptionKey\", \"verification_key_id\": \"EncryptionKey\"}, {\"authentication_id\": \"SigB\", \"kind\": \"signature\", \"producer_role\": \"Bob\", \"verifier_role\": \"Alice\", \"message_ref\": \"SigBInput\", \"evidence_ref\": \"sig_b\", \"verified_ref\": \"verifiedSigB\", \"verification_trust_source\": \"registered\", \"key_pair_id\": \"BobCredential\", \"key_initialization\": \"at_most_once\"}, {\"authentication_id\": \"MacB\", \"kind\": \"mac\", \"producer_role\": \"Bob\", \"verifier_role\": \"Alice\", \"message_ref\": \"bob_id\", \"evidence_ref\": \"mac_b\", \"verified_ref\": \"verifiedMacB\", \"verification_trust_source\": \"derived\", \"shared_key_id\": \"MacKey\", \"verification_key_id\": \"MacKey\"}, {\"authentication_id\": \"CipherB\", \"kind\": \"aead\", \"producer_role\": \"Bob\", \"verifier_role\": \"Alice\", \"message_ref\": \"EnvelopeB\", \"evidence_ref\": \"cipher_b\", \"decrypted_ref\": \"EnvelopeB\", \"verified_ref\": \"verifiedCipherB\", \"verification_trust_source\": \"derived\", \"shared_key_id\": \"EncryptionKey\", \"verification_key_id\": \"EncryptionKey\"}], \"dh_exchanges\": [{\"exchange_id\": \"DH\", \"role_a\": \"Alice\", \"role_b\": \"Bob\", \"exponent_a_ref\": \"alice_exponent\", \"exponent_b_ref\": \"bob_exponent\", \"share_a_ref\": \"alice_share\", \"share_b_ref\": \"bob_share\", \"session_key_ref\": \"session_key\"}], \"hash_bindings\": [{\"binding_id\": \"MacHash\", \"input_ref\": \"MacKeyInput\", \"output_ref\": \"mac_key\"}, {\"binding_id\": \"EncHash\", \"input_ref\": \"EncKeyInput\", \"output_ref\": \"enc_key\"}], \"shared_keys\": [{\"key_id\": \"MacKey\", \"kind\": \"derived\", \"owners\": [\"Alice\", \"Bob\"], \"derivation_ref\": \"mac_key\"}, {\"key_id\": \"EncryptionKey\", \"kind\": \"derived\", \"owners\": [\"Alice\", \"Bob\"], \"derivation_ref\": \"enc_key\"}], \"pairs\": [{\"output_ref\": \"AuthPairA\", \"left_ref\": \"sig_a\", \"right_ref\": \"mac_a\"}, {\"output_ref\": \"EnvelopeA\", \"left_ref\": \"alice_id\", \"right_ref\": \"AuthPairA\"}, {\"output_ref\": \"AuthPairB\", \"left_ref\": \"sig_b\", \"right_ref\": \"mac_b\"}, {\"output_ref\": \"EnvelopeB\", \"left_ref\": \"bob_id\", \"right_ref\": \"AuthPairB\"}], \"pair_projections\": [{\"output_ref\": \"receivedAliceIdentity\", \"pair_ref\": \"EnvelopeA\", \"index\": 0}, {\"output_ref\": \"receivedBobIdentity\", \"pair_ref\": \"EnvelopeB\", \"index\": 0}], \"messages\": [{\"message_id\": \"Initiate\", \"sender\": \"Alice\", \"receiver\": \"Bob\", \"fields\": [\"alice_share\"]}, {\"message_id\": \"BobReply\", \"sender\": \"Bob\", \"receiver\": \"Alice\", \"fields\": [\"bob_share\", \"cipher_b\"]}, {\"message_id\": \"AliceReply\", \"sender\": \"Alice\", \"receiver\": \"Bob\", \"fields\": [\"cipher_a\"]}], \"states\": [{\"state_id\": \"AwaitBob\", \"owner\": \"Alice\", \"access_roles\": [\"Alice\"], \"lifecycle\": \"linear\", \"initial\": false, \"fields\": [\"alice_exponent\", \"alice_share\"]}, {\"state_id\": \"AwaitAlice\", \"owner\": \"Bob\", \"access_roles\": [\"Bob\"], \"lifecycle\": \"linear\", \"initial\": false, \"fields\": [\"bob_exponent\", \"alice_share\", \"bob_share\", \"session_key\"]}], \"security_intents\": [{\"goal_id\": \"ABInjective\", \"kind\": \"injective_agreement\", \"claimant_role\": \"Alice\", \"verifier_role\": \"Bob\", \"agreement_fields\": [\"alice_id\", \"bob_id\", \"alice_share\", \"bob_share\"], \"verified_ref\": \"verifiedSigA\", \"session_ref\": \"bob_share\", \"acceptance_id\": \"ABInjectiveAccept\"}, {\"goal_id\": \"ABAgreement\", \"kind\": \"noninjective_agreement\", \"claimant_role\": \"Alice\", \"verifier_role\": \"Bob\", \"agreement_fields\": [\"alice_id\", \"bob_id\", \"alice_share\", \"bob_share\"], \"verified_ref\": \"verifiedSigA\", \"session_ref\": \"bob_share\", \"acceptance_id\": \"ABAgreementAccept\"}, {\"goal_id\": \"BAInjective\", \"kind\": \"injective_agreement\", \"claimant_role\": \"Bob\", \"verifier_role\": \"Alice\", \"agreement_fields\": [\"alice_id\", \"bob_id\", \"alice_share\", \"bob_share\"], \"verified_ref\": \"verifiedSigB\", \"session_ref\": \"alice_share\", \"acceptance_id\": \"BAInjectiveAccept\"}, {\"goal_id\": \"BAAgreement\", \"kind\": \"noninjective_agreement\", \"claimant_role\": \"Bob\", \"verifier_role\": \"Alice\", \"agreement_fields\": [\"alice_id\", \"bob_id\", \"alice_share\", \"bob_share\"], \"verified_ref\": \"verifiedSigB\", \"session_ref\": \"alice_share\", \"acceptance_id\": \"BAAgreementAccept\"}, {\"goal_id\": \"AliceSessionSecrecy\", \"kind\": \"secrecy\", \"secret_ref\": \"session_key\", \"observer_role\": \"Alice\", \"scope\": \"session\", \"session_ref\": \"alice_share\", \"trigger_kind\": \"derive_session_key\", \"trigger_ref\": \"session_key\", \"data_refs\": [\"session_key\", \"alice_share\"], \"compromise_exceptions\": []}, {\"goal_id\": \"BobSessionSecrecy\", \"kind\": \"secrecy\", \"secret_ref\": \"session_key\", \"observer_role\": \"Bob\", \"scope\": \"session\", \"session_ref\": \"bob_share\", \"trigger_kind\": \"consume_state\", \"trigger_ref\": \"AwaitAlice\", \"data_refs\": [\"session_key\", \"bob_share\"], \"compromise_exceptions\": []}], \"behavior_constraints\": [{\"constraint_id\": \"ABInjectiveAccept\", \"kind\": \"accept\", \"role\": \"Bob\", \"goal_id\": \"ABInjective\", \"state_id\": \"AwaitAlice\", \"state_access\": \"consume_state\", \"verified_refs\": [\"verifiedSigA\", \"verifiedMacA\", \"verifiedCipherA\"], \"condition\": \"all_verified\"}, {\"constraint_id\": \"ABAgreementAccept\", \"kind\": \"accept\", \"role\": \"Bob\", \"goal_id\": \"ABAgreement\", \"state_id\": \"AwaitAlice\", \"state_access\": \"consume_state\", \"verified_refs\": [\"verifiedSigA\", \"verifiedMacA\", \"verifiedCipherA\"], \"condition\": \"all_verified\"}, {\"constraint_id\": \"BAInjectiveAccept\", \"kind\": \"accept\", \"role\": \"Alice\", \"goal_id\": \"BAInjective\", \"state_id\": \"AwaitBob\", \"state_access\": \"consume_state\", \"verified_refs\": [\"verifiedSigB\", \"verifiedMacB\", \"verifiedCipherB\"], \"condition\": \"all_verified\"}, {\"constraint_id\": \"BAAgreementAccept\", \"kind\": \"accept\", \"role\": \"Alice\", \"goal_id\": \"BAAgreement\", \"state_id\": \"AwaitBob\", \"state_access\": \"consume_state\", \"verified_refs\": [\"verifiedSigB\", \"verifiedMacB\", \"verifiedCipherB\"], \"condition\": \"all_verified\"}, {\"constraint_id\": \"BindAliceIdentity\", \"kind\": \"compare\", \"role\": \"Bob\", \"left_ref\": \"receivedAliceIdentity\", \"right_ref\": \"alice_id\", \"acceptance_id\": \"ABInjectiveAccept\", \"input_message_id\": null}, {\"constraint_id\": \"BindBobIdentity\", \"kind\": \"compare\", \"role\": \"Alice\", \"left_ref\": \"receivedBobIdentity\", \"right_ref\": \"bob_id\", \"acceptance_id\": \"BAInjectiveAccept\", \"input_message_id\": null}, {\"constraint_id\": \"Initiatesend_message\", \"kind\": \"message_occurrence\", \"role\": \"Alice\", \"message_id\": \"Initiate\", \"direction\": \"send_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": []}, {\"constraint_id\": \"Initiatereceive_message\", \"kind\": \"message_occurrence\", \"role\": \"Bob\", \"message_id\": \"Initiate\", \"direction\": \"receive_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": [\"alice_share\"]}, {\"constraint_id\": \"BobReplysend_message\", \"kind\": \"message_occurrence\", \"role\": \"Bob\", \"message_id\": \"BobReply\", \"direction\": \"send_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": []}, {\"constraint_id\": \"BobReplyreceive_message\", \"kind\": \"message_occurrence\", \"role\": \"Alice\", \"message_id\": \"BobReply\", \"direction\": \"receive_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": [\"bob_share\", \"cipher_b\"]}, {\"constraint_id\": \"AliceReplysend_message\", \"kind\": \"message_occurrence\", \"role\": \"Alice\", \"message_id\": \"AliceReply\", \"direction\": \"send_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": []}, {\"constraint_id\": \"AliceReplyreceive_message\", \"kind\": \"message_occurrence\", \"role\": \"Bob\", \"message_id\": \"AliceReply\", \"direction\": \"receive_message\", \"occurrence\": \"required\", \"guard_id\": null, \"receive_fields\": [\"cipher_a\"]}], \"atomic_groups\": [{\"group_id\": \"AliceInitiateAtomic\", \"role\": \"Alice\", \"operations\": [{\"kind\": \"fresh_value\", \"ref\": \"alice_exponent\"}, {\"kind\": \"contribute_dh_share\", \"ref\": \"alice_share\"}, {\"kind\": \"create_state\", \"ref\": \"AwaitBob\"}, {\"kind\": \"send_message\", \"ref\": \"Initiate\"}]}, {\"group_id\": \"BobRespondAtomic\", \"role\": \"Bob\", \"operations\": [{\"kind\": \"receive_message\", \"ref\": \"Initiate\"}, {\"kind\": \"fresh_value\", \"ref\": \"bob_exponent\"}, {\"kind\": \"contribute_dh_share\", \"ref\": \"bob_share\"}, {\"kind\": \"derive_session_key\", \"ref\": \"session_key\"}, {\"kind\": \"build_transcript\", \"ref\": \"MacKeyInput\"}, {\"kind\": \"hash_value\", \"ref\": \"mac_key\"}, {\"kind\": \"build_transcript\", \"ref\": \"EncKeyInput\"}, {\"kind\": \"hash_value\", \"ref\": \"enc_key\"}, {\"kind\": \"build_transcript\", \"ref\": \"SigBInput\"}, {\"kind\": \"sign_registered\", \"ref\": \"sig_b\"}, {\"kind\": \"compute_mac\", \"ref\": \"mac_b\"}, {\"kind\": \"build_pair\", \"ref\": \"AuthPairB\"}, {\"kind\": \"build_pair\", \"ref\": \"EnvelopeB\"}, {\"kind\": \"encrypt_shared\", \"ref\": \"cipher_b\"}, {\"kind\": \"emit_running\", \"ref\": \"BAInjectiveRunning\"}, {\"kind\": \"emit_running\", \"ref\": \"BAAgreementRunning\"}, {\"kind\": \"create_state\", \"ref\": \"AwaitAlice\"}, {\"kind\": \"send_message\", \"ref\": \"BobReply\"}]}, {\"group_id\": \"AliceCheckRespondAtomic\", \"role\": \"Alice\", \"operations\": [{\"kind\": \"consume_state\", \"ref\": \"AwaitBob\"}, {\"kind\": \"receive_message\", \"ref\": \"BobReply\"}, {\"kind\": \"derive_session_key\", \"ref\": \"session_key\"}, {\"kind\": \"build_transcript\", \"ref\": \"MacKeyInput\"}, {\"kind\": \"hash_value\", \"ref\": \"mac_key\"}, {\"kind\": \"build_transcript\", \"ref\": \"EncKeyInput\"}, {\"kind\": \"hash_value\", \"ref\": \"enc_key\"}, {\"kind\": \"decrypt_shared\", \"ref\": \"EnvelopeB\"}, {\"kind\": \"project_pair\", \"ref\": \"receivedBobIdentity\"}, {\"kind\": \"compare_bound_field\", \"ref\": \"BindBobIdentity\"}, {\"kind\": \"project_pair\", \"ref\": \"AuthPairB\"}, {\"kind\": \"project_pair\", \"ref\": \"sig_b\"}, {\"kind\": \"project_pair\", \"ref\": \"mac_b\"}, {\"kind\": \"build_transcript\", \"ref\": \"SigBInput\"}, {\"kind\": \"verify_registered_signature\", \"ref\": \"verifiedSigB\"}, {\"kind\": \"verify_mac\", \"ref\": \"verifiedMacB\"}, {\"kind\": \"verify_shared_ciphertext\", \"ref\": \"verifiedCipherB\"}, {\"kind\": \"confirm_session_key\", \"ref\": \"session_key\"}, {\"kind\": \"emit_secret\", \"ref\": \"AliceSessionSecrecySecret\"}, {\"kind\": \"emit_commit\", \"ref\": \"BAInjectiveCommit\"}, {\"kind\": \"emit_commit\", \"ref\": \"BAAgreementCommit\"}, {\"kind\": \"build_transcript\", \"ref\": \"SigAInput\"}, {\"kind\": \"sign_registered\", \"ref\": \"sig_a\"}, {\"kind\": \"compute_mac\", \"ref\": \"mac_a\"}, {\"kind\": \"build_pair\", \"ref\": \"AuthPairA\"}, {\"kind\": \"build_pair\", \"ref\": \"EnvelopeA\"}, {\"kind\": \"encrypt_shared\", \"ref\": \"cipher_a\"}, {\"kind\": \"emit_running\", \"ref\": \"ABInjectiveRunning\"}, {\"kind\": \"emit_running\", \"ref\": \"ABAgreementRunning\"}, {\"kind\": \"send_message\", \"ref\": \"AliceReply\"}]}, {\"group_id\": \"BobCheckAtomic\", \"role\": \"Bob\", \"operations\": [{\"kind\": \"consume_state\", \"ref\": \"AwaitAlice\"}, {\"kind\": \"receive_message\", \"ref\": \"AliceReply\"}, {\"kind\": \"build_transcript\", \"ref\": \"MacKeyInput\"}, {\"kind\": \"hash_value\", \"ref\": \"mac_key\"}, {\"kind\": \"build_transcript\", \"ref\": \"EncKeyInput\"}, {\"kind\": \"hash_value\", \"ref\": \"enc_key\"}, {\"kind\": \"decrypt_shared\", \"ref\": \"EnvelopeA\"}, {\"kind\": \"project_pair\", \"ref\": \"receivedAliceIdentity\"}, {\"kind\": \"compare_bound_field\", \"ref\": \"BindAliceIdentity\"}, {\"kind\": \"project_pair\", \"ref\": \"AuthPairA\"}, {\"kind\": \"project_pair\", \"ref\": \"sig_a\"}, {\"kind\": \"project_pair\", \"ref\": \"mac_a\"}, {\"kind\": \"build_transcript\", \"ref\": \"SigAInput\"}, {\"kind\": \"verify_registered_signature\", \"ref\": \"verifiedSigA\"}, {\"kind\": \"verify_mac\", \"ref\": \"verifiedMacA\"}, {\"kind\": \"verify_shared_ciphertext\", \"ref\": \"verifiedCipherA\"}, {\"kind\": \"confirm_session_key\", \"ref\": \"session_key\"}, {\"kind\": \"emit_secret\", \"ref\": \"BobSessionSecrecySecret\"}, {\"kind\": \"emit_commit\", \"ref\": \"ABInjectiveCommit\"}, {\"kind\": \"emit_commit\", \"ref\": \"ABAgreementCommit\"}]}], \"threat_assumptions\": [\"Dolev-Yao without key compromise.\"], \"threat_model\": {\"network\": \"active_dolev_yao\", \"compromises\": []}, \"modeling_abstractions\": [\"Authored static-role three-message encrypted sign-and-MAC DH development model.\", \"Both signing credentials have the explicitly declared at_most_once registration policy.\", \"Separate domain-separated hashes of the local DH result provide MAC and authenticated-encryption material.\", \"Each authentication subject includes both identities and both DH shares. The verifier local DH share indexes its continuation.\", \"No certificate-chain processing, privacy equivalence or complete standard equivalence is claimed.\"]}, \"semantic_action_plan\": {\"schema_version\": \"sylph-tr.semantic-action-plan/1.0\", \"protocol_id\": \"EncryptedSignAndMacDH\", \"steps\": [{\"step_id\": \"AliceInitiate\", \"role\": \"Alice\", \"operations\": [{\"kind\": \"fresh_value\", \"value_ref\": \"alice_exponent\"}, {\"kind\": \"contribute_dh_share\", \"exponent_ref\": \"alice_exponent\", \"output_ref\": \"alice_share\"}, {\"kind\": \"create_state\", \"state_id\": \"AwaitBob\"}, {\"kind\": \"send_message\", \"message_id\": \"Initiate\"}]}, {\"step_id\": \"BobRespond\", \"role\": \"Bob\", \"operations\": [{\"kind\": \"receive_message\", \"message_id\": \"Initiate\"}, {\"kind\": \"fresh_value\", \"value_ref\": \"bob_exponent\"}, {\"kind\": \"contribute_dh_share\", \"exponent_ref\": \"bob_exponent\", \"output_ref\": \"bob_share\"}, {\"kind\": \"derive_session_key\", \"exponent_ref\": \"bob_exponent\", \"peer_share_ref\": \"alice_share\", \"output_ref\": \"session_key\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"MacKeyInput\", \"components\": [\"mac_domain\", \"session_key\"]}, {\"kind\": \"hash_value\", \"input_ref\": \"MacKeyInput\", \"output_ref\": \"mac_key\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"EncKeyInput\", \"components\": [\"enc_domain\", \"session_key\"]}, {\"kind\": \"hash_value\", \"input_ref\": \"EncKeyInput\", \"output_ref\": \"enc_key\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"SigBInput\", \"components\": [\"bob_share\", \"alice_share\"]}, {\"kind\": \"sign_registered\", \"key_ref\": \"BobCredentialSigningPrivateKey\", \"message_ref\": \"SigBInput\", \"output_ref\": \"sig_b\"}, {\"kind\": \"compute_mac\", \"key_ref\": \"MacKey\", \"message_ref\": \"bob_id\", \"output_ref\": \"mac_b\"}, {\"kind\": \"build_pair\", \"left_ref\": \"sig_b\", \"right_ref\": \"mac_b\", \"output_ref\": \"AuthPairB\"}, {\"kind\": \"build_pair\", \"left_ref\": \"bob_id\", \"right_ref\": \"AuthPairB\", \"output_ref\": \"EnvelopeB\"}, {\"kind\": \"encrypt_shared\", \"key_ref\": \"EncryptionKey\", \"message_ref\": \"EnvelopeB\", \"output_ref\": \"cipher_b\"}, {\"kind\": \"emit_running\", \"event_id\": \"BAInjectiveRunning\"}, {\"kind\": \"emit_running\", \"event_id\": \"BAAgreementRunning\"}, {\"kind\": \"create_state\", \"state_id\": \"AwaitAlice\"}, {\"kind\": \"send_message\", \"message_id\": \"BobReply\"}]}, {\"step_id\": \"AliceCheckRespond\", \"role\": \"Alice\", \"operations\": [{\"kind\": \"consume_state\", \"state_id\": \"AwaitBob\"}, {\"kind\": \"receive_message\", \"message_id\": \"BobReply\"}, {\"kind\": \"derive_session_key\", \"exponent_ref\": \"alice_exponent\", \"peer_share_ref\": \"bob_share\", \"output_ref\": \"session_key\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"MacKeyInput\", \"components\": [\"mac_domain\", \"session_key\"]}, {\"kind\": \"hash_value\", \"input_ref\": \"MacKeyInput\", \"output_ref\": \"mac_key\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"EncKeyInput\", \"components\": [\"enc_domain\", \"session_key\"]}, {\"kind\": \"hash_value\", \"input_ref\": \"EncKeyInput\", \"output_ref\": \"enc_key\"}, {\"kind\": \"decrypt_shared\", \"key_ref\": \"EncryptionKey\", \"ciphertext_ref\": \"cipher_b\", \"output_ref\": \"EnvelopeB\"}, {\"kind\": \"project_pair\", \"pair_ref\": \"EnvelopeB\", \"index\": 0, \"output_ref\": \"receivedBobIdentity\"}, {\"kind\": \"compare_bound_field\", \"left_ref\": \"receivedBobIdentity\", \"right_ref\": \"bob_id\"}, {\"kind\": \"project_pair\", \"pair_ref\": \"EnvelopeB\", \"index\": 1, \"output_ref\": \"AuthPairB\"}, {\"kind\": \"project_pair\", \"pair_ref\": \"AuthPairB\", \"index\": 0, \"output_ref\": \"sig_b\"}, {\"kind\": \"project_pair\", \"pair_ref\": \"AuthPairB\", \"index\": 1, \"output_ref\": \"mac_b\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"SigBInput\", \"components\": [\"bob_share\", \"alice_share\"]}, {\"kind\": \"verify_registered_signature\", \"key_ref\": \"BobCredentialVerificationKey\", \"message_ref\": \"SigBInput\", \"signature_ref\": \"sig_b\", \"output_ref\": \"verifiedSigB\"}, {\"kind\": \"verify_mac\", \"key_ref\": \"MacKey\", \"message_ref\": \"bob_id\", \"mac_ref\": \"mac_b\", \"output_ref\": \"verifiedMacB\"}, {\"kind\": \"verify_shared_ciphertext\", \"key_ref\": \"EncryptionKey\", \"ciphertext_ref\": \"cipher_b\", \"message_ref\": \"EnvelopeB\", \"output_ref\": \"verifiedCipherB\"}, {\"kind\": \"confirm_session_key\", \"key_ref\": \"session_key\"}, {\"kind\": \"emit_secret\", \"event_id\": \"AliceSessionSecrecySecret\"}, {\"kind\": \"emit_commit\", \"event_id\": \"BAInjectiveCommit\"}, {\"kind\": \"emit_commit\", \"event_id\": \"BAAgreementCommit\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"SigAInput\", \"components\": [\"alice_share\", \"bob_share\"]}, {\"kind\": \"sign_registered\", \"key_ref\": \"AliceCredentialSigningPrivateKey\", \"message_ref\": \"SigAInput\", \"output_ref\": \"sig_a\"}, {\"kind\": \"compute_mac\", \"key_ref\": \"MacKey\", \"message_ref\": \"alice_id\", \"output_ref\": \"mac_a\"}, {\"kind\": \"build_pair\", \"left_ref\": \"sig_a\", \"right_ref\": \"mac_a\", \"output_ref\": \"AuthPairA\"}, {\"kind\": \"build_pair\", \"left_ref\": \"alice_id\", \"right_ref\": \"AuthPairA\", \"output_ref\": \"EnvelopeA\"}, {\"kind\": \"encrypt_shared\", \"key_ref\": \"EncryptionKey\", \"message_ref\": \"EnvelopeA\", \"output_ref\": \"cipher_a\"}, {\"kind\": \"emit_running\", \"event_id\": \"ABInjectiveRunning\"}, {\"kind\": \"emit_running\", \"event_id\": \"ABAgreementRunning\"}, {\"kind\": \"send_message\", \"message_id\": \"AliceReply\"}]}, {\"step_id\": \"BobCheck\", \"role\": \"Bob\", \"operations\": [{\"kind\": \"consume_state\", \"state_id\": \"AwaitAlice\"}, {\"kind\": \"receive_message\", \"message_id\": \"AliceReply\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"MacKeyInput\", \"components\": [\"mac_domain\", \"session_key\"]}, {\"kind\": \"hash_value\", \"input_ref\": \"MacKeyInput\", \"output_ref\": \"mac_key\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"EncKeyInput\", \"components\": [\"enc_domain\", \"session_key\"]}, {\"kind\": \"hash_value\", \"input_ref\": \"EncKeyInput\", \"output_ref\": \"enc_key\"}, {\"kind\": \"decrypt_shared\", \"key_ref\": \"EncryptionKey\", \"ciphertext_ref\": \"cipher_a\", \"output_ref\": \"EnvelopeA\"}, {\"kind\": \"project_pair\", \"pair_ref\": \"EnvelopeA\", \"index\": 0, \"output_ref\": \"receivedAliceIdentity\"}, {\"kind\": \"compare_bound_field\", \"left_ref\": \"receivedAliceIdentity\", \"right_ref\": \"alice_id\"}, {\"kind\": \"project_pair\", \"pair_ref\": \"EnvelopeA\", \"index\": 1, \"output_ref\": \"AuthPairA\"}, {\"kind\": \"project_pair\", \"pair_ref\": \"AuthPairA\", \"index\": 0, \"output_ref\": \"sig_a\"}, {\"kind\": \"project_pair\", \"pair_ref\": \"AuthPairA\", \"index\": 1, \"output_ref\": \"mac_a\"}, {\"kind\": \"build_transcript\", \"output_ref\": \"SigAInput\", \"components\": [\"alice_share\", \"bob_share\"]}, {\"kind\": \"verify_registered_signature\", \"key_ref\": \"AliceCredentialVerificationKey\", \"message_ref\": \"SigAInput\", \"signature_ref\": \"sig_a\", \"output_ref\": \"verifiedSigA\"}, {\"kind\": \"verify_mac\", \"key_ref\": \"MacKey\", \"message_ref\": \"alice_id\", \"mac_ref\": \"mac_a\", \"output_ref\": \"verifiedMacA\"}, {\"kind\": \"verify_shared_ciphertext\", \"key_ref\": \"EncryptionKey\", \"ciphertext_ref\": \"cipher_a\", \"message_ref\": \"EnvelopeA\", \"output_ref\": \"verifiedCipherA\"}, {\"kind\": \"confirm_session_key\", \"key_ref\": \"session_key\"}, {\"kind\": \"emit_secret\", \"event_id\": \"BobSessionSecrecySecret\"}, {\"kind\": \"emit_commit\", \"event_id\": \"ABInjectiveCommit\"}, {\"kind\": \"emit_commit\", \"event_id\": \"ABAgreementCommit\"}, {\"kind\": \"terminate\"}]}]}}",
+  "requirement_semantic_plan": {
+    "schema_version": "sylph-tr.requirement-semantic-plan/3.0",
+    "protocol_id": "EncryptedSignAndMacDH",
+    "roles": [
+      {
+        "role_id": "Alice"
+      },
+      {
+        "role_id": "Bob"
+      }
+    ],
+    "base_values": [
+      {
+        "value_id": "alice_id",
+        "kind": "agent",
+        "source": "public",
+        "source_role": null
+      },
+      {
+        "value_id": "bob_id",
+        "kind": "agent",
+        "source": "public",
+        "source_role": null
+      },
+      {
+        "value_id": "mac_domain",
+        "kind": "payload",
+        "source": "public",
+        "source_role": null
+      },
+      {
+        "value_id": "enc_domain",
+        "kind": "payload",
+        "source": "public",
+        "source_role": null
+      }
+    ],
+    "transcripts": [
+      {
+        "transcript_id": "SigAInput",
+        "components": [
+          "alice_share",
+          "bob_share"
+        ]
+      },
+      {
+        "transcript_id": "SigBInput",
+        "components": [
+          "bob_share",
+          "alice_share"
+        ]
+      },
+      {
+        "transcript_id": "MacKeyInput",
+        "components": [
+          "mac_domain",
+          "session_key"
+        ]
+      },
+      {
+        "transcript_id": "EncKeyInput",
+        "components": [
+          "enc_domain",
+          "session_key"
+        ]
+      }
+    ],
+    "authentications": [
+      {
+        "authentication_id": "SigA",
+        "kind": "signature",
+        "producer_role": "Alice",
+        "verifier_role": "Bob",
+        "message_ref": "SigAInput",
+        "evidence_ref": "sig_a",
+        "verified_ref": "verifiedSigA",
+        "verification_trust_source": "registered",
+        "key_pair_id": "AliceCredential",
+        "key_initialization": "at_most_once"
+      },
+      {
+        "authentication_id": "MacA",
+        "kind": "mac",
+        "producer_role": "Alice",
+        "verifier_role": "Bob",
+        "message_ref": "alice_id",
+        "evidence_ref": "mac_a",
+        "verified_ref": "verifiedMacA",
+        "verification_trust_source": "derived",
+        "shared_key_id": "MacKey",
+        "verification_key_id": "MacKey"
+      },
+      {
+        "authentication_id": "CipherA",
+        "kind": "aead",
+        "producer_role": "Alice",
+        "verifier_role": "Bob",
+        "message_ref": "EnvelopeA",
+        "evidence_ref": "cipher_a",
+        "decrypted_ref": "EnvelopeA",
+        "verified_ref": "verifiedCipherA",
+        "verification_trust_source": "derived",
+        "shared_key_id": "EncryptionKey",
+        "verification_key_id": "EncryptionKey"
+      },
+      {
+        "authentication_id": "SigB",
+        "kind": "signature",
+        "producer_role": "Bob",
+        "verifier_role": "Alice",
+        "message_ref": "SigBInput",
+        "evidence_ref": "sig_b",
+        "verified_ref": "verifiedSigB",
+        "verification_trust_source": "registered",
+        "key_pair_id": "BobCredential",
+        "key_initialization": "at_most_once"
+      },
+      {
+        "authentication_id": "MacB",
+        "kind": "mac",
+        "producer_role": "Bob",
+        "verifier_role": "Alice",
+        "message_ref": "bob_id",
+        "evidence_ref": "mac_b",
+        "verified_ref": "verifiedMacB",
+        "verification_trust_source": "derived",
+        "shared_key_id": "MacKey",
+        "verification_key_id": "MacKey"
+      },
+      {
+        "authentication_id": "CipherB",
+        "kind": "aead",
+        "producer_role": "Bob",
+        "verifier_role": "Alice",
+        "message_ref": "EnvelopeB",
+        "evidence_ref": "cipher_b",
+        "decrypted_ref": "EnvelopeB",
+        "verified_ref": "verifiedCipherB",
+        "verification_trust_source": "derived",
+        "shared_key_id": "EncryptionKey",
+        "verification_key_id": "EncryptionKey"
+      }
+    ],
+    "dh_exchanges": [
+      {
+        "exchange_id": "DH",
+        "role_a": "Alice",
+        "role_b": "Bob",
+        "exponent_a_ref": "alice_exponent",
+        "exponent_b_ref": "bob_exponent",
+        "share_a_ref": "alice_share",
+        "share_b_ref": "bob_share",
+        "session_key_ref": "session_key"
+      }
+    ],
+    "hash_bindings": [
+      {
+        "binding_id": "MacHash",
+        "input_ref": "MacKeyInput",
+        "output_ref": "mac_key"
+      },
+      {
+        "binding_id": "EncHash",
+        "input_ref": "EncKeyInput",
+        "output_ref": "enc_key"
+      }
+    ],
+    "shared_keys": [
+      {
+        "key_id": "MacKey",
+        "kind": "derived",
+        "owners": [
+          "Alice",
+          "Bob"
+        ],
+        "derivation_ref": "mac_key"
+      },
+      {
+        "key_id": "EncryptionKey",
+        "kind": "derived",
+        "owners": [
+          "Alice",
+          "Bob"
+        ],
+        "derivation_ref": "enc_key"
+      }
+    ],
+    "pairs": [
+      {
+        "output_ref": "AuthPairA",
+        "left_ref": "sig_a",
+        "right_ref": "mac_a"
+      },
+      {
+        "output_ref": "EnvelopeA",
+        "left_ref": "alice_id",
+        "right_ref": "AuthPairA"
+      },
+      {
+        "output_ref": "AuthPairB",
+        "left_ref": "sig_b",
+        "right_ref": "mac_b"
+      },
+      {
+        "output_ref": "EnvelopeB",
+        "left_ref": "bob_id",
+        "right_ref": "AuthPairB"
+      }
+    ],
+    "pair_projections": [
+      {
+        "output_ref": "receivedAliceIdentity",
+        "pair_ref": "EnvelopeA",
+        "index": 0
+      },
+      {
+        "output_ref": "receivedBobIdentity",
+        "pair_ref": "EnvelopeB",
+        "index": 0
+      }
+    ],
+    "messages": [
+      {
+        "message_id": "Initiate",
+        "sender": "Alice",
+        "receiver": "Bob",
+        "fields": [
+          "alice_share"
+        ]
+      },
+      {
+        "message_id": "BobReply",
+        "sender": "Bob",
+        "receiver": "Alice",
+        "fields": [
+          "bob_share",
+          "cipher_b"
+        ]
+      },
+      {
+        "message_id": "AliceReply",
+        "sender": "Alice",
+        "receiver": "Bob",
+        "fields": [
+          "cipher_a"
+        ]
+      }
+    ],
+    "states": [
+      {
+        "state_id": "AwaitBob",
+        "owner": "Alice",
+        "access_roles": [
+          "Alice"
+        ],
+        "lifecycle": "linear",
+        "initial": false,
+        "fields": [
+          "alice_exponent",
+          "alice_share"
+        ]
+      },
+      {
+        "state_id": "AwaitAlice",
+        "owner": "Bob",
+        "access_roles": [
+          "Bob"
+        ],
+        "lifecycle": "linear",
+        "initial": false,
+        "fields": [
+          "bob_exponent",
+          "alice_share",
+          "bob_share",
+          "session_key"
+        ]
+      }
+    ],
+    "security_intents": [
+      {
+        "goal_id": "ABInjective",
+        "kind": "injective_agreement",
+        "claimant_role": "Alice",
+        "verifier_role": "Bob",
+        "agreement_fields": [
+          "alice_id",
+          "bob_id",
+          "alice_share",
+          "bob_share"
+        ],
+        "verified_ref": "verifiedSigA",
+        "session_ref": "bob_share",
+        "acceptance_id": "ABInjectiveAccept"
+      },
+      {
+        "goal_id": "ABAgreement",
+        "kind": "noninjective_agreement",
+        "claimant_role": "Alice",
+        "verifier_role": "Bob",
+        "agreement_fields": [
+          "alice_id",
+          "bob_id",
+          "alice_share",
+          "bob_share"
+        ],
+        "verified_ref": "verifiedSigA",
+        "session_ref": "bob_share",
+        "acceptance_id": "ABAgreementAccept"
+      },
+      {
+        "goal_id": "BAInjective",
+        "kind": "injective_agreement",
+        "claimant_role": "Bob",
+        "verifier_role": "Alice",
+        "agreement_fields": [
+          "alice_id",
+          "bob_id",
+          "alice_share",
+          "bob_share"
+        ],
+        "verified_ref": "verifiedSigB",
+        "session_ref": "alice_share",
+        "acceptance_id": "BAInjectiveAccept"
+      },
+      {
+        "goal_id": "BAAgreement",
+        "kind": "noninjective_agreement",
+        "claimant_role": "Bob",
+        "verifier_role": "Alice",
+        "agreement_fields": [
+          "alice_id",
+          "bob_id",
+          "alice_share",
+          "bob_share"
+        ],
+        "verified_ref": "verifiedSigB",
+        "session_ref": "alice_share",
+        "acceptance_id": "BAAgreementAccept"
+      },
+      {
+        "goal_id": "AliceSessionSecrecy",
+        "kind": "secrecy",
+        "secret_ref": "session_key",
+        "observer_role": "Alice",
+        "scope": "session",
+        "session_ref": "alice_share",
+        "trigger_kind": "derive_session_key",
+        "trigger_ref": "session_key",
+        "data_refs": [
+          "session_key",
+          "alice_share"
+        ],
+        "compromise_exceptions": []
+      },
+      {
+        "goal_id": "BobSessionSecrecy",
+        "kind": "secrecy",
+        "secret_ref": "session_key",
+        "observer_role": "Bob",
+        "scope": "session",
+        "session_ref": "bob_share",
+        "trigger_kind": "consume_state",
+        "trigger_ref": "AwaitAlice",
+        "data_refs": [
+          "session_key",
+          "bob_share"
+        ],
+        "compromise_exceptions": []
+      }
+    ],
+    "behavior_constraints": [
+      {
+        "constraint_id": "ABInjectiveAccept",
+        "kind": "accept",
+        "role": "Bob",
+        "goal_id": "ABInjective",
+        "state_id": "AwaitAlice",
+        "state_access": "consume_state",
+        "verified_refs": [
+          "verifiedSigA",
+          "verifiedMacA",
+          "verifiedCipherA"
+        ],
+        "condition": "all_verified"
+      },
+      {
+        "constraint_id": "ABAgreementAccept",
+        "kind": "accept",
+        "role": "Bob",
+        "goal_id": "ABAgreement",
+        "state_id": "AwaitAlice",
+        "state_access": "consume_state",
+        "verified_refs": [
+          "verifiedSigA",
+          "verifiedMacA",
+          "verifiedCipherA"
+        ],
+        "condition": "all_verified"
+      },
+      {
+        "constraint_id": "BAInjectiveAccept",
+        "kind": "accept",
+        "role": "Alice",
+        "goal_id": "BAInjective",
+        "state_id": "AwaitBob",
+        "state_access": "consume_state",
+        "verified_refs": [
+          "verifiedSigB",
+          "verifiedMacB",
+          "verifiedCipherB"
+        ],
+        "condition": "all_verified"
+      },
+      {
+        "constraint_id": "BAAgreementAccept",
+        "kind": "accept",
+        "role": "Alice",
+        "goal_id": "BAAgreement",
+        "state_id": "AwaitBob",
+        "state_access": "consume_state",
+        "verified_refs": [
+          "verifiedSigB",
+          "verifiedMacB",
+          "verifiedCipherB"
+        ],
+        "condition": "all_verified"
+      },
+      {
+        "constraint_id": "BindAliceIdentity",
+        "kind": "compare",
+        "role": "Bob",
+        "left_ref": "receivedAliceIdentity",
+        "right_ref": "alice_id",
+        "acceptance_id": "ABInjectiveAccept",
+        "input_message_id": null
+      },
+      {
+        "constraint_id": "BindBobIdentity",
+        "kind": "compare",
+        "role": "Alice",
+        "left_ref": "receivedBobIdentity",
+        "right_ref": "bob_id",
+        "acceptance_id": "BAInjectiveAccept",
+        "input_message_id": null
+      },
+      {
+        "constraint_id": "Initiatesend_message",
+        "kind": "message_occurrence",
+        "role": "Alice",
+        "message_id": "Initiate",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      {
+        "constraint_id": "Initiatereceive_message",
+        "kind": "message_occurrence",
+        "role": "Bob",
+        "message_id": "Initiate",
+        "direction": "receive_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": [
+          "alice_share"
+        ]
+      },
+      {
+        "constraint_id": "BobReplysend_message",
+        "kind": "message_occurrence",
+        "role": "Bob",
+        "message_id": "BobReply",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      {
+        "constraint_id": "BobReplyreceive_message",
+        "kind": "message_occurrence",
+        "role": "Alice",
+        "message_id": "BobReply",
+        "direction": "receive_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": [
+          "bob_share",
+          "cipher_b"
+        ]
+      },
+      {
+        "constraint_id": "AliceReplysend_message",
+        "kind": "message_occurrence",
+        "role": "Alice",
+        "message_id": "AliceReply",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      {
+        "constraint_id": "AliceReplyreceive_message",
+        "kind": "message_occurrence",
+        "role": "Bob",
+        "message_id": "AliceReply",
+        "direction": "receive_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": [
+          "cipher_a"
+        ]
+      }
+    ],
+    "atomic_groups": [
+      {
+        "group_id": "AliceInitiateAtomic",
+        "role": "Alice",
+        "operations": [
+          {
+            "kind": "fresh_value",
+            "ref": "alice_exponent"
+          },
+          {
+            "kind": "contribute_dh_share",
+            "ref": "alice_share"
+          },
+          {
+            "kind": "create_state",
+            "ref": "AwaitBob"
+          },
+          {
+            "kind": "send_message",
+            "ref": "Initiate"
+          }
+        ]
+      },
+      {
+        "group_id": "BobRespondAtomic",
+        "role": "Bob",
+        "operations": [
+          {
+            "kind": "receive_message",
+            "ref": "Initiate"
+          },
+          {
+            "kind": "fresh_value",
+            "ref": "bob_exponent"
+          },
+          {
+            "kind": "contribute_dh_share",
+            "ref": "bob_share"
+          },
+          {
+            "kind": "derive_session_key",
+            "ref": "session_key"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "MacKeyInput"
+          },
+          {
+            "kind": "hash_value",
+            "ref": "mac_key"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "EncKeyInput"
+          },
+          {
+            "kind": "hash_value",
+            "ref": "enc_key"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "SigBInput"
+          },
+          {
+            "kind": "sign_registered",
+            "ref": "sig_b"
+          },
+          {
+            "kind": "compute_mac",
+            "ref": "mac_b"
+          },
+          {
+            "kind": "build_pair",
+            "ref": "AuthPairB"
+          },
+          {
+            "kind": "build_pair",
+            "ref": "EnvelopeB"
+          },
+          {
+            "kind": "encrypt_shared",
+            "ref": "cipher_b"
+          },
+          {
+            "kind": "emit_running",
+            "ref": "BAInjectiveRunning"
+          },
+          {
+            "kind": "emit_running",
+            "ref": "BAAgreementRunning"
+          },
+          {
+            "kind": "create_state",
+            "ref": "AwaitAlice"
+          },
+          {
+            "kind": "send_message",
+            "ref": "BobReply"
+          }
+        ]
+      },
+      {
+        "group_id": "AliceCheckRespondAtomic",
+        "role": "Alice",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "ref": "AwaitBob"
+          },
+          {
+            "kind": "receive_message",
+            "ref": "BobReply"
+          },
+          {
+            "kind": "derive_session_key",
+            "ref": "session_key"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "MacKeyInput"
+          },
+          {
+            "kind": "hash_value",
+            "ref": "mac_key"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "EncKeyInput"
+          },
+          {
+            "kind": "hash_value",
+            "ref": "enc_key"
+          },
+          {
+            "kind": "decrypt_shared",
+            "ref": "EnvelopeB"
+          },
+          {
+            "kind": "project_pair",
+            "ref": "receivedBobIdentity"
+          },
+          {
+            "kind": "compare_bound_field",
+            "ref": "BindBobIdentity"
+          },
+          {
+            "kind": "project_pair",
+            "ref": "AuthPairB"
+          },
+          {
+            "kind": "project_pair",
+            "ref": "sig_b"
+          },
+          {
+            "kind": "project_pair",
+            "ref": "mac_b"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "SigBInput"
+          },
+          {
+            "kind": "verify_registered_signature",
+            "ref": "verifiedSigB"
+          },
+          {
+            "kind": "verify_mac",
+            "ref": "verifiedMacB"
+          },
+          {
+            "kind": "verify_shared_ciphertext",
+            "ref": "verifiedCipherB"
+          },
+          {
+            "kind": "confirm_session_key",
+            "ref": "session_key"
+          },
+          {
+            "kind": "emit_secret",
+            "ref": "AliceSessionSecrecySecret"
+          },
+          {
+            "kind": "emit_commit",
+            "ref": "BAInjectiveCommit"
+          },
+          {
+            "kind": "emit_commit",
+            "ref": "BAAgreementCommit"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "SigAInput"
+          },
+          {
+            "kind": "sign_registered",
+            "ref": "sig_a"
+          },
+          {
+            "kind": "compute_mac",
+            "ref": "mac_a"
+          },
+          {
+            "kind": "build_pair",
+            "ref": "AuthPairA"
+          },
+          {
+            "kind": "build_pair",
+            "ref": "EnvelopeA"
+          },
+          {
+            "kind": "encrypt_shared",
+            "ref": "cipher_a"
+          },
+          {
+            "kind": "emit_running",
+            "ref": "ABInjectiveRunning"
+          },
+          {
+            "kind": "emit_running",
+            "ref": "ABAgreementRunning"
+          },
+          {
+            "kind": "send_message",
+            "ref": "AliceReply"
+          }
+        ]
+      },
+      {
+        "group_id": "BobCheckAtomic",
+        "role": "Bob",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "ref": "AwaitAlice"
+          },
+          {
+            "kind": "receive_message",
+            "ref": "AliceReply"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "MacKeyInput"
+          },
+          {
+            "kind": "hash_value",
+            "ref": "mac_key"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "EncKeyInput"
+          },
+          {
+            "kind": "hash_value",
+            "ref": "enc_key"
+          },
+          {
+            "kind": "decrypt_shared",
+            "ref": "EnvelopeA"
+          },
+          {
+            "kind": "project_pair",
+            "ref": "receivedAliceIdentity"
+          },
+          {
+            "kind": "compare_bound_field",
+            "ref": "BindAliceIdentity"
+          },
+          {
+            "kind": "project_pair",
+            "ref": "AuthPairA"
+          },
+          {
+            "kind": "project_pair",
+            "ref": "sig_a"
+          },
+          {
+            "kind": "project_pair",
+            "ref": "mac_a"
+          },
+          {
+            "kind": "build_transcript",
+            "ref": "SigAInput"
+          },
+          {
+            "kind": "verify_registered_signature",
+            "ref": "verifiedSigA"
+          },
+          {
+            "kind": "verify_mac",
+            "ref": "verifiedMacA"
+          },
+          {
+            "kind": "verify_shared_ciphertext",
+            "ref": "verifiedCipherA"
+          },
+          {
+            "kind": "confirm_session_key",
+            "ref": "session_key"
+          },
+          {
+            "kind": "emit_secret",
+            "ref": "BobSessionSecrecySecret"
+          },
+          {
+            "kind": "emit_commit",
+            "ref": "ABInjectiveCommit"
+          },
+          {
+            "kind": "emit_commit",
+            "ref": "ABAgreementCommit"
+          }
+        ]
+      }
+    ],
+    "threat_assumptions": [
+      "Dolev-Yao without key compromise."
+    ],
+    "threat_model": {
+      "network": "active_dolev_yao",
+      "compromises": []
+    },
+    "modeling_abstractions": [
+      "Authored static-role three-message encrypted sign-and-MAC DH development model.",
+      "Both signing credentials have the explicitly declared at_most_once registration policy.",
+      "Separate domain-separated hashes of the local DH result provide MAC and authenticated-encryption material.",
+      "Each authentication subject includes both identities and both DH shares. The verifier local DH share indexes its continuation.",
+      "No certificate-chain processing, privacy equivalence or complete standard equivalence is claimed."
+    ]
+  },
+  "semantic_action_plan": {
+    "schema_version": "sylph-tr.semantic-action-plan/1.0",
+    "protocol_id": "EncryptedSignAndMacDH",
+    "steps": [
+      {
+        "step_id": "AliceInitiate",
+        "role": "Alice",
+        "operations": [
+          {
+            "kind": "fresh_value",
+            "value_ref": "alice_exponent"
+          },
+          {
+            "kind": "contribute_dh_share",
+            "exponent_ref": "alice_exponent",
+            "output_ref": "alice_share"
+          },
+          {
+            "kind": "create_state",
+            "state_id": "AwaitBob"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "Initiate"
+          }
+        ]
+      },
+      {
+        "step_id": "BobRespond",
+        "role": "Bob",
+        "operations": [
+          {
+            "kind": "receive_message",
+            "message_id": "Initiate"
+          },
+          {
+            "kind": "fresh_value",
+            "value_ref": "bob_exponent"
+          },
+          {
+            "kind": "contribute_dh_share",
+            "exponent_ref": "bob_exponent",
+            "output_ref": "bob_share"
+          },
+          {
+            "kind": "derive_session_key",
+            "exponent_ref": "bob_exponent",
+            "peer_share_ref": "alice_share",
+            "output_ref": "session_key"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "MacKeyInput",
+            "components": [
+              "mac_domain",
+              "session_key"
+            ]
+          },
+          {
+            "kind": "hash_value",
+            "input_ref": "MacKeyInput",
+            "output_ref": "mac_key"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "EncKeyInput",
+            "components": [
+              "enc_domain",
+              "session_key"
+            ]
+          },
+          {
+            "kind": "hash_value",
+            "input_ref": "EncKeyInput",
+            "output_ref": "enc_key"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "SigBInput",
+            "components": [
+              "bob_share",
+              "alice_share"
+            ]
+          },
+          {
+            "kind": "sign_registered",
+            "key_ref": "BobCredentialSigningPrivateKey",
+            "message_ref": "SigBInput",
+            "output_ref": "sig_b"
+          },
+          {
+            "kind": "compute_mac",
+            "key_ref": "MacKey",
+            "message_ref": "bob_id",
+            "output_ref": "mac_b"
+          },
+          {
+            "kind": "build_pair",
+            "left_ref": "sig_b",
+            "right_ref": "mac_b",
+            "output_ref": "AuthPairB"
+          },
+          {
+            "kind": "build_pair",
+            "left_ref": "bob_id",
+            "right_ref": "AuthPairB",
+            "output_ref": "EnvelopeB"
+          },
+          {
+            "kind": "encrypt_shared",
+            "key_ref": "EncryptionKey",
+            "message_ref": "EnvelopeB",
+            "output_ref": "cipher_b"
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "BAInjectiveRunning"
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "BAAgreementRunning"
+          },
+          {
+            "kind": "create_state",
+            "state_id": "AwaitAlice"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "BobReply"
+          }
+        ]
+      },
+      {
+        "step_id": "AliceCheckRespond",
+        "role": "Alice",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "state_id": "AwaitBob"
+          },
+          {
+            "kind": "receive_message",
+            "message_id": "BobReply"
+          },
+          {
+            "kind": "derive_session_key",
+            "exponent_ref": "alice_exponent",
+            "peer_share_ref": "bob_share",
+            "output_ref": "session_key"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "MacKeyInput",
+            "components": [
+              "mac_domain",
+              "session_key"
+            ]
+          },
+          {
+            "kind": "hash_value",
+            "input_ref": "MacKeyInput",
+            "output_ref": "mac_key"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "EncKeyInput",
+            "components": [
+              "enc_domain",
+              "session_key"
+            ]
+          },
+          {
+            "kind": "hash_value",
+            "input_ref": "EncKeyInput",
+            "output_ref": "enc_key"
+          },
+          {
+            "kind": "decrypt_shared",
+            "key_ref": "EncryptionKey",
+            "ciphertext_ref": "cipher_b",
+            "output_ref": "EnvelopeB"
+          },
+          {
+            "kind": "project_pair",
+            "pair_ref": "EnvelopeB",
+            "index": 0,
+            "output_ref": "receivedBobIdentity"
+          },
+          {
+            "kind": "compare_bound_field",
+            "left_ref": "receivedBobIdentity",
+            "right_ref": "bob_id"
+          },
+          {
+            "kind": "project_pair",
+            "pair_ref": "EnvelopeB",
+            "index": 1,
+            "output_ref": "AuthPairB"
+          },
+          {
+            "kind": "project_pair",
+            "pair_ref": "AuthPairB",
+            "index": 0,
+            "output_ref": "sig_b"
+          },
+          {
+            "kind": "project_pair",
+            "pair_ref": "AuthPairB",
+            "index": 1,
+            "output_ref": "mac_b"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "SigBInput",
+            "components": [
+              "bob_share",
+              "alice_share"
+            ]
+          },
+          {
+            "kind": "verify_registered_signature",
+            "key_ref": "BobCredentialVerificationKey",
+            "message_ref": "SigBInput",
+            "signature_ref": "sig_b",
+            "output_ref": "verifiedSigB"
+          },
+          {
+            "kind": "verify_mac",
+            "key_ref": "MacKey",
+            "message_ref": "bob_id",
+            "mac_ref": "mac_b",
+            "output_ref": "verifiedMacB"
+          },
+          {
+            "kind": "verify_shared_ciphertext",
+            "key_ref": "EncryptionKey",
+            "ciphertext_ref": "cipher_b",
+            "message_ref": "EnvelopeB",
+            "output_ref": "verifiedCipherB"
+          },
+          {
+            "kind": "confirm_session_key",
+            "key_ref": "session_key"
+          },
+          {
+            "kind": "emit_secret",
+            "event_id": "AliceSessionSecrecySecret"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "BAInjectiveCommit"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "BAAgreementCommit"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "SigAInput",
+            "components": [
+              "alice_share",
+              "bob_share"
+            ]
+          },
+          {
+            "kind": "sign_registered",
+            "key_ref": "AliceCredentialSigningPrivateKey",
+            "message_ref": "SigAInput",
+            "output_ref": "sig_a"
+          },
+          {
+            "kind": "compute_mac",
+            "key_ref": "MacKey",
+            "message_ref": "alice_id",
+            "output_ref": "mac_a"
+          },
+          {
+            "kind": "build_pair",
+            "left_ref": "sig_a",
+            "right_ref": "mac_a",
+            "output_ref": "AuthPairA"
+          },
+          {
+            "kind": "build_pair",
+            "left_ref": "alice_id",
+            "right_ref": "AuthPairA",
+            "output_ref": "EnvelopeA"
+          },
+          {
+            "kind": "encrypt_shared",
+            "key_ref": "EncryptionKey",
+            "message_ref": "EnvelopeA",
+            "output_ref": "cipher_a"
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "ABInjectiveRunning"
+          },
+          {
+            "kind": "emit_running",
+            "event_id": "ABAgreementRunning"
+          },
+          {
+            "kind": "send_message",
+            "message_id": "AliceReply"
+          }
+        ]
+      },
+      {
+        "step_id": "BobCheck",
+        "role": "Bob",
+        "operations": [
+          {
+            "kind": "consume_state",
+            "state_id": "AwaitAlice"
+          },
+          {
+            "kind": "receive_message",
+            "message_id": "AliceReply"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "MacKeyInput",
+            "components": [
+              "mac_domain",
+              "session_key"
+            ]
+          },
+          {
+            "kind": "hash_value",
+            "input_ref": "MacKeyInput",
+            "output_ref": "mac_key"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "EncKeyInput",
+            "components": [
+              "enc_domain",
+              "session_key"
+            ]
+          },
+          {
+            "kind": "hash_value",
+            "input_ref": "EncKeyInput",
+            "output_ref": "enc_key"
+          },
+          {
+            "kind": "decrypt_shared",
+            "key_ref": "EncryptionKey",
+            "ciphertext_ref": "cipher_a",
+            "output_ref": "EnvelopeA"
+          },
+          {
+            "kind": "project_pair",
+            "pair_ref": "EnvelopeA",
+            "index": 0,
+            "output_ref": "receivedAliceIdentity"
+          },
+          {
+            "kind": "compare_bound_field",
+            "left_ref": "receivedAliceIdentity",
+            "right_ref": "alice_id"
+          },
+          {
+            "kind": "project_pair",
+            "pair_ref": "EnvelopeA",
+            "index": 1,
+            "output_ref": "AuthPairA"
+          },
+          {
+            "kind": "project_pair",
+            "pair_ref": "AuthPairA",
+            "index": 0,
+            "output_ref": "sig_a"
+          },
+          {
+            "kind": "project_pair",
+            "pair_ref": "AuthPairA",
+            "index": 1,
+            "output_ref": "mac_a"
+          },
+          {
+            "kind": "build_transcript",
+            "output_ref": "SigAInput",
+            "components": [
+              "alice_share",
+              "bob_share"
+            ]
+          },
+          {
+            "kind": "verify_registered_signature",
+            "key_ref": "AliceCredentialVerificationKey",
+            "message_ref": "SigAInput",
+            "signature_ref": "sig_a",
+            "output_ref": "verifiedSigA"
+          },
+          {
+            "kind": "verify_mac",
+            "key_ref": "MacKey",
+            "message_ref": "alice_id",
+            "mac_ref": "mac_a",
+            "output_ref": "verifiedMacA"
+          },
+          {
+            "kind": "verify_shared_ciphertext",
+            "key_ref": "EncryptionKey",
+            "ciphertext_ref": "cipher_a",
+            "message_ref": "EnvelopeA",
+            "output_ref": "verifiedCipherA"
+          },
+          {
+            "kind": "confirm_session_key",
+            "key_ref": "session_key"
+          },
+          {
+            "kind": "emit_secret",
+            "event_id": "BobSessionSecrecySecret"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "ABInjectiveCommit"
+          },
+          {
+            "kind": "emit_commit",
+            "event_id": "ABAgreementCommit"
+          },
+          {
+            "kind": "terminate"
+          }
+        ]
+      }
+    ]
+  }
+}

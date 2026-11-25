@@ -6,23 +6,24 @@ these definitions. No additional protocol semantics or proof authority.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from copy import deepcopy
 import re
 from typing import Any, Mapping
 
-from sylph_tr.generation.planning.semantic_action_types import EVENT_KINDS
-from sylph_tr.generation.planning.semantic_action_types import GOAL_KINDS
-from sylph_tr.generation.planning.semantic_action_types import KEY_KINDS
-from sylph_tr.generation.planning.semantic_action_types import REQUIREMENT_ENVIRONMENT_VERSION
-from sylph_tr.generation.planning.semantic_action_types import SemanticActionError
-from sylph_tr.generation.planning.semantic_action_types import SemanticType
-from sylph_tr.generation.planning.semantic_action_types import TRUST_SOURCES
-from sylph_tr.generation.planning.semantic_action_types import _dsl_type
-from sylph_tr.generation.planning.semantic_action_types import _exact_keys
-from sylph_tr.generation.planning.semantic_action_types import _identifier
-from sylph_tr.generation.planning.semantic_action_types import _list
-from sylph_tr.generation.planning.semantic_action_types import _object
-from sylph_tr.generation.planning.semantic_action_types import _verification_private_pair
-from sylph_tr.generation.planning.semantic_action_types import parse_semantic_type
+from sylph_tr.domain.semantic_types import EVENT_KINDS
+from sylph_tr.domain.semantic_types import GOAL_KINDS
+from sylph_tr.domain.semantic_types import KEY_KINDS
+from sylph_tr.domain.semantic_types import REQUIREMENT_ENVIRONMENT_VERSION
+from sylph_tr.domain.semantic_types import SemanticActionError
+from sylph_tr.domain.semantic_types import SemanticType
+from sylph_tr.domain.semantic_types import TRUST_SOURCES
+from sylph_tr.domain.semantic_types import _dsl_type
+from sylph_tr.domain.semantic_types import _exact_keys
+from sylph_tr.domain.semantic_types import _identifier
+from sylph_tr.domain.semantic_types import _list
+from sylph_tr.domain.semantic_types import _object
+from sylph_tr.domain.semantic_types import _verification_private_pair
+from sylph_tr.domain.semantic_types import parse_semantic_type
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +42,85 @@ class RequirementEnvironment:
     semantic_relations: Mapping[str, Any] | None
     provenance: Mapping[str, Any] | None
     normalized: Mapping[str, Any]
+    legacy_semantic_defaults: tuple[str, ...] = ()
+
+    @property
+    def semantic_contract(self) -> Mapping[str, Any]:
+        """Expose legacy structural compatibility without granting authority."""
+        contract = requirement_environment_semantic_contract(self.normalized)
+        if self.legacy_semantic_defaults:
+            contract.update(mode='legacy_structural_only', missing_explicit_fields=list(self.legacy_semantic_defaults))
+        return contract
+
+
+def requirement_environment_semantic_contract(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """Identify explicit semantics; completeness is not confirmation or fidelity."""
+    missing = [field for field in ('threat_model', 'provenance') if field not in raw]
+    if 'source_semantics' not in raw:
+        missing.append('source_semantics')
+    elif raw['source_semantics'].get('schema_version') != 'sylph-tr.source-semantics/3.0':
+        missing.append('source_semantics.current_occurrence_and_guard_contract')
+    def inspect_type(value, path):
+        if not isinstance(value, Mapping): return
+        if value.get('kind') == 'Mac' and 'key_ref' not in value:
+            missing.append(path + '.key_ref')
+        if 'message_type' in value: inspect_type(value['message_type'], path + '.message_type')
+        for i, item in enumerate(value.get('items', [])): inspect_type(item, path + f'.items[{i}]')
+    for i, value in enumerate(raw.get('values', [])):
+        if isinstance(value, Mapping):
+            inspect_type(value.get('type'), f'values[{i}].type')
+            if 'source' not in value: missing.append(f'values[{i}].source')
+            if value.get('source') == 'initial' and 'initialization' not in value:
+                missing.append(f'values[{i}].initialization')
+    for ref, relation in raw.get('semantic_relations', {}).get('authentications', {}).items():
+        if relation.get('kind') == 'mac':
+            for field in ('key_ref', 'verification_key_ref'):
+                if field not in relation: missing.append(f'semantic_relations.authentications.{ref}.{field}')
+    for i, key in enumerate(raw.get('keys', [])):
+        if isinstance(key, Mapping) and key.get('kind') in {'signing_private', 'decryption_private'} and 'initialization' not in key:
+            missing.append(f'keys[{i}].initialization')
+        if isinstance(key, Mapping) and key.get('kind') == 'shared':
+            for field in ('initialization', 'instance_scope'):
+                if field not in key: missing.append(f'keys[{i}].{field}')
+    for i, state in enumerate(raw.get('states', [])):
+        if isinstance(state, Mapping) and state.get('initial'):
+            for field in ('initialization', 'initialization_scope', 'session_ref'):
+                if field not in state: missing.append(f'states[{i}].{field}')
+    return {'schema_version': 'sylph-tr.requirement-environment-semantic-contract/1.0',
+        'environment_version': raw.get('schema_version'),
+        'mode': 'legacy_structural_only' if missing else 'explicit_semantics',
+        'missing_explicit_fields': missing,
+        'user_confirmation_proved': False, 'semantic_fidelity_proved': False}
+
+
+def validate_canonical_requirement_environment(raw: Any, *, source_text: str) -> RequirementEnvironment:
+    """Current admission never upgrades a v1 legacy default into a reviewed fact.
+
+    Pure v1 structural compilation remains available for historical artifacts.
+    New workflows must supply the executable attacker, key initialization and
+    source provenance before normalization can perform a legacy text bridge.
+    Caller must independently enforce host confirmation and final fidelity.
+    """
+    from sylph_tr.hashing import canonical_sha256
+    value = _object(raw, path='requirement_environment')
+    # Run structural validation first to reject malformed nested input safely.
+    environment = validate_requirement_environment(value)
+    contract = requirement_environment_semantic_contract(value)
+    if contract['missing_explicit_fields']:
+        raise SemanticActionError('requirement.explicit_semantics_required', 'requirement_environment',
+            'legacy v1 structural environment is not canonical admission; explicitly supply '
+            + ', '.join(contract['missing_explicit_fields']))
+    if not isinstance(source_text, str) or not source_text.strip():
+        raise SemanticActionError('requirement.source_required', 'provenance', 'current source text is required')
+    # Provenance v1 explicitly hashes the canonical JSON string after strip;
+    # document-review source_sha256 is a distinct raw UTF-8 hash contract.
+    if environment.provenance['natural_language_sha256'] != canonical_sha256(source_text.strip()):
+        raise SemanticActionError('requirement.source_binding', 'provenance.natural_language_sha256',
+            'environment provenance does not bind the current source bytes')
+    from sylph_tr.requirements.threat_model import check_source_adversary_declarations
+    check_source_adversary_declarations(source_text, environment.normalized['threat_model'],
+        role_names=[r['id'] for r in environment.normalized['roles']])
+    return environment
 
 
 def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
@@ -58,7 +138,7 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
             "events",
             "security_goals",
         },
-        {"provenance", "semantic_relations", "translation_profile"},
+        {"provenance", "semantic_relations", "translation_profile", "threat_model", "source_semantics", "shared_associations"},
         path="requirement_environment",
     )
     if value["schema_version"] != REQUIREMENT_ENVIRONMENT_VERSION:
@@ -88,7 +168,7 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
     normalized_values: list[dict[str, Any]] = []
     for index, row_raw in enumerate(_list(value["values"], path="values")):
         row = _object(row_raw, path=f"values[{index}]")
-        _exact_keys(row, {"id", "type", "creator", "public"}, set(), path=f"values[{index}]")
+        _exact_keys(row, {"id", "type", "creator", "public"}, {'source','initialization','association_id'}, path=f"values[{index}]")
         value_id = _identifier(row["id"], path=f"values[{index}].id")
         if value_id in types:
             raise SemanticActionError("requirement.duplicate_value", f"values[{index}].id", value_id)
@@ -104,18 +184,34 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
         creators[value_id] = creator
         if row["public"]:
             public_values.add(value_id)
-        normalized_values.append({"id": value_id, "type": semantic_type.to_data(), "creator": creator, "public": row["public"]})
+        normalized_row = {"id": value_id, "type": semantic_type.to_data(), "creator": creator, "public": row["public"]}
+        if 'source' in row:
+            source = row['source']
+            if (source not in {'public', 'fresh', 'initial', 'received', 'derived', 'association'} or row['public'] != (source == 'public')
+                    or source in {'fresh', 'initial', 'received'} and creator is None
+                    or source in {'public', 'association'} and creator is not None
+                    or (source == 'initial') != (value_id in initial_values.get(creator, ()))):
+                raise SemanticActionError('requirement.value_source', f'values[{index}]', 'source must agree with publicness, role and explicit initial knowledge')
+            normalized_row['source'] = source
+        if 'association_id' in row:
+            normalized_row['association_id'] = _identifier(row['association_id'], path=f'values[{index}].association_id')
+        if 'initialization' in row:
+            normalized_row['initialization'] = deepcopy(row['initialization'])
+        normalized_values.append(normalized_row)
 
     for role, refs in initial_values.items():
         for ref in refs:
             if ref not in types:
                 raise SemanticActionError("requirement.unknown_value", f"roles.{role}.initial_values", ref)
+    from sylph_tr.requirements.value_initialization import validate_initial_values
+    validate_initial_values(normalized_values, [{'id':role,'initial_values':list(initial_values[role])} for role in roles])
 
     keys: dict[str, dict[str, Any]] = {}
     normalized_keys: list[dict[str, Any]] = []
     for index, row_raw in enumerate(_list(value["keys"], path="keys")):
         row = _object(row_raw, path=f"keys[{index}]")
         optional_key_fields = ({"paired_with"} if row.get("kind") in {"encryption_public", "verification_public"}
+                               else {"initialization", "instance_scope", "association_id", "key_instance_ref", "derivation_ref"} if row.get('kind') == 'shared'
                                else {"initialization"} if row.get("kind") in {"signing_private", "decryption_private"} else set())
         _exact_keys(row, {"id", "kind", "owner", "owners", "trust_source"}, optional_key_fields, path=f"keys[{index}]")
         key_id = _identifier(row["id"], path=f"keys[{index}].id")
@@ -136,10 +232,22 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
         if trust_source not in TRUST_SOURCES:
             raise SemanticActionError("requirement.trust_source", f"keys[{index}].trust_source", trust_source)
         normalized = {"id": key_id, "kind": kind, "owner": owner, "owners": list(owners), "trust_source": trust_source}
+        if trust_source=='derived' or 'derivation_ref' in row:
+            if (kind!='shared' or trust_source!='derived' or 'derivation_ref' not in row
+                    or set(row)&{'initialization','instance_scope','association_id','key_instance_ref'}):
+                raise SemanticActionError('requirement.derived_key_origin',f'keys[{index}]','derived shared keys cannot acquire initial registration or association metadata')
+            normalized['derivation_ref']=_identifier(row['derivation_ref'],path=f'keys[{index}].derivation_ref')
         if "initialization" in row:
             if row["initialization"] not in ("repeatable", "at_most_once"):
                 raise SemanticActionError("requirement.key_initialization", f"keys[{index}].initialization", "expected repeatable or at_most_once; no implicit rotation or existence guarantee")
             normalized["initialization"] = row["initialization"]
+        if 'instance_scope' in row:
+            if (row.get('initialization'), row['instance_scope']) not in {('at_most_once', 'global'), ('repeatable', 'transition'), ('repeatable', 'association')}:
+                raise SemanticActionError('requirement.key_instance_scope', f'keys[{index}]', 'unsupported or inconsistent key instance policy')
+            normalized['instance_scope'] = row['instance_scope']
+        for field in ('association_id', 'key_instance_ref'):
+            if field in row:
+                normalized[field] = _identifier(row[field], path=f'keys[{index}].{field}')
         if kind == "encryption_public" or "paired_with" in row:
             if not isinstance(row.get("paired_with"), str):
                 raise SemanticActionError("requirement.key_pair", f"keys[{index}]", "encryption public key needs an explicit private pair")
@@ -147,6 +255,8 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
         keys[key_id] = normalized
         normalized_keys.append(normalized)
 
+    if any(k.get('derivation_ref') for k in keys.values()) and 'semantic_relations' not in value:
+        raise SemanticActionError('requirement.derived_key_binding','keys','derived keys require explicit hash semantic relations')
     for key_id, key in keys.items():
         if key["kind"] == "verification_public":
             _verification_private_pair(keys, key_id)
@@ -177,6 +287,14 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
                 raise SemanticActionError("requirement.crypto_type_key", path, "ciphertext key identity and owner must match a declared encryption key")
             if semantic_type.message_type is not None and has_local_evidence(semantic_type.message_type):
                 raise SemanticActionError("requirement.local_evidence_in_ciphertext", path, "local verification capabilities cannot be encoded as ciphertext payloads")
+        if semantic_type.kind in {'Mac', 'AeadCiphertext', 'SharedKey'}:
+            candidates = [key_id for key_id, key in keys.items() if key['kind'] == 'shared' and tuple(key['owners']) == semantic_type.owners]
+            if semantic_type.key_ref is not None and semantic_type.key_ref not in candidates:
+                raise SemanticActionError('requirement.mac_key_identity', path, 'MAC key identity must name the declared same-owner shared key')
+            if semantic_type.key_ref is None and len(candidates) != 1:
+                raise SemanticActionError('requirement.mac_key_ambiguous', path, 'shared owners do not determine a MAC key; provide explicit key_ref')
+            if semantic_type.kind == 'AeadCiphertext' and semantic_type.message_type is not None and has_local_evidence(semantic_type.message_type):
+                raise SemanticActionError('requirement.local_evidence_in_ciphertext', path, 'local verification capabilities cannot be encrypted')
         if semantic_type.message_type is not None:
             check_crypto_type(semantic_type.message_type, path + ".message_type")
         for i, item in enumerate(semantic_type.items):
@@ -198,13 +316,18 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
     normalized_messages: list[dict[str, Any]] = []
     for index, row_raw in enumerate(_list(value["messages"], path="messages")):
         row = _object(row_raw, path=f"messages[{index}]")
-        _exact_keys(row, {"id", "sender", "receiver", "fields"}, set(), path=f"messages[{index}]")
+        _exact_keys(row, {"id", "sender", "receiver", "fields"}, {'receive_fields'}, path=f"messages[{index}]")
         message_id = _identifier(row["id"], path=f"messages[{index}].id")
         sender = _identifier(row["sender"], path=f"messages[{index}].sender")
         receiver = _identifier(row["receiver"], path=f"messages[{index}].receiver")
         if message_id in messages or sender not in role_set or receiver not in role_set:
             raise SemanticActionError("requirement.message", f"messages[{index}]", "duplicate message or unknown role")
         normalized = {"id": message_id, "sender": sender, "receiver": receiver, "fields": list(refs(row["fields"], path=f"messages[{index}].fields"))}
+        if 'receive_fields' in row:
+            receive = list(refs(row['receive_fields'], path=f'messages[{index}].receive_fields'))
+            if receive and (len(receive) != len(normalized['fields']) or any(types[a] != types[b] for a, b in zip(normalized['fields'], receive))):
+                raise SemanticActionError('requirement.receive_pattern', f'messages[{index}]', 'wire/receiver positions must have the same types and arity')
+            normalized['receive_fields'] = receive
         messages[message_id] = normalized
         normalized_messages.append(normalized)
 
@@ -212,7 +335,7 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
     normalized_states: list[dict[str, Any]] = []
     for index, row_raw in enumerate(_list(value["states"], path="states")):
         row = _object(row_raw, path=f"states[{index}]")
-        _exact_keys(row, {"id", "owner", "access_roles", "persistent", "initial", "fields"}, set(), path=f"states[{index}]")
+        _exact_keys(row, {"id", "owner", "access_roles", "persistent", "initial", "fields"}, {'initialization', 'initialization_scope', 'session_ref'}, path=f"states[{index}]")
         state_id = _identifier(row["id"], path=f"states[{index}].id")
         owner = _identifier(row["owner"], path=f"states[{index}].owner")
         access = tuple(_identifier(item, path=f"states[{index}].access_roles") for item in _list(row["access_roles"], path=f"states[{index}].access_roles"))
@@ -220,7 +343,19 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
             raise SemanticActionError("requirement.state", f"states[{index}]", "duplicate state or unknown role")
         if not isinstance(row["persistent"], bool) or not isinstance(row["initial"], bool):
             raise SemanticActionError("requirement.boolean", f"states[{index}]", "state flags must be boolean")
-        normalized = {"id": state_id, "owner": owner, "access_roles": sorted(set(access) | {owner}), "persistent": row["persistent"], "initial": row["initial"], "fields": list(refs(row["fields"], path=f"states[{index}].fields"))}
+        normalized = {"id": state_id, "owner": owner, "access_roles": sorted(set(access)), "persistent": row["persistent"], "initial": row["initial"], "fields": list(refs(row["fields"], path=f"states[{index}].fields"))}
+        if 'initialization' in row:
+            if not row['initial'] or row['initialization'] not in {'repeatable', 'at_most_once'}:
+                raise SemanticActionError('requirement.state_initialization', f'states[{index}]', 'initialization policy applies only to initial states')
+            normalized['initialization'] = row['initialization']
+        if 'initialization_scope' in row:
+            if not row['initial'] or row['initialization_scope'] not in {'global', 'session', 'association'}:
+                raise SemanticActionError('requirement.state_initialization', f'states[{index}]', 'explicit supported initialization scope required')
+            normalized['initialization_scope'] = row['initialization_scope']
+            if row['initialization_scope'] == 'session':
+                raise SemanticActionError('requirement.semantics_unsupported', f'states[{index}]', 'per-session initializers cannot be compiled as global reset rules')
+        if 'session_ref' in row:
+            normalized['session_ref'] = None if row['session_ref'] is None else _identifier(row['session_ref'], path=f'states[{index}].session_ref')
         if normalized["initial"] and any(types[ref].kind == "Verified" for ref in normalized["fields"]):
             raise SemanticActionError(
                 "requirement.initial_verified_state", f"states[{index}].fields",
@@ -298,7 +433,7 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
                 raise SemanticActionError("requirement.authentication_evidence", f"security_goals[{index}]", str(exc)) from exc
             goals.append({"id": goal_id, "kind": "authentication_evidence", "evidence": evidence})
             continue
-        _exact_keys(row, {"id", "kind", "running_event", "commit_event", "secret_ref"}, {"argument_correspondence"}, path=f"security_goals[{index}]")
+        _exact_keys(row, {"id", "kind", "running_event", "commit_event", "secret_ref"}, {"argument_correspondence","secret_event","authentication_exceptions"}, path=f"security_goals[{index}]")
         goal_id = _identifier(row["id"], path=f"security_goals[{index}].id")
         kind = str(row["kind"])
         if kind not in GOAL_KINDS:
@@ -333,6 +468,7 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
                 event_id
                 for event_id, event in events.items()
                 if event["kind"] == "secret" and secret in event["arguments"]
+                and ('secret_event' not in row or event_id == row['secret_event'])
             ]
             if len(matching_secret_events) != 1:
                 raise SemanticActionError(
@@ -344,6 +480,12 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
                     ),
                 )
         normalized_goal = {"id": goal_id, "kind": kind, "running_event": running, "commit_event": commit, "secret_ref": secret}
+        if 'authentication_exceptions' in row:
+            normalized_goal['authentication_exceptions'] = deepcopy(row['authentication_exceptions'])
+        if 'secret_event' in row:
+            if kind != 'secrecy':
+                raise SemanticActionError('requirement.secrecy_event',f'security_goals[{index}]','event binding applies only to secrecy')
+            normalized_goal['secret_event'] = row['secret_event']
         if "argument_correspondence" in row:
             path = f"security_goals[{index}].argument_correspondence"
             if kind not in {"injective_agreement", "noninjective_agreement", "session_key_consistency"}:
@@ -422,6 +564,7 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
             transcript_relations[output] = components
 
         hash_relations: dict[str, str] = {}
+        from sylph_tr.requirements.derived_shared_keys import key_type_for_output,check_derived_key_environment
         for output_ref, input_raw in _object(
             relations["hash_bindings"],
             path="semantic_relations.hash_bindings",
@@ -434,7 +577,7 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
                 output not in types
                 or input_ref not in types
                 or types[output]
-                != SemanticType("Hash", message_type=types[input_ref])
+                != (key_type_for_output(keys.values(),output) or SemanticType("Hash", message_type=types[input_ref]))
             ):
                 raise SemanticActionError(
                     "requirement.semantic_hash_relation",
@@ -442,6 +585,8 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
                     "hash output/input types do not match",
                 )
             hash_relations[output] = input_ref
+
+        check_derived_key_environment(keys.values(),types,hash_relations)
 
         authentication_relations: dict[str, dict[str, str]] = {}
         for verified_ref, raw_relation in _object(
@@ -464,7 +609,8 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
                     "message_ref",
                     "evidence_ref",
                 },
-                set(),
+                ({'key_ref', 'verification_key_ref', 'decrypted_ref'} if relation.get('kind') == 'aead'
+                 else {'key_ref', 'verification_key_ref'} if relation.get('kind') == 'mac' else set()),
                 path=f"semantic_relations.authentications.{verified}",
             )
             kind = str(relation["kind"])
@@ -485,7 +631,7 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
                 path=f"semantic_relations.authentications.{verified}.evidence_ref",
             )
             if (
-                kind not in {"signature", "mac"}
+                kind not in {"signature", "mac", "aead"}
                 or producer not in role_set
                 or verifier not in role_set
                 or producer == verifier
@@ -507,6 +653,24 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
                 "message_ref": message_ref,
                 "evidence_ref": evidence_ref,
             }
+            if kind == 'aead' or kind == 'mac' and ('key_ref' in relation or 'verification_key_ref' in relation):
+                evidence_key = types[evidence_ref].key_ref
+                for field in ('key_ref', 'verification_key_ref'):
+                    key = keys.get(relation.get(field), {})
+                    if key.get('kind') != 'shared' or key.get('owners') != sorted([producer, verifier]):
+                        raise SemanticActionError('requirement.mac_key_identity', f'semantic_relations.authentications.{verified}.{field}', 'complete explicit shared-key authentication bindings required')
+                if evidence_key != relation['key_ref']:
+                    raise SemanticActionError('requirement.mac_key_identity', f'semantic_relations.authentications.{verified}', 'authentication evidence type differs from source key identity')
+                authentication_relations[verified].update({k: relation[k] for k in ('key_ref', 'verification_key_ref')})
+                if kind == 'aead':
+                    recovered = _identifier(relation.get('decrypted_ref'), path=f'semantic_relations.authentications.{verified}.decrypted_ref')
+                    if (relation['key_ref'] != relation['verification_key_ref']
+                            or types.get(recovered) != types[message_ref]
+                            or types[evidence_ref] != SemanticType('AeadCiphertext', owners=tuple(sorted([producer, verifier])),
+                                message_type=types[message_ref], key_ref=relation['key_ref'])):
+                        raise SemanticActionError('requirement.aead_relation', f'semantic_relations.authentications.{verified}',
+                            'AEAD must preserve exact shared key, owners, ciphertext and local plaintext types')
+                    authentication_relations[verified]['decrypted_ref'] = recovered
 
         dh_relations: dict[str, dict[str, str]] = {}
         for key_ref, raw_relation in _object(
@@ -647,6 +811,27 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
         normalized["provenance"] = normalized_provenance
     if normalized_relations is not None:
         normalized["semantic_relations"] = normalized_relations
+    if 'shared_associations' in value:
+        normalized['shared_associations'] = deepcopy(value['shared_associations'])
+    if "threat_model" in value:
+        from sylph_tr.requirements.threat_model import validate_environment_threat_model
+        audit_texts = [*normalized_provenance['threat_assumptions'], *normalized_provenance['modeling_abstractions']] if normalized_provenance else []
+        normalized["threat_model"] = validate_environment_threat_model(value["threat_model"], keys, events, audit_texts=audit_texts)
+    elif normalized_provenance and (normalized_provenance['threat_assumptions'] or normalized_provenance['modeling_abstractions']):
+        # Old imported candidate environments must not silently discard a
+        # textual reveal capability merely because they predate this field.
+        from sylph_tr.requirements.threat_model import elaborate_threat_model
+        normalized["threat_model"] = elaborate_threat_model(normalized_provenance, normalized_keys, goals)
+    from sylph_tr.requirements.association_instances import validate_association_environment
+    validate_association_environment(normalized)
+    from sylph_tr.requirements.authentication_exceptions import validate_authentication_exceptions
+    validate_authentication_exceptions(normalized)
+    if 'source_semantics' in value:
+        from sylph_tr.requirements.source_semantics import validate_source_semantics
+        normalized['source_semantics'] = validate_source_semantics(value['source_semantics'], normalized)
+    if any(v.get('source') for v in normalized_values):
+        from sylph_tr.requirements.value_initialization import initial_state_terms
+        initial_state_terms(normalized)
     environment = RequirementEnvironment(
         protocol_id=protocol_id,
         roles=tuple(roles),
@@ -662,8 +847,9 @@ def validate_requirement_environment(raw: Any) -> RequirementEnvironment:
         semantic_relations=normalized_relations,
         provenance=normalized_provenance,
         normalized=normalized,
+        legacy_semantic_defaults=tuple(requirement_environment_semantic_contract(value)['missing_explicit_fields']),
     )
     if "translation_profile" in value:
-        from sylph_tr.generation.bounded_signature import validate_translation_profile
+        from sylph_tr.domain.signature_profile import validate_translation_profile
         normalized["translation_profile"] = validate_translation_profile(value["translation_profile"], environment)
     return environment

@@ -125,10 +125,11 @@ def test_missing_tamarin_binary_is_explicitly_unknown(tmp_path):
     assert fingerprint["diagnostics"]
 
 
-@pytest.fixture
-def wsl_tools(tmp_path, monkeypatch):
+@pytest.fixture(params=['Ubuntu-24.04', 'Sylph-TR'])
+def wsl_tools(tmp_path, monkeypatch, request):
     if os.name != "nt":
         pytest.skip("the Windows WSL bridge only executes on Windows")
+    monkeypatch.setenv('SYLPH_TR_WSL_DISTRIBUTION', request.param)
     source = Path(__file__).resolve().parents[2] / "tools" / "environment"
     launcher = tmp_path / "tamarin-wsl.cmd"
     powershell_script = tmp_path / "tamarin-wsl.ps1"
@@ -144,7 +145,7 @@ def wsl_tools(tmp_path, monkeypatch):
     remote_hashes = {"/usr/local/bin/tamarin-prover": "a" * 64, "/opt/maude-3.2.1/maude.linux64": "b" * 64}
 
     def run(command, **_kwargs):
-        if command[0] != hosts["wsl.exe"] or command[1:3] != ["-d", "Ubuntu-24.04"]:
+        if command[0] != hosts["wsl.exe"] or command[1:3] != ["-d", request.param]:
             raise AssertionError(f"unrecognized WSL launcher: {command}")
         args = command[command.index("--") + 1:]
         if args == ["/usr/local/bin/tamarin-prover", "--version"]:

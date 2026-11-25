@@ -7,6 +7,7 @@ import pytest
 from integration.test_semantic_action_pipeline import adapter
 from integration.test_semantic_action_server_adapter import _runtime
 from unit.test_semantic_action_plan import base_environment, base_plan
+from current_requirements import current_import_fixture
 from sylph_tr.generation.planning.semantic_action_plan import compile_semantic_action_plan, validate_requirement_environment
 from sylph_tr.runtime.workflow.semantic_action_pipeline import SemanticActionPipelineConfig, run_semantic_action_pipeline
 
@@ -64,6 +65,9 @@ def test_frozen_runtime_review_history_retry_and_download_share_one_verdict(tmp_
 
     This tests interfaces only. Actual Tamarin counterparts live in the separate
     real-verification runner; these fixed results are never proof evidence there.
+    The private nonce and secrecy target remain unchanged. Secrecy is outside
+    signature-linear-static/1.0, which must block both modeling and acceptance
+    even after successful bound proofs and independent source review.
     """
     import json
     from cryptography.hazmat.primitives import serialization
@@ -77,6 +81,8 @@ def test_frozen_runtime_review_history_retry_and_download_share_one_verdict(tmp_
         # The existing fixed prover has an explicit falsified response for this
         # name; the actual semantics/goal remain unchanged in the fixture.
         env['security_goals'][-1]['id'] = 'SylphTR_PublishedValueNotKnown'
+        env['source_semantics']['secrecy_contexts'][0]['goal_id'] = 'SylphTR_PublishedValueNotKnown'
+    env = current_import_fixture(env, source)
     document = document_for(env, plan, source)
     projection = compile_semantic_action_plan(plan, env)
     monkeypatch.setattr('sylph_tr.verification.resumable_proofs.collect_proof_toolchain_fingerprint',
@@ -114,7 +120,7 @@ def test_frozen_runtime_review_history_retry_and_download_share_one_verdict(tmp_
         before = job.public_dict()
         assert before['accepted'] is False
         assert before['modeling_accepted'] is False
-        assert before['analysis_complete'] is True
+        assert before['analysis_complete'] is True, before['unified_verdict']
         assert before['attack_found'] is leak
         contract = runtime._contract_store.load(job.workflow_id)
         if not frozen:
@@ -129,23 +135,65 @@ def test_frozen_runtime_review_history_retry_and_download_share_one_verdict(tmp_
             evaluation_report_sha256=canonical_sha256(review))
         reviewed = runtime.submit_semantic_action_fidelity(job.workflow_id, {'review': review, 'evidence': evidence})
         public = reviewed.public_dict()
-        assert public['modeling_accepted'] is True, public['unified_verdict']
-        assert public['accepted'] is (not leak)
+        assert public['modeling_accepted'] is False, public['unified_verdict']
+        assert public['accepted'] is False
+        assert public['unified_verdict']['modeling_status'] == 'unsupported'
+        assert public['semantic_fidelity_passed'] is True
+        assert public['analysis_complete'] is True
         assert public['attack_found'] is leak
-        assert public['execution_state'] == ('completed' if leak else 'succeeded')
+        assert public['unified_verdict']['proof_status'] == ('falsified' if leak else 'verified')
+        assert public['execution_state'] == 'rejected'
+        assert reviewed.result['canonical_kernel_check']['status'] == 'unsupported'
+        assert reviewed.result['canonical_kernel_check']['diagnostics'][0]['code'] == 'profile.construct'
+        assert 'canonical_kernel.unsupported_profile' in reviewed.result['certification_blockers']
+        assert reviewed.result['proof_execution_counts']['new_proof_calls'] == 3
+        assert reviewed.result['proof_execution_counts']['cache_reuses'] == 0
         with patch.object(runtime._task_executor, 'cancel', side_effect=AssertionError('terminal modeling result reached worker cancellation')):
             terminal, already = runtime.cancel_generation_workflow(job.workflow_id)
             assert already is True
             assert terminal.state == reviewed.state
-        for operation in ('retry', 'resume'):
-            with pytest.raises(ValueError, match='modeling.already_analyzed'):
-                runtime.retry_generation_workflow(job.workflow_id) if operation == 'retry' else runtime.resume_semantic_action_workflow(job.workflow_id, {})
-        if leak:
-            with pytest.raises(ValueError, match='strictly accepted'):
-                runtime.download_generation_model(job.workflow_id)
-        else:
-            assert runtime.download_generation_model(job.workflow_id) == projection['compiled_protocol']['model_spthy'].encode('utf-8')
-        (tmp_path/'interface-record.json').write_text(json.dumps({'request': request, 'before': before, 'reviewed': public, 'boundary': 'fixed prover response; no real LLM'}, ensure_ascii=False, indent=2), encoding='utf-8')
+        with pytest.raises(ValueError, match='strictly accepted'):
+            runtime.download_generation_model(job.workflow_id)
+        # An unsupported result has not achieved modeling acceptance. A retry is
+        # allowed to re-analyze the same source, never to inherit review authority
+        # or silently redesign the frozen protocol/targets.
+        original_result = deepcopy(reviewed.result)
+        with patch.object(runtime, '_require_capability'), patch.object(runtime._task_executor, 'submit'):
+            retried = runtime.retry_generation_workflow(job.workflow_id)
+        assert retried.workflow_id != job.workflow_id and retried.retry_of == job.workflow_id
+        assert retried.state == 'queued' and retried.public_dict()['accepted'] is False
+        assert retried.result is None or not retried.result.get('strict_fidelity_evidence')
+        retry_contract = runtime._contract_store.load(retried.workflow_id)
+        assert retry_contract['natural_language'] == contract['natural_language'] == source
+        assert retry_contract['document_contract'] == contract['document_contract']
+        assert retry_contract['requirement_environment'] == contract['requirement_environment']
+        assert retry_contract['property_ast'] == contract['property_ast']
+        assert retry_contract['parent_workflow_id'] == job.workflow_id
+        assert retry_contract['parent_contract_sha256'] == canonical_sha256(contract)
+        assert reviewed.result == original_result
+        assert runtime._contract_store.load(job.workflow_id) == contract
+        with pytest.raises(ValueError, match='frozen budgets'):
+            runtime.resume_semantic_action_workflow(job.workflow_id, {'change_source': True})
+        # The real resume entry reuses authenticated queue proofs for the exact
+        # candidate, invalidates the previous review, and retains the blocker.
+        with patch.object(runtime._task_executor, 'submit') as submitted:
+            runtime.resume_semantic_action_workflow(job.workflow_id, {})
+        submitted.call_args.args[1](threading.Event())
+        resumed = runtime.get_generation_workflow(job.workflow_id)
+        resumed_public = resumed.public_dict()
+        assert resumed.state == 'awaiting_fidelity', (resumed.error, resumed.result)
+        assert resumed_public['accepted'] is False and resumed_public['modeling_accepted'] is False
+        assert resumed_public['semantic_fidelity_passed'] is False
+        assert resumed_public['analysis_complete'] is True and resumed_public['attack_found'] is leak
+        assert resumed.result['semantic_action_plan'] == plan
+        assert resumed.result['proof_execution_counts']['new_proof_calls'] == 0
+        assert resumed.result['proof_execution_counts']['retained_proofs'] == 3
+        assert 'canonical_kernel.unsupported_profile' in resumed.result['certification_blockers']
+        assert not resumed.result.get('strict_fidelity_evidence')
+        assert runtime._contract_store.load(job.workflow_id) == contract
+        (tmp_path/'interface-record.json').write_text(json.dumps({'request': request, 'before': before,
+            'reviewed': public, 'resumed': resumed_public, 'retry_workflow_id': retried.workflow_id,
+            'boundary': 'fixed prover response; no real LLM; unsupported kernel profile'}, ensure_ascii=False, indent=2), encoding='utf-8')
         # Recover only this test's persisted queue and contracts; no production
         # service or historical run is stopped or reopened.
         trust = runtime._semantic_fidelity_trust
@@ -157,14 +205,19 @@ def test_frozen_runtime_review_history_retry_and_download_share_one_verdict(tmp_
         assert restored is not None
         restored_public = restored.public_dict()
         replay = compile_semantic_action_plan(restored.result['semantic_action_plan'], contract['requirement_environment'])
-        comparison = {field: {'equal': restored.result[field] == replay[field],
+        # Persistence serializes tuples in the internal evidence audit as JSON
+        # arrays. Compare the complete canonical JSON, including every value.
+        comparison = {field: {'equal': json.loads(json.dumps(restored.result[field])) == json.loads(json.dumps(replay[field])),
             'json_identity_equal': canonical_sha256(restored.result[field]) == canonical_sha256(replay[field])}
             for field in ('typed_action_ir', 'protocol_dsl')}
-        assert restored_public['modeling_accepted'] is True, (restored_public['unified_verdict'].get('modeling_reason'), comparison)
-        assert restored_public['accepted'] is (not leak)
-        assert restored.state == reviewed.state
+        assert all(row['equal'] and row['json_identity_equal'] for row in comparison.values()), comparison
+        assert restored_public['modeling_accepted'] is False
+        assert restored_public['accepted'] is False
+        assert restored_public['unified_verdict']['modeling_status'] == 'unsupported'
+        assert restored_public['attack_found'] is leak and restored_public['analysis_complete'] is True
+        assert restored.state == resumed.state
         assert runtime._contract_store.load(job.workflow_id) == contract
-        with pytest.raises(ValueError, match='modeling.already_analyzed'):
-            runtime.resume_semantic_action_workflow(job.workflow_id, {})
+        with pytest.raises(ValueError, match='strictly accepted'):
+            runtime.download_generation_model(job.workflow_id)
     finally:
         runtime.close()

@@ -156,8 +156,9 @@ def test_unique_bare_issue_id_is_recovered_at_real_provider_boundary(host):
     assert draft['status'] == 'needs_outline_confirmation', draft['issues']
     assert draft['proposal']['issues'][0]['target'] == 'authentications/AliceAuthentication'
     expected_plan = deepcopy(original_plan)
-    for group in ('roles', 'base_values', 'transcripts', 'authentications', 'messages', 'states', 'security_intents'):
-        for row in expected_plan[group]:
+    from sylph_tr.requirements.structured_requirement_review import IDS
+    for group in IDS:
+        for row in expected_plan.get(group, []):
             row.pop('source_quotes')
     assert draft['semantic_plan'] == expected_plan
     assert len(http.requests) == 1
@@ -277,7 +278,8 @@ def test_malformed_model_content_is_not_misreported_as_host_internal_error(host,
     http.enqueue(inline_proposal())
     http.responses[0]['choices'][0]['message']['content'] = bad_content
     draft = request(runtime)
-    assert draft['status'] == 'extraction_invalid'
+    assert draft['status'] == 'provider_error'
+    assert draft['issues'][0]['code'] == 'provider.output_format_error'
     assert not draft['accepted'] and not draft['ready_to_resolve']
     assert len(http.requests) == 1
 

@@ -5,8 +5,9 @@ Callbacks must revalidate the current candidate; returned candidates are not
 acceptance receipts. This extraction does not widen repair authority.
 """
 from __future__ import annotations
+from sylph_tr.evaluation.local_repair import repair_levels, record_repair_revalidation
 import threading
-from sylph_tr.generation.planning.semantic_action_plan import RequirementEnvironment
+from sylph_tr.requirements.semantic_action_environment import RequirementEnvironment
 from sylph_tr.runtime.storage.workflow_models import CanonicalWorkflowJob
 from sylph_tr.runtime.workflow.runtime_repair_policy import RepairPolicySession
 from sylph_tr.runtime.workflow.stages.semantic_execution_ports import EvaluateCandidate
@@ -192,6 +193,8 @@ def run_global_repair(host: GenerationHost, *,
                 "model_global_semantic_repair_subject_to_complete_host_revalidation"
             ),
             "accepted": False,
+            "repair_levels": repair_levels(template_applicable=True),
+            "candidate_committed": False,
         }
         if attempt["candidate_sha256"] == attempt["plan_sha256_before"]:
             attempt["status"] = "stalled_identical_candidate"
@@ -220,6 +223,8 @@ def run_global_repair(host: GenerationHost, *,
         try:
             attempt["patch_authority_check"] = validate_repair_candidate(authority, plan, candidate,
                 environment, action_diagnostic, job=job, candidate_id=candidate_id, host_contract=host_contract)
+            attempt['repair_levels']['delta_compliant'] = True
+            attempt['actual_delta'] = attempt['patch_authority_check'].get('actual_delta')
         except RepairAuthorityError as exc:
             attempt.update(status="patch_not_authorized", patch_diagnostic=exc.to_data())
             global_repair_attempts.append(attempt)
@@ -235,15 +240,11 @@ def run_global_repair(host: GenerationHost, *,
             ),
         )
         result = evaluate(plan, environment, operator_composition)
+        attempt['candidate_committed'] = True
+        record_repair_revalidation(attempt, plan, environment, result)
         repair_policy.finish(plan=plan, result=result, environment=environment.normalized)
         plan, result = repair_deterministic_lifecycle_failures(
             plan, result, environment
-        )
-        attempt.update(
-            accepted=result.get("status")
-            != "semantic_action_rejected",
-            post_repair_status=result.get("status"),
-            post_repair_diagnostic=result.get("diagnostic"),
         )
         global_repair_attempts.append(attempt)
         action_diagnostic = result.get("diagnostic")

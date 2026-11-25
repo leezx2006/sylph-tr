@@ -91,7 +91,7 @@ def test_current_public_type_and_constraint_fields_remain_searchable():
 def test_new_ranking_identity_carries_analyzer_and_search_projection_hashes():
     result = ranking.rank_documents(query="DH A", documents=[{"id": "d", "text": "DH A"}], id_key="id")
     assert result["schema_version"] == "sylph-tr.public-subset-ranking/2.0"
-    assert result["analyzer"]["version"] == "sylph-tr.crypto-lexical-analyzer/1.0"
+    assert result["analyzer"]["version"] == "sylph-tr.crypto-lexical-analyzer/1.1"
     assert len(result["analyzer"]["config_sha256"]) == 64
     assert len(result["analyzed_query_sha256"]) == 64
     assert len(result["ranked_candidates"][0]["analyzed_content_sha256"]) == 64
@@ -111,6 +111,70 @@ def test_old_overlap_keeps_old_tokenizer_and_schema():
 def test_analyzer_is_deterministic_and_input_map_order_independent():
     first = analyzer()({"text": "DH 签名", "title": "sk A"})
     assert first == analyzer()({"title": "sk A", "text": "DH 签名"})
+
+
+@pytest.mark.parametrize("query", ["签名认证并验证消息", "signature authentication verify message",
+                                   "签名 authentication 验证 message"])
+@pytest.mark.parametrize("environment", [None, {
+    "keys": [{"kind": "signing_private"}], "values": [{"type": {"kind": "signature"}}],
+    "states": [],
+}])
+def test_equivalent_queries_recall_real_atomic_sign_and_verify_without_hidden_goals(query, environment):
+    from sylph_tr.rag.semantic_action_rag import build_ranked_semantic_action_retrieval
+    result = build_ranked_semantic_action_retrieval(natural_language=query, atomic_only=True,
+                                                  requirement_environment=environment)
+    assert {"sign", "verify_signature"} <= set(result["retrieval"]["retrieved_atomic_operator_ids"])
+    assert result["ranking"]["proof_authority"] == "none"
+
+
+@pytest.mark.parametrize("query,expected,forbidden", [
+    ("私钥", "sk", "pk"), ("公钥", "pk", "sk"),
+    ("签名", "sign", "verify"), ("验签", "verify", "sign"),
+    ("消息认证码", "mac", "hash"), ("哈希", "hash", "mac"),
+    ("普通签名", "ordinary_signature", "revealing-signing"),
+    ("可恢复消息签名", "revealing-signing", "ordinary_signature"),
+    ("对称加密", "senc", "aenc"), ("非对称加密", "aenc", "senc"),
+])
+def test_controlled_translation_keeps_crypto_operations_and_theories_distinct(query, expected, forbidden):
+    terms = ranking.tokens(query)
+    assert expected in terms
+    assert forbidden not in terms
+
+
+def test_message_recovery_signature_with_chinese_particle_keeps_its_theory():
+    from sylph_tr.rag.semantic_action_rag import build_ranked_semantic_action_retrieval
+    queries = ["可恢复消息签名", "可恢复消息的签名"]
+    results = []
+    for query in queries:
+        terms = set(ranking.tokens(query))
+        assert {"revealing-signing", "message_recovery_signature"} <= terms
+        assert not {"ordinary_signature", "sign", "signing", "verify", "verify_signature"} & terms
+        results.append(build_ranked_semantic_action_retrieval(natural_language=query, atomic_only=True)
+                       ["retrieval"]["retrieved_atomic_operator_ids"])
+    assert results[0] == results[1]
+    assert not {"sign", "verify_signature"} & set(results[1])
+
+
+@pytest.mark.parametrize("field", ["usage_notes", "preconditions", "reference_fragment",
+                                   "state_effects", "abstractions", "ir_operations"])
+def test_public_knowledge_semantic_fields_are_ranked_without_metadata(field):
+    row = {"id": "public", "knowledge": {field: "transcript binding",
+           "provenance": {"text": "auditcanary"}, "evidence_level": "labelcanary",
+           "proof_scope": "proofcanary", "private": {"text": "privatecanary"},
+           "source_hash": "hashcanary"}}
+    before = deepcopy(row)
+    result = ranking.rank_documents(query="transcript binding", documents=[row], id_key="id")
+    assert result["ranked_candidates"][0]["score"] > 0
+    assert not {"auditcanary", "labelcanary", "proofcanary", "privatecanary", "hashcanary"} & set(ranking.tokens(row))
+    assert row == before
+
+
+def test_knowledge_assumptions_only_project_public_semantic_values():
+    assert set(ranking.tokens({"knowledge": {"assumptions": {
+        "signature_theory": "revealing-signing", "key_kind": "signing_private",
+        "source_hash": "hashcanary", "private": {"text": "privatecanary"},
+    }}})) >= {"revealing-signing", "signing_private"}
+    assert "hashcanary" not in ranking.tokens({"knowledge": {"assumptions": {"source_hash": "hashcanary"}}})
 
 
 @pytest.mark.parametrize("damage", ["missing", "version", "hash", "collection_mode"])

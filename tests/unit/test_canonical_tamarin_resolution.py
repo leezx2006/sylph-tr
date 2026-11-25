@@ -1,6 +1,7 @@
 """Runtime path regressions using a fake executable, not cryptographic evidence."""
 
 import threading
+from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,7 +14,8 @@ from sylph_tr.benchmark.semantic_action_pipeline import (
     make_semantic_action_fidelity_evidence,
     semantic_action_fidelity_binding_for_candidate,
 )
-from integration.test_semantic_action_pipeline import adapter
+from integration.test_semantic_action_pipeline import adapter, _fixture_toolchain_identity  # noqa: F401
+from current_requirements import current_import_fixture
 from integration.test_semantic_action_server_adapter import _runtime
 from unit.test_signature_goal_llm_adapter import model_fixture
 from unit.test_semantic_action_plan import base_environment, base_plan
@@ -62,7 +64,9 @@ def test_initial_run_uses_same_executable_as_readiness(tmp_path, monkeypatch, ex
     runtime.tamarin = str(executable) if explicit else None
     monkeypatch.setenv("TAMARIN_PROVER", "missing-environment-tool" if explicit else str(executable))
     try:
-        assert runtime._tamarin_readiness()["version"] == "tamarin-prover fake-1.0"
+        readiness = runtime._tamarin_readiness()
+        assert readiness['installed'] and not readiness['ready']
+        assert not readiness['version_probe']['identity_matched']  # explicitly a fake tool
         finished = _execute(runtime, _start(runtime))
         assert finished.state == "awaiting_fidelity", finished.result
         assert finished.result["accepted"] is False
@@ -71,7 +75,7 @@ def test_initial_run_uses_same_executable_as_readiness(tmp_path, monkeypatch, ex
         runtime.close()
 
 
-def test_fidelity_recheck_uses_environment_executable(tmp_path, monkeypatch):
+def test_legacy_fidelity_cannot_trigger_recheck_under_a_new_environment_executable(tmp_path, monkeypatch):
     executable = adapter(tmp_path)
     runtime = _runtime(tmp_path)
     runtime.tamarin = str(executable)
@@ -94,8 +98,15 @@ def test_fidelity_recheck_uses_environment_executable(tmp_path, monkeypatch):
             signing_private_key=key.private_bytes(serialization.Encoding.PEM,
                 serialization.PrivateFormat.PKCS8, serialization.NoEncryption()),
         )
-        reviewed = runtime.submit_semantic_action_fidelity(finished.workflow_id, evidence)
-        assert reviewed.state == "succeeded", reviewed.result
+        previous = deepcopy(finished.result)
+        with patch("sylph_tr.benchmark.server.run_semantic_action_pipeline") as pipeline:
+            with pytest.raises(ValueError, match="new host-frozen task"):
+                runtime.submit_semantic_action_fidelity(finished.workflow_id, evidence)
+        pipeline.assert_not_called()
+        reviewed = runtime.get_generation_workflow(finished.workflow_id)
+        assert reviewed.state == "awaiting_fidelity"
+        assert reviewed.result == previous
+        assert reviewed.public_dict()["accepted"] is False
         _assert_executable(reviewed.result, executable)
     finally:
         runtime.close()
@@ -142,7 +153,7 @@ def test_direct_actions_are_not_mistaken_for_an_unsupported_operator_composition
         ):
             job = runtime.start_semantic_action_workflow({
                 "natural_language": "Authenticate Alice to Bob.",
-                "requirement_environment": base_environment(),
+                "requirement_environment": current_import_fixture(base_environment(), "Authenticate Alice to Bob."),
                 "executable_operator_mode": False, "text_rag_enabled": False,
             })
         with patch.object(runtime, "_call_generation_chat", return_value=base_plan()):
@@ -153,7 +164,11 @@ def test_direct_actions_are_not_mistaken_for_an_unsupported_operator_composition
         # Recheck must not reintroduce the presentation-only compatibility
         # marker as a purported executable composition.
         runtime._semantic_fidelity_trust = {"test-only": "invalid-test-key"}
-        reviewed = runtime.submit_semantic_action_fidelity(job.workflow_id, {})
+        with patch("sylph_tr.benchmark.server.run_semantic_action_pipeline") as pipeline:
+            with pytest.raises(ValueError, match="new host-frozen task"):
+                runtime.submit_semantic_action_fidelity(job.workflow_id, {})
+        pipeline.assert_not_called()
+        reviewed = runtime.get_generation_workflow(job.workflow_id)
         assert reviewed.result["status"] == "semantic_fidelity_required", reviewed.result
         assert reviewed.result["accepted"] is False
         _assert_executable(reviewed.result, executable)

@@ -6,7 +6,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 import os
 import threading
-from typing import Callable
+from typing import Any, Callable
 
 
 class TaskQueueFullError(RuntimeError):
@@ -15,8 +15,7 @@ class TaskQueueFullError(RuntimeError):
         self.task_id = task_id
 
 
-class TaskCancelledError(RuntimeError):
-    pass
+from sylph_tr.execution.control import TaskCancelledError
 
 
 def _environment_int(name: str, default: int, minimum: int, maximum: int) -> int:
@@ -39,6 +38,7 @@ class TaskControl:
     started: threading.Event = field(default_factory=threading.Event)
     future: Future[None] | None = None
     capacity_released: bool = False
+    public_metadata: dict[str, Any] = field(default_factory=dict)
 
 
 class BoundedTaskExecutor:
@@ -54,6 +54,7 @@ class BoundedTaskExecutor:
         self._controls: dict[str, TaskControl] = {}
         self._lock = threading.Lock()
         self._closed = False
+        self._local = threading.local()
 
     @classmethod
     def from_environment(cls) -> "BoundedTaskExecutor":
@@ -62,7 +63,7 @@ class BoundedTaskExecutor:
             max_queue=_environment_int("SYLPH_TR_TASK_QUEUE_CAPACITY", 32, 0, 10_000),
         )
 
-    def submit(self, key: str, work: Callable[[threading.Event], None]) -> TaskControl:
+    def submit(self, key: str, work: Callable[[threading.Event], None], *, public_metadata=None, on_complete=None) -> TaskControl:
         if not self._slots.acquire(blocking=False):
             raise TaskQueueFullError("bounded task queue is full")
         with self._lock:
@@ -72,12 +73,16 @@ class BoundedTaskExecutor:
             if key in self._controls:
                 self._slots.release()
                 raise ValueError("task key is already registered")
-            control = TaskControl(key=key)
+            control = TaskControl(key=key, public_metadata=dict(public_metadata or {}))
             self._controls[key] = control
 
         def run() -> None:
             control.started.set()
-            work(control.cancel_event)
+            self._local.control = control
+            try:
+                work(control.cancel_event)
+            finally:
+                self._local.control = None
 
         try:
             control.future = self._executor.submit(run)
@@ -86,7 +91,13 @@ class BoundedTaskExecutor:
             raise
         # Future callbacks also run for shutdown-cancelled queued work, and
         # may execute synchronously. Never register/cancel under self._lock.
-        control.future.add_done_callback(lambda _future: self._finish(control))
+        def completed(future):
+            try:
+                if on_complete is not None:
+                    on_complete(future)
+            finally:
+                self._finish(control)
+        control.future.add_done_callback(completed)
         if control.cancel_event.is_set():
             control.future.cancel()
         return control
@@ -116,6 +127,19 @@ class BoundedTaskExecutor:
             control = self._controls.get(key)
         if control is not None and control.cancel_event.is_set():
             raise TaskCancelledError("task cancellation requested")
+
+    def current_cancel_event(self) -> threading.Event | None:
+        """Borrow the cancellation token of the existing worker submission."""
+        control = getattr(self._local, "control", None)
+        return control.cancel_event if control is not None else None
+
+    def task_snapshot(self, key: str) -> dict[str, Any] | None:
+        with self._lock:
+            control = self._controls.get(key)
+            if control is None:
+                return None
+            return {**control.public_metadata, "state": "cancelling" if control.cancel_event.is_set()
+                    else "running" if control.started.is_set() else "queued"}
 
     def is_cancel_requested(self, key: str) -> bool:
         with self._lock:

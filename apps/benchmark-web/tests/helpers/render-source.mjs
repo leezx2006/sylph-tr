@@ -7,8 +7,8 @@ import ts from "typescript";
 // Only local source imports are transpiled; React and other packages stay real.
 export function loadSource(filename, cache = new Map()) {
   if (cache.has(filename)) return cache.get(filename).exports;
-  const module = { exports: {} };
-  cache.set(filename, module);
+  const sourceModule = { exports: {} };
+  cache.set(filename, sourceModule);
   const nativeRequire = createRequire(filename);
   const localRequire = (specifier) => {
     if (specifier.startsWith(".")) {
@@ -22,6 +22,6 @@ export function loadSource(filename, cache = new Map()) {
     fileName: filename,
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   });
-  new Function("require", "module", "exports", outputText)(localRequire, module, module.exports);
-  return module.exports;
+  new Function("require", "module", "exports", outputText)(localRequire, sourceModule, sourceModule.exports);
+  return sourceModule.exports;
 }

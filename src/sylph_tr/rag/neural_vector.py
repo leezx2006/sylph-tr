@@ -194,6 +194,15 @@ def _document_rows(
         }
 
 
+def require_neural_dependencies() -> None:
+    """Check the enabled neural channel before reading/initializing its model."""
+    import importlib.util
+    missing = [name for name in ("faiss", "numpy", "fastembed", "onnxruntime")
+               if importlib.util.find_spec(name) is None]
+    if missing:
+        raise RuntimeError("neural vector dependencies are missing; install sylph-tr[vector]")
+
+
 def _imports() -> tuple[Any, Any, Any]:
     try:
         import faiss  # type: ignore
@@ -472,6 +481,15 @@ def build_neural_vector_store(
 
 
 class NeuralVectorStore:
+    def __new__(cls, root: Path, *, model_cache: Path | None = None, threads: int = 4):
+        manifest_path = Path(root) / "manifest.json"
+        if cls is NeuralVectorStore and manifest_path.is_file():
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if manifest.get("schema_version") == "2.0":
+                from .windowed_vector import WindowedNeuralVectorStore
+                return WindowedNeuralVectorStore(root, model_cache=model_cache, threads=threads)
+        return super().__new__(cls)
+
     def __init__(self, root: Path, *, model_cache: Path | None = None, threads: int = 4) -> None:
         self.root = root.resolve()
         self.index_path = self.root / "vectors.faiss"
@@ -501,6 +519,10 @@ class NeuralVectorStore:
         self.index = faiss.read_index(str(self.faiss_load_path))
         if self.index.ntotal != self.manifest["document_count"]:
             raise ValueError("FAISS vector count does not match manifest")
+        if _sha256_file(self.metadata_path) != self.manifest.get("artifacts_sha256", {}).get("metadata.sqlite3"):
+            raise ValueError("vector metadata hash does not match manifest")
+        from .index_integrity import validate_index_integrity
+        self.integrity = validate_index_integrity(self.root, self.manifest, self.index, np)
         with sqlite3.connect(self.metadata_path) as connection:
             connection.row_factory = sqlite3.Row
             integrity = connection.execute("PRAGMA quick_check").fetchone()[0]

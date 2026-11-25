@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import unittest
+import pytest
 from pathlib import Path
 
 from sylph_tr.generation.direct_tamarin_actions import (
@@ -215,11 +216,10 @@ class DirectTamarinGeneratorTests(unittest.TestCase):
             if row["event"] == "model_proposal"
         ))
 
-    @unittest.skipUnless(Path(r"D:\Lean4\elan\bin\lake.exe").is_file(), "Lean toolchain is unavailable")
+    @pytest.mark.real_lean
     def test_full_generation_loop_uses_real_lean_kernel(self) -> None:
         kernel = LeanKernelClient.discover(
             formal_root=Path(__file__).resolve().parents[2] / "formal",
-            lake_path=r"D:\Lean4\elan\bin\lake.exe",
         )
         result = run_direct_generation(
             theory_name="RealLeanGenerated",

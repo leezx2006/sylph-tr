@@ -10,7 +10,7 @@ from typing import Mapping
 
 from sylph_tr.hashing import canonical_sha256
 
-RELATION_RULE_VERSION = "sylph-tr.strand-inspired-relations/1.0"
+RELATION_RULE_VERSION = "sylph-tr.strand-inspired-relations/1.1"
 
 
 def dependency_neighborhood(node_ids, edges, focus):
@@ -118,7 +118,9 @@ def _references(operation, env):
         value = operation.get(field)
         declaration = registry.get(value) if isinstance(value, str) else None
         if declaration:
-            (outputs if kind in output_kinds else inputs).extend(declaration["fields"])
+            fields = (declaration.get('receive_fields', declaration['fields'])
+                      if kind == 'receive_message' else declaration['fields'])
+            (outputs if kind in output_kinds else inputs).extend(fields)
     event_id = operation.get("event_id")
     event = env.events.get(event_id) if isinstance(event_id, str) else None
     if event:
@@ -160,7 +162,7 @@ def build_semantic_analysis(env, source_plan, observations, error, *, candidate_
             kind = kind if isinstance(kind, str) else None
             failed = bool(row and not row["checked"] and error and
                 str(error.get("path", "")).startswith(
-                    f"steps[{location['scheduled_step_index']}].operations[{location['scheduled_operation_index']}]") )
+                    f"steps[{location['source_step_index']}].operations[{location['source_operation_index']}]") )
             result = ("unsupported" if kind not in OPERATION_INPUT_FIELDS else
                       "satisfied" if row.get("checked") else "unsatisfied" if failed else "unknown")
             code = error["code"] if failed else "semantic.operation_checked" if row.get("checked") else "semantic.operation_unsupported" if result == "unsupported" else "semantic.operation_not_checked"
@@ -197,7 +199,7 @@ def build_semantic_analysis(env, source_plan, observations, error, *, candidate_
                     "data": {"result": fact_result(("scope.",)), "available_values": values(row.get("before_scope", []), before),
                         "content_dependencies": deepcopy(row.get("content_dependencies", {})),
                         "content_dependencies_are_not_available_values": True},
-                    "capability": {"result": fact_result(("type.verification_key", "type.signing_key", "type.key", "trust.", "ownership.")) if key else "unknown", "declared_key": deepcopy(key),
+                    "capability": {"result": fact_result(("type.verification_key", "type.signing_key", "type.key", "type.signature_key_identity", "type.mac_key_identity", "type.decryption_key_pair", "trust.", "ownership.", "capability.private_key_owner", "capability.shared_key_owner")) if key else "unknown", "declared_key": deepcopy(key),
                         "declaration_authority": "requirement_environment_not_proof"},
                     "verification": {"applicable": verification_applicable,
                         "result": fact_result(("event.", "requirement.authentication_relation_mismatch")) if verification_applicable else "unknown",

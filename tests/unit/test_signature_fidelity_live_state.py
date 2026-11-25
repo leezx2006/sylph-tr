@@ -3,6 +3,7 @@
 from copy import deepcopy
 import threading
 from unittest.mock import patch
+import pytest
 
 from sylph_tr.generation.semantic_action_plan import compile_semantic_action_plan
 from sylph_tr.benchmark.semantic_action_pipeline import _bind_executable_operator_provenance
@@ -10,7 +11,7 @@ from integration.test_semantic_action_server_adapter import _runtime
 from unit.test_signature_goal_negative_contract import explicit_goal
 
 
-def test_natural_goal_fidelity_rechecks_the_same_compilable_candidate(tmp_path):
+def test_natural_goal_live_candidate_remains_compilable_and_legacy_review_cannot_recheck(tmp_path):
     # Break caught: writing attributes on CanonicalWorkflowJob shadows the later
     # payload update, so the live recheck sees pre-search state while GET does not.
     runtime = _runtime(tmp_path)
@@ -49,9 +50,17 @@ def test_natural_goal_fidelity_rechecks_the_same_compilable_candidate(tmp_path):
             assert ready.state == "awaiting_fidelity", ready.error
             public_before = deepcopy(ready.public_dict())
             runtime._semantic_fidelity_trust = {"test": "transport-test-only"}
-            done = runtime.submit_semantic_action_fidelity(job.workflow_id, {})
-        assert len(model_hashes) == 2
-        assert model_hashes[0] == model_hashes[1]
+            # The live payload and public projection must expose the same final
+            # searched candidate. Legacy review cannot re-run it or create a
+            # registered host task from its previous unsigned result.
+            current_projection = _bind_executable_operator_provenance(
+                compile_semantic_action_plan(ready.result["semantic_action_plan"], ready.requirement_environment),
+                ready.result["semantic_action_plan"], ready.result["operator_composition"])
+            assert current_projection["compiled_protocol"]["model_sha256"] == model_hashes[0]
+            with pytest.raises(ValueError, match="new host-frozen task"):
+                runtime.submit_semantic_action_fidelity(job.workflow_id, {})
+            done = runtime.get_generation_workflow(job.workflow_id)
+        assert len(model_hashes) == 1
         assert done.state == "awaiting_fidelity"
         assert done.requirement_environment == public_before["input"]["requirement_environment"]
         public_after = done.public_dict()

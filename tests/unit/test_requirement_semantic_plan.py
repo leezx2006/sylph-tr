@@ -14,7 +14,7 @@ from sylph_tr.generation.semantic_action_plan import SemanticActionError
 
 
 def signed_challenge_requirement_plan() -> dict:
-    return {
+    result = {
         "schema_version": REQUIREMENT_SEMANTIC_PLAN_VERSION,
         "protocol_id": "SignedChallenge",
         "roles": [{"role_id": "Alice"}, {"role_id": "Bob"}],
@@ -40,6 +40,9 @@ def signed_challenge_requirement_plan() -> dict:
             }
         ],
         "dh_exchanges": [],
+        "shared_keys": [],
+        "behavior_constraints": [{"constraint_id": "BobAcceptance", "kind": "accept", "role": "Bob",
+            "goal_id": "InjectiveAgreement", "state_id": "PendingChallenge", "state_access": "consume_state", "verified_refs": ["verified_auth"], "condition": "all_verified"}],
         "hash_bindings": [],
         "messages": [
             {"message_id": "ChallengeMessage", "sender": "Bob", "receiver": "Alice", "fields": ["challenge"]},
@@ -63,11 +66,25 @@ def signed_challenge_requirement_plan() -> dict:
                 "verifier_role": "Bob",
                 "agreement_fields": ["alice_id", "bob_id", "challenge", "auth_transcript"],
                 "verified_ref": "verified_auth",
+                "session_ref": "challenge",
+                "acceptance_id": "BobAcceptance",
             }
         ],
         "threat_assumptions": ["Dolev-Yao network attacker; long-term signing key is not compromised."],
+        "threat_model": {"network": "active_dolev_yao", "compromises": []},
         "modeling_abstractions": ["The registration channel is represented as trusted initial public-key binding."],
     }
+    from tests.current_requirements import source_message_occurrences
+    result['behavior_constraints'].extend(source_message_occurrences(result['messages']))
+    from current_requirements import source_atomic_groups
+    from unit.test_semantic_action_plan import base_plan
+    original = base_plan()
+    for step in original['steps']:
+        for op in step['operations']:
+            if op.get('event_id') == 'AliceRunning': op['event_id'] = 'InjectiveAgreementRunning'
+            if op.get('event_id') == 'BobCommit': op['event_id'] = 'InjectiveAgreementCommit'
+    result['atomic_groups'] = source_atomic_groups(original)
+    return result
 
 
 def test_requirement_plan_contract_excludes_host_owned_representations() -> None:
@@ -93,11 +110,17 @@ def test_requirement_plan_contract_excludes_host_owned_representations() -> None
     variants = contract["properties"]["security_intents"]["items"]["anyOf"]
     assert [set(variant["properties"]) for variant in variants] == [
         {"goal_id", "kind"},
-        {"goal_id", "kind", "secret_ref"},
+        {"goal_id", "kind", "secret_ref", "observer_role", "scope", "session_ref", "trigger_kind", "trigger_ref", "data_refs", "compromise_exceptions"},
         {
             "goal_id", "kind", "agreement_fields", "received_agreement_fields", "verified_ref",
+            "claimant_role", "verifier_role", "session_ref", "acceptance_id",
+            "authentication_exceptions",
         },
     ]
+    exception = variants[2]['properties']['authentication_exceptions']['items']
+    assert set(exception['properties']) == {'key_id', 'timing'}
+    assert exception['additionalProperties'] is False
+    assert exception['properties']['timing']['enum'] == ['any_time', 'before_commit']
 
 
 def test_requirement_plan_elaboration_is_deterministic_and_host_typed() -> None:
@@ -180,6 +203,9 @@ def test_dh_exchange_outputs_are_host_derived_not_base_values() -> None:
 
 def test_transcript_can_bind_prior_authentication_evidence() -> None:
     plan = signed_challenge_requirement_plan()
+    # This fixture adds a second signing key below. Declare protection of
+    # both keys instead of inheriting the single-key source assumption.
+    plan["threat_assumptions"] = ["All signing keys are not compromised."]
     plan["transcripts"].append(
         {
             "transcript_id": "confirmation_transcript",
@@ -208,6 +234,8 @@ def test_transcript_can_bind_prior_authentication_evidence() -> None:
         }
     )
 
+    from tests.current_requirements import source_message_occurrences
+    plan['behavior_constraints'].extend(source_message_occurrences(plan['messages'][-1:]))
     result = elaborate_requirement_semantic_plan(plan, source_text="mutually authenticated challenge")
     values = {row["id"]: row["type"] for row in result["requirement_environment"]["values"]}
     assert values["confirmation_transcript"] == {"kind": "Transcript"}
@@ -284,22 +312,14 @@ def test_host_assigns_running_and_commit_event_emitter_roles() -> None:
     assert events["InjectiveAgreementCommit"]["emitter_roles"] == ["Bob"]
 
 
-def test_new_contract_derives_verifier_role_from_verified_reference() -> None:
+def test_new_contract_does_not_derive_goal_participants_from_verification() -> None:
     plan = signed_challenge_requirement_plan()
     plan["security_intents"][0].pop("claimant_role")
     plan["security_intents"][0].pop("verifier_role")
 
-    result = elaborate_requirement_semantic_plan(
-        plan,
-        source_text="Alice authenticates to Bob using a signed challenge.",
-    )
-    events = {
-        row["id"]: row
-        for row in result["requirement_environment"]["events"]
-    }
-
-    assert events["InjectiveAgreementCommit"]["emitter_roles"] == ["Bob"]
+    with pytest.raises(SemanticActionError):
+        elaborate_requirement_semantic_plan(plan, source_text="Alice authenticates to Bob using a signed challenge.")
     contract = requirement_semantic_plan_contract("SignedChallenge")
     agreement = contract["properties"]["security_intents"]["items"]["anyOf"][2]
-    assert "claimant_role" not in agreement["properties"]
-    assert "verifier_role" not in agreement["properties"]
+    assert "claimant_role" in agreement["required"]
+    assert "verifier_role" in agreement["required"]
