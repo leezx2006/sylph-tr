@@ -1,0 +1,26 @@
+本轮已完成：修复并恢复 146 条旧的随机加密响应代码标签。当前统一探索训练集 9659 条；新增独立样本0，正式合格0，独立验证/测试0。
+
+训练文件：artifacts/training-curated-merged-20261022-v39/train.jsonl
+逐条检查：artifacts/training-curated-merged-20261022-v39/label_checks.jsonl
+逐项目标结果：artifacts/training-curated-merged-20261022-v39/property_statuses.jsonl
+容量与剩余工作：artifacts/training-curated-merged-20261022-v39/family_capacity.json
+
+修复依据：旧接收模式错误地要求接收方从密文提取加密随机数。新的私有551文件运行时采用完整不透明密文输入、pdec解密和不能外泄的private pdec_ok成功判定。原始需求文本、两份计划、实际宿主RAG、system/user内容保持不变，所有原有引理及限制逐字保持。没有删目标、弱化攻击者或改变协议角色/密钥/状态行为。
+
+实际检查：146条schema/全角色/独立完整源目标核对通过，5个编译器/规划器入口被禁止调用；独立检查器5个辅助文件及44个实际项目模块已固定来源。60个正常分支实际重编译全projection及target不变。35个针对性测试通过。原生控制包含正确密钥、错误密钥、畸形密文，移除保护条件或公开helper均取得实际预期反例。146条原生批次含146次解析和584次属性调用，属性结果：verified 146、falsified 438；完整要求路径已验证 146 条。falsified是真实不安全性质结果，不能称为安全通过。Tamarin1.12.0构建自报含未提交修改，具体工具摘要和每条命令/版本/退出状态/原始日志保留。
+
+正式资格：实际内核入口对146条均报告unsupported，真实Lean调用0，未证明concrete refinement及原OpenID整体等价，因此这些仍属于有边界的探索开发数据，不计作24个完整原协议族的500条正式配额。人工审核未进行。没有对历史所有行宣称新增原生或Lean检查。还保留 0 条未恢复隔离项。
+
+长度：真实Qwen2.5-Coder-7B-Instruct tokenizer重算146条，答案3212–3438，总序列最长15449，assistant-only loss边界已核对；原有RAG逐字保留，没有截断计划、目标或代码。全局9513条原训练行字节不变，逐行输入计划、目标文件摘要和loss元数据已核对。公共src、原Adapter及11个历史loss文件不变。
+
+有/无RAG评测：paired-evaluation-v1/evaluation_inputs.jsonl 共292份配对输入。evaluate_paired.py 可评估调用方提供的同模型/同配置输出，编译器参考单列。对于未实际原生检查的新代码，执行性保持unknown；不会用编译器成绩替代模型评测。本轮模型/训练/服务器调用均0。
+
+可重复执行入口（使用全新直接子目录；默认不改统一指针、不跑原生）：
+.venv/Scripts/python.exe -X utf8 artifacts/rag-codegen-randomized-decryption-repair-20261022-v1/rebuild_in_new_directory.py --output artifacts/response-rebuild-new
+附加 --native 会运行两台各4GiB Windows Job/2GiB客体、无网络、有时限的离线虚拟机并保存原生命令和审计；启动前检查当前内存。该总入口做了语法/help检查，未再完整重复一遍相同重建；组成阶段均有本轮真实执行日志。
+
+最终整表核对发现并修正v38中146条flat loss索引缺失；新v39只补全局行号，所有训练行、token边界和证明不变。v38及失败日志保留。
+
+先前失败未抹除：native-v1实际方程语法错误39次；native-v2的6个控制夹具在引理中错误使用可约函数，18次良构拒绝。两次都保留完整失败审计，后续native-v3修正控制并实际重跑。早期测试/导出脚本失败及对应修复日志同样保留。最终恢复依据是新的两批完整原生审计，绝不把旧失败记作通过。
+
+额外完整源候选：artifacts/rag-codegen-nsl-full-source-receiver-20261022-v1 已接收并重新编译首条完整NSLPK3配对，独立核对7源规则/4原公式，重执行6个具体源目标场景。新原生运行38.25秒，解析及显式良构通过，原4项性质和HostDerivedExecutability均verified。同固定提交原模型和根GPLv3 LICENSE已实际下载并保留摘要；只是来源事实，原有适用范围待核状态仍保留。真实内核入口unsupported、Lean0、全行为refinement未证明，本条仍candidate_only，不加入9659训练行。其pending_samples.jsonl通过additional-source-checkpoint.json及全局指针单独登记。后续优先完整NSPK原始与NSL修复模型的语义对照。

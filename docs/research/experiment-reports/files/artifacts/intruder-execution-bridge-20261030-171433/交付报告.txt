@@ -1,0 +1,61 @@
+本轮交付：签名片段攻击者推导对应与单步执行连接
+日期：2026-10-30T19:02:34.441722+08:00
+项目：D:\sylph-tr
+HEAD：311a60cabcee12de9cde1d55c8c3cdd07d4550f5（保留原有大量未提交成果，没有提交/上传）
+冻结：candidate.json，聚合 SHA-256 9c542ffd317c3e24e4fd4f1045dd0a074215b6ea351e21890b3805207154a3c3
+最终漂移：空；原始公开需求、计划、IR、完整模型均保持原值，见 candidate-invariance.json。
+
+实际完成
+1. 增加独立 ground signing/pairing 参考项、等式和推导。证明表示范围、等式双向对应、归约闭包与参考推导到原核心的单向覆盖。
+2. 增加名称区分、规则内作用域和 sort 资格检查，证明带类型替换、编码和归约对应；核验四条实际规则所有相关项。
+3. 增加参考输入限定的 Step/Run，并证明同状态、同事件批次到原核心的单步与有限运行覆盖。状态匹配/实例化/fresh 原语仍与核心共享。
+4. 实例连接原 InjectiveAgreement；独立证明一条完整四步参考执行满足原 HostDerivedExecutability。全称结论不限于该四步见证，也未增加单会话、唯一登记或固定调度假设。
+5. 扩展原导出/复核/清单与 CLI，绑定新源码和固定官方参照，逐声明审计。旧工件需重建，原文件保留；不允许摘要重算或 saved passed 取得资格。
+
+已完成的当前源码验证
+Core：5006 passed，0 skipped。
+API：1101 passed，1 skipped。本轮实际跳过记录：[{"test": "tests.integration.test_existing_review_handoff::test_existing_review_generated_actions_through_real_canonical_tamarin", "reason": "opt-in isolated real prover run"}]。未新增 skip/xfail。
+Search：171 passed，0 skipped。
+冻结后定向：124 passed；real_lean 用例在正式 Core 中执行，不能把定向 deselected 写作跳过。
+正式形式构建与 7 个审计入口通过；实际实例 267 个声明被核对，其中全部 27 个新增必需声明齐全。
+实际错误密钥变体到达 actualReferenceReady3 并被内核拒绝。该结果属于错误证明前提拒绝，不是 Tamarin 攻击实验。
+开发过程失败日志保留于 validation-summary.json；它们已修正并经冻结后检查，不能隐藏也不能当作协议攻击。
+交付脚本首次汇总未找到 JUnit：Windows 路径反斜杠被 pytest 环境参数解析消耗，报告实际已生成在仓库根目录。按相同 SHA-256 移回本轮目录，见 report-path-recovery.json；未重跑测试或修改结果。后续报告选项改用正斜杠，实际执行的原选项仍保留。
+
+结论范围
+得到的是“参考签名推导 -> 不变的自定义核心”及“参考输入限定运行 -> 同状态/同事件核心运行”。
+没有证明反向整个核心载体等价：核心保留 MAC。core_mac_counterexample 仅说明载体差异，并不反驳 signing 目标上的保守性；该保守性仍待证明。
+参考攻击者没有猜测诚实 fresh 名的规则，攻击者 fresh 需要显式分配并登记。没有用‘无泄露’直接假设不可推导。
+官方 KU/KD 优化、官方 MSR/let 与辅助动作、restriction/公式、原始 JSON/静态解释、真实 Tamarin 目标结果和确认/保真仍未闭合。
+typed_signature_key_identity.concrete_refinement_unproved 保持阻断；严格接受=false。
+未确认草案未被替用户确认，没有自然语言审核资格，没有本轮真实 Tamarin、模型或训练调用。
+
+问题与兼容性
+没有确认当前生产候选中存在编号碰撞；本轮把未证明的类型/推导/执行关系补成可检查证据，不制造漏洞数量。
+V6 导出版本1.8、复核1.7、清单1.8；新增 intruder_connection 和 --require-intruder-reference。
+公共编译器、攻击者、安全目标、严格验收条件未放宽；前端无修改。
+全部变更及前后摘要：change-summary.json。触发/根因/实现/范围：problem-handling.json。
+
+证据入口
+actual-final/：实际输入、模型、命名合同、完整表面、参考连接、新推导映射、267声明实例及编译/公理日志。
+formal-final/：正式构建、各层审计和原始日志。
+negative-wrong-key/：具体错误输入、原始输出、真实工具回执与身份。
+proof-obligations-final.json：逐义务前后状态；negative-case-matrix.json：21类成对验证与预期发现层。
+scope-and-trust.json、reference-deduction-map.json、theorem-scope-review.json：精确前提、方向、可信边界及参照。
+evidence-graph.mmd：实际输入到证明、执行见证与严格阻断的关系图。
+docs/development/intruder-execution-bridge.md：同步的开发说明。
+
+下一步最小证明
+独立定义固定 signing/pairing KU/KD 可达关系，证明 KU(m) 可达可投影为 ReferenceIntruderV12.Derives，处理等式、coerce、Out/In、fresh与辅助动作。
+随后证明官方规则触发到本轮 Step 的覆盖，保留源行为、线性重数、fresh 唯一性及认证事件先后。
+真实工具需要新授权、当前二进制身份与通过的硬内存/清理门控。具体预算见 future-validation-plan.json；本轮未尝试绕过。
+
+精确命令数组（各 command.json 另含工作目录、环境、耗时和原日志摘要）
+重跑请使用新输出目录或新日志标签，避免覆盖本轮证据。
+targeted-offline-final: [".venv/Scripts/python.exe", "-m", "pytest", "tests/unit/test_intruder_reference.py", "tests/unit/test_rule_core_certificate.py", "tests/unit/test_full_theory_certificate.py", "tests/unit/test_authentication_input_contract.py", "-m", "not real_lean", "-q"]
+formal-final: [".venv/Scripts/python.exe", "tools/reproducibility/reproduce.py", "formal", "--lake", "D:/sylph-tr/tools/environment/lake-wsl.cmd", "--output", "artifacts/intruder-execution-bridge-20261030-171433/formal-final"]
+actual-final: [".venv/Scripts/python.exe", "artifacts/intruder-execution-bridge-20261030-171433/prepare_actual.py", "actual-final"]
+core-final: [".venv/Scripts/python.exe", "tools/testing/run_test_group.py", "core"]
+api-final: [".venv/Scripts/python.exe", "artifacts/intruder-execution-bridge-20261030-171433/run_api_with_report.py"]
+search-final: [".venv/Scripts/python.exe", "tools/testing/run_test_group.py", "search"]
+negative-final: [".venv/Scripts/python.exe", "artifacts/intruder-execution-bridge-20261030-171433/record_negative.py"]

@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="refresh" content="30"><title>AutoSM × DeepSeek 实验实时记录</title>
+<style>body{max-width:1300px;margin:32px auto;font:15px/1.7 system-ui;padding:16px;color:#203047}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd5df;padding:8px;text-align:left}th{background:#eaf0f8}pre{white-space:pre-wrap}</style>
+<h1>AutoSM 18 × 当前项目 × DeepSeek</h1>
+<p>真实生产六类解译入口；S/S0 共享首次草稿。所有请求、原始响应、候选和修复诊断独立保存。待确认不等于失败或通过。</p>
+<p>注册与源码哈希 · 全部结果 · CSV · 模块实验状态 · 原始调用证据目录</p>
+<pre>{
+  &quot;status&quot;: &quot;generation_phase_finished_review_pending&quot;,
+  &quot;phase&quot;: &quot;smoke&quot;,
+  &quot;started_utc&quot;: &quot;2026-10-19T15:40:14.779288+00:00&quot;,
+  &quot;registered_trials&quot;: 6,
+  &quot;finished_trials&quot;: 6,
+  &quot;official_tamarin_calls&quot;: 0,
+  &quot;accepted&quot;: 0,
+  &quot;updated_utc&quot;: &quot;2026-10-19T15:40:38.010719+00:00&quot;,
+  &quot;budget&quot;: {
+    &quot;name&quot;: &quot;autosm18-deepseek-smoke&quot;,
+    &quot;elapsed_seconds&quot;: 23.35999999998603,
+    &quot;max_wall_seconds&quot;: 86400,
+    &quot;host_model_calls&quot;: 2,
+    &quot;max_host_model_calls&quot;: 2322,
+    &quot;tamarin_calls&quot;: 0,
+    &quot;max_tamarin_calls&quot;: 0,
+    &quot;observed_provider_tokens&quot;: 2841,
+    &quot;max_observed_provider_tokens&quot;: null,
+    &quot;usage_missing_host_calls&quot;: 0,
+    &quot;invocation_host_model_calls&quot;: 2,
+    &quot;invocation_tamarin_calls&quot;: 0,
+    &quot;invocation_observed_provider_tokens&quot;: 2841,
+    &quot;invocation_usage_missing_host_calls&quot;: 0,
+    &quot;invocation_elapsed_seconds&quot;: 23.35999999998603,
+    &quot;exact_token_usage_available&quot;: true,
+    &quot;provider_internal_retries_hard_bounded&quot;: false,
+    &quot;token_accounting&quot;: &quot;provider_observed_when_available; estimates_are_not_exact_or_a_billing_cap&quot;
+  },
+  &quot;finished_utc&quot;: &quot;2026-10-19T15:40:38.140433+00:00&quot;,
+  &quot;frozen_source_unchanged&quot;: true,
+  &quot;outcome_counts&quot;: {
+    &quot;awaiting_review&quot;: 2,
+    &quot;generated_unverified&quot;: 2,
+    &quot;extraction_failed&quot;: 2
+  }
+}</pre>
+<table><tr><th>协议 / 重复</th><th>组</th><th>阶段状态</th><th>问题数</th><th>输入输出与诊断</th></tr>
+<tr><td>example / 1</td><td>D</td><td>generated_unverified</td><td></td><td>结果 · Tamarin</td></tr>
+<tr><td>example / 1</td><td>S</td><td>awaiting_review</td><td>21</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>example / 1</td><td>S0</td><td>awaiting_review</td><td>21</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>nspk / 1</td><td>D</td><td>generated_unverified</td><td></td><td>结果 · Tamarin</td></tr>
+<tr><td>nspk / 1</td><td>S</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>nspk / 1</td><td>S0</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+</table><p>审阅确认、独立忠实性评价、原生编译及官方验证按实际到达阶段报告。阶段未执行不计为编译错误。</p></html>

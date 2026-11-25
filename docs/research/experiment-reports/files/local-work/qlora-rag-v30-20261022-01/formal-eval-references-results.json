@@ -1,0 +1,834 @@
+{
+  "results": [
+    {
+      "index": 7827,
+      "id": "SuciConcealment_none_fresh_at_most_once_at_most_once_False_none_PublicRelay",
+      "family": "5g-aka",
+      "origin": "compiler_reference",
+      "candidate_sha256": "a16cf1d39234e97fa8c05751dc8c18301fc8d61271655cc20698e513957d716a",
+      "reference_sha256": "a16cf1d39234e97fa8c05751dc8c18301fc8d61271655cc20698e513957d716a",
+      "runtime": "SUCI-hardened546",
+      "runtime_manifest_sha256": "900213acdff79c4c909289972910df32dd317e0110ca71ea895411832438291c",
+      "utc": "2026-10-21T17:58:05Z",
+      "accepted": false,
+      "independent_test": false,
+      "natural_language_fidelity": "not_certified",
+      "theory_boundary_complete": true,
+      "reference_recompile_exact": true,
+      "finite_correspondence": {
+        "status": "passed",
+        "rules": 7,
+        "source_goals": 1,
+        "whole_terms_and_formulas": true,
+        "actual_relay_fields_compared": true,
+        "source_edges": "two public Dolev-Yao edges",
+        "compiler_called": false,
+        "full_5g_aka_equivalence": false,
+        "protocol_safety": false,
+        "privacy_theorem": false,
+        "trace_refinement": false,
+        "tamarin": "not_run",
+        "lean": "not_run",
+        "closed_source_top_fields_checked": true,
+        "raw_relay_comparison_occurrences_checked": true
+      },
+      "canonical_source_obligations": {
+        "status": "unsupported",
+        "diagnostic": {
+          "type": "BridgeRejected",
+          "code": "profile.owned_disclosure_secrecy",
+          "message": "owned-key secrecy alternatives have no checked trace/property transfer theorem"
+        }
+      },
+      "canonical_kernel": {
+        "status": "not_run_source_unsupported",
+        "passed": false,
+        "applicable": false,
+        "diagnostics": [
+          {
+            "type": "BridgeRejected",
+            "code": "profile.owned_disclosure_secrecy",
+            "message": "owned-key secrecy alternatives have no checked trace/property transfer theorem"
+          }
+        ],
+        "kernel_authority": "none"
+      },
+      "compiler_agreement": {
+        "scope": "agreement with compiler reference; not independent semantic certification",
+        "exact_bytes": true,
+        "declaration_parser": "supported",
+        "missing_declarations": [],
+        "extra_declarations": [],
+        "duplicate_declarations": false,
+        "changed_declarations": [],
+        "rule_parser": "supported",
+        "missing_rules": [],
+        "extra_rules": [],
+        "duplicate_rules": false,
+        "reference_rule_count": 7,
+        "candidate_rule_count": 7,
+        "changed_rule_sections": {}
+      },
+      "native_tools": {
+        "status": "checked",
+        "check": {
+          "status": "passed",
+          "syntax_ok": true,
+          "wellformed_ok": true,
+          "return_code": 0,
+          "duration_seconds": 1.281111,
+          "source_sha256": "a16cf1d39234e97fa8c05751dc8c18301fc8d61271655cc20698e513957d716a"
+        },
+        "properties": [
+          {
+            "lemma": "HostDerivedExecutability",
+            "trace_quantifier": "exists-trace",
+            "status": "verified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.478981,
+            "steps": 8,
+            "source_sha256": "a16cf1d39234e97fa8c05751dc8c18301fc8d61271655cc20698e513957d716a",
+            "attack_evidence_status": null,
+            "credited_verified": true
+          },
+          {
+            "lemma": "SupiConfidentiality",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.436087,
+            "steps": 5,
+            "source_sha256": "a16cf1d39234e97fa8c05751dc8c18301fc8d61271655cc20698e513957d716a",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          }
+        ]
+      }
+    },
+    {
+      "index": 8639,
+      "id": "auxiliary-keyrecord-3-sps-ctx0-UE-3-one",
+      "family": "adversary-key-resource-development",
+      "origin": "compiler_reference",
+      "candidate_sha256": "e2586120865200ccd573a63fc4411361e27ac82eb57f05187736856ceeb21239",
+      "reference_sha256": "e2586120865200ccd573a63fc4411361e27ac82eb57f05187736856ceeb21239",
+      "runtime": "adversary-key-resources550",
+      "runtime_manifest_sha256": "f281459f3c7bbc216e0a2396df259ab1cf171abc3e64793141080c1076cf0ce0",
+      "utc": "2026-10-21T17:58:10Z",
+      "accepted": false,
+      "independent_test": false,
+      "natural_language_fidelity": "not_certified",
+      "theory_boundary_complete": true,
+      "reference_recompile_exact": true,
+      "finite_correspondence": {
+        "status": "passed",
+        "scope": "finite authored multi-output key-resource correspondence",
+        "compiler_called": false,
+        "whole_rule_and_formula_check": true,
+        "natural_language_entailment": false,
+        "trace_refinement": false,
+        "full_standard_equivalence": false,
+        "tamarin": "not_run",
+        "lean": "not_run",
+        "key_resources": 1,
+        "resource_source_bindings": true
+      },
+      "canonical_source_obligations": {
+        "status": "unsupported",
+        "diagnostic": {
+          "type": "BridgeRejected",
+          "code": "profile.key_resource",
+          "message": "adversary-only key resources have no checked trace/property transfer theorem"
+        }
+      },
+      "canonical_kernel": {
+        "status": "not_run_source_unsupported",
+        "passed": false,
+        "applicable": false,
+        "diagnostics": [
+          {
+            "type": "BridgeRejected",
+            "code": "profile.key_resource",
+            "message": "adversary-only key resources have no checked trace/property transfer theorem"
+          }
+        ],
+        "kernel_authority": "none"
+      },
+      "compiler_agreement": {
+        "scope": "agreement with compiler reference; not independent semantic certification",
+        "exact_bytes": true,
+        "declaration_parser": "supported",
+        "missing_declarations": [],
+        "extra_declarations": [],
+        "duplicate_declarations": false,
+        "changed_declarations": [],
+        "rule_parser": "supported",
+        "missing_rules": [],
+        "extra_rules": [],
+        "duplicate_rules": false,
+        "reference_rule_count": 10,
+        "candidate_rule_count": 10,
+        "changed_rule_sections": {}
+      },
+      "native_tools": {
+        "status": "checked",
+        "check": {
+          "status": "passed",
+          "syntax_ok": true,
+          "wellformed_ok": true,
+          "return_code": 0,
+          "duration_seconds": 1.17295,
+          "source_sha256": "e2586120865200ccd573a63fc4411361e27ac82eb57f05187736856ceeb21239"
+        },
+        "properties": [
+          {
+            "lemma": "HostDerivedExecutability",
+            "trace_quantifier": "exists-trace",
+            "status": "verified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.898075,
+            "steps": 19,
+            "source_sha256": "e2586120865200ccd573a63fc4411361e27ac82eb57f05187736856ceeb21239",
+            "attack_evidence_status": null,
+            "credited_verified": true
+          },
+          {
+            "lemma": "UEKeySecret1",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.657914,
+            "steps": 5,
+            "source_sha256": "e2586120865200ccd573a63fc4411361e27ac82eb57f05187736856ceeb21239",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          },
+          {
+            "lemma": "RANKeySecret1",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.764349,
+            "steps": 6,
+            "source_sha256": "e2586120865200ccd573a63fc4411361e27ac82eb57f05187736856ceeb21239",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          },
+          {
+            "lemma": "UEKeySecret2",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.724808,
+            "steps": 6,
+            "source_sha256": "e2586120865200ccd573a63fc4411361e27ac82eb57f05187736856ceeb21239",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          },
+          {
+            "lemma": "RANKeySecret2",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.727158,
+            "steps": 8,
+            "source_sha256": "e2586120865200ccd573a63fc4411361e27ac82eb57f05187736856ceeb21239",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          },
+          {
+            "lemma": "UEKeySecret3",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.670295,
+            "steps": 5,
+            "source_sha256": "e2586120865200ccd573a63fc4411361e27ac82eb57f05187736856ceeb21239",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          },
+          {
+            "lemma": "RANKeySecret3",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.674964,
+            "steps": 6,
+            "source_sha256": "e2586120865200ccd573a63fc4411361e27ac82eb57f05187736856ceeb21239",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          }
+        ]
+      }
+    },
+    {
+      "index": 6744,
+      "id": "cdv-combination-csr-164-complete",
+      "family": "cryptographic-domain-validation",
+      "origin": "compiler_reference",
+      "candidate_sha256": "543b5df1f975f6ff9370ff134b4ac63ef3555337f52fd4ac3033a16f7d0058d1",
+      "reference_sha256": "543b5df1f975f6ff9370ff134b4ac63ef3555337f52fd4ac3033a16f7d0058d1",
+      "runtime": "CSR541",
+      "runtime_manifest_sha256": "386b3c7d7f94f4da82573c49900aa404570008deadbf9d4cf29b20638b7c2277",
+      "utc": "2026-10-21T17:58:24Z",
+      "accepted": false,
+      "independent_test": false,
+      "natural_language_fidelity": "not_certified",
+      "theory_boundary_complete": true,
+      "reference_recompile_exact": true,
+      "finite_correspondence": {
+        "status": "passed",
+        "actual_rules": 6,
+        "source_goals": 2,
+        "all_local_terms_compared": true,
+        "all_step_formula_compared": true,
+        "compiler_or_projection_read": false,
+        "scope": "Closed finite correspondence for CAA+nonce authentication plus non-identity CSR signature check under the actual received key",
+        "full_CDV_translation": false,
+        "trace_refinement": "not_proved",
+        "tamarin": "not_checked",
+        "lean": "not_checked",
+        "protocol_security": "not_checked",
+        "strict_qualified": false
+      },
+      "canonical_source_obligations": {
+        "status": "unsupported",
+        "diagnostic": {
+          "type": "BridgeRejected",
+          "code": "profile.semantic_relation",
+          "message": "nonempty extended semantic relations need a separate checked profile"
+        }
+      },
+      "canonical_kernel": {
+        "status": "not_run_source_unsupported",
+        "passed": false,
+        "applicable": false,
+        "diagnostics": [
+          {
+            "type": "BridgeRejected",
+            "code": "profile.semantic_relation",
+            "message": "nonempty extended semantic relations need a separate checked profile"
+          }
+        ],
+        "kernel_authority": "none"
+      },
+      "compiler_agreement": {
+        "scope": "agreement with compiler reference; not independent semantic certification",
+        "exact_bytes": true,
+        "declaration_parser": "supported",
+        "missing_declarations": [],
+        "extra_declarations": [],
+        "duplicate_declarations": false,
+        "changed_declarations": [],
+        "rule_parser": "supported",
+        "missing_rules": [],
+        "extra_rules": [],
+        "duplicate_rules": false,
+        "reference_rule_count": 6,
+        "candidate_rule_count": 6,
+        "changed_rule_sections": {}
+      },
+      "native_tools": {
+        "status": "checked",
+        "check": {
+          "status": "passed",
+          "syntax_ok": true,
+          "wellformed_ok": true,
+          "return_code": 0,
+          "duration_seconds": 1.909651,
+          "source_sha256": "543b5df1f975f6ff9370ff134b4ac63ef3555337f52fd4ac3033a16f7d0058d1"
+        },
+        "properties": [
+          {
+            "lemma": "HostDerivedExecutability",
+            "trace_quantifier": "exists-trace",
+            "status": "verified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 2.645971,
+            "steps": 13,
+            "source_sha256": "543b5df1f975f6ff9370ff134b4ac63ef3555337f52fd4ac3033a16f7d0058d1",
+            "attack_evidence_status": null,
+            "credited_verified": true
+          },
+          {
+            "lemma": "DomainValidation",
+            "trace_quantifier": "all-traces",
+            "status": "verified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 2.097735,
+            "steps": 6,
+            "source_sha256": "543b5df1f975f6ff9370ff134b4ac63ef3555337f52fd4ac3033a16f7d0058d1",
+            "attack_evidence_status": null,
+            "credited_verified": true
+          },
+          {
+            "lemma": "OneShotValidation",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 2.852213,
+            "steps": 14,
+            "source_sha256": "543b5df1f975f6ff9370ff134b4ac63ef3555337f52fd4ac3033a16f7d0058d1",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          }
+        ]
+      }
+    },
+    {
+      "index": 3559,
+      "id": "derived-aead-both_nonces-carried",
+      "family": "derived-aead-development-control",
+      "origin": "compiler_reference",
+      "candidate_sha256": "703c1692eb59333f5c3626ab40afc44f456fe23cde1e98f54fd80df88f7b4836",
+      "reference_sha256": "703c1692eb59333f5c3626ab40afc44f456fe23cde1e98f54fd80df88f7b4836",
+      "runtime": "legacy540",
+      "runtime_manifest_sha256": "270c0b3f1b74d1a97bb1b403fee97ebbb03f092c0e4fa5c0c961706e9b0ed51d",
+      "utc": "2026-10-21T17:58:34Z",
+      "accepted": false,
+      "independent_test": false,
+      "natural_language_fidelity": "not_certified",
+      "theory_boundary_complete": true,
+      "reference_recompile_exact": true,
+      "finite_correspondence": {
+        "status": "unsupported",
+        "scope": "no closed independent checker supplied for this derived-AEAD profile"
+      },
+      "canonical_source_obligations": {
+        "status": "unsupported",
+        "diagnostic": {
+          "type": "BridgeRejected",
+          "code": "profile.shared_association_instances",
+          "message": "state-bound association instances require their own checked source/target profile"
+        }
+      },
+      "canonical_kernel": {
+        "status": "not_run_source_unsupported",
+        "passed": false,
+        "applicable": false,
+        "diagnostics": [
+          {
+            "type": "BridgeRejected",
+            "code": "profile.shared_association_instances",
+            "message": "state-bound association instances require their own checked source/target profile"
+          }
+        ],
+        "kernel_authority": "none"
+      },
+      "compiler_agreement": {
+        "scope": "agreement with compiler reference; not independent semantic certification",
+        "exact_bytes": true,
+        "declaration_parser": "supported",
+        "missing_declarations": [],
+        "extra_declarations": [],
+        "duplicate_declarations": false,
+        "changed_declarations": [],
+        "rule_parser": "supported",
+        "missing_rules": [],
+        "extra_rules": [],
+        "duplicate_rules": false,
+        "reference_rule_count": 7,
+        "candidate_rule_count": 7,
+        "changed_rule_sections": {}
+      },
+      "native_tools": {
+        "status": "checked",
+        "check": {
+          "status": "passed",
+          "syntax_ok": true,
+          "wellformed_ok": true,
+          "return_code": 0,
+          "duration_seconds": 1.315349,
+          "source_sha256": "703c1692eb59333f5c3626ab40afc44f456fe23cde1e98f54fd80df88f7b4836"
+        },
+        "properties": [
+          {
+            "lemma": "HostDerivedExecutability",
+            "trace_quantifier": "exists-trace",
+            "status": "verified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.762641,
+            "steps": 10,
+            "source_sha256": "703c1692eb59333f5c3626ab40afc44f456fe23cde1e98f54fd80df88f7b4836",
+            "attack_evidence_status": null,
+            "credited_verified": true
+          },
+          {
+            "lemma": "ABInjective",
+            "trace_quantifier": "all-traces",
+            "status": "verified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.651938,
+            "steps": 10,
+            "source_sha256": "703c1692eb59333f5c3626ab40afc44f456fe23cde1e98f54fd80df88f7b4836",
+            "attack_evidence_status": null,
+            "credited_verified": true
+          },
+          {
+            "lemma": "ABAgreement",
+            "trace_quantifier": "all-traces",
+            "status": "verified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.606144,
+            "steps": 6,
+            "source_sha256": "703c1692eb59333f5c3626ab40afc44f456fe23cde1e98f54fd80df88f7b4836",
+            "attack_evidence_status": null,
+            "credited_verified": true
+          },
+          {
+            "lemma": "BAInjective",
+            "trace_quantifier": "all-traces",
+            "status": "verified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.53078,
+            "steps": 10,
+            "source_sha256": "703c1692eb59333f5c3626ab40afc44f456fe23cde1e98f54fd80df88f7b4836",
+            "attack_evidence_status": null,
+            "credited_verified": true
+          },
+          {
+            "lemma": "BAAgreement",
+            "trace_quantifier": "all-traces",
+            "status": "verified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.584473,
+            "steps": 6,
+            "source_sha256": "703c1692eb59333f5c3626ab40afc44f456fe23cde1e98f54fd80df88f7b4836",
+            "attack_evidence_status": null,
+            "credited_verified": true
+          }
+        ]
+      }
+    },
+    {
+      "index": 8213,
+      "id": "auxiliary-update-3-ssp-ctx2-UE-1-linear",
+      "family": "derived-key-multiround-update-development",
+      "origin": "compiler_reference",
+      "candidate_sha256": "8bddf72a0ce4aa54ad3753b9c1d03ce3939877e3d6001ed90809562765ab8f79",
+      "reference_sha256": "8bddf72a0ce4aa54ad3753b9c1d03ce3939877e3d6001ed90809562765ab8f79",
+      "runtime": "state-KDF-schema549",
+      "runtime_manifest_sha256": "956029854a1dea16647d43b00f497269fb60e95980e5458e9ddf37de3d1db992",
+      "utc": "2026-10-21T17:58:45Z",
+      "accepted": false,
+      "independent_test": false,
+      "natural_language_fidelity": "not_certified",
+      "theory_boundary_complete": true,
+      "reference_recompile_exact": true,
+      "finite_correspondence": {
+        "status": "passed",
+        "scope": "finite authored key-update rules, terms and formulas",
+        "compiler_called": false,
+        "whole_rule_and_formula_check": true,
+        "natural_language_entailment": false,
+        "trace_refinement": false,
+        "full_standard_equivalence": false,
+        "tamarin": "not_run",
+        "lean": "not_run"
+      },
+      "canonical_source_obligations": {
+        "status": "unsupported",
+        "diagnostic": {
+          "type": "BridgeRejected",
+          "code": "profile.state_disclosure",
+          "message": "state-instance disclosure has no checked trace/property transfer theorem"
+        }
+      },
+      "canonical_kernel": {
+        "status": "not_run_source_unsupported",
+        "passed": false,
+        "applicable": false,
+        "diagnostics": [
+          {
+            "type": "BridgeRejected",
+            "code": "profile.state_disclosure",
+            "message": "state-instance disclosure has no checked trace/property transfer theorem"
+          }
+        ],
+        "kernel_authority": "none"
+      },
+      "compiler_agreement": {
+        "scope": "agreement with compiler reference; not independent semantic certification",
+        "exact_bytes": true,
+        "declaration_parser": "supported",
+        "missing_declarations": [],
+        "extra_declarations": [],
+        "duplicate_declarations": false,
+        "changed_declarations": [],
+        "rule_parser": "supported",
+        "missing_rules": [],
+        "extra_rules": [],
+        "duplicate_rules": false,
+        "reference_rule_count": 10,
+        "candidate_rule_count": 10,
+        "changed_rule_sections": {}
+      },
+      "native_tools": {
+        "status": "checked",
+        "check": {
+          "status": "passed",
+          "syntax_ok": true,
+          "wellformed_ok": true,
+          "return_code": 0,
+          "duration_seconds": 1.325774,
+          "source_sha256": "8bddf72a0ce4aa54ad3753b9c1d03ce3939877e3d6001ed90809562765ab8f79"
+        },
+        "properties": [
+          {
+            "lemma": "HostDerivedExecutability",
+            "trace_quantifier": "exists-trace",
+            "status": "verified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.87196,
+            "steps": 19,
+            "source_sha256": "8bddf72a0ce4aa54ad3753b9c1d03ce3939877e3d6001ed90809562765ab8f79",
+            "attack_evidence_status": null,
+            "credited_verified": true
+          },
+          {
+            "lemma": "UEKeySecret1",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.709914,
+            "steps": 5,
+            "source_sha256": "8bddf72a0ce4aa54ad3753b9c1d03ce3939877e3d6001ed90809562765ab8f79",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          },
+          {
+            "lemma": "RANKeySecret1",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.713338,
+            "steps": 6,
+            "source_sha256": "8bddf72a0ce4aa54ad3753b9c1d03ce3939877e3d6001ed90809562765ab8f79",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          },
+          {
+            "lemma": "UEKeySecret2",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.586836,
+            "steps": 5,
+            "source_sha256": "8bddf72a0ce4aa54ad3753b9c1d03ce3939877e3d6001ed90809562765ab8f79",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          },
+          {
+            "lemma": "RANKeySecret2",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.570246,
+            "steps": 6,
+            "source_sha256": "8bddf72a0ce4aa54ad3753b9c1d03ce3939877e3d6001ed90809562765ab8f79",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          },
+          {
+            "lemma": "UEKeySecret3",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.616559,
+            "steps": 6,
+            "source_sha256": "8bddf72a0ce4aa54ad3753b9c1d03ce3939877e3d6001ed90809562765ab8f79",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          },
+          {
+            "lemma": "RANKeySecret3",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.70588,
+            "steps": 8,
+            "source_sha256": "8bddf72a0ce4aa54ad3753b9c1d03ce3939877e3d6001ed90809562765ab8f79",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          }
+        ]
+      }
+    },
+    {
+      "index": 6121,
+      "id": "aead-matrix-ab_omits_bob_identity-persistent_linear-bob_queue-after_ab_commit",
+      "family": "iso9798-2-4-aead-challenge",
+      "origin": "compiler_reference",
+      "candidate_sha256": "edd23f6928eef944564641f5230bed0be8a9a2fd4d07973246e4dd047342e99c",
+      "reference_sha256": "edd23f6928eef944564641f5230bed0be8a9a2fd4d07973246e4dd047342e99c",
+      "runtime": "comparison545",
+      "runtime_manifest_sha256": "b38248e2b91733bd44d97cca6c34f0242ef5268b85cc780c29d0ef5f50a195ac",
+      "utc": "2026-10-21T17:58:59Z",
+      "accepted": false,
+      "independent_test": false,
+      "natural_language_fidelity": "not_certified",
+      "theory_boundary_complete": true,
+      "reference_recompile_exact": true,
+      "finite_correspondence": {
+        "status": "partial",
+        "independent_source_target_status": "unsupported",
+        "actual_rule_count": 7,
+        "actual_goal_inventory": [
+          "ABAgreement",
+          "ABInjective",
+          "BAAgreement",
+          "BAInjective",
+          "HostDerivedExecutability"
+        ],
+        "symmetric_constructor_and_equality_observed": true,
+        "all_local_terms_compared": false,
+        "all_formulas_compared": false,
+        "scope": "bounded goal inventory and symmetric-constructor/equality observations only; no complete message/state/term correspondence",
+        "compiler_or_generator_called": false,
+        "protocol_safety_proved": false,
+        "trace_refinement_proved": false,
+        "tamarin": "not_run",
+        "lean": "not_run"
+      },
+      "canonical_source_obligations": {
+        "status": "unsupported",
+        "diagnostic": {
+          "type": "BridgeRejected",
+          "code": "profile.authentication_relation",
+          "message": "this profile discharges only signature and MAC authentication relations"
+        }
+      },
+      "canonical_kernel": {
+        "status": "not_run_source_unsupported",
+        "passed": false,
+        "applicable": false,
+        "diagnostics": [
+          {
+            "type": "BridgeRejected",
+            "code": "profile.authentication_relation",
+            "message": "this profile discharges only signature and MAC authentication relations"
+          }
+        ],
+        "kernel_authority": "none"
+      },
+      "compiler_agreement": {
+        "scope": "agreement with compiler reference; not independent semantic certification",
+        "exact_bytes": true,
+        "declaration_parser": "supported",
+        "missing_declarations": [],
+        "extra_declarations": [],
+        "duplicate_declarations": false,
+        "changed_declarations": [],
+        "rule_parser": "supported",
+        "missing_rules": [],
+        "extra_rules": [],
+        "duplicate_rules": false,
+        "reference_rule_count": 7,
+        "candidate_rule_count": 7,
+        "changed_rule_sections": {}
+      },
+      "native_tools": {
+        "status": "checked",
+        "check": {
+          "status": "passed",
+          "syntax_ok": true,
+          "wellformed_ok": true,
+          "return_code": 0,
+          "duration_seconds": 1.205841,
+          "source_sha256": "edd23f6928eef944564641f5230bed0be8a9a2fd4d07973246e4dd047342e99c"
+        },
+        "properties": [
+          {
+            "lemma": "HostDerivedExecutability",
+            "trace_quantifier": "exists-trace",
+            "status": "verified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.780508,
+            "steps": 12,
+            "source_sha256": "edd23f6928eef944564641f5230bed0be8a9a2fd4d07973246e4dd047342e99c",
+            "attack_evidence_status": null,
+            "credited_verified": true
+          },
+          {
+            "lemma": "ABInjective",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.894046,
+            "steps": 12,
+            "source_sha256": "edd23f6928eef944564641f5230bed0be8a9a2fd4d07973246e4dd047342e99c",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          },
+          {
+            "lemma": "ABAgreement",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.877463,
+            "steps": 12,
+            "source_sha256": "edd23f6928eef944564641f5230bed0be8a9a2fd4d07973246e4dd047342e99c",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          },
+          {
+            "lemma": "BAInjective",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.818655,
+            "steps": 11,
+            "source_sha256": "edd23f6928eef944564641f5230bed0be8a9a2fd4d07973246e4dd047342e99c",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          },
+          {
+            "lemma": "BAAgreement",
+            "trace_quantifier": "all-traces",
+            "status": "falsified",
+            "expected_formula_bound": true,
+            "return_code": 0,
+            "duration_seconds": 1.881176,
+            "steps": 12,
+            "source_sha256": "edd23f6928eef944564641f5230bed0be8a9a2fd4d07973246e4dd047342e99c",
+            "attack_evidence_status": "extracted",
+            "credited_verified": false
+          }
+        ]
+      }
+    }
+  ],
+  "utc": "2026-10-21T17:59:10Z",
+  "complete": true,
+  "expected_count": 6,
+  "independent_test": false,
+  "accepted": false
+}

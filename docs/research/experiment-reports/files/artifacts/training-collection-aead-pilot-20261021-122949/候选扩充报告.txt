@@ -1,0 +1,47 @@
+共享 AEAD 挑战协议候选小批（架构侧）
+日期：2026-10-21（Asia/Shanghai）
+
+实际结果
+20份明确语义设计，18份完整当前v3需求/动作/代码/真实RAG messages；另2份因projection.transition_cardinality保持pending。
+这些是明确作者规格的固定角色三轮互认证变体，不是完整ISO9798-2-4或ANSSI模型翻译，不申请家族500条配额。
+消息、两个nonce、双向AEAD、解密后全载荷比较、双方四个一致性目标均保留；生命周期/队列/泄露例外/元数据变体逐条声明。
+与原模型的固定角色、全局密钥、nonce池、明文字段和目标公式差异见source_manifest.json；不能仅以family_id假称原协议覆盖。
+
+真实执行
+- 当前schema、引用、类型、角色、状态、知识可推导性和编译均执行；实际标签为canonical compiler reference，不是模型输出。
+- 733份已有目标代码进行了let展开、pair右结合糖和一致重命名去重；新批18条在这个明确规范化范围内无重复。
+- 原公共来源v9实际核验；通过现有host policy追加24族和来源相关粗分类排除，重新检索，不重用旧提示或答案构造查询。
+- 实际RAG分布：14正常、3受控冗余、1受控空；不是声称精确70/20/10自然分布。
+- 使用固定Qwen2.5-Coder-7B-Instruct本机tokenizer，未加载基座或Adapter权重。总tokens最大13914，输入不超过12288，输出不超过4096。
+- 超预算时仅去掉完整参考单元，累计移除23个；计划、标签代码与消息参数未截断。
+- 两条smoke与最终批次同ID，仅验证流程，不额外计为样本。
+
+准入状态
+18条均尚未独立准入：16条profile.authentication_relation、2条profile.authentication_exceptions明确unsupported。
+未关闭typed_shared_aead/refinement等研究阻断，没有把unsupported当工具验证成功；没有为凑数删除目标、比较或降低攻击者。
+本批真实Lean=0、Tamarin=0、模型推理=0、训练=0、服务器探测=0。
+新增合格训练=0、新家族配额=0，full_collection_ready=false。后续由lora统一去重合并候选数量；不能改写全局数字覆盖其他并行批次。
+18条只列在ready_for_independent_support.jsonl，不混入已有118条独立检查及真实Lean已过的ready_for_tamarin队列。
+原80条、全部旧实验、Adapter和原始loss未修改。人工审核前置条件按用户授权豁免，human_reviewed=false，其他自动门槛保留。
+
+测试与失误记录
+最终36项本地及跨模块回归通过（28项新候选/边界/变异/去重/输入记录检查，加8项既有RAG数据集回归）。
+覆盖20提案真实编译或确切支持诊断、缺少解密/比较/验证、错误密钥/跨方向密文、pair糖及实际RAG来源排除和token边界。
+首版测试把两类canonical unsupported均误期望为profile.authentication_relation，实际存在两条authentication_exceptions；按具体输入分别断言后通过，原失败日志保留。
+原型前两次被自然语言威胁检查要求澄清；作者在冻结前将含糊this/描述性until语句改为明确主语与操作陈述。操作/目标/威胁未改变，检查器未修改，成对词法记录见authoring-clarification.json。
+一次preflight导入因本批作者脚本的tuple返回缩进错误失败，修正后完整20份检查，旧日志保留。这些不是协议工具的预期负例。
+未改生产/形式源码，未运行Core/API/Search和前端构建；没有继承历史通过数或形式证明。
+
+主要文件
+dataset/candidates.jsonl：18条带审计id的完整候选；审计侧来源/审核/分区不进入model user消息。
+dataset/cases/*：实际source_text、两份v3计划、环境、投影、模型、检索、messages、检查和token记录。
+dataset/evaluation_inputs.jsonl：18组有/无RAG配对，纯开发输入，不是独立测试集。
+dataset/deduplication.json：733份历史输入摘要与规范化结果，新数据在检索前去重。
+dataset/source-snapshot、builder-*：本轮实际源码/构建器冻结副本及摘要。
+preflight/：20个实际提案的完整输入与两项编译支持缺口，未静默丢弃。
+
+复核命令（D盘仓库根）
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-collection-aead-pilot-20261021-122949/verify_delivery.py
+.\.venv\Scripts\python.exe -X utf8 -m pytest -q artifacts/training-collection-aead-pilot-20261021-122949/test_aead_pilot.py tests/unit/test_rag_codegen_dataset.py
+构建重现应使用同级新目录中的构建器与固定依据，先author_aead.py、preflight.py，再build_candidates.py --output 新目录 --limit 18；已有输出拒绝覆盖。
+这些命令不调用模型、服务器或证明工具。未来独立检查/真实工具结果与当时完整候选重新绑定，不能继承本批的语法/编译统计作安全证明。

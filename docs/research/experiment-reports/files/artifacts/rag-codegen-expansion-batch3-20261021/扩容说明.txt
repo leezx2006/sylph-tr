@@ -1,0 +1,53 @@
+第 3 批本地扩容交付（持续目标第 15 轮）
+
+本批最终新增 67 条不同的完整 messages 候选，全部通过当前 schema/类型、独立源/目标检查及真实 Lean 内核检查。
+签名挑战 23 条、MAC 挑战 23 条、真正单消息签名 21 条。均为明确声明范围的开发族变体，不是整部标准等价翻译。
+新增的是应用字段的双向绑定、双方不同时间贡献、运行时方向字段、方向/身份绑定缺失对照、两方接收队列、预生成及可复用随机数、直接验证收到的签名载荷等明确需求。
+
+数量与去重
+共提出 72 份计划；71 份初步源/目标检查通过，1 份省略比较的计划不能满足当前认证关系合同，保留待处理。
+对 71 份进一步执行 let 展开、Tamarin 右结合 pair 语法糖和一致改名去重，发现 2 份仅语法糖不同；另外 2 份只是重排未保护应用字段，保守剔除。
+官方语法依据：https://tamarin-prover.com/manual/master/book/004_cryptographic-messages.html 。该检查不是一般协议语义等价判定；MSR 多重集同构及所有密码等式不在其证明范围。近重复组全部保留在已有开发分区。
+67 份强去重完成后，重新执行真实宿主检索和实际 tokenizer，输出 final-dataset。中间 dataset/71 份及所有失败/修订记录均保留，不进入容量增量。
+原完整候选链 666 + 最终新候选 67 = 733。剔除的 4 份中间完整记录不计入该增量。92 个来源模型不算 SFT 样本。
+
+文件
+delivery/ready_for_tamarin.jsonl、ready_index.jsonl、ready_loss_boundaries.jsonl：本批 67 条及 assistant-only loss 边界。
+combined/ready_for_tamarin.jsonl：合并上一批 51 条，共 118 条不同的、本地检查通过而待官方工具验证的完整记录。
+combined/train.jsonl：原有 80 条通过探索训练自动准入的数据按字节保留；validation/test 为空。
+combined/family_capacity.json：准确 24 族、每族500目标；既有家族自动准入配额60，新正式准入0。待验证118不计入500配额。
+final-dataset/cases：两份计划、原始需求审计、环境、代码、投影、检索候选/排序/最终上下文及长度处理。
+recorded-lean：实际 Probe.lean、stdout/stderr、命令、退出状态、版本和绑定报告。
+selection、selection-attempt-*、syntax-duplicate-audit-v2、final_selection_audit.json：预检查、修订及强去重的原始记录。
+source_manifest、split_manifest、retrieval_traces、label_checks、pending_samples 及质量报告均保存在 delivery/combined 相应目录。
+
+验证边界
+本轮真实 Lean 共执行71次，71份通过。最终67份的计划、环境和目标与其中对应报告逐项绑定；复用同字节报告，不声称另执行67次。
+Lean检查是已声明的有限源/目标与轨迹精化范围，包含源状态/目标与实际代码守卫检查；不是官方Tamarin安全性、自然语言或完整标准证明。
+本轮按用户要求未监听服务器，Tamarin解析/良构、覆盖全部要求步骤的可执行性、每项安全目标仍待验证。
+人工审核前置条件仅按用户授权豁免，human_reviewed=false；自动检查门槛未降低。
+生产和形式源码未修改，已有实验/Adapter/loss保留。本轮没有模型调用、GPU训练或服务器连接检查。
+
+RAG与长度
+最终67条：正常49、受控冗余12、空6；查询只依据两份计划，目标代码不参与查询。
+总token中位数13125、P95 13785、最大13844；答案最大1803。
+按预算整条移除399个参考单元，需求计划、安全目标和完整答案未截断。16,384序列长度覆盖本批，4090显存仍需实际测量。
+实际条件比例近似70/20/10，最终全量仍需按实际通过数量调整；同计划改RAG不新增独立样本。
+架构交接发现57个公开单元中32个存在来源/旧分类别名，单按24族字面名称排除不足；来源排除建议已保留，后续新批次通过既有宿主政策追加排除并重新真实检索。本批和此前批次均无独立测试资格，未声称旧上下文实际泄漏。
+
+协作材料
+architecture-import 保存核对后的21族队列、来源摘要与RAG排除建议。架构侧897文件、92不同模型及83原始合同已实际只读核验；原始操作1558规则、863性质。它们新增当前v3候选/合格样本均为0。
+NSL保密泄露例外、非对称密钥认证例外等合同支持仍需补齐，不删除原目标、不改成签名冒充。
+
+复现入口（使用仓库 .venv/Scripts/python.exe -X utf8）
+select_cases.py：原始72设计的schema/独立检查及初步计划/代码alpha去重。
+check_syntax_duplicates.py：let/pair语法糖与结构冗余审计。
+build_final.py build --output <新目录> --per-family 24：根据最终67计划在分区前去重结果重新检索、tokenize和构建；写入目录必须不存在。
+record_lean.py：真实内核执行及原始探针/流保存（默认路径绑定本轮，复现须使用新的同级目录）。
+audit_batch.py：最终67与真实Lean报告、消息输入、来源和基线哈希绑定。
+prepare_remote.py --suffix=-lf：冻结67个目标的验证包；本轮仅打包，未上传/执行。
+import_results.py：未来核对官方工具实际日志、哈希、完整执行和安全反例后才能新增准入。
+tools/evaluate.py：同模型同参数的有/无RAG比较入口，编译器参考单列；当前未做真实模型评测。
+所有固定输出入口拒绝覆盖历史目录，重建请复制脚本/固定输入到一个新的同级artifacts目录。
+
+剩余：24族各500合格样本、118条待官方验证、其余21族忠实v3计划与语义支持、独立测试隔离、完整评测和训练。持续目标未完成。

@@ -1,0 +1,4 @@
+本包9061条探索性训练记录，新增10条。训练文件dataset/train.jsonl；独立验证/测试仍为空，正式合格0。新增数据完整编译及独立静态核验通过，原生Tamarin/Lean、完整可执行性及逐项安全性质尚未核验。数据不等于12,000条正式合格目标。
+14个逐样本绑定的冻结运行时共享同一code_prompt.py；按inference-contract.json选用，不能假设公共工作区支持所有分支。本批10条完整辅助开发练习使用SSM私有555，完整原SSM仍待映射，原协议配额新增0。
+模型输入固定system和两份计划/RAG三个字段，输出完整代码。loss_boundaries.jsonl给出实际Qwen tokenizer边界，前缀和padding应mask为-100；当前chat_template无generation块，不能仅依赖assistant_only_loss=True。最大序列15674、答案4981，建议16k起步、4bit QLoRA；4090显存和速度尚未实测。推理须预留至少5120输出token并重新预算完整参考。没有启动训练。
+quickstart-512是旧版相同数据的子集，已计入9061，不是新增512条或独立测试。20个新配对有/无RAG提示和编译器参考检查在绑定的增量交付内，编译器结果单独归因。完整审核/复现需要仓库内父级来源及原始日志。

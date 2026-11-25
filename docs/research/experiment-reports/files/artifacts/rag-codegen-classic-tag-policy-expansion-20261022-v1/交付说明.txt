@@ -1,0 +1,14 @@
+本轮新增43条探索训练样本，累计9710条。
+40条为完整NSPK/NSL标签检查语义变体；3条为签名密钥实例辅助控制，不冒充完整Signed-DH或新协议家族。
+另16条完整候选的64项原性质原生检查超时，已进入pending_samples.jsonl，未计入本轮接纳。
+新增115个实际来源/目标模型解析与良构均通过。59个目标的完整要求步骤存在性已验证；510项性质结果：283 verified、163 falsified、64 timeout。每条接纳样本保留全部声明目标；安全反例保留真实工具文本。
+Tamarin1.12.0、Maude3.2.1的实际版本与二进制摘要在原生证据内；本机离线VM限定内存、CPU、墙钟和输出，未使用服务器或模型。
+实际Qwen tokenizer、宿主atomic_only RAG和assistant-only边界已核对；冻结18个原子参考单元、BM25/RRF、最多8个完整参考及16384上下文预算。编译器参考输出与模型输出独立归因，实际模型调用0。
+新增样本全部位于开发/训练；同祖先和RAG变体不进入独立测试。59条实际内核检查均unsupported，Lean调用0，全轨迹精化未证明，因此正式合格0，独立验证/测试0，24族各500正式目标未完成。
+已有500条ISO样本的来源/计划/代码、实际Qwen和全角色schema证据已挂接为覆盖层，37定向测试通过；不是新增500条。两分片原生检查仍在运行，未把排队当作通过。
+旧源代码451个文件、原适配器和11个loss文件摘要不变；旧数据JSONL前缀逐字保留。合并/收尾中的真实失败及未发布草稿均保留，不冒充成功记录。
+当前训练文件：~\.codex\artifacts\sylph-tr-new-datasets-20261022\training-curated-merged-20261022-v45\train.jsonl
+全部最新指针：D:\sylph-tr\artifacts\training-coordination-20261021\latest-exploratory-dataset.json
+重建入口：D:\sylph-tr\artifacts\rag-codegen-classic-tag-policy-expansion-20261022-v1\rebuild.py --output <全新目录> --limit 56
+实际有/无RAG配对评测输入：~\.codex\artifacts\sylph-tr-new-datasets-20261022\classic-tag-policy-expansion-20261022-v1\evaluation_inputs.jsonl；模型生成尚未运行，编译器参考112条单列。
+4090配置建议仅为待实测起点：QLoRA4bit、bf16、microbatch1、梯度检查点、rank16、单轮开始；实际全局最大总长度15674，需要16384上下文，显存是否足够尚未实测。

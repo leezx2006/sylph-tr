@@ -1,0 +1,256 @@
+{
+  "scope": "local requirement/compiler/independent-gate probes; no real model or security proof",
+  "final_acceptance_bypass_demonstrated": false,
+  "independent_comparison": {
+    "separate": {
+      "compilation": "passed",
+      "finite_source_gate": "passed",
+      "source_send": {
+        "constraint_id": "AuthenticationMessageSend",
+        "kind": "message_occurrence",
+        "role": "Alice",
+        "message_id": "AuthenticationMessage",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      "source_comparison": {
+        "constraint_id": "IndependentCheck",
+        "kind": "compare",
+        "role": "Alice",
+        "left_ref": "alice_id",
+        "right_ref": "bob_id",
+        "acceptance_id": null,
+        "input_message_id": null
+      },
+      "sender_rule": {
+        "kind": "rule",
+        "name": "Step_AliceResponse",
+        "let_bindings": [
+          {
+            "name": "auth_transcript",
+            "term": "<'alice_id', 'bob_id', challenge>"
+          },
+          {
+            "name": "alice_signature",
+            "term": "sign(auth_transcript, ltk_alice_sk)"
+          }
+        ],
+        "premises": [
+          {
+            "name": "Ltk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "ltk_alice_sk"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "In",
+            "arguments": [
+              "challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_AliceRunning",
+            "arguments": [
+              "'alice_id'",
+              "'bob_id'",
+              "challenge",
+              "auth_transcript"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Event_HostStepReached_AliceResponse",
+            "arguments": [
+              "alice_signature",
+              "challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Out",
+            "arguments": [
+              "alice_signature"
+            ],
+            "persistent": false
+          }
+        ]
+      }
+    },
+    "coalesced": {
+      "compilation": "passed",
+      "finite_source_gate": "passed",
+      "source_send": {
+        "constraint_id": "AuthenticationMessageSend",
+        "kind": "message_occurrence",
+        "role": "Alice",
+        "message_id": "AuthenticationMessage",
+        "direction": "send_message",
+        "occurrence": "required",
+        "guard_id": null,
+        "receive_fields": []
+      },
+      "source_comparison": {
+        "constraint_id": "IndependentCheck",
+        "kind": "compare",
+        "role": "Alice",
+        "left_ref": "alice_id",
+        "right_ref": "bob_id",
+        "acceptance_id": null,
+        "input_message_id": null
+      },
+      "sender_rule": {
+        "kind": "rule",
+        "name": "Step_AliceResponse",
+        "let_bindings": [
+          {
+            "name": "auth_transcript",
+            "term": "<'alice_id', 'bob_id', challenge>"
+          },
+          {
+            "name": "alice_signature",
+            "term": "sign(auth_transcript, ltk_alice_sk)"
+          }
+        ],
+        "premises": [
+          {
+            "name": "Ltk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "ltk_alice_sk"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "In",
+            "arguments": [
+              "challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_AliceRunning",
+            "arguments": [
+              "'alice_id'",
+              "'bob_id'",
+              "challenge",
+              "auth_transcript"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Eq",
+            "arguments": [
+              "'alice_id'",
+              "'bob_id'"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Event_HostStepReached_AliceResponse",
+            "arguments": [
+              "alice_signature",
+              "challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Out",
+            "arguments": [
+              "alice_signature"
+            ],
+            "persistent": false
+          }
+        ]
+      }
+    }
+  },
+  "reserved_nonce": {
+    "true": {
+      "compilation": "passed",
+      "receiver_term": "true",
+      "parsed_receiver": {
+        "kind": "builtin_constant",
+        "name": "true"
+      },
+      "later_gate": "rejected",
+      "diagnostics": [
+        {
+          "code": "refinement.binder",
+          "message": "declared source binding missing from target premises: true"
+        }
+      ],
+      "kernel_execution": null
+    },
+    "false": {
+      "compilation": "passed",
+      "receiver_term": "false",
+      "parsed_receiver": {
+        "kind": "builtin_constant",
+        "name": "false"
+      },
+      "later_gate": "rejected",
+      "diagnostics": [
+        {
+          "code": "refinement.binder",
+          "message": "declared source binding missing from target premises: false"
+        }
+      ],
+      "kernel_execution": null
+    }
+  },
+  "two_secrecy_observers": {
+    "contexts": [
+      {
+        "goal_id": "ChallengeSecrecy",
+        "kind": "secrecy",
+        "secret_ref": "challenge",
+        "observer_role": "Bob",
+        "scope": "session",
+        "session_ref": "challenge",
+        "trigger_kind": "fresh_value",
+        "trigger_ref": "challenge",
+        "data_refs": [
+          "challenge"
+        ],
+        "compromise_exceptions": []
+      },
+      {
+        "goal_id": "AliceObservation",
+        "kind": "secrecy",
+        "secret_ref": "challenge",
+        "observer_role": "Alice",
+        "scope": "global",
+        "session_ref": null,
+        "trigger_kind": "receive_message",
+        "trigger_ref": "ChallengeMessage",
+        "data_refs": [
+          "challenge"
+        ],
+        "compromise_exceptions": []
+      }
+    ],
+    "error_type": "SemanticActionError",
+    "error": "requirement.secrecy_event at security_goals[1]: secrecy goal ChallengeSecrecy requires exactly one Secret event carrying challenge; found ['AliceObservationSecret', 'ChallengeSecrecySecret']"
+  },
+  "source_sha256": {
+    "requirements/source_behavior.py": "8a391d6621f6b8970c235d9a62949b897fc2057c27b86670f7186df8a51cfb63",
+    "requirements/semantic_action_environment.py": "dc18768450e5de0122a7ab98d11d785cbeec371fc04b25adae713bfa804bb941",
+    "generation/planning/semantic_action_plan.py": "938ddfe1bc3bc9d7c5e38ca2bc71fa62a1af42d31e6777b74b808300d40deb95",
+    "verification/canonical_source_obligations.py": "9dc04fb103a03795668145b56287ffdb66561f55f4c620f490d438aedd3fe5e8",
+    "verification/tamarin_surface_parser.py": "af0447a67c95e880c32a41cb143048f72a90317bb1ad26b27d37c4a94727bb3f",
+    "compiler/protocol_dsl.py": "ef1e86ab9317fbb33dc4e20c9b9aa838204d45333992fb72b3ff53a3aaeabc0b"
+  }
+}

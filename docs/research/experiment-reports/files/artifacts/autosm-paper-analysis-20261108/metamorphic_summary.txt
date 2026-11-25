@@ -1,0 +1,59 @@
+AutoSM targeted metamorphic probes
+Commit: c0fd24320cbadea32e97012436395921a67f0516
+Cases: 20
+Case statuses: {"completed_static_clean": 20}
+Assertion categories: {"alpha_equivariance": {"pass": 30}, "diagnostic_contrast": {"pass": 3}, "semantic_preservation": {"fail": 11, "pass": 4}}
+
+These cases were deliberately selected; no fault rate or real-protocol success rate is estimated.
+No LLM or backend prover was invoked. No upstream file was modified.
+Each case preserves its raw static report, filtered input, partial process, final process, captured logs and exceptions.
+
+Every predefined assertion:
+FAIL	base.false_guard_distinct_from_no_guard
+FAIL	base.event_accepted_signal_retained
+FAIL	base.event_running_signal_retained
+FAIL	base.pair_nesting_distinct.partial_process
+FAIL	base.pair_nesting_distinct.rewritten_process
+PASS	base.tuple_nesting_distinct.partial_process
+PASS	base.tuple_nesting_distinct.rewritten_process
+FAIL	alpha1.false_guard_distinct_from_no_guard
+FAIL	alpha1.event_accepted_signal_retained
+FAIL	alpha1.pair_nesting_distinct.partial_process
+FAIL	alpha1.pair_nesting_distinct.rewritten_process
+PASS	alpha1.guard_false.static_report
+PASS	alpha1.guard_false.partial_process
+PASS	alpha1.guard_false.rewritten_process
+PASS	alpha1.guard_none.static_report
+PASS	alpha1.guard_none.partial_process
+PASS	alpha1.guard_none.rewritten_process
+PASS	alpha1.event_accepted.static_report
+PASS	alpha1.event_accepted.partial_process
+PASS	alpha1.event_accepted.rewritten_process
+PASS	alpha1.event_none.static_report
+PASS	alpha1.event_none.partial_process
+PASS	alpha1.event_none.rewritten_process
+PASS	alpha1.pair_left.static_report
+PASS	alpha1.pair_left.partial_process
+PASS	alpha1.pair_left.rewritten_process
+PASS	alpha1.pair_right.static_report
+PASS	alpha1.pair_right.partial_process
+PASS	alpha1.pair_right.rewritten_process
+FAIL	alpha2.pair_nesting_distinct.partial_process
+FAIL	alpha2.pair_nesting_distinct.rewritten_process
+PASS	alpha2.tuple_nesting_distinct.partial_process
+PASS	alpha2.tuple_nesting_distinct.rewritten_process
+PASS	alpha2.pair_left.static_report
+PASS	alpha2.pair_left.partial_process
+PASS	alpha2.pair_left.rewritten_process
+PASS	alpha2.pair_right.static_report
+PASS	alpha2.pair_right.partial_process
+PASS	alpha2.pair_right.rewritten_process
+PASS	alpha2.tuple_left.static_report
+PASS	alpha2.tuple_left.partial_process
+PASS	alpha2.tuple_left.rewritten_process
+PASS	alpha2.tuple_right.static_report
+PASS	alpha2.tuple_right.partial_process
+PASS	alpha2.tuple_right.rewritten_process
+PASS	base.true_guard_present_before_rewrite
+PASS	base.false_guard_present_before_rewrite
+PASS	base.event_labels_distinct_before_rewrite

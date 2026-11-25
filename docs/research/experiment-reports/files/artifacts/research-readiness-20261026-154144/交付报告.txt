@@ -1,0 +1,130 @@
+需求保持的协议建模检查与受限修复研究整改：交付报告
+依据：311a60cabcee12de9cde1d55c8c3cdd07d4550f5；最终源码聚合 SHA-256：b37fdaf9fa591ddd3f635dbe559935f14e179d344acdfaee0d6de0545eb6b9b2
+本轮相对初始快照修改/新增 61 个文件。冻结 1333 个关键文件，另保存21份既有脚本/图像/测试输入摘要；最终无漂移。
+保留原有未提交修改、全部失败日志和前版工件；没有改写历史结果。
+
+实际完成
+1. 修复提前失败误计成功、双方异常误计语义对应；非空执行、明确阶段/义务/见证及类型化拒绝判据接入评测。
+2. 修复角色词法/唯一别名、字段级问题作用范围及新鲜对称密钥误适配；保留来源和旧问题保守兼容。
+3. 实际HTTP回放发现并修复JSON tuple/list往返导致新审核误过期。未放宽当前审核与身份判定。
+4. 增加有限的注释/空白/规则显示名/显式无捕获重命名；独立核对实际密码声明；修复token拼接、注释深度、let漏消费，并分离未解析表示与语义拒绝。
+5. 修复机器修复逻辑依赖诊断文案和文案改变重花预算；引入实际父候选失败重放、版本化依赖绑定与原独立delta核验。
+6. 将V6实际绑定与覆盖库存接入原生产候选链，导出并真实编译公开实例；库存不授予证明或最终接受资格。
+每项触发条件、根因、修改方式和前后证据见 issue-ledger.json；完整文件列表及前后摘要见 final-source-freeze-v5.json。
+
+本轮完整Python组回归（明确绑定V4，不累加中间测试，也不冒充V5重跑）
+V4之后仅修正formal/CanonicalV1Audit.lean的import顺序；全部Python实现、测试和Lean定理定义逐字节不变。V5重新运行完整formal审计、实际V6实例、P0实验、受控实验与HTTP回放。快照差异见final-source-freeze-v5.json。
+CORE: 4638 passed, 62 subtests passed in 1266.11s (0:21:06)
+API: 1068 passed, 1 skipped, 2 subtests passed in 911.91s (0:15:11)
+SEARCH: 171 passed, 12 subtests passed in 3.71s
+API的1项跳过来自既有显式opt-in真实Tamarin测试，符合本轮不运行真实协议实验的边界；没有新增skip/xfail。原因原日志见api-existing-skip-reason.log，不计为通过。
+真实Lean：正式formal构建及7份公理审计通过；具体实例另核对30个#print axioms输出。详见formal-v5/report.json及v6-final-v5/real-check/。
+新增SurfaceAlphaV1证明sorted重命名往返/单射及事实头保持；闭合实例证明相同实际数字化表面的lowering相等。它不证明Python解析器或官方Tamarin语义。
+V6实例覆盖3源步骤、4实际规则、3公式；包含真实编译的actualSourceOperationalRun与actualOperationalExecutability。性质转移仍以目标安全等前提成立为条件。
+V6输入是公开手工需求草案；本轮没有授予用户确认或自然语言蕴含资格。
+
+实用性与对照
+P0阶段实验：{"challenge-base": "passed", "signed-receipt": "inconclusive_precondition_failure", "out-at-most-once": "target_constraint_rejected", "out-at-most-once-invalid-source": "inconclusive_precondition_failure"}。提前失败保留在分母；没有虚构状态使SignedReceipt变为成功。
+首次V5 P0脚本删除可兼容缺省的source_semantics，未制造预期的早期错误，故整次实验判为失败并保留；随后使用正式回归已有的无效state_id最小变体，另行预登记/保存为qualified轮。两个正控制Lean调用分别统计，不合并为一次，也不把夹具错误当系统漏洞。
+HTTP：V5原始CRLF与LF派生两组均18/18完成实际API链，所有未确认需求都被workflow阻断；没有新模型提取或用户确认。
+LF可比口径：历史758总/584阻断，当前757总/581阻断。原始CRLF当前872总/725阻断；121条引用差异由实际传输换行解释。两组及原始字节均保留，不把微小计数变化称为准确率或人工收益。
+受控模型检查结果（单个暴露的协议祖先，不是独立协议泛化）：
+false_allow/false_reject按预登记受控变体标签统计；有限重放也共享解析组件。它们不是实际协议安全误接受率或独立真值准确率。准备预算内的Lean=0只表示准备阶段，实际调用以本轮执行回执为准。
+本次10变体：3合法控制、6可解析语义偏离、1语法缺损。项目有限解析器/元数据检查均放过6个语义偏离；独立源检查与canonical检查保留3合法控制、拒绝6语义偏离，另将1语法缺损标为unsupported/surface.unparsed_representation。这里的有限解析器不是官方Tamarin --parse-only，本轮未执行Tamarin。
+{"arm": "finite_surface_parser", "registered": 10, "passed": 9, "false_allow": 6, "false_reject": 0, "valid_controls": 3, "valid_retained": 3, "unresolved": 0, "seconds": 0.014109700001426972}
+{"arm": "metadata_structure", "registered": 10, "passed": 9, "false_allow": 6, "false_reject": 0, "valid_controls": 3, "valid_retained": 3, "unresolved": 0, "seconds": 0.011156600005051587}
+{"arm": "independent_source", "registered": 10, "passed": 3, "false_allow": 0, "false_reject": 0, "valid_controls": 3, "valid_retained": 3, "unresolved": 0, "seconds": 0.11495250000007218}
+{"arm": "canonical_kernel", "registered": 10, "passed": 3, "false_allow": 0, "false_reject": 0, "valid_controls": 3, "valid_retained": 3, "unresolved": 0, "seconds": 29.96780729999773}
+受限修复：两类可适用遗漏（transcript字段/已声明比较）恢复并通过独立检查；缺少验签没有适用模板，继续阻断；正常控制不改动。通用反馈臂未执行，不能声称优于模型修复。
+受限修复各臂原始结果：
+{"variant": "clean", "arm": "no_repair", "status": "passed", "would_allow": true, "seconds": 0.0040956999982881825, "accepted": false}
+{"variant": "clean", "arm": "generic_feedback", "status": "not_executed", "would_allow": null, "accepted": false}
+{"variant": "clean", "arm": "contract_repair", "status": "unchanged_valid_control", "would_allow": true, "accepted": false}
+{"variant": "missing_transcript_component", "arm": "no_repair", "status": "rejected", "would_allow": false, "diagnostic": "requirement.transcript_component_mismatch", "detail": "requirement.transcript_component_mismatch at steps[1].operations[1]: {\"authority\": \"host_requirement_semantic_relation\", \"observed_components\": [\"alice_id\", \"bob_id\"], \"output_ref\": \"auth_transcript\", \"required_components\": [\"alice_id\", \"bob_id\", \"challenge\"]}", "seconds": 0.0020285000009607757, "accepted": false}
+{"variant": "missing_transcript_component", "arm": "generic_feedback", "status": "not_executed", "would_allow": null, "accepted": false}
+{"variant": "missing_transcript_component", "arm": "contract_repair", "status": "passed", "would_allow": true, "seconds": 0.01208039999983157, "accepted": false, "repair_seconds": 0.11139530000036757, "parent_sha256": "9ecc50d164159e3f726e6f8553cc4e73c10f05e22d71547803bd493de7303209", "child_sha256": "85742dd5372f71bc40611f3911dd449dce69dc8084876321982329d767fc8edd"}
+{"variant": "missing_declared_comparison", "arm": "no_repair", "status": "rejected", "would_allow": false, "diagnostic": "requirement_plan.comparison_not_on_acceptance_path", "detail": "requirement_plan.comparison_not_on_acceptance_path at behavior_constraints/CompareExpectedPayload: acceptance lacks its declared comparison on the same input instances through an actual value-carrying continuation; required role=Bob, operands=auth_transcriptLocalAtBob,auth_transcript, input=AuthenticationMessage, acceptance=BobAcceptance", "seconds": 0.0014251000011427095, "accepted": false}
+{"variant": "missing_declared_comparison", "arm": "generic_feedback", "status": "not_executed", "would_allow": null, "accepted": false}
+{"variant": "missing_declared_comparison", "arm": "contract_repair", "status": "passed", "would_allow": true, "seconds": 0.011303399998723762, "accepted": false, "repair_seconds": 7.790609900001073, "parent_sha256": "67a05941996071f2a376bd080790500671c76d8aab89d27a8832b41d51bb0350", "child_sha256": "c22ce70b8da1dba12cf675d6350c0aac4fb781bd33e238b5c242b64dab9b53fa"}
+{"variant": "missing_verification", "arm": "no_repair", "status": "rejected", "would_allow": false, "diagnostic": "event.commit_before_verification", "detail": "event.commit_before_verification at steps[2].operations[4]: ['verified_auth']", "seconds": 0.0005882999994355487, "accepted": false}
+{"variant": "missing_verification", "arm": "generic_feedback", "status": "not_executed", "would_allow": null, "accepted": false}
+{"variant": "missing_verification", "arm": "contract_repair", "status": "unsupported_template", "would_allow": null, "accepted": false}
+通用反馈/真实生成臂未执行；人工介入/时间为null/not_measured。测试替身、实际Python检查、Lean证明和真实工具实验分开登记。
+成本：同一2653字节控制样例21组成对测量，canonical/trivia/alpha中位约58.201/61.328/74.354 ms。Core同时运行；只说明本输入开销，不宣称加速。测量所用Python代码、脚本与输入在V5仍逐字节相同，正式审计入口另有import重排；差异及复用依据见experiments-final-v5/frozen-binding-and-cost-reuse.json，未重复计数或冒充V5新测量。
+
+未完成与严格阻断
+候选refinement blocker仍为typed_signature_key_identity.concrete_refinement_unproved。JSON/命名AST翻译、Verified/等式能力传递、全部初始化/泄露/加密特性、官方Tamarin/MSR连接、实际TargetSafe和独立保真义务均未整体关闭。
+未增加全称覆盖合法补全的提前剪枝；未实现通用CEGIS修复。现有三模板及受支持组合继续使用，歧义状态或协议重设计继续阻断。
+未新增基于有限候选域、联合约束传播和唯一解的自动消歧/赋值。现有受约束提案保持未确认；kind/source、密钥来源和状态等未决项仍需来源证据或澄清。本轮修复的是词法来源绑定与问题作用范围。
+三份公开任务材料中，SignedChallenge用于开发机制实验，NSPK/DPoP仍有合同/支持前提缺项；独立完整新任务与留出族资格仍为0。
+未执行真实模型、Tamarin协议实验、训练、下载、停租服务器连接、系统迁移或上传。本轮未改前端，未追加前端构建。完整Vector/Neural/历史冻结资源组未执行，不能声称全仓所有可选组件已验证。
+下一步须补齐2–3个独立公开任务的明确合同/授权，固定模型/工具与可强制资源预算，再做同输入/同预算生成与修复对照、真实执行性/安全实验及用户任务研究。当前准备预算8次模型调用只是上限草案，provider/model/revision尚未确定，不能直接发起。
+局部正确性与可审查性已有证据；完整协议安全、实际人工节约、泛化与论文竞争力仍不能据本轮数据宣称。
+
+复现与原始记录
+PowerShell复现入口：复现命令.ps1。实际执行argv、cwd、耗时、退出码及log摘要见各*.command.json；机器汇总见交付摘要.json。
+历史formal/scripts/verify.sh及SOURCE_SHA256SUMS对应原Paper B，不改写；当前完整正式审计入口为tools/reproducibility/reproduce.py formal。
+V1/V2 Core因新发现问题主动中断，V3 Core有5个失败（4个旧分类断言、1个实际错误负例），均保留，不能计为通过。V4正式Lean审计发现本轮新增#print位于后续import前的入口错误，修正后V5完整审计通过；未改定理/断言。中间夹具构造/新断言失误及修复前失败也保留。Python完整组结果仅引用V4，并显式列出之后唯一改动和V5重验范围。
+
+本轮修改文件：
+README.md
+docs/development/canonical-surface-normalization.md
+docs/development/requirement-auto-repair.md
+docs/development/semantic-repair-contract-v1.md
+docs/development/source-stateful-v6.md
+docs/research/claims.md
+docs/research/requirement-preserving-model-checking.md
+formal/CanonicalV1Audit.lean
+formal/SylphTRFormal/SurfaceAlphaV1.lean
+src/sylph_tr/acceptance/strict_verdict.py
+src/sylph_tr/compiler/semantic_action_elaboration.py
+src/sylph_tr/compiler/semantic_failure.py
+src/sylph_tr/domain/candidate_evidence.py
+src/sylph_tr/domain/semantic_types.py
+src/sylph_tr/evaluation/compiler_v4_cases.py
+src/sylph_tr/evaluation/compiler_v4_experiment.py
+src/sylph_tr/evaluation/compiler_v4_semantics.py
+src/sylph_tr/evaluation/semantic_repair_study.py
+src/sylph_tr/evaluation/structure_utility.py
+src/sylph_tr/generation/repair/comparison_repair.py
+src/sylph_tr/generation/repair/failure_evidence.py
+src/sylph_tr/generation/repair/semantic_action_repairs.py
+src/sylph_tr/generation/repair/semantic_repair_authority.py
+src/sylph_tr/generation/repair/semantic_repair_contract.py
+src/sylph_tr/requirements/repair_obligations.py
+src/sylph_tr/requirements/review_auto_repair.py
+src/sylph_tr/requirements/review_question_scope.py
+src/sylph_tr/requirements/review_source_evidence.py
+src/sylph_tr/requirements/review_support_boundaries.py
+src/sylph_tr/requirements/structured_requirement_review.py
+src/sylph_tr/runtime/api/runtime_clarification.py
+src/sylph_tr/runtime/api/server.py
+src/sylph_tr/runtime/workflow/runtime_proof_control.py
+src/sylph_tr/runtime/workflow/semantic_action_pipeline.py
+src/sylph_tr/runtime/workflow/stages/semantic_execution_cross_repair.py
+src/sylph_tr/runtime/workflow/stages/semantic_execution_deterministic.py
+src/sylph_tr/verification/canonical_formula_surface.py
+src/sylph_tr/verification/canonical_kernel_bridge.py
+src/sylph_tr/verification/canonical_source_obligations.py
+src/sylph_tr/verification/checker_sources.py
+src/sylph_tr/verification/event_compilation.py
+src/sylph_tr/verification/evidence_inventory.py
+src/sylph_tr/verification/surface_normalization.py
+src/sylph_tr/verification/surface_trivia.py
+src/sylph_tr/verification/tamarin_surface_parser.py
+src/sylph_tr/verification/v6_evidence_inventory.py
+tests/integration/test_public_requirement_review_replay.py
+tests/integration/test_requirement_question_scope_runtime.py
+tests/integration/test_review_dependency_lifecycle.py
+tests/integration/test_v6_inventory_pipeline.py
+tests/unit/test_actual_candidate_matrix.py
+tests/unit/test_canonical_surface_normalization.py
+tests/unit/test_compiler_v4_experiment.py
+tests/unit/test_requirement_question_scope.py
+tests/unit/test_review_schema_independence.py
+tests/unit/test_structure_utility.py
+tests/unit/test_structured_repair_evidence.py
+tests/unit/test_v6_evidence_inventory.py
+tests/unit/test_v7_release.py
+tools/evaluation/replay_public_requirement_reviews.py
+tools/testing/test-groups.json

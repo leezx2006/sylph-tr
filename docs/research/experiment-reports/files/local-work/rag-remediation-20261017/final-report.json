@@ -1,0 +1,1574 @@
+{
+  "schema_version": "sylph-tr.rag-remediation-evidence/1.0",
+  "assembled_at": "2026-10-17T14:53:23.018193+00:00",
+  "baseline": {
+    "branch": "main",
+    "head": "311a60cabcee12de9cde1d55c8c3cdd07d4550f5"
+  },
+  "task_scope": "35 identified audit matters; no claim of exhaustive vulnerability elimination",
+  "files": "task-files.json",
+  "issues": "issue-status.json",
+  "configuration_pointer": {
+    "path": ".env",
+    "scope": "RAG release setting only; no secret values recorded",
+    "initial_sha256": "03d13d2e8070eff6c22522c3f3d04f4ce4c31d7578956ae89caaddd5a65823a4",
+    "final_sha256": "aed56142ceef5dc1794768ebd08e43ee4e5f00329bb37d86fc897bcf9c34af1d"
+  },
+  "releases": {
+    "baseline_sha256": "7e0a5f38045993251afb46c984564fe0ef2f0a91aeae41e51fd56d1cd8aad64e",
+    "candidate_sha256": "1ab21b4b9e1d937bb95e762fc0a4a2be1f16d28c6bfa6669bfed4ca8b8fc6239",
+    "baseline_file": "release-A.json",
+    "candidate_file": "release-C-final.json",
+    "selected": ".local\\rag-remediation-20261017\\release-C-final.json",
+    "selected_sha256": "1ab21b4b9e1d937bb95e762fc0a4a2be1f16d28c6bfa6669bfed4ca8b8fc6239",
+    "shared_components_verified_equal": 36,
+    "different_components": [
+      "neural:manifest.json",
+      "neural:metadata.sqlite3",
+      "neural:vectors.faiss"
+    ],
+    "encoding_only_comparison_scope": "same current retrieval code, parent data, public snapshot, recovered source store and default strategy; encoder projection/contract differs"
+  },
+  "encoding": {
+    "historical_prefix_audit": {
+      "chunk": {
+        "parents": 31425,
+        "over_effective_limit": 24295,
+        "over_limit_rate": 0.7731105807478122,
+        "median_tokens": 256,
+        "max_tokens": 8793,
+        "sum_tokens": 24339084
+      },
+      "model": {
+        "parents": 2658,
+        "over_effective_limit": 2467,
+        "over_limit_rate": 0.9281414597441685,
+        "median_tokens": 654.5,
+        "max_tokens": 144538,
+        "sum_tokens": 3309621
+      },
+      "property_template": {
+        "parents": 10,
+        "over_effective_limit": 9,
+        "over_limit_rate": 0.9,
+        "median_tokens": 246.5,
+        "max_tokens": 305,
+        "sum_tokens": 2403
+      }
+    },
+    "within_task": {
+      "baseline_v2": {
+        "document_count": 34093,
+        "document_types": {
+          "chunk": 31425,
+          "model": 2658,
+          "property_template": 10
+        },
+        "vector_count": 164109,
+        "window_count": 279706,
+        "encoding_audit": {
+          "parent_counts": {
+            "chunk": 31425,
+            "model": 2658,
+            "property_template": 10
+          },
+          "parents_over_encoder_limit": {
+            "chunk": 24295,
+            "model": 2467,
+            "property_template": 9
+          },
+          "silently_truncated_windows": 0,
+          "max_window_tokens": 128,
+          "coverage": "all supplied parent text tokens; overlapping original character slices"
+        },
+        "encoding_contract": {
+          "schema_version": "sylph-tr.encoding-windows/2.0",
+          "runtime_model": "sylph-tr/paraphrase-multilingual-MiniLM-L12-v2-mean-v1",
+          "fastembed_version": "0.8.0",
+          "model_file_sha256": "634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99",
+          "tokenizer_sha256": {
+            "config.json": "c8ec081fdad2df991bf5abbf18418fec7a5cdaa421f60ffb060a30040b8c376f",
+            "tokenizer.json": "fa685fc160bbdbab64058d4fc91b60e62d207e8dc60b9af5c002c5ab946ded00",
+            "tokenizer_config.json": "0666eebf692422757e1dddf3c9fb1ded73ba3dc726c5828671fc89e45bf3609f",
+            "special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835"
+          },
+          "effective_max_tokens": 128,
+          "special_tokens": 2,
+          "overlap_tokens": 16,
+          "pooling": "MEAN",
+          "normalized_l2": true,
+          "text_projection": "neural-vector-parent-text/1.0",
+          "splitter": "token-offsets-newline-boundary/2.0",
+          "query_aggregation": "mean_of_all_bounded_windows_then_l2",
+          "document_aggregation": "best_window_per_parent",
+          "contract_sha256": "b23d0ee765020b8f081d26e2e21512b43ca7434fac083ee764bf8d9f43f662e3"
+        },
+        "build_seconds": 2554.15
+      },
+      "candidate_v5": {
+        "document_count": 34093,
+        "document_types": {
+          "chunk": 31425,
+          "model": 2658,
+          "property_template": 10
+        },
+        "vector_count": 190795,
+        "window_count": 308897,
+        "encoding_audit": {
+          "parent_counts": {
+            "chunk": 31425,
+            "model": 2658,
+            "property_template": 10
+          },
+          "parents_over_encoder_limit": {
+            "chunk": 27267,
+            "model": 2467,
+            "property_template": 9
+          },
+          "silently_truncated_windows": 0,
+          "max_window_tokens": 128,
+          "coverage": "all supplied parent text tokens; overlapping original character slices"
+        },
+        "encoding_contract": {
+          "schema_version": "sylph-tr.encoding-windows/5.0",
+          "runtime_model": "sylph-tr/paraphrase-multilingual-MiniLM-L12-v2-mean-v1",
+          "fastembed_version": "0.8.0",
+          "model_file_sha256": "634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99",
+          "tokenizer_sha256": {
+            "config.json": "c8ec081fdad2df991bf5abbf18418fec7a5cdaa421f60ffb060a30040b8c376f",
+            "tokenizer.json": "fa685fc160bbdbab64058d4fc91b60e62d207e8dc60b9af5c002c5ab946ded00",
+            "tokenizer_config.json": "0666eebf692422757e1dddf3c9fb1ded73ba3dc726c5828671fc89e45bf3609f",
+            "special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835"
+          },
+          "effective_max_tokens": 128,
+          "special_tokens": 2,
+          "overlap_tokens": 16,
+          "pooling": "MEAN",
+          "normalized_l2": true,
+          "text_projection": "source-plus-explicit-rule-interface/2.0",
+          "splitter": "token-offsets-newline-boundary/2.0",
+          "query_aggregation": "mean_of_all_bounded_windows_then_l2",
+          "document_aggregation": "best_window_per_parent",
+          "implementation_sha256": {
+            "sylph_tr.rag.encoding_windows.text_windows": "df94342838ee1cb8980d0bf670494c4a0bbc3e908d221bbc4dea6dca04d2dc49",
+            "sylph_tr.rag.encoding_windows.projected_text": "b19d846a64532756dbf1debb91571fd335cfe45ff0b597019398a60ae141d435",
+            "sylph_tr.rag.neural_vector._embedding_text": "c7426a8a94582c3323f4cb4b41f56972f8b18cd77358996070edc5e57d016fdf",
+            "sylph_tr.rag.neural_vector._chunk_text": "55b392b661c331324144d3c71d777bbb260af222316e7d405e8c36d4a6eb9d32",
+            "sylph_tr.rag.neural_vector._model_text": "db3b4c6ee01a26e8b5509476798c4669ef73bddfa9660ce409e88f754342cbe1",
+            "sylph_tr.rag.neural_vector._template_text": "5249c68581736db7a30c04a8b27cc9b8fb371a19281ab3a086f2f39db67f3c74",
+            "sylph_tr.rag.source_units.structural_units": "82b1b0ed36f23aa91e2915f4e441e2a543f82ed247c5606ca1ee7f7fce98d1c4",
+            "sylph_tr.rag.source_units.surface_check": "7a7dec11898853738b66537085821f4a0ba30c9270db1a38c7b7b75d39ca1611",
+            "sylph_tr.rag.source_units._code_mask": "cc1b7f0a148e6c2e221ab13a49240cc2cfaa65e62adf19d827f73650bddaf722"
+          },
+          "dependencies": {
+            "fastembed": "0.8.0",
+            "tokenizers": "0.23.1",
+            "onnxruntime": "1.20.1",
+            "numpy": "2.2.6",
+            "faiss-cpu": "1.15.0"
+          },
+          "projection_modules_sha256": {
+            "sylph_tr.rag.neural_vector": "0597c213dd7d9a44c3ccf4503a6f9846d4aff0e2035fc7fe14b992cf8abb023a",
+            "sylph_tr.rag.source_units": "d6cce1892d24cbc29f2357ee1260e4feefcd42824a85338c3723ab5081a640db",
+            "sylph_tr.rag.model_catalog": "2e5b7275e4be73f3e324addaf22ce63c07a2d11c43f094690352c11a0d825903",
+            "sylph_tr.rag.paper_aligned": "1bde710530db20960490c195266e80a4133e51e6e4129abb2262571dadaf3900"
+          },
+          "query_implementation_sha256": "99c5085efcf97c456a7a0274dd3f10c7938e1f246feb36c832a886eab4eb8151",
+          "execution_provider": "CPUExecutionProvider",
+          "build_implementation_sha256": "95bd1f2cc6704dede318b0a8237effb8849d6c6ad262e649dff79560d31618e5",
+          "execution_platform": {
+            "system": "Windows",
+            "machine": "AMD64",
+            "python": "3.12.14",
+            "implementation": "CPython"
+          },
+          "contract_sha256": "f635e52cdb8c0a3c5ec12df5332e558ab13fcc3bdaa7df4a99002b7aa4f7d4ea"
+        },
+        "build_seconds": 2436.228
+      }
+    },
+    "claim_limit": "baseline A already had zero window truncation; token coverage is not semantic coverage",
+    "stored_numerical_invariants": {
+      "scope": "stored vector numerical invariants only; no re-encoding or semantic correctness attestation",
+      "manifest_file_sha256": "9558e53a1c5f0a5db09a5c54d6911fc24425fa27f0c74e1bf608b89f64206526",
+      "encoding_contract_sha256": "f635e52cdb8c0a3c5ec12df5332e558ab13fcc3bdaa7df4a99002b7aa4f7d4ea",
+      "vectors_checked": 190795,
+      "dimensions": 384,
+      "nonfinite_vectors": 0,
+      "zero_vectors": 0,
+      "min_l2_norm": 0.9999998211860657,
+      "max_l2_norm": 1.0000001192092896,
+      "max_abs_norm_error": 1.7881393432617188e-07,
+      "tolerance": 1e-05,
+      "passed": true,
+      "external_generation_calls": 0,
+      "protocol_proof_calls": 0
+    },
+    "independent_reencoding_numeric_comparison": {
+      "scope": "paired numerical comparison only; not relevance or semantic quality",
+      "matched_metadata_sha256": "f4230b959fc4797d1f5776be49088b1209ac2fc8f4db05dc54fcac211a842794",
+      "vectors": 190795,
+      "v4_build_threads": 4,
+      "v5_build_threads": 8,
+      "max_abs_coordinate_difference": 7.481127977371216e-05,
+      "max_l2_difference": 0.0004527818002991636,
+      "p95_l2_difference": 0.0,
+      "min_cosine": 0.9999998974943148,
+      "cross_version_vectors_reused": 0
+    }
+  },
+  "source_recovery": {
+    "selected": 1961,
+    "exact_texts_restored": 1961,
+    "manifest": "sources-final.json"
+  },
+  "dependency_comparison": {
+    "root_occurrences": 43,
+    "unique_roots": 32,
+    "budget_per_root_lexical_tokens": 6000,
+    "before": {
+      "occurrences": 43,
+      "status_counts": {
+        "bounded_reference": 24,
+        "catalog_dependency_reference": 19
+      },
+      "unresolved_occurrences": 182,
+      "omitted_occurrences": 0,
+      "fragment_occurrences": 6,
+      "recovered_unit_occurrences": 0
+    },
+    "after": {
+      "occurrences": 43,
+      "status_counts": {
+        "catalog_dependency_reference": 41,
+        "bounded_reference": 2
+      },
+      "unresolved_occurrences": 0,
+      "omitted_occurrences": 0,
+      "fragment_occurrences": 2,
+      "recovered_unit_occurrences": 698
+    },
+    "claim_limit": "catalog dependencies for fixed roots; not full protocol correctness"
+  },
+  "retrieval": {
+    "before_saved_rag": {
+      "bm25_only": {
+        "query_count": 24,
+        "metric_denominator": 24,
+        "not_run": 0,
+        "recall_at_5": 0.1875,
+        "mrr_at_5": 0.1284722222222222,
+        "median_seconds": 0.6915,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0
+      },
+      "hybrid_no_graph": {
+        "query_count": 24,
+        "metric_denominator": 24,
+        "not_run": 0,
+        "recall_at_5": 0.20833333333333334,
+        "mrr_at_5": 0.1597222222222222,
+        "median_seconds": 1.1719,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0
+      },
+      "hybrid": {
+        "query_count": 24,
+        "metric_denominator": 24,
+        "not_run": 0,
+        "recall_at_5": 0.16666666666666666,
+        "mrr_at_5": 0.14583333333333334,
+        "median_seconds": 3.6346499999999997,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0
+      }
+    },
+    "before_scope": "Retrieval-only replay of all saved pre-task RAG modules with unchanged data.\n\nOther repository modules and installed dependencies remain current. This is\nnot a full historical checkout, a blind benchmark, or generation evidence.\n",
+    "a": {
+      "bm25_only": {
+        "query_count": 24,
+        "recall_at_5": 0.1875,
+        "mrr_at_5": 0.1284722222222222,
+        "median_seconds": 1.5554000000000001,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0
+      },
+      "hybrid_no_graph": {
+        "query_count": 24,
+        "recall_at_5": 0.1875,
+        "mrr_at_5": 0.1597222222222222,
+        "median_seconds": 2.6378500000000003,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0
+      },
+      "hybrid": {
+        "query_count": 24,
+        "recall_at_5": 0.16666666666666666,
+        "mrr_at_5": 0.14583333333333334,
+        "median_seconds": 16.116149999999998,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0
+      }
+    },
+    "b": {
+      "bm25_only": {
+        "query_count": 24,
+        "metric_denominator": 24,
+        "not_run": 0,
+        "recall_at_5": 0.1875,
+        "mrr_at_5": 0.1284722222222222,
+        "median_seconds": 0.7559,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0
+      },
+      "hybrid_no_graph": {
+        "query_count": 24,
+        "metric_denominator": 24,
+        "not_run": 0,
+        "recall_at_5": 0.1875,
+        "mrr_at_5": 0.1597222222222222,
+        "median_seconds": 1.3075999999999999,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0
+      },
+      "hybrid": {
+        "query_count": 24,
+        "metric_denominator": 24,
+        "not_run": 0,
+        "recall_at_5": 0.16666666666666666,
+        "mrr_at_5": 0.14583333333333334,
+        "median_seconds": 6.9979,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0
+      }
+    },
+    "intermediate_v4": {
+      "bm25_only": {
+        "query_count": 24,
+        "metric_denominator": 24,
+        "not_run": 0,
+        "recall_at_5": 0.1875,
+        "mrr_at_5": 0.1284722222222222,
+        "median_seconds": 0.76925,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0
+      },
+      "hybrid_no_graph": {
+        "query_count": 24,
+        "metric_denominator": 24,
+        "not_run": 0,
+        "recall_at_5": 0.1875,
+        "mrr_at_5": 0.1597222222222222,
+        "median_seconds": 1.3283,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0
+      },
+      "hybrid": {
+        "query_count": 24,
+        "metric_denominator": 24,
+        "not_run": 0,
+        "recall_at_5": 0.16666666666666666,
+        "mrr_at_5": 0.14583333333333334,
+        "median_seconds": 7.072150000000001,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0
+      }
+    },
+    "chinese_a": {
+      "schema_version": "1.0",
+      "evaluated_at": "2026-10-17T13:04:05.217588+00:00",
+      "evaluation_scope": "fixed development/regression property-template routing set; not a held-out test and not end-to-end code-generation accuracy",
+      "case_count": 10,
+      "failures": 0,
+      "not_run": 0,
+      "benchmark_sha256": "97789097adb41c876566f907e1d7a1465ad814cef5a353a87077ebdbc2335ebb",
+      "release_sha256": "7e0a5f38045993251afb46c984564fe0ef2f0a91aeae41e51fd56d1cd8aad64e",
+      "corpus_hash": "f764ba4ba70d2dc7d8d969992daf9995d8fa0998041cf934113606102819c7f7",
+      "baseline": {
+        "retriever": "property-template FTS5/BM25 only",
+        "denominator": 10,
+        "recall_at_1": 0.0,
+        "recall_at_3": 0.0,
+        "mrr": 0.0
+      },
+      "hybrid": {
+        "retriever": "hybrid-tamarin-rag-v3-model-first",
+        "denominator": 10,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "mrr": 1.0
+      },
+      "context_coverage": {
+        "verified_template_rate": 1.0,
+        "code_context_rate": 1.0
+      }
+    },
+    "chinese_b": {
+      "schema_version": "1.0",
+      "evaluated_at": "2026-10-17T14:25:05.182513+00:00",
+      "evaluation_scope": "fixed development/regression property-template routing set; not a held-out test and not end-to-end code-generation accuracy",
+      "case_count": 10,
+      "failures": 0,
+      "not_run": 0,
+      "benchmark_sha256": "97789097adb41c876566f907e1d7a1465ad814cef5a353a87077ebdbc2335ebb",
+      "release_sha256": "1ab21b4b9e1d937bb95e762fc0a4a2be1f16d28c6bfa6669bfed4ca8b8fc6239",
+      "corpus_hash": "16debdfbb98d4509364a6af156d4dc70dff2a19de221899b69e53f66ec6dd28e",
+      "baseline": {
+        "retriever": "property-template FTS5/BM25 only",
+        "denominator": 10,
+        "recall_at_1": 0.0,
+        "recall_at_3": 0.0,
+        "mrr": 0.0
+      },
+      "hybrid": {
+        "retriever": "hybrid-tamarin-rag-v3-model-first",
+        "denominator": 10,
+        "recall_at_1": 1.0,
+        "recall_at_3": 1.0,
+        "mrr": 1.0
+      },
+      "context_coverage": {
+        "denominator": 10,
+        "verified_template_rate": 1.0,
+        "code_context_rate": 1.0
+      }
+    },
+    "independent_current_a": {
+      "schema_version": "1.0",
+      "evaluated_at": "2026-10-17T13:13:57.839580+00:00",
+      "evaluation_scope": "fixed development/regression property-template routing set; not a held-out test and not end-to-end code-generation accuracy",
+      "case_count": 10,
+      "failures": 0,
+      "not_run": 0,
+      "benchmark_sha256": "97789097adb41c876566f907e1d7a1465ad814cef5a353a87077ebdbc2335ebb",
+      "release_sha256": "7e0a5f38045993251afb46c984564fe0ef2f0a91aeae41e51fd56d1cd8aad64e",
+      "corpus_hash": "f764ba4ba70d2dc7d8d969992daf9995d8fa0998041cf934113606102819c7f7",
+      "baseline": {
+        "retriever": "property-template FTS5/BM25 only",
+        "denominator": 10,
+        "recall_at_1": 0.0,
+        "recall_at_3": 0.0,
+        "mrr": 0.0
+      },
+      "hybrid": {
+        "retriever": "hybrid-tamarin-rag-v3-model-first",
+        "denominator": 10,
+        "recall_at_1": 0.9,
+        "recall_at_3": 1.0,
+        "mrr": 0.95
+      },
+      "context_coverage": {
+        "denominator": 10,
+        "verified_template_rate": 1.0,
+        "code_context_rate": 1.0
+      }
+    },
+    "calibration": "calibration-cohort-v3/summary.json",
+    "blind_generalization_verified": false,
+    "paired_changed_rows": [
+      {
+        "query_id": "g16",
+        "before_recall_at_5": 1.0,
+        "after_recall_at_5": 0.5,
+        "before_context_lexical_tokens": 5578,
+        "after_context_lexical_tokens": 5955,
+        "before_document_ids": [
+          "template:A_KEY_AGREEMENT",
+          "model:tm_05c55f5f69e8fda9f2e2c75c",
+          "template:A_INJECTIVE_AGREEMENT",
+          "template:A_NONINJECTIVE_AGREEMENT",
+          "template:B_REPLAY_RESISTANCE",
+          "model:tm_82edc0a93cd7153efc5144a3",
+          "template:C_KCI_RESILIENT_AUTHENTICATION",
+          "template:C_FORWARD_SECRECY"
+        ],
+        "after_document_ids": [
+          "template:A_KEY_AGREEMENT",
+          "model:tm_05c55f5f69e8fda9f2e2c75c",
+          "template:A_INJECTIVE_AGREEMENT"
+        ]
+      }
+    ]
+  },
+  "runtime": {
+    "a": {
+      "schema_version": "sylph-tr.rag-local-readiness/1.0",
+      "release_sha256": "7e0a5f38045993251afb46c984564fe0ef2f0a91aeae41e51fd56d1cd8aad64e",
+      "constructor_seconds": 3.549852299998747,
+      "first_rag_probe_seconds": 8.994351000001188,
+      "cached_rag_probe_seconds": 0.04948960000183433,
+      "parent_document_count": 34093,
+      "neural_vector_count": 164109,
+      "index_present": true,
+      "encoder_query_succeeded": true,
+      "full_corpus_retrieval_ready": true,
+      "canonical_public": {
+        "configured": true,
+        "ready": true,
+        "document_count": 57,
+        "blockers": [],
+        "reference_roles": {
+          "counterexample": 1,
+          "unreviewed": 56
+        },
+        "explicit_metadata_phase_permissions": {
+          "generation": 56,
+          "repair": 56,
+          "explanation": 57
+        },
+        "target_compatibility_attested": false,
+        "mechanism_adoption_approved": false,
+        "compatibility": "checked per target before ranking; unknown mechanisms excluded; explicit explanation references remain advisory",
+        "delivery_status": "not_attested_by_health; inspect actual model-call receipts",
+        "proof_authority": "none"
+      },
+      "default_graph_enabled": false,
+      "default_graph_observed": false,
+      "health_attests_actual_model_delivery": false,
+      "external_model_calls": 0,
+      "proof_calls": 0,
+      "release_unchanged_after_query": true
+    },
+    "b": {
+      "schema_version": "sylph-tr.rag-local-readiness/1.0",
+      "release_sha256": "1ab21b4b9e1d937bb95e762fc0a4a2be1f16d28c6bfa6669bfed4ca8b8fc6239",
+      "constructor_seconds": 3.621715800007223,
+      "first_rag_probe_seconds": 9.160592299987911,
+      "cached_rag_probe_seconds": 0.03714290000789333,
+      "parent_document_count": 34093,
+      "neural_vector_count": 190795,
+      "index_present": true,
+      "encoder_query_succeeded": true,
+      "full_corpus_retrieval_ready": true,
+      "canonical_public": {
+        "configured": true,
+        "ready": true,
+        "document_count": 57,
+        "blockers": [],
+        "reference_roles": {
+          "counterexample": 1,
+          "unreviewed": 56
+        },
+        "explicit_metadata_phase_permissions": {
+          "generation": 56,
+          "repair": 56,
+          "explanation": 57
+        },
+        "target_compatibility_attested": false,
+        "mechanism_adoption_approved": false,
+        "compatibility": "checked per target before ranking; unknown mechanisms excluded; explicit explanation references remain advisory",
+        "delivery_status": "not_attested_by_health; inspect actual model-call receipts",
+        "proof_authority": "none"
+      },
+      "default_graph_enabled": false,
+      "default_graph_observed": false,
+      "health_attests_actual_model_delivery": false,
+      "external_model_calls": 0,
+      "proof_calls": 0,
+      "release_unchanged_after_query": true
+    },
+    "concurrency_a": {
+      "schema_version": "sylph-tr.rag-concurrency/1.0",
+      "executed_at": "2026-10-17T14:27:08.673478+00:00",
+      "release_sha256": "7e0a5f38045993251afb46c984564fe0ef2f0a91aeae41e51fd56d1cd8aad64e",
+      "benchmark_sha256": "023a185e284d4890f8588676011b588b825f683cd837f2f4e78e460c6987b8e7",
+      "external_model_calls": 0,
+      "proof_calls": 0,
+      "runtime": {
+        "platform": "Windows-11-10.0.26100-SP0",
+        "logical_cpus": 28,
+        "load_note": "Index build and test groups completed; original service and other host activity uncontrolled"
+      },
+      "scope": "local closed-loop development workload; nearest-rank percentiles; no production capacity inference",
+      "conditions": [
+        {
+          "workers": 1,
+          "requests": 12,
+          "warmup_seconds": 9.0991142999992,
+          "wall_seconds": 24.280658900010167,
+          "throughput_requests_per_second": 0.4942205254567855,
+          "p50_seconds": 1.1464935999974841,
+          "p95_seconds": 7.406359800006612,
+          "p99_seconds": 7.406359800006612,
+          "failures": 0,
+          "different_from_serial": 0,
+          "rank_cache_entries": 8,
+          "rank_cache_array_bytes": 15754464,
+          "rows": [
+            {
+              "query_id": "g01",
+              "status": "retrieved",
+              "hits_sha256": "a079a599e61d712502d4f3f87594af43be3023779dfa8a43c844d455e3a7ae95",
+              "matches_serial": true,
+              "seconds": 1.0357321000046795
+            },
+            {
+              "query_id": "g02",
+              "status": "retrieved",
+              "hits_sha256": "f24d04d920c0efc4d43be7b5a7b041bd812649ab5de24f41b8914c1fb36d5713",
+              "matches_serial": true,
+              "seconds": 1.1657344000122976
+            },
+            {
+              "query_id": "g03",
+              "status": "retrieved",
+              "hits_sha256": "b77662bff0de8a5cac5c82076c888dab2edd3b130a9fc55a220b0e87d992949f",
+              "matches_serial": true,
+              "seconds": 0.9529030999983661
+            },
+            {
+              "query_id": "g04",
+              "status": "retrieved",
+              "hits_sha256": "fc6f89ba4c9f5f52ce9ae60eefc2f37f82278cac6850e307f264ea5aed71bd4a",
+              "matches_serial": true,
+              "seconds": 1.155850700000883
+            },
+            {
+              "query_id": "g05",
+              "status": "retrieved",
+              "hits_sha256": "04d8710e6f30662691588997b11a338f1d84665c488c7098f9ea4c3eca1bdcaf",
+              "matches_serial": true,
+              "seconds": 0.9628599999996368
+            },
+            {
+              "query_id": "g06",
+              "status": "retrieved",
+              "hits_sha256": "294213921507e61b2d02406be66e6125c8cf7cc5bffd2a357e122bb8c65291ec",
+              "matches_serial": true,
+              "seconds": 0.9894305000052555
+            },
+            {
+              "query_id": "g07",
+              "status": "retrieved",
+              "hits_sha256": "fdfaee6b6db7ea1100fc2fca44efdbb953083bfb514f313afcb205cdf6d059ad",
+              "matches_serial": true,
+              "seconds": 5.908581100011361
+            },
+            {
+              "query_id": "g08",
+              "status": "retrieved",
+              "hits_sha256": "e205448d53c59013344202915668c97890947572c9c36ac6e5b0cf3cfb71eb92",
+              "matches_serial": true,
+              "seconds": 1.1464935999974841
+            },
+            {
+              "query_id": "g09",
+              "status": "retrieved",
+              "hits_sha256": "f0abde524343c0bd265ab02b36eee17b939a0b1286f9bcb576e1313bde1f7398",
+              "matches_serial": true,
+              "seconds": 1.2409027999965474
+            },
+            {
+              "query_id": "g10",
+              "status": "retrieved",
+              "hits_sha256": "1b886735dd3867e0fbf1f8443537325cf5f04bcade66895f5d2f47f42a3682c4",
+              "matches_serial": true,
+              "seconds": 1.0064952000102494
+            },
+            {
+              "query_id": "g11",
+              "status": "retrieved",
+              "hits_sha256": "f482714161d79781fad60980a4eeef2b92c3f8af3e62a9134a82c43b602cf535",
+              "matches_serial": true,
+              "seconds": 7.406359800006612
+            },
+            {
+              "query_id": "g12",
+              "status": "retrieved",
+              "hits_sha256": "1680c1f3907299ff087da7fd180271a7bc1135540ceb5349243a48bac92fa3d2",
+              "matches_serial": true,
+              "seconds": 1.3074774999986403
+            }
+          ]
+        },
+        {
+          "workers": 2,
+          "requests": 12,
+          "warmup_seconds": 8.773002999994787,
+          "wall_seconds": 19.164239100005943,
+          "throughput_requests_per_second": 0.6261662640180835,
+          "p50_seconds": 1.5550176999968244,
+          "p95_seconds": 10.119361600009142,
+          "p99_seconds": 10.119361600009142,
+          "failures": 0,
+          "different_from_serial": 0,
+          "rank_cache_entries": 8,
+          "rank_cache_array_bytes": 15754464,
+          "rows": [
+            {
+              "query_id": "g01",
+              "status": "retrieved",
+              "hits_sha256": "a079a599e61d712502d4f3f87594af43be3023779dfa8a43c844d455e3a7ae95",
+              "matches_serial": true,
+              "seconds": 1.426181099988753
+            },
+            {
+              "query_id": "g02",
+              "status": "retrieved",
+              "hits_sha256": "f24d04d920c0efc4d43be7b5a7b041bd812649ab5de24f41b8914c1fb36d5713",
+              "matches_serial": true,
+              "seconds": 1.6850195999868447
+            },
+            {
+              "query_id": "g03",
+              "status": "retrieved",
+              "hits_sha256": "b77662bff0de8a5cac5c82076c888dab2edd3b130a9fc55a220b0e87d992949f",
+              "matches_serial": true,
+              "seconds": 1.2458406999940053
+            },
+            {
+              "query_id": "g04",
+              "status": "retrieved",
+              "hits_sha256": "fc6f89ba4c9f5f52ce9ae60eefc2f37f82278cac6850e307f264ea5aed71bd4a",
+              "matches_serial": true,
+              "seconds": 1.6114463999983855
+            },
+            {
+              "query_id": "g05",
+              "status": "retrieved",
+              "hits_sha256": "04d8710e6f30662691588997b11a338f1d84665c488c7098f9ea4c3eca1bdcaf",
+              "matches_serial": true,
+              "seconds": 1.2706418000016129
+            },
+            {
+              "query_id": "g06",
+              "status": "retrieved",
+              "hits_sha256": "294213921507e61b2d02406be66e6125c8cf7cc5bffd2a357e122bb8c65291ec",
+              "matches_serial": true,
+              "seconds": 1.4378261999954702
+            },
+            {
+              "query_id": "g07",
+              "status": "retrieved",
+              "hits_sha256": "fdfaee6b6db7ea1100fc2fca44efdbb953083bfb514f313afcb205cdf6d059ad",
+              "matches_serial": true,
+              "seconds": 9.851999200007413
+            },
+            {
+              "query_id": "g08",
+              "status": "retrieved",
+              "hits_sha256": "e205448d53c59013344202915668c97890947572c9c36ac6e5b0cf3cfb71eb92",
+              "matches_serial": true,
+              "seconds": 1.5550176999968244
+            },
+            {
+              "query_id": "g09",
+              "status": "retrieved",
+              "hits_sha256": "f0abde524343c0bd265ab02b36eee17b939a0b1286f9bcb576e1313bde1f7398",
+              "matches_serial": true,
+              "seconds": 1.6135581999988062
+            },
+            {
+              "query_id": "g10",
+              "status": "retrieved",
+              "hits_sha256": "1b886735dd3867e0fbf1f8443537325cf5f04bcade66895f5d2f47f42a3682c4",
+              "matches_serial": true,
+              "seconds": 1.140665800005081
+            },
+            {
+              "query_id": "g11",
+              "status": "retrieved",
+              "hits_sha256": "f482714161d79781fad60980a4eeef2b92c3f8af3e62a9134a82c43b602cf535",
+              "matches_serial": true,
+              "seconds": 10.119361600009142
+            },
+            {
+              "query_id": "g12",
+              "status": "retrieved",
+              "hits_sha256": "1680c1f3907299ff087da7fd180271a7bc1135540ceb5349243a48bac92fa3d2",
+              "matches_serial": true,
+              "seconds": 1.8406678000028478
+            }
+          ]
+        },
+        {
+          "workers": 4,
+          "requests": 12,
+          "warmup_seconds": 8.805958099997952,
+          "wall_seconds": 18.17545670000254,
+          "throughput_requests_per_second": 0.6602310026134486,
+          "p50_seconds": 2.4765512999874773,
+          "p95_seconds": 13.369836899990332,
+          "p99_seconds": 13.369836899990332,
+          "failures": 0,
+          "different_from_serial": 0,
+          "rank_cache_entries": 8,
+          "rank_cache_array_bytes": 15754464,
+          "rows": [
+            {
+              "query_id": "g01",
+              "status": "retrieved",
+              "hits_sha256": "a079a599e61d712502d4f3f87594af43be3023779dfa8a43c844d455e3a7ae95",
+              "matches_serial": true,
+              "seconds": 2.4767113999987487
+            },
+            {
+              "query_id": "g02",
+              "status": "retrieved",
+              "hits_sha256": "f24d04d920c0efc4d43be7b5a7b041bd812649ab5de24f41b8914c1fb36d5713",
+              "matches_serial": true,
+              "seconds": 3.135560599999735
+            },
+            {
+              "query_id": "g03",
+              "status": "retrieved",
+              "hits_sha256": "b77662bff0de8a5cac5c82076c888dab2edd3b130a9fc55a220b0e87d992949f",
+              "matches_serial": true,
+              "seconds": 2.4765512999874773
+            },
+            {
+              "query_id": "g04",
+              "status": "retrieved",
+              "hits_sha256": "fc6f89ba4c9f5f52ce9ae60eefc2f37f82278cac6850e307f264ea5aed71bd4a",
+              "matches_serial": true,
+              "seconds": 3.0140267000097083
+            },
+            {
+              "query_id": "g05",
+              "status": "retrieved",
+              "hits_sha256": "04d8710e6f30662691588997b11a338f1d84665c488c7098f9ea4c3eca1bdcaf",
+              "matches_serial": true,
+              "seconds": 1.984075300002587
+            },
+            {
+              "query_id": "g06",
+              "status": "retrieved",
+              "hits_sha256": "294213921507e61b2d02406be66e6125c8cf7cc5bffd2a357e122bb8c65291ec",
+              "matches_serial": true,
+              "seconds": 2.4359982000023592
+            },
+            {
+              "query_id": "g07",
+              "status": "retrieved",
+              "hits_sha256": "fdfaee6b6db7ea1100fc2fca44efdbb953083bfb514f313afcb205cdf6d059ad",
+              "matches_serial": true,
+              "seconds": 13.369836899990332
+            },
+            {
+              "query_id": "g08",
+              "status": "retrieved",
+              "hits_sha256": "e205448d53c59013344202915668c97890947572c9c36ac6e5b0cf3cfb71eb92",
+              "matches_serial": true,
+              "seconds": 2.7092444999871077
+            },
+            {
+              "query_id": "g09",
+              "status": "retrieved",
+              "hits_sha256": "f0abde524343c0bd265ab02b36eee17b939a0b1286f9bcb576e1313bde1f7398",
+              "matches_serial": true,
+              "seconds": 2.1345271000027424
+            },
+            {
+              "query_id": "g10",
+              "status": "retrieved",
+              "hits_sha256": "1b886735dd3867e0fbf1f8443537325cf5f04bcade66895f5d2f47f42a3682c4",
+              "matches_serial": true,
+              "seconds": 1.9129595999984303
+            },
+            {
+              "query_id": "g11",
+              "status": "retrieved",
+              "hits_sha256": "f482714161d79781fad60980a4eeef2b92c3f8af3e62a9134a82c43b602cf535",
+              "matches_serial": true,
+              "seconds": 12.32970080000814
+            },
+            {
+              "query_id": "g12",
+              "status": "retrieved",
+              "hits_sha256": "1680c1f3907299ff087da7fd180271a7bc1135540ceb5349243a48bac92fa3d2",
+              "matches_serial": true,
+              "seconds": 2.1973258999933023
+            }
+          ]
+        }
+      ],
+      "failures_in_denominator": true
+    },
+    "concurrency_b": {
+      "schema_version": "sylph-tr.rag-concurrency/1.0",
+      "executed_at": "2026-10-17T14:28:41.757766+00:00",
+      "release_sha256": "1ab21b4b9e1d937bb95e762fc0a4a2be1f16d28c6bfa6669bfed4ca8b8fc6239",
+      "benchmark_sha256": "023a185e284d4890f8588676011b588b825f683cd837f2f4e78e460c6987b8e7",
+      "external_model_calls": 0,
+      "proof_calls": 0,
+      "runtime": {
+        "platform": "Windows-11-10.0.26100-SP0",
+        "logical_cpus": 28,
+        "load_note": "Index build and test groups completed; original service and other host activity uncontrolled"
+      },
+      "scope": "local closed-loop development workload; nearest-rank percentiles; no production capacity inference",
+      "conditions": [
+        {
+          "workers": 1,
+          "requests": 12,
+          "warmup_seconds": 9.330762799989316,
+          "wall_seconds": 24.688855100001092,
+          "throughput_requests_per_second": 0.4860492700611082,
+          "p50_seconds": 1.1197249999968335,
+          "p95_seconds": 7.489647599999444,
+          "p99_seconds": 7.489647599999444,
+          "failures": 0,
+          "different_from_serial": 0,
+          "rank_cache_entries": 8,
+          "rank_cache_array_bytes": 18316320,
+          "rows": [
+            {
+              "query_id": "g01",
+              "status": "retrieved",
+              "hits_sha256": "1f1e62f51e27fc17a8935643552cff7a4ebe87274272c2071e8e6c46c910eab0",
+              "matches_serial": true,
+              "seconds": 1.0463381000008667
+            },
+            {
+              "query_id": "g02",
+              "status": "retrieved",
+              "hits_sha256": "4ecbfbb318ca822da06e9d5c46ea1f57edb9238d5df501dfb2f23533cfaa4c11",
+              "matches_serial": true,
+              "seconds": 1.1197249999968335
+            },
+            {
+              "query_id": "g03",
+              "status": "retrieved",
+              "hits_sha256": "48001523eda0027a4be52a044d26d4ace28e03e16178f19423258534fdbebe75",
+              "matches_serial": true,
+              "seconds": 1.0601481000048807
+            },
+            {
+              "query_id": "g04",
+              "status": "retrieved",
+              "hits_sha256": "881c4d1c1cd021fd369bba827058e2a2891c004f16f9e940f23a3d3c084b64ea",
+              "matches_serial": true,
+              "seconds": 1.1494926000013947
+            },
+            {
+              "query_id": "g05",
+              "status": "retrieved",
+              "hits_sha256": "9cbcb7796ec3b70746b1e31a071770b28e1aa62d471fabde0ac9f59315370b16",
+              "matches_serial": true,
+              "seconds": 0.9947366999986116
+            },
+            {
+              "query_id": "g06",
+              "status": "retrieved",
+              "hits_sha256": "dd3247451654ac6242988b503469d57fb053d752e3adb08903c6c98c31b67ab9",
+              "matches_serial": true,
+              "seconds": 1.0286126999999397
+            },
+            {
+              "query_id": "g07",
+              "status": "retrieved",
+              "hits_sha256": "5540f527e3755d7e1bad6ce7efb14667ade0135a1335895dadc74913c23040b6",
+              "matches_serial": true,
+              "seconds": 6.027856300002895
+            },
+            {
+              "query_id": "g08",
+              "status": "retrieved",
+              "hits_sha256": "f9615297917997dddd521d23bba6f2c07e0a002548a711691dac431192673946",
+              "matches_serial": true,
+              "seconds": 1.2776008999935584
+            },
+            {
+              "query_id": "g09",
+              "status": "retrieved",
+              "hits_sha256": "29740b6804b331ec243bd5a03105914eef52ed14789659f05cb1e1b1411a2dc5",
+              "matches_serial": true,
+              "seconds": 1.3206845999957295
+            },
+            {
+              "query_id": "g10",
+              "status": "retrieved",
+              "hits_sha256": "c0ffcc4a3ad0068112410bf13a69a69b9991f6dd4f8fba0cc64611956828d64d",
+              "matches_serial": true,
+              "seconds": 0.9363922999909846
+            },
+            {
+              "query_id": "g11",
+              "status": "retrieved",
+              "hits_sha256": "60d3264e1e33dd08a3a84c6d6d4ee02c760a9a1e8851f74cb79005d0baf82e2b",
+              "matches_serial": true,
+              "seconds": 7.489647599999444
+            },
+            {
+              "query_id": "g12",
+              "status": "retrieved",
+              "hits_sha256": "6216e04b46cd96df96c03d273d0e83f3e7e80f80f9b5e29054817533a25d09ca",
+              "matches_serial": true,
+              "seconds": 1.2359399999986636
+            }
+          ]
+        },
+        {
+          "workers": 2,
+          "requests": 12,
+          "warmup_seconds": 8.835713799999212,
+          "wall_seconds": 19.34155830000236,
+          "throughput_requests_per_second": 0.6204257078913096,
+          "p50_seconds": 1.497592400002759,
+          "p95_seconds": 10.415854499995476,
+          "p99_seconds": 10.415854499995476,
+          "failures": 0,
+          "different_from_serial": 0,
+          "rank_cache_entries": 8,
+          "rank_cache_array_bytes": 18316320,
+          "rows": [
+            {
+              "query_id": "g01",
+              "status": "retrieved",
+              "hits_sha256": "1f1e62f51e27fc17a8935643552cff7a4ebe87274272c2071e8e6c46c910eab0",
+              "matches_serial": true,
+              "seconds": 1.526025600003777
+            },
+            {
+              "query_id": "g02",
+              "status": "retrieved",
+              "hits_sha256": "4ecbfbb318ca822da06e9d5c46ea1f57edb9238d5df501dfb2f23533cfaa4c11",
+              "matches_serial": true,
+              "seconds": 1.8675856000045314
+            },
+            {
+              "query_id": "g03",
+              "status": "retrieved",
+              "hits_sha256": "48001523eda0027a4be52a044d26d4ace28e03e16178f19423258534fdbebe75",
+              "matches_serial": true,
+              "seconds": 1.2572282999899471
+            },
+            {
+              "query_id": "g04",
+              "status": "retrieved",
+              "hits_sha256": "881c4d1c1cd021fd369bba827058e2a2891c004f16f9e940f23a3d3c084b64ea",
+              "matches_serial": true,
+              "seconds": 1.5051383999962127
+            },
+            {
+              "query_id": "g05",
+              "status": "retrieved",
+              "hits_sha256": "9cbcb7796ec3b70746b1e31a071770b28e1aa62d471fabde0ac9f59315370b16",
+              "matches_serial": true,
+              "seconds": 1.2433657000074163
+            },
+            {
+              "query_id": "g06",
+              "status": "retrieved",
+              "hits_sha256": "dd3247451654ac6242988b503469d57fb053d752e3adb08903c6c98c31b67ab9",
+              "matches_serial": true,
+              "seconds": 1.493214000001899
+            },
+            {
+              "query_id": "g07",
+              "status": "retrieved",
+              "hits_sha256": "5540f527e3755d7e1bad6ce7efb14667ade0135a1335895dadc74913c23040b6",
+              "matches_serial": true,
+              "seconds": 10.325151200013352
+            },
+            {
+              "query_id": "g08",
+              "status": "retrieved",
+              "hits_sha256": "f9615297917997dddd521d23bba6f2c07e0a002548a711691dac431192673946",
+              "matches_serial": true,
+              "seconds": 1.479961100005312
+            },
+            {
+              "query_id": "g09",
+              "status": "retrieved",
+              "hits_sha256": "29740b6804b331ec243bd5a03105914eef52ed14789659f05cb1e1b1411a2dc5",
+              "matches_serial": true,
+              "seconds": 1.497592400002759
+            },
+            {
+              "query_id": "g10",
+              "status": "retrieved",
+              "hits_sha256": "c0ffcc4a3ad0068112410bf13a69a69b9991f6dd4f8fba0cc64611956828d64d",
+              "matches_serial": true,
+              "seconds": 1.0808847000007518
+            },
+            {
+              "query_id": "g11",
+              "status": "retrieved",
+              "hits_sha256": "60d3264e1e33dd08a3a84c6d6d4ee02c760a9a1e8851f74cb79005d0baf82e2b",
+              "matches_serial": true,
+              "seconds": 10.415854499995476
+            },
+            {
+              "query_id": "g12",
+              "status": "retrieved",
+              "hits_sha256": "6216e04b46cd96df96c03d273d0e83f3e7e80f80f9b5e29054817533a25d09ca",
+              "matches_serial": true,
+              "seconds": 1.8029744000086794
+            }
+          ]
+        },
+        {
+          "workers": 4,
+          "requests": 12,
+          "warmup_seconds": 8.93118929999764,
+          "wall_seconds": 17.998259300002246,
+          "throughput_requests_per_second": 0.6667311432721998,
+          "p50_seconds": 2.301370900007896,
+          "p95_seconds": 13.235016400009044,
+          "p99_seconds": 13.235016400009044,
+          "failures": 0,
+          "different_from_serial": 0,
+          "rank_cache_entries": 8,
+          "rank_cache_array_bytes": 18316320,
+          "rows": [
+            {
+              "query_id": "g01",
+              "status": "retrieved",
+              "hits_sha256": "1f1e62f51e27fc17a8935643552cff7a4ebe87274272c2071e8e6c46c910eab0",
+              "matches_serial": true,
+              "seconds": 2.116799399998854
+            },
+            {
+              "query_id": "g02",
+              "status": "retrieved",
+              "hits_sha256": "4ecbfbb318ca822da06e9d5c46ea1f57edb9238d5df501dfb2f23533cfaa4c11",
+              "matches_serial": true,
+              "seconds": 3.2946364999952493
+            },
+            {
+              "query_id": "g03",
+              "status": "retrieved",
+              "hits_sha256": "48001523eda0027a4be52a044d26d4ace28e03e16178f19423258534fdbebe75",
+              "matches_serial": true,
+              "seconds": 2.7666860000026645
+            },
+            {
+              "query_id": "g04",
+              "status": "retrieved",
+              "hits_sha256": "881c4d1c1cd021fd369bba827058e2a2891c004f16f9e940f23a3d3c084b64ea",
+              "matches_serial": true,
+              "seconds": 3.061745700004394
+            },
+            {
+              "query_id": "g05",
+              "status": "retrieved",
+              "hits_sha256": "9cbcb7796ec3b70746b1e31a071770b28e1aa62d471fabde0ac9f59315370b16",
+              "matches_serial": true,
+              "seconds": 1.9864736000017729
+            },
+            {
+              "query_id": "g06",
+              "status": "retrieved",
+              "hits_sha256": "dd3247451654ac6242988b503469d57fb053d752e3adb08903c6c98c31b67ab9",
+              "matches_serial": true,
+              "seconds": 2.112741200005985
+            },
+            {
+              "query_id": "g07",
+              "status": "retrieved",
+              "hits_sha256": "5540f527e3755d7e1bad6ce7efb14667ade0135a1335895dadc74913c23040b6",
+              "matches_serial": true,
+              "seconds": 13.235016400009044
+            },
+            {
+              "query_id": "g08",
+              "status": "retrieved",
+              "hits_sha256": "f9615297917997dddd521d23bba6f2c07e0a002548a711691dac431192673946",
+              "matches_serial": true,
+              "seconds": 2.541716699997778
+            },
+            {
+              "query_id": "g09",
+              "status": "retrieved",
+              "hits_sha256": "29740b6804b331ec243bd5a03105914eef52ed14789659f05cb1e1b1411a2dc5",
+              "matches_serial": true,
+              "seconds": 2.248543800000334
+            },
+            {
+              "query_id": "g10",
+              "status": "retrieved",
+              "hits_sha256": "c0ffcc4a3ad0068112410bf13a69a69b9991f6dd4f8fba0cc64611956828d64d",
+              "matches_serial": true,
+              "seconds": 1.983377799988375
+            },
+            {
+              "query_id": "g11",
+              "status": "retrieved",
+              "hits_sha256": "60d3264e1e33dd08a3a84c6d6d4ee02c760a9a1e8851f74cb79005d0baf82e2b",
+              "matches_serial": true,
+              "seconds": 12.160895099994377
+            },
+            {
+              "query_id": "g12",
+              "status": "retrieved",
+              "hits_sha256": "6216e04b46cd96df96c03d273d0e83f3e7e80f80f9b5e29054817533a25d09ca",
+              "matches_serial": true,
+              "seconds": 2.301370900007896
+            }
+          ]
+        }
+      ],
+      "failures_in_denominator": true
+    },
+    "claim_limit": "local finite development workload; shared original service and uncontrolled host activity; no production P99 guarantee",
+    "final_selected_release_current_code": {
+      "schema_version": "sylph-tr.rag-local-readiness/1.0",
+      "release_sha256": "1ab21b4b9e1d937bb95e762fc0a4a2be1f16d28c6bfa6669bfed4ca8b8fc6239",
+      "constructor_seconds": 3.6435243000014452,
+      "first_rag_probe_seconds": 9.337803000002168,
+      "cached_rag_probe_seconds": 0.04801909999514464,
+      "parent_document_count": 34093,
+      "neural_vector_count": 190795,
+      "index_present": true,
+      "encoder_query_succeeded": true,
+      "full_corpus_retrieval_ready": true,
+      "canonical_public": {
+        "configured": true,
+        "ready": true,
+        "document_count": 57,
+        "blockers": [],
+        "reference_roles": {
+          "counterexample": 1,
+          "unreviewed": 56
+        },
+        "explicit_metadata_phase_permissions": {
+          "generation": 56,
+          "repair": 56,
+          "explanation": 57
+        },
+        "target_compatibility_attested": false,
+        "mechanism_adoption_approved": false,
+        "compatibility": "checked per target before ranking; unknown mechanisms excluded; explicit explanation references remain advisory",
+        "delivery_status": "not_attested_by_health; inspect actual model-call receipts",
+        "proof_authority": "none"
+      },
+      "default_graph_enabled": false,
+      "default_graph_observed": false,
+      "health_attests_actual_model_delivery": false,
+      "external_model_calls": 0,
+      "proof_calls": 0,
+      "release_unchanged_after_query": true
+    },
+    "before_rank_cache_object_graph": [
+      {
+        "entries": 8,
+        "rank_cache_python_footprint_bytes": 152244980,
+        "scope": "recursive sys.getsizeof over the exact cache object graph; measured before close; not process memory"
+      }
+    ]
+  },
+  "generation": {
+    "external_generation_calls_this_round": 0,
+    "prepared": "generation-prepared-delivery-complete/report.json",
+    "prepared_summary": "prepared-delivery-summary-current.json",
+    "transport_attested": false,
+    "actual_call_context_attested": false,
+    "parse_compile": null,
+    "nonvacuous_execution": null,
+    "semantic_fidelity": null,
+    "security_goal_proved": null,
+    "tokens": null,
+    "fees": null,
+    "historical_internal_sampling_attempts": "unknown; no remaining authorization inferred"
+  },
+  "proof_runtime": {
+    "ready": false,
+    "code": "proof.runtime_unsupported",
+    "message": "unsupported memory enforcement: guest hard address-space limit was not demonstrated",
+    "proof_calls": 0
+  },
+  "tests": {
+    "affected": {
+      "log": "final-boundaries-all.log",
+      "summaries": [
+        "248 passed, 5 subtests passed in 16.97s"
+      ],
+      "log_sha256": "de7cb4f70717ff28321750459988f56c418d4a49300f4edcc79e32c16126ca35"
+    },
+    "health_http": {
+      "log": "final-health-integration.log",
+      "summaries": [
+        "6 passed, 223 deselected in 5.94s"
+      ],
+      "log_sha256": "43a146b4f5b4d564c0484112ec65efaf29df20dc99e407b1d81c3d7b7bca83cb"
+    },
+    "vector_a": {
+      "log": "vector-group-A.log",
+      "summaries": [
+        "4 passed in 3.85s",
+        "8 passed in 0.34s",
+        "5 passed in 38.95s",
+        "8 passed, 3 subtests passed in 3.87s",
+        "2 passed in 0.23s",
+        "3 passed in 0.21s",
+        "3 passed in 0.49s",
+        "3 passed in 8.13s",
+        "1 passed in 0.51s",
+        "2 passed in 2.46s",
+        "6 passed in 41.10s",
+        "3 passed in 0.59s",
+        "7 passed in 29.43s",
+        "6 passed in 28.63s"
+      ],
+      "log_sha256": "fc362cdcd4487e25b3fa3bb44dba29bb4f1e0773da49c1285fbe50e0d643c13f"
+    },
+    "vector_b": {
+      "log": "vector-group-C-final.log",
+      "summaries": [
+        "4 passed in 3.68s",
+        "8 passed in 0.31s",
+        "5 passed in 21.85s",
+        "8 passed, 3 subtests passed in 3.48s",
+        "2 passed in 0.20s",
+        "3 passed in 0.18s",
+        "3 passed in 0.44s",
+        "3 passed in 6.77s",
+        "1 passed in 0.59s",
+        "2 passed in 2.40s",
+        "6 passed in 22.23s",
+        "3 passed in 0.53s",
+        "7 passed in 14.77s",
+        "6 passed in 14.72s"
+      ],
+      "log_sha256": "c57a3b3a2001ba9099c5bfd6d3576b9be3bd0d47754e8709d9d2d79d0fc66e7d"
+    },
+    "core": {
+      "log": "core-group-frozen.log",
+      "summaries": [
+        "59 failed, 3351 passed, 9 errors, 62 subtests passed in 600.38s (0:10:00)"
+      ],
+      "log_sha256": "9a51748a4834fb00478e32b1751aee4508ef5f5f6023faef19892c90acc22b87"
+    },
+    "api": {
+      "log": "api-group-isolated-final.log",
+      "summaries": [
+        "12 failed, 925 passed, 1 skipped, 2 subtests passed in 844.78s (0:14:04)"
+      ],
+      "log_sha256": "7bc974b5f9001c40839329517a030e395300e5544f30b2704c6a23dd89fe2676"
+    },
+    "search": {
+      "log": "search-group-final.log",
+      "summaries": [
+        "2 failed, 169 passed, 12 subtests passed in 3.37s"
+      ],
+      "log_sha256": "ee228662faa4f350bae40917d42c94b07d009791e47502e80e305d3d66c0623b"
+    },
+    "rejected_draft_vector": {
+      "log": "vector-group-B.log",
+      "summaries": [
+        "4 passed in 3.87s",
+        "8 passed in 0.33s",
+        "5 passed in 23.20s",
+        "8 passed, 3 subtests passed in 3.61s",
+        "2 passed in 0.27s",
+        "3 passed in 0.23s",
+        "3 passed in 0.62s",
+        "3 passed in 7.92s",
+        "1 passed in 0.22s",
+        "2 passed in 9.59s",
+        "3 passed in 0.70s",
+        "7 passed in 18.23s",
+        "6 passed in 15.81s"
+      ],
+      "log_sha256": "f22585845214c715fa1726641d17c9dd92a8322232bd34d79866d0c38a0757b7"
+    },
+    "pointer_format_before": {
+      "log": "pointer-format-before.log",
+      "summaries": [
+        "3 failed, 23 deselected in 0.58s"
+      ],
+      "log_sha256": "4e3fd9ccbe83dfd21ed37cf34962f312970c45e48e57bab25d096fb5b4729c72"
+    },
+    "full_core_passed": false,
+    "source_overlay_same_failed_ids": true,
+    "source_overlay_scope": "saved pre-task RAG/API modules with current tests and all other current workspace code; not a historical checkout",
+    "intermediate_v4_vector": {
+      "log": "vector-group-B-final.log",
+      "summaries": [
+        "4 passed in 3.72s",
+        "8 passed in 0.40s",
+        "5 passed in 23.44s",
+        "8 passed, 3 subtests passed in 3.49s",
+        "2 passed in 0.20s",
+        "3 passed in 0.20s",
+        "3 passed in 0.44s",
+        "3 passed in 6.90s",
+        "1 passed in 0.58s",
+        "2 passed in 2.41s",
+        "6 passed in 23.01s",
+        "3 passed in 0.52s",
+        "7 passed in 14.87s",
+        "6 passed in 14.72s"
+      ],
+      "log_sha256": "bf6293a2fde341ea199f587dd2e3acd99362fce09e3668466aa16ea01983bc34"
+    },
+    "contaminated_environment_integration": {
+      "log": "contaminated-env-integration.log",
+      "summaries": [
+        "46 passed in 8.78s"
+      ],
+      "log_sha256": "9d51fb4c7c4fdc349bc6adad74dcdab784ce643acc47ee8b28fe155f5602851b"
+    },
+    "api_counterfactual": {
+      "baseline": {
+        "log": "api-final-baseline-replay.log",
+        "summaries": [
+          "6 failed, 6 passed in 19.14s"
+        ],
+        "log_sha256": "53b58a9c7e25f0d355f56c8735de3a409091c1cf5d0c2d4d6055a0cb3f120961"
+      },
+      "current": {
+        "log": "api-final-current-replay.log",
+        "summaries": [
+          "6 failed, 6 passed in 16.06s"
+        ],
+        "log_sha256": "f22f982f458c361d594956046894402b60e0a4384fff29e2b0574bf16e7822a1"
+      }
+    },
+    "search_counterfactual": {
+      "baseline": {
+        "log": "search-baseline-replay.log",
+        "summaries": [
+          "2 failed in 1.58s"
+        ],
+        "log_sha256": "6ae6816959e751de54a23d4adda1041ccd84a1c6bf387c8677822976accbe7c9"
+      },
+      "current": {
+        "log": "search-current-replay.log",
+        "summaries": [
+          "2 failed in 1.56s"
+        ],
+        "log_sha256": "533b6be56915cd6f0f28de104637e08f62d3b13685d175b3533d580cc6ade071"
+      }
+    },
+    "full_group_scope": "full groups ran before final role/cache-health refinements; subsequent changes covered by affected and HTTP health tests; full project is not green"
+  },
+  "rollback": {
+    "schema_version": "sylph-tr.rag-rollback-drill/1.0",
+    "steps": [
+      {
+        "action": "activate",
+        "release": ".local\\rag-remediation-20261017\\release-A.json",
+        "exit_code": 0,
+        "environment_sha256": "b52372bfacfc57ec9355bda76d3024fb3749d07c09c6811ca2bc7bc83d5042c2",
+        "result": {
+          "release_sha256": "7e0a5f38045993251afb46c984564fe0ef2f0a91aeae41e51fd56d1cd8aad64e",
+          "verified": true,
+          "action": "activate",
+          "selected_release_pointer": "D:/sylph-tr/.local/rag-remediation-20261017/release-A.json",
+          "restart_required_for_loaded_runtime": true
+        }
+      },
+      {
+        "action": "activate",
+        "release": ".local\\rag-remediation-20261017\\release-C-final.json",
+        "exit_code": 0,
+        "environment_sha256": "aed56142ceef5dc1794768ebd08e43ee4e5f00329bb37d86fc897bcf9c34af1d",
+        "result": {
+          "release_sha256": "1ab21b4b9e1d937bb95e762fc0a4a2be1f16d28c6bfa6669bfed4ca8b8fc6239",
+          "verified": true,
+          "action": "activate",
+          "selected_release_pointer": "D:/sylph-tr/.local/rag-remediation-20261017/release-C-final.json",
+          "restart_required_for_loaded_runtime": true
+        }
+      },
+      {
+        "action": "rollback",
+        "release": ".local\\rag-remediation-20261017\\release-C-final.json",
+        "exit_code": 0,
+        "environment_sha256": "b52372bfacfc57ec9355bda76d3024fb3749d07c09c6811ca2bc7bc83d5042c2",
+        "result": {
+          "release_sha256": null,
+          "verified": true,
+          "action": "rollback",
+          "selected_release_pointer": "D:/sylph-tr/.local/rag-remediation-20261017/release-A.json",
+          "restart_required_for_loaded_runtime": true
+        }
+      },
+      {
+        "action": "rollback",
+        "release": ".local\\rag-remediation-20261017\\release-A.json",
+        "exit_code": 0,
+        "environment_sha256": "03d13d2e8070eff6c22522c3f3d04f4ce4c31d7578956ae89caaddd5a65823a4",
+        "result": {
+          "release_sha256": null,
+          "verified": true,
+          "action": "rollback",
+          "selected_release_pointer": "D:/sylph-tr/.local/rag-upgrade-20261017/release-final.json",
+          "restart_required_for_loaded_runtime": true
+        }
+      },
+      {
+        "action": "activate",
+        "release": ".local\\rag-remediation-20261017\\rollback-drill-corrupt-clone.json",
+        "exit_code": 0,
+        "environment_sha256": "cd6c0c26183c802a8e7f94642f57824077297b6b9a5f65ba22c5c2d26f6a1390",
+        "result": {
+          "release_sha256": "1ab21b4b9e1d937bb95e762fc0a4a2be1f16d28c6bfa6669bfed4ca8b8fc6239",
+          "verified": true,
+          "action": "activate",
+          "selected_release_pointer": "D:/sylph-tr/.local/rag-remediation-20261017/rollback-drill-corrupt-clone.json",
+          "restart_required_for_loaded_runtime": true
+        }
+      },
+      {
+        "action": "rollback",
+        "release": ".local\\rag-remediation-20261017\\rollback-drill-corrupt-clone.json",
+        "exit_code": 0,
+        "environment_sha256": "3ab20ef78318a4484c01add98aba6b2434ddd405cff58f85321f2d0c971e7445",
+        "result": {
+          "release_sha256": null,
+          "verified": true,
+          "action": "rollback",
+          "selected_release_pointer": "D:\\sylph-tr\\.local\\rag-remediation-20261017\\release-A.json",
+          "restart_required_for_loaded_runtime": true
+        }
+      },
+      {
+        "action": "activate",
+        "release": ".local\\rag-remediation-20261017\\rollback-drill-corrupt-clone.json",
+        "exit_code": 1,
+        "environment_sha256": "3ab20ef78318a4484c01add98aba6b2434ddd405cff58f85321f2d0c971e7445",
+        "error_tail": "  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\sylph-tr\\src\\sylph_tr\\rag\\deployment.py\", line 188, in load_release\n    manifest = json.loads(path.read_text(encoding=\"utf-8\"))\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\Lib\\json\\__init__.py\", line 346, in loads\n    return _default_decoder.decode(s)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\Lib\\json\\decoder.py\", line 338, in decode\n    obj, end = self.raw_decode(s, idx=_w(s, 0).end())\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\Lib\\json\\decoder.py\", line 356, in raw_decode\n    raise JSONDecodeError(\"Expecting value\", s, err.value) from None\njson.decoder.JSONDecodeError: Expecting value: line 1 column 16 (char 15)\n"
+      },
+      {
+        "action": "activate",
+        "release": ".local\\rag-remediation-20261017\\release-C-final.json",
+        "exit_code": 0,
+        "environment_sha256": "aed56142ceef5dc1794768ebd08e43ee4e5f00329bb37d86fc897bcf9c34af1d",
+        "result": {
+          "release_sha256": "1ab21b4b9e1d937bb95e762fc0a4a2be1f16d28c6bfa6669bfed4ca8b8fc6239",
+          "verified": true,
+          "action": "activate",
+          "selected_release_pointer": "D:/sylph-tr/.local/rag-remediation-20261017/release-C-final.json",
+          "restart_required_for_loaded_runtime": true
+        }
+      }
+    ],
+    "initial_environment_sha256": "03d13d2e8070eff6c22522c3f3d04f4ce4c31d7578956ae89caaddd5a65823a4",
+    "external_model_calls": 0,
+    "proof_calls": 0,
+    "services_restarted": false,
+    "releases": {
+      "a": "7e0a5f38045993251afb46c984564fe0ef2f0a91aeae41e51fd56d1cd8aad64e",
+      "b": "1ab21b4b9e1d937bb95e762fc0a4a2be1f16d28c6bfa6669bfed4ca8b8fc6239"
+    },
+    "restored_exact_initial_bytes": true,
+    "corrupt_outgoing_rollback_restored": true,
+    "partial_publication_left_pointer_unchanged": true,
+    "selected_release": ".local\\rag-remediation-20261017\\release-C-final.json",
+    "selected_release_sha256": "1ab21b4b9e1d937bb95e762fc0a4a2be1f16d28c6bfa6669bfed4ca8b8fc6239",
+    "status": "passed"
+  },
+  "unverified": [
+    "independent blind tasks",
+    "actual generation benefit",
+    "real initial/retry/repair prompt influence",
+    "full session/event/goal-strength mapping",
+    "general near-duplicate leakage rate",
+    "native encoding hard cancellation",
+    "production load capacity"
+  ],
+  "committed": false,
+  "pushed": false,
+  "existing_services_restarted": false,
+  "intermediate_failures": {
+    "cache_bookkeeping": "release-B.json rejected after first query created unbound bookkeeping; never activated",
+    "incomplete_contract": "v4 lacked builder/FAISS execution identity; v5 was re-encoded independently",
+    "pointer_format": "three byte-roundtrip failures reproduced, then fixed without changing other environment entries",
+    "verifier_actor": "false rejection of Bob verifying Alice public key reproduced; executor checks delegated to host port contracts; permission remains conditional",
+    "health_cache": "cached ready survived changed vector file; reproduced then guarded before outer health-cache return",
+    "build_attempts": "original high parallelism ran out of memory; unpublished attempts/logs retained; no failed attempt counted as a built index"
+  }
+}

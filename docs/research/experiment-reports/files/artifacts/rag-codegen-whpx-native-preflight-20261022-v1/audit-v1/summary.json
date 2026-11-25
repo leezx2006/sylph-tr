@@ -1,0 +1,79 @@
+{
+  "actual_WHPX_Linux_boot": true,
+  "actual_parse_calls": 1,
+  "actual_property_calls": 2,
+  "properties": [
+    {
+      "lemma": "HostDerivedExecutability",
+      "trace_quantifier": "exists-trace",
+      "status": "verified",
+      "steps": 3,
+      "diagnostic": "HostDerivedExecutability: verified",
+      "return_code": 0,
+      "stop_reason": "finished",
+      "duration_seconds": 0.08341550000000009,
+      "source_sha256": "ba2ce22e03df32f6da86a509cb52f045e7cfbd14d8cd8b8a3bd9e7c35ee76521",
+      "output_truncated": false,
+      "wellformedness": "passed",
+      "explicit_wellformed_success": true,
+      "static_classifier_status": "passed",
+      "static_diagnostic": "Tamarin 解析和良构检查均通过。",
+      "attack_trace": null,
+      "attack_evidence_status": "not_applicable"
+    },
+    {
+      "lemma": "DeviceResponseSecret",
+      "trace_quantifier": "all-traces",
+      "status": "verified",
+      "steps": 3,
+      "diagnostic": "DeviceResponseSecret: verified",
+      "return_code": 0,
+      "stop_reason": "finished",
+      "duration_seconds": 0.08215240000000001,
+      "source_sha256": "ba2ce22e03df32f6da86a509cb52f045e7cfbd14d8cd8b8a3bd9e7c35ee76521",
+      "output_truncated": false,
+      "wellformedness": "passed",
+      "explicit_wellformed_success": true,
+      "static_classifier_status": "passed",
+      "static_diagnostic": "Tamarin 解析和良构检查均通过。",
+      "attack_trace": null,
+      "attack_evidence_status": "not_applicable"
+    }
+  ],
+  "actual_memory_allocation_and_mmap_denial": true,
+  "actual_process_timeout_test": true,
+  "same_input_benchmark": [
+    {
+      "stage": "case000-parse",
+      "same_target_sha256": "ba2ce22e03df32f6da86a509cb52f045e7cfbd14d8cd8b8a3bd9e7c35ee76521",
+      "TCG_seconds": 0.3206673999999978,
+      "WHPX_seconds": 0.021763200000000538
+    },
+    {
+      "stage": "case000-HostDerivedExecutability",
+      "same_target_sha256": "ba2ce22e03df32f6da86a509cb52f045e7cfbd14d8cd8b8a3bd9e7c35ee76521",
+      "TCG_seconds": 1.1890659999999968,
+      "WHPX_seconds": 0.08341550000000009
+    },
+    {
+      "stage": "case000-DeviceResponseSecret",
+      "same_target_sha256": "ba2ce22e03df32f6da86a509cb52f045e7cfbd14d8cd8b8a3bd9e7c35ee76521",
+      "TCG_seconds": 0.9134584999999973,
+      "WHPX_seconds": 0.08215240000000001
+    }
+  ],
+  "host_seconds": 37.7970000000023,
+  "host_bound_memory_bytes": 4294967296,
+  "guest_memory_mib": 2048,
+  "guest_network": "none",
+  "Tamarin_binary_sha256": "9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9",
+  "Maude_binary_sha256": "9eded3b48756c9a38c130fdf9616d193a4e28e1f118e066f32908353adef7698",
+  "Tamarin_build_reports_uncommitted_changes": true,
+  "Windows_features_changed": false,
+  "formal_qualified": 0,
+  "new_training_rows": 0,
+  "actual_Lean_calls": 0,
+  "server_connections": 0,
+  "training_runs": 0,
+  "source_scope": "one previously checked private-PUF primitive fixture, not complete original PUF"
+}

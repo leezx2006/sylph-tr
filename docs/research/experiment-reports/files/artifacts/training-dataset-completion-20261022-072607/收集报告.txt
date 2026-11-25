@@ -1,0 +1,17 @@
+本批实际新增完整候选 1 条：原始 NSPK3。另对已有 Lowe NSLPK3 完整候选重新编译接收 1 条；两者同属一个祖先家族，不能计作两个独立家族。
+新增合格训练样本、完整原协议配额、严格接受均为 0。统一探索数据以 final-shared-pointer-snapshot.json 为准，未改统一指针。
+
+两个候选均保留完整英文需求、v3 计划、实际原子 RAG 8 条、完整目标、7 条源规则及全部 4 个原始性质。使用真实本地 tokenizer，不加载模型。原版输入/答案/总 token 为 7680/2116/9796；Lowe 为 7920/2211/10131。
+本次保持冻结 private runtime569 不变，只改源身份选择及独立审计/执行辅助代码；公开 451 个 Python 文件、已有 Adapter 和 11 个 loss 文件摘要不变。
+
+verify_pair.py 在当前 Python 下实际重新编译、独立检查并重跑两例各 6 个完整有限场景。相同中继在原版源与目标都执行 12 步，实际认证公式在有限轨迹上为假；仅 Mallory 密钥被揭露。修复版源模式与目标 Eq 分别拒绝相同 I2 尝试，6 步前缀保持事务性。该拒绝不证明所有轨迹安全；有限公式评价不实现完整内置 KU/K 语义。
+只读核对 lora 已执行的 38 个选定文件：固定 Lowe 目标的解析、良构和 5 项性质通过。Tamarin 1.12.0 自报 dirty build，Maude 3.2.1；不是未经修改的官方发行版。该结果不适用于原版。对方内核报告 unsupported，Lean 为 0，不关闭源/目标完整 refinement。保留原始过程日志和身份，不把对方执行计作本轮执行。
+
+新增 21 项定向回归；受影响 564 项中 563 通过、1 项原有 events 全局禁止断言失败、0 跳过。精确 parent569 重新运行也失败，未删除或修改断言。第一次父版本探针错误导入公共源码并显示通过，其日志保留但无效；v2 先固定导入，检查所有模块来源，才作为基线证据。旧父检查器对新原版模型报 source_layout_full_wire_constructor:R_1；本批新检查器准确绑定原版源并通过。
+
+源码与 root GPLv3 LICENSE 字节已保留，但适用范围仍待核实；用户未确认需求，所有源/目标 refinement blocker 继续存在。未执行原版原生 Tamarin、真实 Lean、服务器、网络下载、模型推理或训练。
+
+复现（在 D:\sylph-tr，输出目录必须不存在）：
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-072607/verify_pair.py --output artifacts/receiver-pair-<新时间戳>
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-072607/run_tests.py --output artifacts/receiver-pair-tests-<新时间戳>
+第二条保留上述 1 项失败，不应作为全通过。封存目录只读，不在内部重跑写入型准备脚本。

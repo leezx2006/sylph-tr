@@ -1,0 +1,474 @@
+{
+  "groups": [
+    {
+      "group": "formal-audit",
+      "name": "形式化定理审计",
+      "registered": 1,
+      "observed": 1,
+      "executed": 1,
+      "not_executed_or_missing": 0,
+      "expectation_matched": 1,
+      "expectation_failed": 0,
+      "statuses": {
+        "audited": 1
+      }
+    },
+    {
+      "group": "E1",
+      "name": "E1 编译与范围覆盖",
+      "registered": 11,
+      "observed": 11,
+      "executed": 11,
+      "not_executed_or_missing": 0,
+      "expectation_matched": 11,
+      "expectation_failed": 0,
+      "statuses": {
+        "passed": 8,
+        "unsupported": 3
+      }
+    },
+    {
+      "group": "E2",
+      "name": "E2 实际目标故障检测",
+      "registered": 18,
+      "observed": 18,
+      "executed": 18,
+      "not_executed_or_missing": 0,
+      "expectation_matched": 17,
+      "expectation_failed": 1,
+      "statuses": {
+        "passed": 4,
+        "rejected": 13,
+        "execution_error": 1
+      }
+    },
+    {
+      "group": "E2-certificate",
+      "name": "E2 数值见证负对照",
+      "registered": 4,
+      "observed": 4,
+      "executed": 4,
+      "not_executed_or_missing": 0,
+      "expectation_matched": 4,
+      "expectation_failed": 0,
+      "statuses": {
+        "checked": 4
+      }
+    },
+    {
+      "group": "E3",
+      "name": "E3 双向具体迹重放",
+      "registered": 128,
+      "observed": 128,
+      "executed": 128,
+      "not_executed_or_missing": 0,
+      "expectation_matched": 128,
+      "expectation_failed": 0,
+      "statuses": {
+        "matched": 128
+      }
+    },
+    {
+      "group": "E3-closed",
+      "name": "E3 闭合 Lean 实例",
+      "registered": 8,
+      "observed": 8,
+      "executed": 8,
+      "not_executed_or_missing": 0,
+      "expectation_matched": 8,
+      "expectation_failed": 0,
+      "statuses": {
+        "compiled": 8
+      }
+    },
+    {
+      "group": "E3-normalization",
+      "name": "E3 Python / Lean 规范化",
+      "registered": 1,
+      "observed": 1,
+      "executed": 1,
+      "not_executed_or_missing": 0,
+      "expectation_matched": 1,
+      "expectation_failed": 0,
+      "statuses": {
+        "checked": 1
+      }
+    },
+    {
+      "group": "E4",
+      "name": "E4 官方 Tamarin 对照",
+      "registered": 4,
+      "observed": 4,
+      "executed": 0,
+      "not_executed_or_missing": 4,
+      "expectation_matched": 0,
+      "expectation_failed": 0,
+      "statuses": {
+        "not_executed": 4
+      }
+    },
+    {
+      "group": "E5-repair",
+      "name": "E5 修复开关对照",
+      "registered": 4,
+      "observed": 4,
+      "executed": 4,
+      "not_executed_or_missing": 0,
+      "expectation_matched": 4,
+      "expectation_failed": 0,
+      "statuses": {
+        "rejected": 2,
+        "conformant": 2
+      }
+    },
+    {
+      "group": "E5-model",
+      "name": "E5 模型表示试验",
+      "registered": 12,
+      "observed": 12,
+      "executed": 1,
+      "not_executed_or_missing": 11,
+      "expectation_matched": 0,
+      "expectation_failed": 0,
+      "statuses": {
+        "generation_or_candidate_rejected": 1,
+        "not_executed": 11
+      }
+    },
+    {
+      "group": "E6",
+      "name": "E6 性能测量",
+      "registered": 18,
+      "observed": 18,
+      "executed": 18,
+      "not_executed_or_missing": 0,
+      "expectation_matched": 15,
+      "expectation_failed": 3,
+      "statuses": {
+        "passed": 15,
+        "failed": 3
+      }
+    }
+  ],
+  "performance": [
+    {
+      "width": 1,
+      "keys": 1,
+      "recorded": 3,
+      "passed": 3,
+      "compile_seconds": {
+        "n": 3,
+        "median": 0.055797399996663444,
+        "minimum": 0.05544989999907557,
+        "maximum": 0.05586569999286439
+      },
+      "lowering_seconds": {
+        "n": 3,
+        "median": 0.1540817000059178,
+        "minimum": 0.15348660000017844,
+        "maximum": 0.1560126999975182
+      },
+      "lean_gate_seconds": {
+        "n": 3,
+        "median": 9.639366199990036,
+        "minimum": 9.634405299992068,
+        "maximum": 9.67635949999385
+      },
+      "python_peak_allocations_bytes": {
+        "n": 3,
+        "median": 492131,
+        "minimum": 492131,
+        "maximum": 628232
+      },
+      "model_bytes": {
+        "n": 3,
+        "median": 2609,
+        "minimum": 2609,
+        "maximum": 2609
+      }
+    },
+    {
+      "width": 1,
+      "keys": 2,
+      "recorded": 3,
+      "passed": 3,
+      "compile_seconds": {
+        "n": 3,
+        "median": 0.05706110000028275,
+        "minimum": 0.056435899998177774,
+        "maximum": 0.05782440000621136
+      },
+      "lowering_seconds": {
+        "n": 3,
+        "median": 0.16060830000787973,
+        "minimum": 0.15887410000141244,
+        "maximum": 0.16084850000333972
+      },
+      "lean_gate_seconds": {
+        "n": 3,
+        "median": 9.698345700002392,
+        "minimum": 9.671776800008956,
+        "maximum": 9.738067500002217
+      },
+      "python_peak_allocations_bytes": {
+        "n": 3,
+        "median": 530803,
+        "minimum": 529635,
+        "maximum": 626184
+      },
+      "model_bytes": {
+        "n": 3,
+        "median": 2831,
+        "minimum": 2831,
+        "maximum": 2831
+      }
+    },
+    {
+      "width": 1,
+      "keys": 4,
+      "recorded": 3,
+      "passed": 3,
+      "compile_seconds": {
+        "n": 3,
+        "median": 0.05772450000222307,
+        "minimum": 0.057483299999148585,
+        "maximum": 0.05772689999139402
+      },
+      "lowering_seconds": {
+        "n": 3,
+        "median": 0.16567699999723118,
+        "minimum": 0.16426740000315476,
+        "maximum": 0.1660890999919502
+      },
+      "lean_gate_seconds": {
+        "n": 3,
+        "median": 9.694035799999256,
+        "minimum": 9.610940099999425,
+        "maximum": 9.93240990000777
+      },
+      "python_peak_allocations_bytes": {
+        "n": 3,
+        "median": 576789,
+        "minimum": 576789,
+        "maximum": 583245
+      },
+      "model_bytes": {
+        "n": 3,
+        "median": 3275,
+        "minimum": 3275,
+        "maximum": 3275
+      }
+    },
+    {
+      "width": 4,
+      "keys": 1,
+      "recorded": 3,
+      "passed": 3,
+      "compile_seconds": {
+        "n": 3,
+        "median": 0.05819730000803247,
+        "minimum": 0.057475900001008995,
+        "maximum": 0.059001900008297525
+      },
+      "lowering_seconds": {
+        "n": 3,
+        "median": 0.16112230000726413,
+        "minimum": 0.15974620000633877,
+        "maximum": 0.16390129999490455
+      },
+      "lean_gate_seconds": {
+        "n": 3,
+        "median": 9.649264199993922,
+        "minimum": 9.610179300012533,
+        "maximum": 9.656374300000607
+      },
+      "python_peak_allocations_bytes": {
+        "n": 3,
+        "median": 526745,
+        "minimum": 519931,
+        "maximum": 672792
+      },
+      "model_bytes": {
+        "n": 3,
+        "median": 2765,
+        "minimum": 2765,
+        "maximum": 2765
+      }
+    },
+    {
+      "width": 16,
+      "keys": 1,
+      "recorded": 3,
+      "passed": 3,
+      "compile_seconds": {
+        "n": 3,
+        "median": 0.06571179999446031,
+        "minimum": 0.06568480000714771,
+        "maximum": 0.0661917999968864
+      },
+      "lowering_seconds": {
+        "n": 3,
+        "median": 0.1784060999925714,
+        "minimum": 0.17719499999657273,
+        "maximum": 0.17852610000409186
+      },
+      "lean_gate_seconds": {
+        "n": 3,
+        "median": 9.77408970000397,
+        "minimum": 9.75405740000133,
+        "maximum": 9.77715619999799
+      },
+      "python_peak_allocations_bytes": {
+        "n": 3,
+        "median": 865375,
+        "minimum": 858889,
+        "maximum": 865394
+      },
+      "model_bytes": {
+        "n": 3,
+        "median": 3409,
+        "minimum": 3409,
+        "maximum": 3409
+      }
+    },
+    {
+      "width": 32,
+      "keys": 1,
+      "recorded": 3,
+      "passed": 0,
+      "compile_seconds": null,
+      "lowering_seconds": null,
+      "lean_gate_seconds": null,
+      "python_peak_allocations_bytes": null,
+      "model_bytes": null
+    }
+  ],
+  "model_arms": [
+    {
+      "arm": "direct_spthy",
+      "registered": 4,
+      "recorded": 4,
+      "host_calls": 1,
+      "kernel_checked": 0,
+      "not_executed": 3,
+      "statuses": {
+        "generation_or_candidate_rejected": 1,
+        "not_executed": 3
+      }
+    },
+    {
+      "arm": "action_plan",
+      "registered": 4,
+      "recorded": 4,
+      "host_calls": 0,
+      "kernel_checked": 0,
+      "not_executed": 4,
+      "statuses": {
+        "not_executed": 4
+      }
+    },
+    {
+      "arm": "action_plan_transcript_correction",
+      "registered": 4,
+      "recorded": 4,
+      "host_calls": 0,
+      "kernel_checked": 0,
+      "not_executed": 4,
+      "statuses": {
+        "not_executed": 4
+      }
+    }
+  ],
+  "trace_prefixes": 720,
+  "completed_schedules": 64,
+  "rejected_schedules": 64,
+  "source_snapshot_unchanged": true,
+  "execution_budget": {
+    "name": "compiler-v4",
+    "elapsed_seconds": 421.375,
+    "max_wall_seconds": 3600,
+    "host_model_calls": 1,
+    "max_host_model_calls": 12,
+    "tamarin_calls": 0,
+    "max_tamarin_calls": 16,
+    "observed_provider_tokens": 0,
+    "max_observed_provider_tokens": 120000,
+    "usage_missing_host_calls": 1,
+    "invocation_host_model_calls": 1,
+    "invocation_tamarin_calls": 0,
+    "invocation_observed_provider_tokens": 0,
+    "invocation_usage_missing_host_calls": 1,
+    "invocation_elapsed_seconds": 421.375,
+    "exact_token_usage_available": false,
+    "provider_internal_retries_hard_bounded": false,
+    "token_accounting": "provider_observed_when_available; estimates_are_not_exact_or_a_billing_cap"
+  },
+  "normalizer_unique_vectors": 121,
+  "followup": {
+    "schema_version": "sylph-tr.compiler-v4-experiment/1.1",
+    "manifest_sha256": "960d3a4d3f8908e42fd46b6bfa6f6cc2dac5d0d40a85ce3bbdff7c5348448a1c",
+    "started_utc": "2026-10-18T14:03:10.359479+00:00",
+    "groups": {},
+    "rows": [
+      {
+        "trial_id": "missing_end",
+        "expected": "rejected",
+        "source_sha256": "dbeaca9cf226b11bac8c09bdc2e5196c5dcf688012f5c1de47ab4cf384cf05c4",
+        "source_unchanged": true,
+        "model_sha256": "d00299afe118f1cc61e44f62222c367dae3e6cd26f7a12f0b2eb799585f81e69",
+        "metadata_rebound": false,
+        "parse_error": "model must have a terminal end declaration",
+        "status": "syntax_rejected",
+        "passed": false,
+        "kernel_checked": false,
+        "matches_expectation": true,
+        "group": "E2"
+      },
+      {
+        "trial_id": "width-31",
+        "case_id": "width-31",
+        "status": "passed",
+        "kernel_checked": true,
+        "matches_expectation": true,
+        "group": "boundary-followup"
+      },
+      {
+        "trial_id": "width-32",
+        "case_id": "width-32",
+        "status": "arity_rejected",
+        "diagnostic": "unit_ast.conclusions[1].arguments must be a list of at most 32 terms",
+        "kernel_checked": false,
+        "matches_expectation": true,
+        "group": "boundary-followup"
+      }
+    ],
+    "strict_acceptance": false,
+    "full_compiler_correctness_proved": false,
+    "protocol_security_proved": false,
+    "natural_language_fidelity_proved": false,
+    "finished_utc": "2026-10-18T14:03:20.474954+00:00",
+    "source_snapshot_unchanged": true,
+    "execution_budget": {
+      "name": "compiler-v4",
+      "elapsed_seconds": 10.125,
+      "max_wall_seconds": 300,
+      "host_model_calls": 0,
+      "max_host_model_calls": 0,
+      "tamarin_calls": 0,
+      "max_tamarin_calls": 0,
+      "observed_provider_tokens": 0,
+      "max_observed_provider_tokens": 0,
+      "usage_missing_host_calls": 0,
+      "invocation_host_model_calls": 0,
+      "invocation_tamarin_calls": 0,
+      "invocation_observed_provider_tokens": 0,
+      "invocation_usage_missing_host_calls": 0,
+      "invocation_elapsed_seconds": 10.125,
+      "exact_token_usage_available": true,
+      "provider_internal_retries_hard_bounded": false,
+      "token_accounting": "provider_observed_when_available; estimates_are_not_exact_or_a_billing_cap"
+    },
+    "lean_process_reservations": 1,
+    "lean_process_calls_observed": 1
+  }
+}

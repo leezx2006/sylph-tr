@@ -1,0 +1,59 @@
+语义检查、修复与形式连接：当前代码只读定位
+日期：2026-10-26；新增记录仅在本 semantic/ 目录。未调用模型、Lean、Tamarin；未读取隐藏答案；未改生产源码或历史工件。
+
+一、必须保留的现有成果
+1. check_source_obligations 从冻结源操作重建期望，从实际模型字节解析实际规则；没有调用生成器来产生期望答案。相关源码 canonical_source_obligations.py:1-5、201。其独立性是实现职责分离，仍共享有限 parser、source_variable_symbols、schema 等可信依赖。
+2. 不是“还没有 trace refinement”：V6 已有 SourceStatefulV6.finite_run_simulates（formal/SylphTRFormal/SourceStatefulV6.lean:351）、SourceReflectionV6.target_run_reflects（SourceReflectionV6.lean:113）、FormulaSemanticsV6.interpretation_corresponds（FormulaSemanticsV6.lean:145）、KeySecrecyV6.target_registered_private_not_deducible（KeySecrecyV6.lean:144）。实际范围为定义的构造项/MSR 核心；不是已证明官方 Tamarin 实现。
+3. 三个受限模板和多步顺序修复已经存在：continuation、transcript、comparison。semantic_repair_contract.py:330-412 分别核对真实 parent 诊断、完整实际 delta、冻结合同，并将完整 elaboration 成功与模板合规分开。evidence_impact.py:6-48 已合并新旧 message/state 依赖，包含 persistent reader，明确不授予证据复用。
+4. 证书引擎已区分 draft/open obligation 与 sealed stable error，缓存的是 witness，重新验证后才能 prune；online_constraint_engine.py:307-388。不要建议重建已有控制链。
+5. strict_verdict.py:171-178 重新计算并要求保留 feature blockers；refinement_policy.py:59-65、90-91 保留 typed_signature_key_identity。不能删 blocker 提高成功率。
+
+二、本轮最小复现确认的两项问题
+A. “语义检查”目前还要求十分精确的 canonical 表面合同。
+复现使用既有公开 SignedChallenge 冻结输入，但实际 projection 在当前源码重新编译。原样控制通过。以下只变目标表面的四例均拒绝：
+  a) begin 后增加一个空行：actual_units 报 unsupported or changed theory/builtin header；
+  b) theory 显示名改变：同上；
+  c) 一个 rule 显示名改变：source.event_compilation / state_routes；
+  d) challenge 全部局部绑定与对应公式绑定无捕获 alpha 改名：source.event_compilation / crypto_binding、state_routes。
+证据：surface-boundary-results.json、5 个 .spthy、reproduce_surface_boundary.py。控制通过且4/4变化拒绝。未执行官方 parse-only，不将这些记作官方语法结果或真实安全攻击。
+原因：canonical_formula_surface.py:101-105 对完整 header 使用精确字符串集合；canonical_source_obligations.py:401-404 要求 Step_<源stepid>；event_compilation.py:61-69、204-222 共用编译器 source_variable_symbols 并按这些变量名匹配。normalize_formula（:85-92）仅展平 AND/OR，没有 alpha 归一化。
+解释：对于内部确定性编译器，这是有意的严格格式合同；对于“自由生成 Tamarin 也应被公正评估”的目标，它是已确认的可用性限制。若对照将以上拒绝一律计为模型语义错误，会产生测量偏差。不能将其直接等同于安全漏洞。
+
+B. 修复选择依赖诊断展示字符串，限制诊断改造及可组合性。
+semantic_repair_contract.py:99-150：continuation 选择器对 message 内 JSON 做 json.loads，或要求自然语言后缀恰为 ' is not derivable in this transition'。有 code/path 仍不够。
+复现：公开 tests/unit/test_semantic_repair_contract.py::fixture 原诊断能选择 PendingChallenge/BobChallenge/BobAccept；仅给 message 加一段说明文字，code、path 和嵌入证据不变，结果变成 None。不是接受了非法修复，而是呈现层改写会静默失去修复能力。
+证据：repair-diagnostic-coupling-results.json、reproduce_repair_diagnostic_coupling.py。
+
+三、源码确认的能力缺口（不冒充已复现 bug）
+C. canonical 证书搜索没有提前节省完整候选编译。
+generation/search/certificate_search.py:45-61 先得到完整 projection（或者复用完整 proposer）、执行完整 lower_candidate，之后才从 final.sealed_rules 构造 draft/sealed 前缀；:78 明确标注 not partial graph enumeration。direct-Tamarin 的已有前缀检查与 canonical partial-plan 搜索不是同一个层次，不能混称两者都不存在。
+D. comparison 修复只覆盖唯一冻结比较、唯一 atomic group、同一接收与验收规则且仅遗漏这一操作；comparison_repair.py:13-52。missing verification、已有比较错位、跨状态比较、多处同时缺失不在该模板内。两条 continuation 都缺失时 discover 返回多候选而停止；这在已有测试明确覆盖，是可靠边界，不是应取消的防护。
+E. 完整 V6 实例导出存在，生产 canonical _EXPRESSION（canonical_kernel_bridge.py:37）仍为 V1/V2/V3/V4 检查并含 shared registration；V6 prepare/render/export 是独立离线闭合证明链。不可把 V6 文件存在等同于每个 runtime candidate 都有 V6 权威。
+F. _concrete_execution（source_stateful_v6.py:357-376）只有一个 setup、一个 challenge、一个 signer、一个 verifier、一个 registration、一个 state、完整4块时才产生非空执行提议。超出范围返回空字符串；不是协议无执行路径。
+G. 当前 finite bridge profile 已是 signature-mac-state-reveal/4.1（canonical_source_obligations.py:17），V4 构造项核心已有 MAC free constructor/shared registration，而 V6 prepare 遇 shared key 仍明确 v6.key_kind unsupported（source_stateful_v6.py:65-72）。因此不能沿用旧“整个系统仅普通 signing”说法，也不能声称新增 MAC 已有完整源操作 V6 证明。
+
+四、优先实施的四项方案
+P0：显式表面适配 + 证明可核对的翻译验证，不扩大为任意语义等价。
+先将失配分类成 canonical_surface_unsupported 与 semantic_mismatch；同一实际输出仍保留原字节及原模型哈希。然后对有语法结构的 AST 进行词法空白/注释处理、rule display name 映射、按作用域/排序的 binder alpha 归一化，产生双射 mapping witness。独立校验器核对完整规则覆盖、同一作用域的一致替换、fresh/message sort、公共常量不可改名、事实重数、参数顺序、event batch 与实际限制完整保留。不要正则替换源文本或信任模型给的映射；用数值 binder/de Bruijn 表达以防捕获。
+更强的等式重写只接入已有 MessageTheoryV4 所覆盖的等式和可检查推导；目标顺序/字段/攻击者变化不是正规化。
+验收：本轮4等义变体得到正确分类并最终在受支持mapping下通过；同名跨scope捕获、fresh变public、交换状态字段、重复线性资源、错误密钥、追加restriction继续拒绝；直接代码和动作计划两条实验按相同semantic目标统计，额外单列格式适配成功率。先修空白边界，再加入有证明或独立witness的alpha匹配。
+
+P1：结构化局部失败 witness + 冻结源约束下的有界多修复搜索。
+复用现有三模板、五层 repair_levels、顺序 budget，不再新建平行主链。将诊断 evidence 与 message 分离，例如 missing_value_refs/consumer_step_id/candidate_producers/source_constraint_id/actual_binding_versions；message自由本地化。先收集互不依赖的实际失败，再计算唯一可恢复slot，或在预算内枚举明确冻结候选，而不是让大模型自由补协议。
+把已有完整delta/checker作为CEGIS的可信验证端：提议器仅提出小edit，重算错误witness，保留parent-child身份，不允许把工具失败当语义反例。可选用MaxSAT/ILP只做最少edit排序，优化器本身不授予通过资格。缺少验签可作为下一新增模板，但只有源显式指定input、message、signature、精确key、guard和acceptance、且唯一路径可恢复时才准入；没有该声明进入澄清/修订。
+验收：诊断描述/语言变化不改变选择；两处独立transcript、continuation+transcript、两处不同义务、错绑原有比较、来源本身缺验签成对覆盖；可恢复/歧义/不支持/超限/tool failure分别计数。比较无修复、通用反馈、合同修复，以相同parent和总budget报告，不预先声称更省调用。
+
+P2：把已有证书检查真正前移至 canonical partial plan，并独立测收益。
+构建不可变partial-plan状态：已冻结source obligations、未填holes、已提交完整atomic blocks、可用资源/状态效果。复用现有stable witness/proof authority，在完成一个commit block时增量形成独立源目标投影，只有对“保持已提交块的所有补全”成立的stable error才剪枝。未填输入、未来producer缺失留open；不能把当前无法展开当永久不可能。
+验收：相同候选序列和预算，有/无前移检查两个arm；合法open分支存活；sealed错误可拒；后续添加producer能解决的前缀不得拒；报告总候选数、完整compiler次数、lowering次数、Lean时间及总延迟。若Lean开销超过省下的编译，接受该结果，不宣传加速。
+
+P3：形成小而闭合的“源程序—实际AST—核心定理—外部工具”证明边界。
+复用V6已有simulation/reflection/formula/secrecy，不重写。先完成可独立复核的原始JSON到命名AST到索引AST映射witness，消除共享source_variable_symbols对正确性判断的隐式依赖；将候选专属V6闭合证明实例、工具回执与生产证据清单对接，但现有完整feature blocker只在全部前提真正证明后才解除。
+非空执行提议器从固定4阶段改为支持范围内的bounded symbolic executor（可用SMT搜索ground witness）；SMT只提议见证，由已有executionB/Lean逐步验证。穷尽边界外仍unknown，不当成不可执行。
+官方Tamarin连接应采用固定版本、受支持语法子集的解析/导出AST一致性核对，再做有限步差分语义测试与攻击轨迹重放。这些工程验证缩小可信假设，不能自称官方实现形式证明。论文可明示官方引擎语义为TCB/外部假设；若要关闭该假设，需要为该受限子集建立独立形式嵌入及对应证明，而非更多#eval。
+验收：至少第二个独立、资料完整协议家族；真实parse/executable/security三层分别记录；负例必须得到实际攻击且事件/身份/参数可回放。未经真实工具运行不能替代；本机资源条件先解决，当前不连接服务器。运行源码/模型/编码器变化使旧证据失效，所有尚未完成义务持续阻断。
+
+复现命令（D:\sylph-tr）：
+.venv\Scripts\python.exe -B -X utf8 artifacts/practicality-root-cause-20261026-151306/semantic/reproduce_surface_boundary.py
+.venv\Scripts\python.exe -B -X utf8 artifacts/practicality-root-cause-20261026-151306/semantic/reproduce_repair_diagnostic_coupling.py
+这些命令只重新生成本目录审计结果，不改变生产源码；输出没有真实安全证明资格。

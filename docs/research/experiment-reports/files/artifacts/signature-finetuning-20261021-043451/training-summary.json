@@ -1,0 +1,149 @@
+{
+  "status": "exploratory_training_completed",
+  "candidate_count": 533,
+  "training_count": 483,
+  "development_count": 50,
+  "epochs": 1,
+  "optimizer_steps": 31,
+  "train_tokens": 5654663,
+  "assistant_tokens": 712380,
+  "development_loss_before": 0.07099228381824972,
+  "development_loss_after": 0.0009447386851007309,
+  "development_loss_relative_decrease": 0.9866923750823484,
+  "actual_generation": {
+    "before": {
+      "calls": 2,
+      "parsed": 0,
+      "finite_preflight_passed": 0,
+      "truncated": 0,
+      "timed_out": 0
+    },
+    "after": {
+      "calls": 2,
+      "parsed": 2,
+      "finite_preflight_passed": 2,
+      "truncated": 0,
+      "timed_out": 0
+    }
+  },
+  "peak_allocated_gib": 21.71639060974121,
+  "peak_reserved_gib": 27.2109375,
+  "supervisor": {
+    "status": "completed",
+    "exit_code": 0,
+    "stop_reason": null,
+    "seconds": 2791.373081301339,
+    "peak_rss_gib": 18.37508773803711
+  },
+  "model_generation_calls": 4,
+  "training_runs": 1,
+  "paid_api_calls": 0,
+  "downloads_of_new_base_models": 0,
+  "real_tamarin_parse_calls": 537,
+  "real_tamarin_wellformed_pilot_calls": 8,
+  "tamarin_proof_calls": 0,
+  "new_lean_calls": 0,
+  "human_reviewed": false,
+  "formal_training_eligible": false,
+  "strict_accepted": false,
+  "independent_protocol_families": 1,
+  "generation_rag_scope": "Both fixed free-generation probes use controlled empty RAG; no RAG ablation or with-RAG generation-effect claim.",
+  "training_rag_counts": {
+    "exploratory-training": {
+      "counts": {
+        "nonempty_rag": 433,
+        "empty_rag": 50
+      },
+      "generation_probes_reference_counts": {}
+    },
+    "exploratory-monitor": {
+      "counts": {
+        "nonempty_rag": 47,
+        "empty_rag": 3
+      },
+      "generation_probes_reference_counts": {
+        "signed-challenge-0249": 0,
+        "composed-signature-0219": 0
+      }
+    }
+  },
+  "local_adapter": {
+    "path": "D:\\sylph-tr\\.local\\lora\\signed-challenge-20261021-043451\\adapter_final",
+    "files": {
+      "README.md": {
+        "sha256": "5fc1293f756c69cbffd5c7524dfa9db5418a881a983eed9b03f1e4fbaa067f61",
+        "bytes": 5284
+      },
+      "adapter_model.safetensors": {
+        "sha256": "4fcb7356863f3b080aede438e2ce232006038aef9c09a0d8fe96ee5e44264a1e",
+        "bytes": 161533192
+      },
+      "adapter_config.json": {
+        "sha256": "171715ed21de597861a0fb5d1dde56ac6a6ccbfa271cca4291cb29136ccab31c",
+        "bytes": 1095
+      },
+      "chat_template.jinja": {
+        "sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+        "bytes": 2507
+      },
+      "tokenizer_config.json": {
+        "sha256": "60bf17d6543b028dbd97ac7f4847418c96502006b80b4b1c57427c241c818224",
+        "bytes": 4685
+      },
+      "special_tokens_map.json": {
+        "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd",
+        "bytes": 613
+      },
+      "added_tokens.json": {
+        "sha256": "58b54bbe36fc752f79a24a271ef66a0a0830054b4dfad94bde757d851968060b",
+        "bytes": 605
+      },
+      "vocab.json": {
+        "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+        "bytes": 2776833
+      },
+      "merges.txt": {
+        "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+        "bytes": 1671853
+      },
+      "tokenizer.json": {
+        "sha256": "9c5ae00e602b8860cbd784ba82a8aa14e8feecec692e7076590d014d7b7fdafa",
+        "bytes": 11421896
+      }
+    },
+    "verified_utc": "2026-10-20T21:31:01.861488+00:00",
+    "remote_path": "/root/autodl-tmp/tamarin_project/experiments/signature-finetuning-20261021-043451/exploration/adapter_final",
+    "original_adapter_sha256": "1394519edb4cd44cc48732f562881be0c1b5190d503a610978c5a19bc244c4a5",
+    "original_adapter_replaced": false,
+    "production_configuration_changed": false,
+    "human_reviewed": false,
+    "formal_training_eligible": false,
+    "strict_accepted": false
+  },
+  "post_generation_target_comparison": {
+    "comparison": "post-generation only, targets never substituted for outputs",
+    "rows": [
+      {
+        "id": "signed-challenge-0249",
+        "byte_exact_target_match": true,
+        "boundary_whitespace_only_match": true,
+        "target_bytes": 3135,
+        "raw_bytes": 3135,
+        "raw_sha256": "b3b30d245562d62a9e9ec36a4e07771fd306d39c250fce3c32a7097225d70acb"
+      },
+      {
+        "id": "composed-signature-0219",
+        "byte_exact_target_match": true,
+        "boundary_whitespace_only_match": true,
+        "target_bytes": 6364,
+        "raw_bytes": 6364,
+        "raw_sha256": "cb874e83fd814cc65e8223957de052163be163237300b37bb16abe8b81180ca6"
+      }
+    ]
+  },
+  "resource_release": {
+    "checked_utc": "2026-10-20T21:29:50.254691+00:00",
+    "gpu": "NVIDIA GeForce RTX 5090, 2 MiB, 32607 MiB",
+    "compute_processes": ""
+  }
+}

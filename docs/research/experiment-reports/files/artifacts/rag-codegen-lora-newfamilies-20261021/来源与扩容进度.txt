@@ -1,0 +1,20 @@
+本轮包括已封存第四批和新接手九族来源工作。
+
+第四批新70完整SFT候选通过独立+真实Lean，架构18 AEAD完整候选已核验导入独立支持待处理队列；记录链821，canonical独立+Lean待Tamarin188。新增合格0，历史开发train80、家族配额60保持，目标24×500未达成。第四批交付在artifacts/rag-codegen-expansion-batch4-20261021，3741文件已真实核验。
+
+本目录仅是新接手九族的源码、配置和映射阶段，不是额外SFT样本。
+48个已有作者Tamarin模型逐字节核验；57种实际条件配置中56种完整提取规则/状态/目标/限制，保留1186条规则、582个性质。配置重复的底层模型只算48，不增独立来源或样本配额。
+当前条件预处理仅支持显式ifdef/define/else/endif及&/|，逐行保留位置；include和未知已识别指令失败关闭。它不是Tamarin官方预处理等价证明。
+本地修复了把行首时间变量误认成预处理指令的问题，并保留SSM事实的+/-原始注释。35项本地回归通过。OpenID的一份已展开DependencyGraph模型含variants结构，保留完整原文，未跳过后假称解析成功。
+
+新收集10份EMV ProVerif原模型，固定提交25b791814cf220050cb28f5c17505c303466ee68，HTTP实际取得并逐份核对Git blob SHA1和字节数。它们是研究来源候选，许可尚未确认，未授权为训练材料，也未声称是Tamarin。
+RFC9449来自已有冻结本地原文，保留其Copyright/BCP78/IETF使用条件，没有为重下载增加来源或样本计数。
+
+WPA2原始2模型×2密钥配置，4份source-audit-plan每份映射全部9规则、13目标，保留MAC派生PTK、runtime身份/PSK会话作用域、独立nonce生成/重用、任意时刻泄露和全部原目标。没有删成通用签名/MAC挑战。
+DPoP保留proof携带JWK、token-key绑定、method/URI/ath检查、时间/重放策略、可选nonce的规范义务；这是specification-audit-plan，尚不是current-v3可执行输入。
+两个实际当前接口最小探测分别拒绝derived-mac-key（shared_key_identity）和proof-carried-jwk（untrusted_verification），编译控制通过。探测不算WPA2/DPoP候选。
+
+all_source_manifest.jsonl和family_capacity.jsonl列来源与缺口；configured_contracts.jsonl及configured-sources-v4是最终配置审计入口。v1/v2失败尝试和v3中间件保留，不重复计数。source-plan-mappings保留WPA2全规则/全目标及DPoP规范义务。原始规则和source text均有哈希与位置绑定。
+复现：.venv/Scripts/python.exe -X utf8 build_source_contracts.py --output 新目录；collect_supplements.py；prepare_mappings.py；finalize.py；verify_delivery.py。固定输出文件在新同级目录重建，避免覆盖。参见各脚本定义的真实输入目录与冻结哈希。
+
+本目录0真实Lean/Tamarin、0模型/训练、0服务器监听/连接探测；production/formal源码未改，所有材料human_reviewed=false，人工豁免不替代自动检查。当前v3完整样本新增0；下一步必须推进忠实当前计划、派生密钥及原目标检查支持，再构建真实RAG和工具准入样本。

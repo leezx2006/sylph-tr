@@ -1,0 +1,46 @@
+本轮直接扩充数据：第二批三个已跑通的开发协议族
+
+新增完整 messages 候选 53 条；其中 51 条通过 schema、类型、独立源/目标检查和真实 Lean 内核检查。
+三族分别新增 17 条本地检查通过的待验证样本：签名挑战、MAC 挑战、真正单消息签名。
+共明确设计 60 份方案，剔除 2 份 alpha 重复，保留 58 份不同计划；5 份编译/消息数据流不支持，另 2 份完整候选的单次签名密钥注册不受当前独立检查器支持。
+新增样本覆盖不对称状态生命周期、接收/发送队列、两方完成步骤、新鲜应用字段、嵌套随机数/身份记录，以及未保护字段的安全目标对照。
+
+实际文件
+delivery/ready_for_tamarin.jsonl：51 条完整 system/user/assistant 记录，等待 Tamarin 验证，不能当作已合格训练数据。
+delivery/candidates.jsonl：53 条完整候选，含 2 条独立检查不支持的记录。
+delivery/train.jsonl：原来已通过开发训练自动准入的 80 条，按原字节保留；没有把待验证数据混入。
+delivery/validation.jsonl、test.jsonl：均为空。本轮全部属于已查看过的开发家族。
+delivery/ready_index.jsonl、ready_loss_boundaries.jsonl：待验证样本的路径、分区、结构组和 assistant-only loss 边界。
+delivery/quality-report.json：实际逐族数量、长度分布、筛除原因、来源和隔离说明。
+delivery/label_checks.jsonl、pending_samples.jsonl、retrieval_traces.jsonl、source_manifest.jsonl、split_manifest.json、family_capacity.json：逐条检查、来源及检索记录。
+
+累计口径
+当前这条数据构建链的完整候选从 613 增至 666；历史开发训练数据仍为 80；满足已登记 24 族范围的历史自动准入配额仍为 60/12000。
+新增正式合格样本为 0：用户要求先做本地扩充，因此这轮未连接/监听服务器，未运行 Tamarin。
+“架构”对话负责其余 21 族。其尚未冻结交接的文件不纳入这里的累计数。
+本轮覆盖 3 份底层模型、2 个公开来源仓库、2 个已有开发血缘组。批内 52 个粗结构组不是 52 个独立协议族，亦不全部代表对历史结构的新覆盖。
+
+验证依据
+dataset/cases 保存全部请求、环境、投影、完整代码、真实检索轨迹、tokenizer 结果和首轮检查。
+首轮 51 份真实 Lean 检查通过。为完整保留临时探针和原始输出，另实际执行并记录了同样 51 份检查：recorded-lean 保存 Probe.lean、stdout.log、stderr.log、执行命令、退出状态、Lean 版本、监督进程和绑定报告。二者不算 102 条样本。
+semantic-mutations-parsed：12 个实际代码错误全部被独立源/目标义务拒绝，包括丢目标、弱化全步骤执行顺序、状态持久性更改、嵌套随机数替换与删验证守卫。较早 semantic-mutations 仅测试元数据一致性，不能替代上述语义检查。
+Lean 证明范围和剩余可信边界见每份报告；它不是官方 Tamarin 安全性质证明，也不证明自然语言/整部标准等价。
+没有人工审核声明。人工审核前置条件仅按用户授权从开发训练门槛豁免，真实工具检查未被跳过。
+
+RAG 与长度
+完整候选：正常检索 40、受控冗余 8、空上下文 5。通过本地检查的 51 条：正常 40、受控冗余 7、空 4。
+这是过滤后的实际比例，偏离初始 70/20/10 目标；报告没有把受控干扰说成自然检索。后续扩容需补足受控/空条件，但同计划换 RAG 不新增独立样本计数。
+使用固定 Qwen2.5-Coder-7B-Instruct tokenizer，完整候选总 token 中位数 12208、P95 13907、最大 13959；答案最大 1784。按预算整条移除 293 个参考单元；计划、目标、代码均未截断。
+16,384 的序列上限覆盖本批；4,096 或 8,192 无法直接完整容纳全部样本。4090 显存占用仍需实测，本轮未训练模型。
+
+复现
+在 D:/sylph-tr 使用 .venv/Scripts/python.exe -X utf8 运行 build_batch.py build --output <一个新的目录> --per-family 20。
+run_build.py 是本轮实际带日志入口，已存在目录会拒绝覆盖。record_lean.py 保留额外实际检查的原始输出；默认路径只针对本轮目录，复现请复制整个脚本目录或修改为新的独立路径。
+preflight.py --attempt <新名称> 可复查源/目标支持与跨历史去重。check_mutations.py 可在新的输出目录复查反例。
+prepare_remote.py 生成的 batch2-ready-remote-lf.tar.gz 含 51 个冻结模型及检查器，SHA-256 见 remote-package-lf.json；仅打包，未上传、未执行。
+未来 Linux 验证须执行每条的解析/良构、完整要求步骤的 exists-trace 和每个安全目标；verified/falsified/unknown/timeout/tool_failure 分开记录。import_results.py 核对真实结果、哈希、反例及准入，不自动将待验证数据算合格。
+tools/evaluate.py 读取同模型、同参数的有/无 RAG 生成结果，独立比较完整生成、计划一致性、完整执行和目标覆盖；compiler_reference 单列，未进行真实模型评测。
+
+未完成
+Tamarin 解析、良构、完整可执行性与安全目标；7 份独立/编译支持缺口；其余家族完整计划映射；24 族各 500 条目标；未见家族评测集；4090 显存实测与最终微调。
+这轮没有修改生产或形式源码，所有新增脚本与数据在独立目录，历史实验保留。

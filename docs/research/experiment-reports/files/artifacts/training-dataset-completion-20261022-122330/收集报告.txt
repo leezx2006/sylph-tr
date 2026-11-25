@@ -1,0 +1,41 @@
+本批实际新增完整IKEv2配对0、训练行0、协议族覆盖增量0。
+
+更正上轮结论：未知dh_disclosures字段/注册动作的最小探针只证明那些拼写不受支持，不能据此推断既有机制完全没有DH泄露。
+重新核实当前冻结运行时：state_disclosure已支持owner绑定DhExponent；key_resource已有DHv1单指数辅助资源。
+真正复现的缺口是同时保存实际动态Agent身份和fresh指数：未标记普通双字段状态触发projection.transition_cardinality；DHv1额外字段被拒；v2此前被拒。
+
+只改私有运行时两个文件：requirements/key_resources.py、compiler/semantic_action_elaboration.py。
+新增独立版本sylph-tr.adversary-dh-resource/2.0，元数据显式identity_ref，字段严格为[实际身份,实际指数]。
+保留shared-key v1和DHv1原契约。复用已有create_state、key_resource_outputs与state_disclosures降低，不增加平行主链，不放开普通多个控制状态。
+v2要求Agent类型、实际DhExponent owner、一个源生产者、非initial专用资源、精确cap绑定和生命周期。
+生产者必须在同条规则中实际fresh分配该指数；内部当前绑定令牌仅作局部核对，不序列化成协议运行时事实、不作为跨会话身份。
+直接DSL也检查真正fresh字段和owner，不能靠类型注解、恢复状态、换同类型变量或错序参数取得资格。
+同一角色和同一个实际Agent不是同一概念；实际身份字段按声明及数据流传递，不从变量名推断主体或会话。完整身份来源/跨轨迹不变式仍未证明。
+
+现有完整Signed-DH构造被用作明确增加DH泄露的开发控制；新增两条泄露规则，14规则总数。
+它不是原始Signed-DH模型，也不是完整IKEv2，保留原全部安全目标，不声称新增泄露后安全。
+独立检查器实际读取固定bf05b33d…作者原文件的reveal_dh规则，核对两个目标泄露规则的持久前提、实际身份/指数、输出与事件投影。
+同时比较既有真实12规则控制工件，仅移除声明的新辅助输出后其余全部规则、局部let、动作、原目标/restriction与代数均不变。未调用生成器取得预期。
+StateReveal(cap)(静态角色,实际身份,指数)到RevDH(实际身份)只是显式局部观察投影，不是已证明全协议refinement。源public-name不变式/全goal投影尚未连接。
+四个实际降级模型的有限探针覆盖同/不同实际身份、同身份不同指数、生成前访问、跨身份/跨指数、持久重复泄露及线性第二次消费拒绝。
+均为自定义有限Python执行，不是Tamarin攻击/安全结果。
+
+最终定向94passed，26subtests passed；受影响518passed，1failed，83subtests passed。
+唯一失败仍是父快照已复现的tests/unit/test_requirement_semantic_plan.py:108整体字符串禁止events；未修改断言、未skip/xfail。
+初期legacy测试缺basis/pilot fixture导致的收集/文件错误保留，补齐原始fixture后原断言通过。
+完整格式控制首先遇到profile.transparent_formats；单独显式provisioned Agent的无格式v2控制准确遇到profile.key_resource。没有为触达后者而删除完整控制中的其他语义。
+既有shared-key、DHv1与state_disclosure回归原文件复制后原断言均保留，测试和运行时来源/输入摘要已绑定。
+
+精确命令：
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-122330/run_tests.py --group targeted --output artifacts/training-dataset-completion-20261022-122330/targeted-final-v1
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-122330/run_tests.py --group affected --output artifacts/training-dataset-completion-20261022-122330/affected-final-v1
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-122330/finalize_identity_component.py
+输出包含真实JUnit/stdout/stderr、命令、源模块路径、输入前后SHA及独立检查结果。
+复跑写入型脚本须复制到新artifacts目录，不写入本封存件。
+
+公开451个Python源码、Adapter与11份loss摘要均不变。没有跑本轮公开Core/API/Search或真实Lean/Tamarin，不能继承历史通过数。
+kernel真实回执unsupported且绑定已核对，Lean调用和被拒执行尝试均0；完整IKE9规则/全部11目标、MAC统一构造、GenStatic及真实RAG仍待连接。
+未证明条件继续阻断。详细后续义务见remaining-ikev2-chain.json。
+
+lora五空族当前缺口包已完整校验，保留其557/574分支差异，不把局部原语或来源清单计入覆盖。
+用户最新目标是24族全部覆盖、合计10000，不再每族500；统一计数/打包仍由lora独占，本批不启动训练。

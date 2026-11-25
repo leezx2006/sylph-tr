@@ -1,0 +1,54 @@
+实际新增500条完整探索训练配对：384条直接SUCI开发片段 +116条显式public relay变体。pilot8属于384的子集，不重复计数。
+
+模型任务：英文私有扩展v3需求 +动作计划 +实际允许的RAG ->完整canonical编译器参考Tamarin代码。答案不是模型生成结果。human_reviewed=false、assistant_curated=true。按用户判断有用即可进入探索训练的授权收录，不伪造人工审核或真实工具结果。
+
+公开来源：
+Tamarin 5G-AKA nonBindingChannel/5G_AKA.spthy，commit 5f0cbdb563c36d6db27788e534fb056558b4cf8c，文件SHA683c5b84ad3a261b9dd6fa19b0edc65c23d0a507cb237a9efa138711805c4aa4。原模型和LICENSE保留在basis。
+原源构造为aenc(<SUPI,R>,pkHN)并携带外部归属网标识；文档介绍中还描述公钥标识。本批的固定UE/HN、显式HomeKeyID、额外保护上下文和状态观察是作者声明的开发片段，不声称逐条等价于完整源。
+116条增加固定SEAF节点，收到密文和routing变量后原样转发，两个网络边都明确为public Dolev-Yao。没有伪造原始SEAF-HN受认证服务信道。
+每个变体先冻结自己的消息、初始值、randomness、key注册、比较、状态和目标。384种直接策略，再预先选116种public relay策略组成开发集500条；不是500个独立协议或独立家族。
+
+边界：
+完整5G-AKA的动态主体、订阅匹配、SEAF服务信道、对称认证、SQN/XOR、重同步、SUPI/序号/对称订阅密钥泄露及原安全/隐私性质没有被悄悄简化后宣称完成。本批冻结的是单独保密片段及其明确的归属网私钥any_time披露。完整原协议quota0，严格接受0，独立validation/test0，匿名性/不可链接性/全轨迹refinement均未证明。
+本批可训练不代表协议安全；所需真实Tamarin/Lean证明没有执行，不能把静态闭合核对当原生解析或安全结果。
+
+必要支持改进（仅冻结私有副本）：
+旧私有owned-key secrecy替代依赖comparison_acceptance能力，纯保密源输入被正确拒绝。没有伪造认证目标绕过检查；新增owned_disclosure_secrecy_version='sylph-tr.owned-disclosure-secrecy/1.0'，仅纯secrecy、明确owned decryption key、any_time披露和实际观察触发，拒绝混合认证cap。默认DSL仍拒绝新性质；canonical独立义务仍明确profile.owned_disclosure_secrecy unsupported。
+相对545共同父b382...：5个文件变更+1个纯验证helper，形成546 producing源acbaf593c0bb3df134e527bf11c7e68f612ec7ede6b6b4b2f9c23e2ba63c85e9。
+新增helper对非object secrecy_context原本返回AttributeError；最小复现记录malformed-context-before.json。另存546 hardened源900213acdff79c4c909289972910df32dd317e0110ca71ea895411832438291c，仅添加受控领域异常。旧producer不改。384个环境和实际目标在hardened上全量重编一致，4条真实RAG/token完整重建messages一致。116直接使用hardened。
+这些是两个私有546快照，文件数不构成身份。它们与lora chat的OpenID546源4d577...不是同一快照，不能混用证据。
+
+独立检查：
+384：独立闭合源/目标解释比较所有构造项、完整规则、来源、资源、事件及完整公式；5生成/展开入口禁止时384正例和4608实际错误目标拒绝。
+116：增加完整relay规则、实际收到的字段与四步Host执行公式核对。v1归一视图对未知顶层字段及原始comparison occurrence检查不足；保留v1，新v2先关闭源/计划字段并核对原始消息，再使用独立解释。3个source负例前后证据在relay-checker-hardening-evidence.json；原schema/compiler此前已经拒绝这些坏源，本次不是新发现的生产接受漏洞。116全部经v2再检查；5生成入口禁止下1856个实际错误目标拒绝。
+独立checker不调用生成器取得答案；这仍是闭合子集的项/规则/公式对应，不是数学全协议或自然语言蕴含证明。
+
+实际成本与回归：
+直接384：preflight15.828秒；完整compile/RAG/token收集92.719秒；正常/冗余/空RAG269/77/38，最大13366本地Qwen token。
+relay116：最终preflight6.609秒；完整收集55秒；RAG81/23/12，最大13358 token。
+合计RAG350/100/50。统一16384完整序列上限、4096输出预留；需求、计划及目标未截断。
+102项原producer定向回归，105项hardened回归（包含旧比较/CSR/NSL79项），relay15项通过。原失败日志保留。
+4条direct hardened全链重建和4条relay全链重建实际执行，messages一致；不冒充500条再次RAG/token重跑。
+本轮真实模型调用0、训练0、原生Tamarin0、Lean0。没有继承历史Core/API/Search或Lean数字为本轮资格。新增测试只作为此私有开发入口，不声称已并入公共生产测试集。
+
+保留的失败与修复：
+前两次control的威胁英文桥接不识别带registered/home的攻击者短句，另一次comparison cap不适用于纯保密；原输入与日志保留。作者英文改为闭合可识别句，实际结构化威胁未弱化。
+首pilot完成RAG/token后因相对输出路径无法建立绝对审计绑定而失败，准入0；修为resolve，保留失败叶，另建pilot-v2。
+relay first preflight prose沿用了“缺SEAF forwarding”的描述，作者审读纠正为“缺authenticated SEAF-HN service”，另v2重新冻结/编译，不把原draft算训练数据。
+relay首collector校验到了错误父目录，身份assert拒绝、准入0；修正源目录，保留失败日志和空叶，另v2收集；未删除身份断言。
+
+文件：
+curated-suci-384（384）：manifest b1cad977ff42e7fbc21082a076e49cc3f1ff6ef9bf69c846aa542ed47af281d6，train b7bfd07ea5bd1760047f378aff02fac161f1d72b374d1300e9d4b93a62193c07。
+curated-relay-suci-116-v2（116）：manifest f1d2ec8375faf08da18958e78a93bf55333c3e7858f98065203688805f25a6d8，train7669298d84586623ecdd6704c3a7b2bcd5a714de7bed8b8a3ce3bdc06ebef86a。
+每叶含metadata、source binding、真实retrieval/token、IR/projection/model、finite结果、祖先及完整摘要；依赖manifest逐项绑定外部helper/日志。旧384依赖和两个已封存源在追加relay时保持不变。
+
+复现（D:\sylph-tr，输出必须新目录）：
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261021-214054\collect_suci.py --output artifacts\NEW-SUCI-384
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261021-214054\collect_suci_relay.py --output artifacts\NEW-SUCI-RELAY-116
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261021-214054\reproduce_suci.py --output artifacts\NEW-SUCI-REPRO --limit 4
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261021-214054\reproduce_suci_relay.py --output artifacts\NEW-RELAY-REPRO --limit 4
+去掉reproduce的--limit可完整重建；本轮实际重建数量如上。audit和prepare脚本向封存根写默认输出，重新运行请复制到新的工作根，避免更改原证据。
+
+协作与剩余：
+全局latest由lora独占维护。384已实际接入v22=7721，116已交付待合并，实际总数以全局latest文件和摘要核对为准，不按预期提前计数。全部500接完且无其他并发新增时应7837。
+12,000与24族每族500目标仍未完成。已有足量族不再扩充凑数，后续继续尚未覆盖族。公开539文件再次对照原快照无变化，HEAD311a60cabcee12de9cde1d55c8c3cdd07d4550f5；用户原修改、旧证据/权重/loss全部保留。未训练、未下载、未操作服务器、未部署/上传。

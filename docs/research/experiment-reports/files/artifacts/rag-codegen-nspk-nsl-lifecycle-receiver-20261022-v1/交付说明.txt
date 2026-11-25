@@ -1,0 +1,23 @@
+最新统一探索训练集：9667条（v40）。本轮新增探索8条：完整NSPK3/NSLPK3两个源控制及6个明确等待状态生命周期变体，属于同一Needham-Schroeder祖先家族。不是8个独立协议族。正式合格/原协议配额新增0，严格总数0，独立验证/测试0。
+
+实体训练文件：~\.codex\artifacts\sylph-tr-new-datasets-20261022\training-curated-merged-20261022-v40\train.jsonl
+仓库入口：D:\sylph-tr\artifacts\training-curated-merged-20261022-v40\train.jsonl
+上面两者是同一文件的入口；标准UTF-8 JSONL，复制实体train.jsonl即可使用。D盘空间不足后，仅将本轮未封存的新v40搬到有空间的C盘，仓库入口为目录junction。为解决先resolve数据目录的审计工具，C盘存储父目录还保存28个源目录junction，逐条核对9667个案例从逻辑/实体目录解析均相同。历史版本、失败副本、源码、原Adapter及11个loss文件都未删除或修改。前两次空间失败原始日志和不完整训练副本已保留；全局指针在成功核对前一直留在v39。
+
+新8条全部经过真实重编译、schema/全部角色、类型/依赖/状态及独立完整规则/原4公式检查。独立复核禁止5个生成/规划入口。原始/派生源的差异仅限已声明的等待状态持久标记；24个越界改动控制均拒绝。77项针对性测试通过。较宽的生产者回归保留1项已在准确父版本重现的旧events全局禁止断言失败，没有skip或伪称全部通过。
+
+新8条目标及各自源模型均有真实原生解析/显式良构和每项目标结果，源/目标四原目标逐项一致。每条目标的HostDerivedExecutability覆盖发起、响应、发起接受、响应接受四步，均verified。原版NSPK的秘密性/认证有真实反例；线性NSL的原4目标verified；持久等待状态的NSL认证有真实重复接受反例。没有为了安全通过而修改输入计划、弱化攻击者、删除目标、回改状态或增加协议行为。Tamarin1.12.0构建自报dirty，二进制摘要/实际版本/命令/时限/内存/退出状态/原始日志保留，不当成无修改官方发行版。所有源与目标合计72项原生性质结果，50verified/22falsified；其中先前Lowe目标5项按完全相同代码摘要复用，未伪造本轮重跑。
+
+已有9659条train及主索引/检查文件前缀字节不变，新增8个代码和计划保守归一化标识均不同。两源控制与6个变体都留在development_train，与旧同族500条保持同一训练分区，不宣布独立测试。源公共模型数2、作者状态变体6、祖先家族1。全局该族探索508不代表508条严格合格完整标准模型。
+
+新8条实际宿主atomic_only RAG各8个完整参考；查询仅来自两份计划，不读取标签。最终system/user与冻结生产记录完全一致；输入没有原始需求、家族审计、目标路径或验证结果。真实Qwen tokenizer重算，答案约2116–2215 token、全长9796–10170，无计划/代码截断，assistant-only边界和全局行号已复核。全局训练长度分布见v40/summary.json；使用16k上下文仍须实际测4090显存，本轮没有GPU试训。
+
+探索准入是接收端独立决定：按用户先前忽略人工审核的要求，仅适用于assistant_curated_exploratory_only。生产者candidate_only标记及human_reviewed=false、user_confirmed=false原样保留在原工件中，接收端没有冒充人工确认。真实内核入口仍unsupported8，Lean调用0，完整源目标全轨迹refinement未证；不能计入24族各500条正式资格。源条件以固定提交包GPL声明、rootGPLv3 LICENSE及原始源码/作者/修改说明保存，适用范围明确为仓库元数据推断，不伪造独立逐文件授权或人工法律审核。
+
+代码与宿主格式：新8条使用冻结private569，其code_prompt.py与此前private551逐字一致；actual RAG入口/序列化/预算真实重放。仅新增实验性source-trace合同的代码生成数据，不宣称公共Core/API/生产采用、全库共同运行时复验或全链路微调。
+
+重建工具：rebuild_pilot.py --output <全新目录>，默认重建8条材料、RAG/token、独立/schema/kernel检查和56项生命周期回归，不动全局指针、不跑模型。本入口已在C盘新目录完整执行成功，32秒。追加--native会在新目录实际运行6个派生源+6个目标的有界原生批次；基线两例已有原生证据仍按摘要绑定，不声称重跑。组成原生阶段本轮均已实际执行，不为验证总入口而重复相同证明。
+
+评测入口：candidate-data-v1/evaluation_inputs.jsonl有16份有/无RAG配对输入；evaluate_candidates.py --predictions <JSONL> --output <新目录>比较同模型、同配置、同样本的完整生成、计划一致性、完整执行和原目标覆盖。编译器参考结果单列在evaluation-compiler-reference-v1；它们不是模型成绩。任意新的生成代码未实际原生验证时，执行性保留unknown。
+
+本轮模型推理/训练/服务器调用均0。当前数据绑定见current-training-data-binding.json；复制来的旧训练recipe是历史配置，不代替最新数据绑定。

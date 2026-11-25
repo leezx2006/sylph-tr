@@ -1,0 +1,19 @@
+本轮离线训练数据核对交付
+
+本轮新增完整训练候选0、新增合格0、完整原协议配额新增0。统一v34探索数据仍9131，strict0，24族各500条的目标未完成。新增的是既有64条样例的有限执行证据，不重复计数。
+195对fixture、390份独立从空态重放的执行、5848次成功规则应用。64份诚实双会话路径全部16步完成；基线两个选定旧消息计划均在14步后拒绝。32份AB策略变体出现Bob认证公式违例，32份BA策略变体出现Alice违例，去重后48个策略样例。不是48个独立实验/协议族，不宣称其余16份安全。
+
+真实缺陷与修复：尚未封存原型对列表/对象形式的rule产生TypeError；targeted-prechange.log保留2失败5通过。增加rule/mode/suggest名称类型边界，未删除断言。一次测试原本先触发fresh重复而非线性重复；换用新的Text1值隔离线性消费条件，继续严格断言资源拒绝，原失败日志保留。所有写入probe改为必须指定新输出，封存后禁止写入。
+当前新回归54通过（4.83秒），受影响来源/证书/表面解析回归153通过（3.19秒），合计207。不是继承上轮通过数。读取实际v34中的64条消息、实际目标及请求后重算390份证书和公式；4个生成入口被替身禁止，delivery-verification.json记录成功。
+
+另只读核对lora此前已存在的6份ISO原生性质回执、全部相关封存文件及输出摘要。完全相同目标的HostDerivedExecutability真实verified，但5个其他性质均60秒timeout；11是Tamarin证明步数，不是协议转换步数。本侧没有新调用。此前构建有dirty source且无guest每调用输入摘要，限制完整列出，不把这些回执当源/目标等价或安全证明。
+保持profile.trace_observations及11项具体refinement blocker。本轮没有Lean证明、全局轨迹覆盖或自然语言保真定理。全局安全、性质转移、官方语义连接仍未证明。解析、Python解释器/公式引擎、源/目标映射和运行时是显式TCB。
+
+生产src451文件、私有runtime561、上轮637份工件、原始源文件、现有Adapter及11个loss文件摘要保持不变。生产公共源没有修改，本轮不重复Core/API/Search或前端构建，不宣称公共主链已经采用此离线能力。
+模型调用0、训练0、新Tamarin0、新Lean0、服务器0、上传0、下载0。本轮不改变既定离线权限，也不继承其他chat的真实调用权限。两个nonce原生实验仍待执行。
+
+复现（D:\sylph-tr）
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-042926/verify_sealed.py
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-042926/verify_delivery.py
+& artifacts/training-dataset-completion-20261022-042926/run_private_regression.ps1 -OutputDirectory D:\sylph-tr\.local\regression-runs\NEW-FINITE-REPLAY
+原始命令、失败及成功日志、候选绑定、实际证书和未关闭义务均在本目录。下一步转向未完成协议的实际来源合同适配，不把此证据层当成新增数据。

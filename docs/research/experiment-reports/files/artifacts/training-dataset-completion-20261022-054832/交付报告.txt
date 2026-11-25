@@ -1,0 +1,37 @@
+本轮实际新增训练行：0。新增完整参考控制例3个，用于核对新公开身份操作；未准备RAG、未授予训练行资格、不抵扣原协议配额。目标仍为24族各500，尚未完成。
+
+一、实际代码改进
+在只读父564基础上建立私有565。新增 requirements/public_name_choices.py，修改14个既有模块，接通 current-v3 需求、环境导入、动作schema、调度/可获得性、局部EvidenceScope、独立source_behavior绑定、typed IR、DSL、局部推导、实际Tamarin渲染、独立表面来源审核和refinement阻断。
+公开身份现在可以声明 source=public_choice、kind=agent、source_role=null，并在角色步骤中显式 choose_public_name。它是任意公开名称的局部选择：可以重复，也可以相等；不是固定常量、Fr、网络接收、私钥归属、认证证据或会话唯一性。规范环境中 public=false，避免自动进入全局常量集合。每次操作新建局部绑定令牌，保存到线性状态后按该次状态读重新绑定；内部令牌没有进入协议事实。
+实际目标使用该步骤中的 $变量；后续状态恢复使用原有线性事实中的普通变量。没有增加登记规则、唯一性restriction或隐式密钥资格。未声明来源、非法类型/归属、重复选择、选择后使用顺序错误、丢失状态字段、恢复后重新选择及表面伪造均有负例。
+初始565已冻结为d08ae5…；发现compiler报告还缺新能力标签后，另建v2，补显式certification blocker及source_role文案，不覆盖v1。最终565 manifest为84744cb25b897d9f35e1be373bc936e4aa45530d27a8f6d17bfc67097b1b3058。
+
+二、实际主链与独立检查
+3个完整开发控制分别将alice_id、bob_id或两者作为公开选择，保留所有三消息、四角色步骤、固定角色密钥能力、原有比较、随时私钥泄露及6个目标。实际环境、完整projection、模型和严格阻断记录位于reference-controls-v2。
+从既有独立asymmetric解释器派生的检查器读取实际源操作及实际模型，完整核对8条规则的构造、事实、局部项、状态及全部6个安全目标和Host存在性公式。检查器不调用生成器；测试禁止生成器调用，并覆盖换成常量/fresh、错密钥、状态交换、删目标、加restriction和未处理源字段。
+这3例仍是固定credential的完整开发控制。身份名称被公开选择，不等于已经把动态owner-key查询接到原NSL；没有称作完整NSL或安全正例。
+
+三、本轮测试结果
+51项定向通过。正式私有入口private-test-entrypoints.json运行267项：266通过、1失败、0跳过。失败仍为 test_requirement_plan_contract_excludes_host_owned_representations 对整个schema全局禁止"events"；父564的较早trace_observations.events触发该断言。已在父564实际重现并核对全部sylph_tr模块来源，未删除/修改断言，不将全组写成通过。
+第一次父pytest探针受pytest路径配置影响，误跑公共源而通过，已作废；parent-before-v1原记录保留。parent-before-v2预载父包并审计模块来源，才构成父基线失败证据。
+新增操作曾暴露source_behavior遗漏绑定，以及表面审核把实际$身份判作无来源的问题，均已在私有源码补齐。最初控制例脚本误把全部行为约束传给只接受比较的工具，及新写元数据含混触发威胁澄清，原文件/失败日志保留；只修自己的脚本和说明，未改威胁检查器、攻击者、密钥泄露或目标。
+
+四、兼容与冻结身份
+原固定控制目标保持逐字一致。3个旧ISO实际记录在新565重新编译，环境、完整JSON projection及目标一致，仅限这3例，不宣称全430或公共统一运行时。
+最初直接比较内存Python对象与已落盘JSON，因2处evidence origin tuple/array表示不同而失败，原探针及诊断保留。后续按真实JSON工件序列化逐字段并以canonical摘要核对全部projection，未删除、忽略字段或hash，实际相同。
+公共451个Python文件、只读父批及私有v1、既有Adapter和全部loss摘要均保持不变。未修改公共src/前端，未宣称公共Core/API/Search通过。当前能力没有Lean定理；本轮没有真实Lean/Tamarin、模型、训练、服务器、下载或上传操作，旧证明资格没有转移。
+
+五、未关闭的原NSL义务
+公开名称选择只是前置能力。动态owner-key登记/查询与实际动作、原始线性Secret资源及独立claim调度、原7规则及4目标完整映射、官方Tamarin语义和源/目标轨迹定理仍未完成。public_key_registry和arbitrary_public_name_choice的严格blocker均保留，旧固定角色计划携带registry声明仍被阻断。
+下一步应按真实来源实现：I_1只查peer公钥，允许未登记的initiator；R_1按解密得到的I查Pk；I_2/R_2按其准确pending状态恢复身份和nonce，再按源规则分别查询密钥。同一owner可有多个登记密钥；原pending状态没有保存密钥，不能擅自强制各步骤使用同一个密钥实例。I和R也允许相等。
+Secret必须保留为线性资源，随后由Secrecy_claim单独消费并发事件。四个原目标包括types[sources]中的KU/事件来源、nonce_secrecy、带跨actor参数唯一性的injective_agree及session_key_setup_possible，不能以当前6个开发目标替代。
+
+六、数据协作及真实质量回退
+上一批430已被lora正式接收进入v36，本轮核对过v36数据和manifest摘要。随后另一侧实际native检查发现随机化密文解密绑定问题，已在v37隔离146条：38条真实良构拒绝，108条同生成器模式待单独复核。当前统一探索入口已从9659降至9513，严格资格仍为0；旧版本保留。隔离和工具实验由另一侧完成，本轮只核对工件，不继承其工具授权。
+本轮3参考控制没有进入统一train，没有写共享指针，也不启动训练。正式、探索、辅助量、原24族配额继续分别统计；原配额并未因总数接近12000而完成。
+
+七、只读复现（输出目录必须不存在）
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261022-054832\verify_delivery.py --output artifacts\NEW-PUBLIC-NAME-VERIFY
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261022-054832\run_tests.py --output artifacts\NEW-PUBLIC-NAME-TESTS
+第二个命令预期仍返回非零并保留父基线断言失败。verify_delivery通过只说明所列身份、独立局部/完整开发控制检查和已记录失败被准确复核，不表示测试全绿、安全证明、训练准入或完成收集。
+原始日志、失败版本、输入/源码/输出摘要、正式入口和能力限制均保存在本批目录；历史目录只读。

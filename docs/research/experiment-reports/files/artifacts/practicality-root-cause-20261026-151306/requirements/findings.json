@@ -1,0 +1,52 @@
+{
+  "scope": "Read-only requirements audit; source and historical evidence unchanged; no model, server, network or proof calls.",
+  "findings": [
+    {
+      "id": "REQ-1",
+      "classification": "confirmed lexical identity defect and alias-resolution limitation",
+      "location": "src/sylph_tr/requirements/review_source_evidence.py:44,131; structured_requirement_review.py:720",
+      "trigger": "Role S matches the possessive suffix in packet's. In the original example, the client is not recognized as the previously declared C.",
+      "observed": "Controlled quote incorrectly records sender S as matched; original SToC citation misses receiver C and creates a blocking review.source_evidence_insufficient.",
+      "solution": "Use separate case-sensitive protocol-symbol tokenization and source-bound role aliases/coreference candidates. Exclude possessive suffixes and indefinite articles; support explicit client C declarations with exact spans. Bind aliases to source identity; ambiguous pronouns remain review items. Lexical success remains non-certifying.",
+      "validation": "Paired cases for S/possessive s, A/article a, explicit alias, ambiguous two clients, negation, scope and reversed direction; run full build_review and correction/confirmation chain. No removed fidelity gate."
+    },
+    {
+      "id": "REQ-2",
+      "classification": "confirmed representational capability gap, not proven extraction omission",
+      "location": "src/sylph_tr/requirements/requirement_semantic_plan.py:31,435; structured_requirement_review.py:786; repair_obligations.py:129",
+      "trigger": "Public example explicitly says fresh symmetric key k; draft kind is null.",
+      "observed": "There is no base symmetric-key kind. Filling payload fails invalid_fresh_kind; filling symmetric_key fails base_value. Nonce is an unapproved type substitution. Current review classifies the field as a generic clarification and marks no unsupported source-gap item for this case.",
+      "solution": "Separate preserved source feature/term declarations from executable lowering support. Add explicit unsupported fresh transported key obligation first. Only after specifying key allocation, transport/recipient knowledge, consumption and leakage semantics should a fresh key constructor and its formal/compiler support be added. Do not cast key to nonce/payload or infer registration policy.",
+      "validation": "Positive full fresh-key transport contract plus negatives for public-key substitution, owner confusion, attacker knowledge, key reuse, replay, omitted decrypt and unsupported lifecycle. Preserve unknown threat/goals/initialization in the historical example."
+    },
+    {
+      "id": "REQ-3",
+      "classification": "confirmed conservative question scope amplification; usability gap rather than safety bypass",
+      "location": "src/sylph_tr/requirements/review_choice_policy.py:175; structured_requirement_review.py:736",
+      "trigger": "Model asks at base_values/k about instance scope. Row-level question makes already extracted source=fresh and source_role=C ineffective.",
+      "observed": "Two unresolved_choice children are emitted. A diagnostic-only field-scoped question removes those two children while preserving the question blocker and byte-equivalent semantic plan.",
+      "solution": "Extend question contract with typed affected_fields, prerequisite bindings and reason class. Preserve fine-grained facts not implicated by the question. Link missing values, question projections and dependency blockers into existing review_items/source_gaps, displaying one actionable root plus affected checks. No question dismissal by lexical similarity.",
+      "validation": "Field-local question cannot invalidate independent source/owner; broad genuine conflict still propagates; prerequisite change invalidates answer; existing raw diagnostics and strict acceptance retained. Measure distinct unresolved choices and authenticated user answers, not raw diagnostic counts."
+    },
+    {
+      "id": "REQ-4",
+      "classification": "confirmed evaluation entrypoint mismatch",
+      "location": "artifacts/practicality-experiments-20261025-173847/replay_practicality.py:52; src/sylph_tr/requirements/structured_requirement_review.py:871,288",
+      "trigger": "Historical replay calls analyze directly instead of production build_review.",
+      "observed": "Current analyze reproduces 765 total and 591 blocking diagnostics. Full build_review produces 758 total and 584 blocking diagnostics, because existing host-derived symbols close six naming holes in splice_as and one in x509_1. All 18 remain blocked. Existing UI projections give 742 review items and 647 overlapping field/relation source-gap work items.",
+      "solution": "Freeze and distinguish low-level analyzer tests from workflow/API practicality studies. Use build_review/API for practical denominator, preserve pre-normalized/raw records and host normalization ledger. Do not report current projection counts as fewer human operations or an improvement from this audit.",
+      "validation": "Same frozen proposal through analyzer, build_review, runtime/API must have explained stage deltas, no unintended semantic changes, all cases retained in denominator and no automatic confirmation."
+    }
+  ],
+  "existing_capabilities": [
+    "Source-gap classifications, typed dependency graph, semantic audit, exact source quotes and field corrections already exist.",
+    "Auto-repair v5 supports deterministic metadata and explicit hash-formula operators, then bounded case-guided model proposals.",
+    "The k/kind target is already eligible for a case-guided proposal without prior human omission judgment. No deterministic operator handles it. Repair eligibility does not make its type representable.",
+    "Strict source confirmation and fidelity remain distinct from extraction proposals."
+  ],
+  "tests": {
+    "pythonpath": ".local/test-deps;src;tests;repository root",
+    "result": "88 passed in 13.86s",
+    "scope": "Current existing targeted regression evidence only; no new production fix claimed."
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "schema_version": "1.0",
+  "evaluated_at": "2026-10-17T14:25:05.182513+00:00",
+  "evaluation_scope": "fixed development/regression property-template routing set; not a held-out test and not end-to-end code-generation accuracy",
+  "case_count": 10,
+  "failures": 0,
+  "not_run": 0,
+  "benchmark_sha256": "97789097adb41c876566f907e1d7a1465ad814cef5a353a87077ebdbc2335ebb",
+  "release_sha256": "1ab21b4b9e1d937bb95e762fc0a4a2be1f16d28c6bfa6669bfed4ca8b8fc6239",
+  "corpus_hash": "16debdfbb98d4509364a6af156d4dc70dff2a19de221899b69e53f66ec6dd28e",
+  "baseline": {
+    "retriever": "property-template FTS5/BM25 only",
+    "denominator": 10,
+    "recall_at_1": 0.0,
+    "recall_at_3": 0.0,
+    "mrr": 0.0
+  },
+  "hybrid": {
+    "retriever": "hybrid-tamarin-rag-v3-model-first",
+    "denominator": 10,
+    "recall_at_1": 1.0,
+    "recall_at_3": 1.0,
+    "mrr": 1.0
+  },
+  "context_coverage": {
+    "denominator": 10,
+    "verified_template_rate": 1.0,
+    "code_context_rate": 1.0
+  },
+  "cases": [
+    {
+      "id": "reachability_zh",
+      "query": "协议至少要有一条能完整执行到目标事件的诚实轨迹",
+      "expected_template": "D_REACHABILITY_EVENT",
+      "status": "retrieved",
+      "context_sha256": "5ab09a15098dbe75913179d5af0779432d7aeba42f6c04b81e899935b82355c3",
+      "baseline_bm25_rank": null,
+      "hybrid_rank": 1,
+      "hybrid_top_template": "D_REACHABILITY_EVENT",
+      "has_verified_template": true,
+      "has_code_context": true,
+      "active_channels": [
+        "semantic_vector",
+        "neural_vector",
+        "structural_chunk_bm25",
+        "model_catalog_bm25",
+        "obligation_bm25"
+      ]
+    },
+    {
+      "id": "secrecy_zh",
+      "query": "攻击者在任何执行中都不应学到新生成的秘密材料",
+      "expected_template": "A_SECRECY_EVENT",
+      "status": "retrieved",
+      "context_sha256": "75d05bad909aac09ab5a78ebab27194a7efc29f3cf4cb63dce267a5a622376de",
+      "baseline_bm25_rank": null,
+      "hybrid_rank": 1,
+      "hybrid_top_template": "A_SECRECY_EVENT",
+      "has_verified_template": true,
+      "has_code_context": true,
+      "active_channels": [
+        "semantic_vector",
+        "neural_vector",
+        "structural_chunk_bm25",
+        "model_catalog_bm25",
+        "obligation_bm25"
+      ]
+    },
+    {
+      "id": "weak_agreement_zh",
+      "query": "一方完成认证时对端此前必须参与过，但不要求双方对消息数据达成一致",
+      "expected_template": "A_WEAK_AGREEMENT",
+      "status": "retrieved",
+      "context_sha256": "d720bed6dc3799d22bd84311c6a7efc97b888ea0a53bdc52fbb3b0302197dac2",
+      "baseline_bm25_rank": null,
+      "hybrid_rank": 1,
+      "hybrid_top_template": "A_WEAK_AGREEMENT",
+      "has_verified_template": true,
+      "has_code_context": true,
+      "active_channels": [
+        "model_first",
+        "semantic_vector",
+        "neural_vector",
+        "structural_chunk_bm25",
+        "model_catalog_bm25",
+        "obligation_bm25"
+      ]
+    },
+    {
+      "id": "niagree_zh",
+      "query": "接受方提交的数据必须在对端运行事件中出现，同时允许同一个对端运行被复用",
+      "expected_template": "A_NONINJECTIVE_AGREEMENT",
+      "status": "retrieved",
+      "context_sha256": "35c642f5b19a033f59694fd5857008e90280a3e473163fe872ad7b7df750f3a8",
+      "baseline_bm25_rank": null,
+      "hybrid_rank": 1,
+      "hybrid_top_template": "A_NONINJECTIVE_AGREEMENT",
+      "has_verified_template": true,
+      "has_code_context": true,
+      "active_channels": [
+        "semantic_vector",
+        "neural_vector",
+        "structural_chunk_bm25",
+        "model_catalog_bm25",
+        "obligation_bm25"
+      ]
+    },
+    {
+      "id": "injective_zh",
+      "query": "每次提交必须对应唯一的对端会话，防止一条运行支持多个接受事件",
+      "expected_template": "A_INJECTIVE_AGREEMENT",
+      "status": "retrieved",
+      "context_sha256": "e672a42823b207b94c4313519f8fbfcc122e653b4a5edae8e101e16e3136aeb8",
+      "baseline_bm25_rank": null,
+      "hybrid_rank": 1,
+      "hybrid_top_template": "A_INJECTIVE_AGREEMENT",
+      "has_verified_template": true,
+      "has_code_context": true,
+      "active_channels": [
+        "model_first",
+        "semantic_vector",
+        "neural_vector",
+        "structural_chunk_bm25",
+        "model_catalog_bm25",
+        "obligation_bm25"
+      ]
+    },
+    {
+      "id": "key_agreement_zh",
+      "query": "通信双方最终计算出的会话密钥必须相同并绑定到彼此身份",
+      "expected_template": "A_KEY_AGREEMENT",
+      "status": "retrieved",
+      "context_sha256": "57de619b97f57668513cec536dad51a6bacbce6e45bde98c1c6eb6b88680122a",
+      "baseline_bm25_rank": null,
+      "hybrid_rank": 1,
+      "hybrid_top_template": "A_KEY_AGREEMENT",
+      "has_verified_template": true,
+      "has_code_context": true,
+      "active_channels": [
+        "model_first",
+        "semantic_vector",
+        "neural_vector",
+        "structural_chunk_bm25",
+        "model_catalog_bm25",
+        "obligation_bm25"
+      ]
+    },
+    {
+      "id": "replay_zh",
+      "query": "同一个令牌只能被服务器接受一次，重复报文不得再次成功",
+      "expected_template": "B_REPLAY_RESISTANCE",
+      "status": "retrieved",
+      "context_sha256": "4e8aa855805c7c355daf324b229c30aa27f1082d54c00c38e40c7290de70c176",
+      "baseline_bm25_rank": null,
+      "hybrid_rank": 1,
+      "hybrid_top_template": "B_REPLAY_RESISTANCE",
+      "has_verified_template": true,
+      "has_code_context": true,
+      "active_channels": [
+        "semantic_vector",
+        "neural_vector",
+        "structural_chunk_bm25",
+        "model_catalog_bm25",
+        "obligation_bm25"
+      ]
+    },
+    {
+      "id": "session_consistency_zh",
+      "query": "相同会话标识不能建立两个不同密钥",
+      "expected_template": "B_SESSION_KEY_CONSISTENCY",
+      "status": "retrieved",
+      "context_sha256": "fc3081057eedc54846bc3f094b3e8a32c8179fa18ef3df233fdf9dfeef0b6ec5",
+      "baseline_bm25_rank": null,
+      "hybrid_rank": 1,
+      "hybrid_top_template": "B_SESSION_KEY_CONSISTENCY",
+      "has_verified_template": true,
+      "has_code_context": true,
+      "active_channels": [
+        "model_first",
+        "semantic_vector",
+        "neural_vector",
+        "structural_chunk_bm25",
+        "model_catalog_bm25",
+        "obligation_bm25"
+      ]
+    },
+    {
+      "id": "pfs_zh",
+      "query": "会话结束后长期私钥被偷也不能恢复旧会话密钥",
+      "expected_template": "C_FORWARD_SECRECY",
+      "status": "retrieved",
+      "context_sha256": "5c7fa16c0184a643bba98c5ba10fcd264e5828c1d3e2d023528000502fbeb4bf",
+      "baseline_bm25_rank": null,
+      "hybrid_rank": 1,
+      "hybrid_top_template": "C_FORWARD_SECRECY",
+      "has_verified_template": true,
+      "has_code_context": true,
+      "active_channels": [
+        "model_first",
+        "semantic_vector",
+        "neural_vector",
+        "structural_chunk_bm25",
+        "model_catalog_bm25",
+        "obligation_bm25"
+      ]
+    },
+    {
+      "id": "kci_zh",
+      "query": "攻击者拿到 Alice 的长期私钥后仍不能伪装未泄露的 Bob 欺骗 Alice",
+      "expected_template": "C_KCI_RESILIENT_AUTHENTICATION",
+      "status": "retrieved",
+      "context_sha256": "365696c24e7ac337e36b0fd591232644405bc2134837004ea5cfb215013f986b",
+      "baseline_bm25_rank": null,
+      "hybrid_rank": 1,
+      "hybrid_top_template": "C_KCI_RESILIENT_AUTHENTICATION",
+      "has_verified_template": true,
+      "has_code_context": true,
+      "active_channels": [
+        "model_first",
+        "semantic_vector",
+        "neural_vector",
+        "structural_chunk_bm25",
+        "model_catalog_bm25",
+        "obligation_bm25"
+      ]
+    }
+  ]
+}

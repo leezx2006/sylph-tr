@@ -1,0 +1,141 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoSM 18：新版修复实验</title>
+
+<style>body{max-width:1250px;margin:30px auto;padding:18px;font:16px/1.85 system-ui;color:#24374b}table{border-collapse:collapse;width:100%;margin:20px 0}th,td{border:1px solid #d4dfe7;padding:10px;text-align:left;vertical-align:top}th{background:#eef4f8}pre{white-space:pre-wrap;overflow-wrap:anywhere}.lead{background:#edf7f2;padding:18px}a{color:#1b6587}details{padding:12px;border:1px solid #d4dfe7;margin:15px 0}</style>
+<h1>AutoSM 18 × DeepSeek：修复机制对照实验</h1><p id="analysis-nav"><a href="analysis.html">最终分析报告</a> · 完整输入输出浏览页</p>
+<p class="lead">同一批 54 份首次草稿，比较旧诊断修复与新版案例引导修复。所有新调用、补丁、失败反馈及修改前后草稿保留。结构变化和诊断减少分别统计，待审候选不直接记作语义正确。</p>
+<p>实验注册 · 完整结果 · 模型输入输出索引 · 留空的人工审阅表</p>
+<p>进度：finished_review_pending，完成 108/108 项。</p>
+<table><tr><th>组别</th><th>已完成</th><th>有待审修改</th><th>协议结构有变化</th><th>模型调用</th></tr>
+<tr><td>旧诊断修复</td><td>54</td><td>1</td><td>0</td><td>54</td></tr>
+<tr><td>新版案例引导</td><td>54</td><td>15</td><td>7</td><td>134</td></tr>
+</table><p>草稿整理对两组相同，不计为修复成果；不重新生成初稿，不导入参考协议模型或人工正确答案。每个样本独立案例库，本轮不评估跨样本回存的累积收益。</p>
+<h2>逐项结果</h2><table><tr><th>输入</th><th>组别</th><th>停止原因</th><th>轮数 / 调用</th><th>结构变化</th><th>记录</th></tr>
+<tr><td>denning_sacco-r01-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>denning_sacco-r01-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>denning_sacco-r02-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>denning_sacco-r02-S</td><td>diagnostic_only</td><td>repair.new_conflict</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>denning_sacco-r03-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>denning_sacco-r03-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>edhoc-r01-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>edhoc-r01-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>edhoc-r02-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>True</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>edhoc-r02-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>edhoc-r03-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>edhoc-r03-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>example-r01-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>example-r01-S</td><td>diagnostic_only</td><td>human_review_required</td><td>0 / 0</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>example-r02-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>example-r02-S</td><td>diagnostic_only</td><td>repair.new_conflict</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>example-r03-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>example-r03-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>kao_chow-r01-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>kao_chow-r01-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>kao_chow-r02-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>kao_chow-r02-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>kao_chow-r03-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>kao_chow-r03-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>kemtls-r01-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>kemtls-r01-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>kemtls-r02-S</td><td>case_guided</td><td>execution_failure</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>kemtls-r02-S</td><td>diagnostic_only</td><td>execution_failure</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>kemtls-r03-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>kemtls-r03-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>lake-r01-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>lake-r01-S</td><td>diagnostic_only</td><td>repair.new_conflict</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>lake-r02-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>lake-r02-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>lake-r03-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>lake-r03-S</td><td>diagnostic_only</td><td>repair.no_progress</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>naxos-r01-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>naxos-r01-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>naxos-r02-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>naxos-r02-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>naxos-r03-S</td><td>case_guided</td><td>execution_failure</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>naxos-r03-S</td><td>diagnostic_only</td><td>execution_failure</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>nspk-r01-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>nspk-r01-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>nspk-r02-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>True</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>nspk-r02-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>nspk-r03-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>True</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>nspk-r03-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>nssk-r01-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>nssk-r01-S</td><td>diagnostic_only</td><td>repair.new_conflict</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>nssk-r02-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>nssk-r02-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>nssk-r03-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>nssk-r03-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>otway_rees-r01-S</td><td>case_guided</td><td>human_review_required</td><td>3 / 3</td><td>True</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>otway_rees-r01-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>otway_rees-r02-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>otway_rees-r02-S</td><td>diagnostic_only</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>otway_rees-r03-S</td><td>case_guided</td><td>execution_failure</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>otway_rees-r03-S</td><td>diagnostic_only</td><td>execution_failure</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>sigfox-r01-S</td><td>case_guided</td><td>execution_failure</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>sigfox-r01-S</td><td>diagnostic_only</td><td>repair.new_conflict</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>sigfox-r02-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>True</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>sigfox-r02-S</td><td>diagnostic_only</td><td>repair.new_conflict</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>sigfox-r03-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>sigfox-r03-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>splice_as-r01-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>splice_as-r01-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>splice_as-r02-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>splice_as-r02-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>splice_as-r03-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>splice_as-r03-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>ssh-r01-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>ssh-r01-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>ssh-r02-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>ssh-r02-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>ssh-r03-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>ssh-r03-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>stubblebine-r01-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>stubblebine-r01-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>stubblebine-r02-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>stubblebine-r02-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>stubblebine-r03-S</td><td>case_guided</td><td>execution_failure</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>stubblebine-r03-S</td><td>diagnostic_only</td><td>execution_failure</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>toy-r01-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>toy-r01-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>toy-r02-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>toy-r02-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>toy-r03-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>toy-r03-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>woo_lam-r01-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>woo_lam-r01-S</td><td>diagnostic_only</td><td>repair.new_conflict</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>woo_lam-r02-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>woo_lam-r02-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>woo_lam-r03-S</td><td>case_guided</td><td>execution_failure</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>woo_lam-r03-S</td><td>diagnostic_only</td><td>execution_failure</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>x509_1-r01-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>x509_1-r01-S</td><td>diagnostic_only</td><td>repair.new_conflict</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>x509_1-r02-S</td><td>case_guided</td><td>execution_failure</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>x509_1-r02-S</td><td>diagnostic_only</td><td>execution_failure</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>x509_1-r03-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>True</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>x509_1-r03-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>yahalom-r01-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>yahalom-r01-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>yahalom-r02-S</td><td>case_guided</td><td>repeated_candidate_or_patch</td><td>2 / 2</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>yahalom-r02-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>yahalom-r03-S</td><td>case_guided</td><td>round_budget_exhausted</td><td>3 / 3</td><td>True</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+<tr><td>yahalom-r03-S</td><td>diagnostic_only</td><td>patch_rejected</td><td>1 / 1</td><td>False</td><td>结果 · 最终草稿 · 修改对照</td></tr>
+</table><details><summary>执行状态</summary><pre>{
+  &quot;status&quot;: &quot;finished_review_pending&quot;,
+  &quot;started_utc&quot;: &quot;2026-10-20T05:51:14.117863+00:00&quot;,
+  &quot;completed_tasks&quot;: 108,
+  &quot;registered_tasks&quot;: 108,
+  &quot;proof_calls&quot;: 0,
+  &quot;source_snapshot_unchanged&quot;: true,
+  &quot;elapsed_seconds&quot;: 1003.1,
+  &quot;finished_utc&quot;: &quot;2026-10-20T06:07:57.139232+00:00&quot;,
+  &quot;actual_usage&quot;: {
+    &quot;provider_attempts&quot;: 188,
+    &quot;observed_tokens&quot;: 7971179,
+    &quot;missing_usage&quot;: 13,
+    &quot;returned_models&quot;: {
+      &quot;deepseek-flash&quot;: 175,
+      &quot;None&quot;: 13
+    }
+  }
+}</pre></details>
+<p>人工确认、独立忠实性评审与正式验证结果继续留空。本轮不自动将待审草稿送入证明流程。</p></html>

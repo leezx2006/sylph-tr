@@ -1,0 +1,88 @@
+本轮继续为完整 Signed-DH 补必要能力。实际成果是动态签名注册与状态携带实例，
+以及三个保留全部目标的 SignedChallenge 变体候选。它们不是完整 Signed-DH，
+不抵扣 24 族各 500 条完整原协议配额，尚未获得正式训练或生产接受资格。
+
+新增域合同
+signing_key_registries 使用 sylph-tr.state-bound-signing-keys/1.0。每个注册表
+明确 repeatable、arbitrary_public_names、disclosure 及
+key_handle_semantics=selection_slots_in_one_registry。key_pair_id 是同池选择位置，
+不是“该身份只有一把钥匙”或“不同位置必定不同钥匙”的声明。不同池用不同
+registry_id；同一静态位置不能跨池重定义。
+view_id 具有明确 actor_role、principal_ref 和 private/public 访问种类。域层
+由这些声明生成 SigningPrivateKey 或 VerificationKey 值；模型不能自行写入
+类型、来源证明或内部绑定令牌。源动作 select_registered_signing_key 只选择已
+声明视图，生成端、导入端、动态动作 schema 和 canonical DSL 都再次检查。
+
+关键行为
+- 环境反复创建 fresh 私钥，为任意公开名称登记 Ltk/Pk 并发布公钥。
+- 选择实例的规则显式读取对应注册事实；后续 sign/verify 直接使用状态中
+  保存的实例变量，不能按相同身份重新查一把钥匙。
+- 私有视图只能由源声明的持有角色作为签名密钥使用；公钥视图不授予私钥
+  持有能力。私钥实例不能作为普通消息或元组数据发布。
+- 动态 principal 与 view 必须共同存入同一状态，保持实际字段位置。局部
+  记录投影到所携带字段，再读时重新绑定；覆盖名称、缺字段、错钥匙、错
+  视图或跨状态拼接不能让旧能力复活。令牌只用于宿主核对，不写成 MSR 事实。
+- 同一候选的源、目标或检查器变化，旧证据不能靠 copied passed/hash 获得资格。
+
+模式与严格边界
+默认入口继续拒绝新能力。明确 component 模式保留未发出的性质清单；明确
+candidate 模式生成完整 theory，包括 HostDerivedExecutability 和源声明的
+InjectiveAgreement。两种模式都标 production_admission=false，不能同时开启。
+state_bound_signing_views.concrete_refinement_unproved 与独立 kernel 的
+profile.state_bound_signing_views/unsupported 保留。局部字段检查、公式表达
+核对、机械重建和 Python 有限执行均不是完整轨迹 refinement 或真实工具证明。
+
+RAG 和训练位置
+沿用真实 prepare_retrieval_search_context → HostCodeContext → generation_messages
+→ supervised_record 主链，仅使用代码自带八个原子建议。未配置/加载旧完整库，
+未使用隐藏答案、作者模型答案、证明结果或本轮生成目标构造检索查询。
+修复新声明在 public projection 中丢失导致 signing_view.orphan 的接线缺口；
+goal-free 声明仅作为 advisory，不导入完整验收器，更不签发可执行环境。
+使用本地固定 Qwen tokenizer，不加载模型；保留完整需求、计划、引用和答案，
+上下文 16384、输出预留 4096，实际 token 数和 loss 边界在逐例文件中。
+用户输入仅含 requirement_semantic_plan、semantic_action_plan、rag_context。
+来源、资格、审核和分区均在审计侧。候选文件不命名为正式 train.jsonl。
+
+有限执行的准确含义
+本轮 Python MSR/DY 解释器直接解析实际输出规则，执行 fresh、持久/线性
+事实、公开网络、pair、pk、sign、verify/3 和 Equality 守卫，失败步骤回滚。
+测试同身份两把钥匙、后续注册、错主体验证、动态身份和显式泄露两种策略。
+泄露控制例保留没有泄露例外的认证目标，因此出现 commit 而无 running 的
+有限事件缺口；这不是说原 Signed-DH 的含 Corrupt 例外性质已被攻破。
+该解释器及独立表面/公式检查属于 Python TCB，没有调用真实 Tamarin 或 Lean。
+
+完整 Signed-DH 剩余义务
+原始来源仍为 12 条规则、7 项性质，所有输入、局部计算、状态、事件、泄露和
+公式都保留在审计侧。尚缺实际全协议 v3/plan/target 配对，特别是：
+1. 源状态中的 skB 符号见证到“公钥验证视图”的投影及访问不变量；本轮没有
+   把 peer 私钥当作实际持有，也没有声称该投影已证明。
+2. 自定义 extract/sign/verify/2 与 revealing 签名语义、独立 kdf1/kdf2、透明
+   format 构造及任意网络 DH 输入的实际映射。
+3. 全部认证事件、sources/forward_secrecy 等七项原公式的完整连接和轨迹定理。
+4. 当前源码绑定的真实工具解析、完整执行性、安全性质与独立保真审核。
+不能删除行为、改小攻击者、补时间顺序、减少目标或移除 blocker 来填配额。
+
+验证与复现
+private-test-entrypoints.json 登记本私有能力测试。公共 src 未采用此次改动，
+不声称本轮公共 Core/API/Search 或正式全库回归全部通过。已有 events 合同断言
+在父快照重新复现；曾引入的列表 key_ref TypeError 已修并由原断言重新通过。
+完整候选、原始执行及 native 待执行清单见交付索引。真正的原生检查仍需另行
+资源与授权核对，本轮不请求延后的资源、不操作服务器、不启动训练。
+
+封存后从 D:\sylph-tr 只读接收，输出到新的外部工件目录：
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-090416/receive_delivery.py --output artifacts/signing-views-receive-<新的时间戳>
+登记测试（新输出目录）：
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-090416/run_tests.py --group affected --output artifacts/signing-views-tests-<新的时间戳>
+
+frozen-runtime 和 runtime-source-delta.json 是最终可复核源码；后者机械重建
+所有变更字节，不代表语义证明。install_views*.py 只记录早期接线阶段，不是
+最终迁移入口。保留旧工件、用户修改、Adapter、检查点和全部 loss。
+
+TCB：JSON/schema 解析、Python 域/展开/降低逻辑、Tamarin 表面与公式解析器、
+独立核对器、上述有限解释器、Python 运行时及本地 tokenizer。没有新的 Lean
+内核证明项或 #eval 结果；封包哈希、进程回执和结构核对不代替协议证明。
+
+额外已确认待修诊断问题：普通无泄露声明 “no private-key compromise” 仍会
+被现有语言桥误报 threat_conflict；在父与当前快照均重新复现，日志见
+pending-negation-repro。该解析器本轮未修改。三个正向准备输入使用等义的
+明确声明，未削弱攻击者或移除检查；原失败样例保留，不能称为已解决。

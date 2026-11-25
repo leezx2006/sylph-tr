@@ -1,0 +1,36 @@
+DH指数泄露资源与训练配对交付
+
+实际新增：6条完整探索训练配对；正式工具/完整原协议配额新增0。
+人审不是前置条件，human_reviewed=false。仍未完成每族500、合计12000目标；不启动训练。
+文件：curated-dh-exponent-resources-v1/exploratory-candidates.jsonl。
+
+依据：原始公开Minimal IKEv2的IKE_SA_INIT_I/R创建持久DHtoReveal指数资源，reveal_dh从中公开指数。
+本轮先补齐该资源能力，以已有完整三消息sign/MAC/DH开发计划验证；没有把开发计划改名成IKEv2。
+SOURCE模型标识、文件摘要和规则名见original-source-link.json。
+仍缺原始动态主体、完整key schedule/ChildSA、RevDH条件目标/事件映射；未声称原协议完整翻译。
+
+支持与修改：
+- 独立schema版本sylph-tr.adversary-dh-resource/1.0；精确DhExponent类型、拥有者、来源与唯一producer。
+- 独立linear/persistent指数记录；capability消费/读取模式与记录生命周期一致，保持诚实控制状态独立。
+- 原共享密钥resource v1仍仅允许linear，未扩大为任意私钥输出。
+- 威胁展开/导入/源声明对显式指数资源识别一致；泛化不泄露仍冲突，指数泄露不满足签名/共享密钥泄露声明。
+- auxiliary lowering按声明输出真实持久标记；默认direct DSL gate和profile.key_resource阻断均保留。
+- 私有550文件中仅改5个文件；公共src的451份Python文件、旧批次与旧模型权重未改。
+
+前后证据与边界：
+1. before/及probe-before.log：6例均被旧合同拒绝，不能谎称原来已支持。
+2. independent-samples-attempt1.log：扩展首版3个persistent输出与实际源声明不符，独立检查拒绝；修正后6例全规则/项/公式通过。
+3. dh-resource-tests-attempt2.log：4个“指数泄露冒充签名/共享密钥泄露”回归实际失败；attempt3全部21通过。
+4. affected-private-regression-attempt1为143项子集，attempt2按完整父清单重跑263项通过；不沿用历史242为本轮结果。
+5. 本批92份实际错误目标均拒绝，禁止目标生成器的独立回放通过；48份输入输出绑定与12个有/无RAG提示摘要核对。
+6. 真实本地tokenizer最大总长14614，RAG为6次正常实际允许检索，未截断需求/计划/答案。
+
+实际代码是canonical编译参考，不是模型输出。独立检查是有限规则/项/公式对应，不是NL蕴含、DH代数定理或官方Tamarin轨迹证明。
+6例均保留原4个认证目标和2个保密目标；指数泄露可能使目标不成立，未把未运行的协议验证当安全成功。
+模型/训练/Lean/Tamarin调用均0。未对旧正式工具资格进行转移；生产严格接受继续阻断。
+
+复现：
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-010628/verify_sealed.py
+源构建、回归、收集命令及原始失败/成功日志保存在本目录；写入型脚本只应在新目录复现。
+统一逐族看板family-gap-dashboard.json以冻结v30实际9035行核对；这6条等待LoRA接收后才进入全局指针。
+旧Adapter与loss保留，不进行服务器探测、训练或大型下载。

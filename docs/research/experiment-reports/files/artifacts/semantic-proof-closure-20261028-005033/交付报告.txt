@@ -1,0 +1,48 @@
+实际协议完整语义证明链闭合专项：交付报告
+
+结论：完整语义证明链仍未闭合，严格验收仍拒绝。已完成实际代码与证明增强，取得完整公开SignedChallenge编译产物上的自定义执行核心保证；没有把它称为官方Tamarin协议安全。
+
+1. 本轮依据与保护
+工作目录 D:\sylph-tr；HEAD 311a60cabcee12de9cde1d55c8c3cdd07d4550f5。
+起始存在904条Git状态记录，已有修改保留。本轮相对起始文件快照变化25个文件，详见changes-v2.json与changes-v2.diff。最终冻结1375份文件，摘要bfaa668e52f8be7fdec53002e53e1f8dbe2f85b5e2bfc6b4dc6dce0f9f3e3d6d。最终漂移检查通过。
+本目录的baseline、final-source、final-source-v2分别保留起始、第一次冻结及修补后的源码。旧测试不能继承为新结果；最终以v2命令及日志为准。未提交、推送或改写旧实验。
+
+2. 已确认问题、实现和前后证据
+（a）导出CLI默认JSON解析会静默覆盖顶层/嵌套重复键，忽略未知封套字段。三个固定输入修前均错误导出，修后全部拒绝且无证明目录。严格UTF-8解码增加重复键、非有限值、异常Unicode、深度/节点/字节限制；保存原始输入及解码身份。json-work/before-results.json、after-results.json记录输入摘要和命令。
+（b）HTTP入口同样存在重复键覆盖。修前新回归12失败/2通过；修后相关55通过。保留原RAG字段错误诊断契约，未删除断言。详见http-work/change-record.json及原始日志。
+（c）完整公开样例重发收到的challenge/载荷，旧KeySecrecy充分条件未覆盖这类安全输入重发，导致真实实例没有验签来源定理。现已证明：实际DY输入的pair投影重发只能暴露此前已有知识或允许的新fresh；用旧保密不变量和fresh ledger保持私钥不泄露。没有按变量名放宽，不允许从pk/sign内部抽取私钥。
+（d）新增VerificationOriginV6：同一实际规则、同一替换下，核对输入投影、成功验签守卫及精确登记Pk前提，证明前态知识已出现同消息/同私钥签名。Python只定位实际目标位置，闭合Lean实例再次检查。累计9条新命名定理、26个新规格见证。
+（e）新增bundle复核入口，重建实际见证和完整Lean文件，核对模型字节、源码/工具身份、执行状态及有序公理输出。重算哈希、伪造passed、跨候选、错类型、取消、超时与异常都不授予资格。独立最终审查发现lean_development.py未进bundle身份清单，已修复并加失败复现；外围首次快照本来已绑定此文件，第一次报告未取得最终接受。
+
+3. 实际候选与定理范围
+原样使用examples/lora-v7/request.json，原始SHA b76cc99ebe95c0337787a22bb4b48dad0d0ef2af7d91db5725670a54b6fd7810。实际需求、计划、IR、模型分别保存在actual-instance-final-v2/。未改源码需求、攻击者、目标或模型行为。Alice/Bob，重复fresh密钥登记，主动DY，无泄露；Bob创建并一次消费线性challenge状态，Alice对有序身份与challenge签名，Bob比较并验签后产生Commit。
+没有新增全局会话、并发或执行长度限制。泛型结论量化任意有限自定义核心运行；四步非空见证仅证明存在正常运行。
+最终实际实例审计34个声明，包含actualPrivateKeySecret0、actualVerificationOrigin0、actualOperationalExecutability。实例公理依赖为Classical.choice, Quot.sound, propext。没有sorry、admit或新自定义公理。
+已有源/目标核心运行和公式对应此次重编译通过；安全转移方向仍要求源行为被目标覆盖且公式解释对应。当前未证明官方语义连接，所以不能使用Tamarin结果直接推出源安全。
+
+4. 仍未闭合与准确blocker
+候选仍为 typed_signature_key_identity.concrete_refinement_unproved，discharged_blockers=[]，accepted=false。
+尚缺：JSON/schema/命名到形式结构的语义正确性；官方实际解析/展开、等式与sort、DY/Fr/In/Out、多重集重写、Equality restriction与公式解释的连接；签名输出到正确Running及Commit参数/先后/单射性的完整TargetSafe。
+原始公开输入是未确认开发草案，user_confirmed=false，independent fidelity=false。不能由助手或测试授予确认。Verified/等式跨状态能力及额外泄露/加密等通用边界未解除。
+逐项命题、证据、TCB和剩余引理见proof-obligations.json；关系见证据关系图.mmd；正负例分层及未执行真实攻击见negative-case-matrix.json。
+
+5. 当前最终验证
+Core：4713 passed, 62 subtests passed in 1372.50s (0:22:52)
+API：1083 passed, 1 skipped, 2 subtests passed in 943.35s (0:15:43)
+Search：171 passed, 12 subtests passed in 3.97s
+定向：117 passed in 158.46s (0:02:38)
+真实Lean正式构建及公理审计passed；正式V6规格构建passed；实际公开候选与CLI重新编译passed。API唯一跳过是原有显式授权的真实Tamarin集成实验（test_existing_review_handoff.py:216），没有新增skip/xfail。api-skip-audit.log单独核对了原因。
+各组存在重叠，不把定向与分组数量相加当独立案例数；subtests分开计。历史4622等数字未继承。
+开发阶段失败日志完整保留：NaN路径兼容、tuple/list规范编码、Lean显式构造类型、完整样例输入重发，以及最后adapter身份缺口；它们已对应修复，不删除失败记录。
+
+6. 实际Tamarin状态与资源
+已核对本机Tamarin1.12.0和Maude3.2.1版本及二进制SHA，并保存固定模型的两次调用计划。未执行协议实验，调用数0；内存限制探针失败：unsupported memory enforcement: guest hard address-space limit was not demonstrated。
+待办：先证明本机受控进程的硬内存隔离，再取得绑定该计划的新授权。预算2次，每次120秒、4GiB、1线程、输出1MiB；unknown/timeout/取消/反例/工具异常/身份变化即停止。只能通过受控run_bounded入口，不得直接绕过限制执行计划argv。工具身份验证不等于已证明官方实现正确或未修改官方发行字节。
+未启动服务器、模型推理、训练、付费调用、大型下载、系统迁移或部署。本轮没有前端修改，因此未运行前端构建。
+
+7. 可信边界与后续优先级
+Python JSON/schema/命名翻译/编码/独立检查与摘要、Lean内核/运行时、OS与文件系统、外部Tamarin/Maude及结果解释分别在TCB。Lean证明项、#eval、进程回执和哈希分别记录，不能互相替代。
+bundle只认证调用者独立提供的解码输入和四个核心文件，不认证额外原始JSON sidecar；保存报告不能复用为生产权威。编译timeout不含工具发现阶段；发现另限60秒且未接同一取消回调，此生命周期限制仍存在。
+下一步应先完成Running/Commit来源与线性fresh唯一性引理，随后逐项证明官方语义对应及JSON翻译正确性，并在资源门控与授权满足后执行同一候选目标性质。任何缺项继续阻断严格接受。
+
+精确命令及原始输出：*.command.json、对应*.log、复现命令.ps1。最终机器可读摘要：交付摘要.json。完整交付文件摘要：delivery-manifest.json。

@@ -1,0 +1,62 @@
+本轮完成：8 条新的完整探索配对；新增严格工具合格样本 0；完整原始协议家族配额抵扣 0。
+实际开始于 2026-10-21 23:45:44，跨日完成于 2026-10-22。不是 12,000 条目标完成报告。
+
+一、实际产出
+curated-state-disclosure-v1/exploratory-candidates.jsonl 有 8 条英文需求＋动作计划＋实际 RAG→完整 Tamarin 代码。
+它们分别覆盖 UE/RAN 状态、线性/持久资源和派生密钥/公开 nonce 字段，属于人工设计规格、助手整理的 KDF/状态泄露开发练习。
+生成方式为 canonical_compiler_reference，没有模型生成或人工审核。数据 human_reviewed=false，探索训练可用；严格训练、生产准入、完整原始协议等价和独立测试资格均未授予。
+逐行对照 v26 的 8,091 条实际训练消息，保守 alpha/let/配对结构摘要均不重复；不能据此声称语义等价判定或 8 个独立协议。
+原始设计、实际需求环境、投影、目标、独立核对、RAG 和 tokenizer 记录都在每例目录；未用确定性代码冒充 LoRA 输出。
+实际本地 tokenizer 总长度为 11,204–11,225，均小于 16,384。没有截断需求、计划或答案。
+8 例全部使用正常的真实允许检索，保存 16 份有/无 RAG 开发评测输入。14 个隔离来源、证明/分析/答案路径和祖先/别名排除继续生效。
+
+二、来源和范围
+原 5G Xn handover 模型启发了需求缺口：其 Session_key/Intermediate_key 泄露规则消费独立线性资源。
+本轮只解决显式状态字段泄露的表达能力。开发例使用 UEReady/RANReady 过程状态，不是把原模型的独立密钥资源翻译成这些状态。
+原模型独立密钥资源与角色状态共存、多资源原子输出、动态身份、Sec 信道抽象、NCC multiset、循环切换和条件泄露例外目标仍未完成。
+本批不能抵扣该完整家族的 500 条要求。来源路径和摘要在 source-provenance.json，不复制模型权重或改写历史文件。
+
+三、实际修复及前后证据
+1. before/request.json 中的 state_disclosures 在父副本被 requirement_plan.threat_unknown 拒绝，见 before/result.json。
+   新增私有能力 sylph-tr.state-disclosure/1.0，显式绑定状态 ID、字段和消费/读取方式。
+   requirement schema→环境导入→实际 semantic compilation→DSL 都检查或传递能力；直接 DSL 默认仍须显式启用。
+   泄露规则读取实际完整状态帧，保留 owner、字段顺序和 persistent；只 Out 指定字段。
+   线性规则不再产生该状态，持久事实保持持久。这里只核对单次规则的资源语义；其他协议规则可能再次产生相同项的事实，未证明全局唯一性或跨会话单次接受。
+2. 组合测试发现新增实现错误地把“公开 nonce”泄露当成密钥泄露：无泄露文本被误拒绝，正向密钥泄露声明被错误满足。
+   text-scope-before.log 保存最小复现；现在根据实际 key ID/derivation_ref 判断，展开和导入一致。实际源文本检查传入已校验密钥定义；无定义而无法判断时继续澄清。
+   公开 nonce 样例明确写 No key compromise，同时保留 nonce 状态披露规则，没有删除攻击者行为。
+   通用表述“The attacker cannot compromise keys”仍被旧文本分析器要求澄清；本轮没有擅自扩大其支持范围或将不确定描述视为安全。
+3. 独立检查器不调用生成器/展开器/DSL 编译器。它检查固定 8 例的源操作、原子顺序、所有目标规则、项、状态、事件、restriction、秘密目标及完整执行性引理。
+   检查器独立性用禁止调用替身验证。实际保存并拒绝了 96 个目标变体，包括换字段/owner/持久性、重新输出线性状态、删除泄露规则、删除执行性或秘密目标、弱化目标、额外 restriction 和 KDF 参数错序。
+   这是有限源/目标表面对应，不是 Lean 定理或官方 Tamarin 轨迹/安全性证明。
+
+四、身份与兼容
+HEAD: 311a60cabcee12de9cde1d55c8c3cdd07d4550f5。
+公开 src 的 451 个 Python 文件与本轮基线一致；全部用户修改、其他 chat 修改和旧证据保留。
+所有改造局限于本轮 frozen-runtime，7 个文件新增/变化见 runtime-source-delta.json。
+549 文件运行时摘要清单 SHA-256: edbc916ddb4255a8502a889576200180a742215fcb397d58dea5ed2bdab3ae58。
+父运行时 548 个文件逐一复核未变。实际模块导入来源检查没有混用公开或其他私有版本。
+新增能力继续产生 profile.state_disclosure unsupported；KDF 原有 refinement 阻断和旧 derived-key global reveal 拒绝仍保留。
+本批不是生产公共主链升级，没有将新副本资格迁移给旧样例或相反。
+
+五、测试和失败日志
+新能力、独立检查、文本组合共 51 项通过；与父版本受影响分组合计 212 项通过，7.15 秒。
+正式登记在本批 private-test-entrypoints.json，通过 run_private_regression.ps1 重放。这个入口只代表私有实验副本回归，不代表公开 Core/API/Search。
+state-tests-attempt1/2 记录测试初版把 parser source_span 当语义字段、误用异常显示文字匹配的失败；断言改为检查全部语义字段和异常 code，没有删掉关键校验。
+state-tests-attempt3 为 45 项通过；text-scope-before、state-tests-attempt4 保存发现的组合问题；state-tests-attempt5 为 51 项通过。
+delivery-verification-attempt1 保存日志编码判断错误；attempt2 成功核对 64 个样例绑定文件、96 个负例摘要、16 个评测输入及 JSON/JSONL。
+所有日志保留。未运行公开 Core/API/Search、真实 Lean、公理审计、Tamarin、模型推理、训练或服务器操作；也未授予任何相关成功资格。
+
+六、复现命令（仓库根目录，使用新的输出目录）
+& .\artifacts\training-dataset-completion-20261021-234544\run_private_regression.ps1
+默认回归输出进入 .local/regression-runs，不修改封存交付目录。
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261021-234544/collect_state_disclosure.py --output artifacts/NEW-STATE-DISCLOSURE-REPLAY
+该命令核对固定运行时、v26 数据身份，只加载本地 tokenizer，禁止神经模型加载，无训练或真实证明调用。实际耗时约 40 秒，依本机资源变化。
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261021-234544/verify_sealed.py
+不要重跑 prepare.py、integrate.py、fix_text_scope.py 或 register_and_freeze.py 去覆盖已经封存的副本；它们保留作为改造过程记录。
+
+七、共同进度及下一步
+lora 已发布 v26：8,091 条探索样本，其中本次 OpenID 新增 214；其完整 ZIP 和逐行核验已发布。本批 8 条尚未合并，不计入该数字。
+完整 24×500 仍未完成。探索变体数量不能代替完整家族配额，严格资格仍为 0。没有可靠的全量完成时间。
+下一步优先核对密钥专用资源、多状态原子产物和原协议条件目标，再冻结实际原协议计划；不能通过继续扩充这些小练习凑到 500。
+本轮没有启动新训练；旧 Adapter、检查点、loss 不改动。

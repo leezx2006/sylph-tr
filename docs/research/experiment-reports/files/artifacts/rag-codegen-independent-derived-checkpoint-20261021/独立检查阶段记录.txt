@@ -1,0 +1,11 @@
+第19轮独立检查与真实Lean阶段检查点。
+
+四份固定开发控制覆盖接收端重算/显式状态携带派生MAC密钥，以及根密钥无泄露/逐身份任意时刻泄露。先保存完整需求与动作计划，之后实际编译并按独立手写MSR参考核对完整规则、变量种类、原语、局部计算、所有事实/守卫、状态生命周期、完整步骤exists-trace和全部要求公式。不是一般v3解释器，也不是完整WPA2；不计家族容量或SFT样本。
+新哈希构造子有独立语法、代换、等式、攻击者构造规则和双向MSR映射。九个新基础模块全部重新真实Lean编译，未以旧不含hash的olean授权新代数。变量public/fresh/message排序、线性多重集、持久状态、根密钥来源和披露、MAC入参顺序、hash入参均保留。
+四份具体目标的闭合Lean对应实例通过；从实际代码删除hash根密钥输入、删除接受等式、把Pending改为可重复状态、删除已声明披露的四份数值负例均被真实decide-false拒绝。全部12份实际代码变异和2份源绑定变异被独立检查拒绝，29项局部回归通过，含禁止调用编译器的实测。
+实例的数值源/目标和Lean文本已从源请求与实际目标重新编码核对，命令/版本/退出状态/原始stdout/stderr/输入哈希完整保留。Lean actualSortedCheck不依赖axioms，有限轨迹对应定理的实际print axioms输出保留；这不是安全性质证明或Tamarin官方语义等价。
+
+六个未登记测试模块已加入正式Core组；manifest check通过。Core/API/Search及仓库规定Lean构建/审计仍在同一冻结源码的独立长跑中，本目录不包含会继续变化的日志，不声称整组通过。live run在../rag-codegen-independent-derived-20261021/registered-checks，exec session53511。已封存的上一轮985文件不回写。
+当前821完整候选记录、canonical ready188、旧开发训练80、开发配额60、严格生产合格0保持。本轮新增完整家族SFT0/合格0。下一步必须推广到真实源计划及WPA2全部9规则/13目标，补官方Tamarin、完整接受执行和各安全性质；不能把本轮四个控制改名充数。
+
+verify_delivery.py只读核验本封存证据。verify_instance_bindings.py从请求与实际模型复算编码，不再执行Lean。compile_foundation.py、build_controls.py、audit_mutations.py、run_instances.py保存重建入口；默认输出拒绝覆盖，复现到新的同级artifacts目录。源码/工具环境须匹配source-identity.json；source-snapshot/src保留执行依赖版本。source_allowlist是明确闭合控制范围，不能仅增加条目就认定支持新的协议结构。

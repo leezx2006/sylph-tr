@@ -1,0 +1,49 @@
+{
+  "finished_at": "2026-10-19T15:18:25.084787+08:00",
+  "scope": "requirement interpretation and diagnostics, partial checks, evidence/correction, HTTP and frontend presentation",
+  "confirmed_findings": 14,
+  "unbounded_exhaustiveness_claim": false,
+  "source_files_frozen": 881,
+  "snapshot_integrity_verified": true,
+  "changes_from_original_snapshot": [
+    "tests/integration/test_existing_review_handoff.py"
+  ],
+  "other_task_change_preserved": true,
+  "current_matches_rebound": true,
+  "production_modified_by_audit": false,
+  "model_calls_this_audit": 0,
+  "prover_calls_this_audit": 0,
+  "python_tests": {
+    "passed": 649,
+    "failed_in_final_bound_runs": 0,
+    "existing_opt_in_real_prover_skipped": 1,
+    "initial_run_passed": 455,
+    "initial_run_failed": 1,
+    "initial_run_skipped": 1,
+    "initial_failure": "source-evidence fixture corrected by another task; original bytes/log retained"
+  },
+  "frontend_tests": {
+    "passed": 76,
+    "failed": 0,
+    "skipped": 0,
+    "typecheck_lint_build_executed": false
+  },
+  "probes": {
+    "shapes": 231,
+    "uncaught_shape_exceptions": 0,
+    "semantic_pairs": 45,
+    "pairs_missing_single_diagnostics": 16,
+    "schema_stacking_cases": 6,
+    "source_compile_cases": 4,
+    "http_business_cases": 5
+  },
+  "risks_separate": [
+    "response amplification measured at 23.76x for a 135312-byte request view; no load or DoS claim"
+  ],
+  "research_limits": [
+    "no source entailment proof",
+    "no complete source DSL / official Tamarin refinement",
+    "no new real model repair or completed AutoSM18 experiment"
+  ],
+  "report": "问题清单.md"
+}

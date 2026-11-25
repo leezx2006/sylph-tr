@@ -1,0 +1,66 @@
+本轮目的：解锁完整 Signed-DH 来源所需的线性状态消费并归还能力。
+
+已实现
+1. 私有当前 v3 states[].linear_reentry 声明：
+   schema_version=sylph-tr.linear-state-reentry/1.0，policy=preserve_fields，
+   transition_ids 为 1..32 个不同的规则模板 ID。ID 不是会话身份或运行时变量。
+2. 仅支持非初始、非终止、非持久、非 nonce 池/密钥资源的普通线性状态。
+   必须存在一个外部创建模板。每个声明循环恰好先消费一次、再创建一次；
+   所有消费者都必须声明，不能偷偷引入结束消费、复制或额外状态。
+3. 存储字段保持原引用、原类型、原顺序、原局部绑定。接收、fresh、构造或
+   验证结果输出不能用同名覆盖旧字段。DSL 的实际入参、出参再次独立检查。
+4. 各替代循环恢复初始化器的共同证据帧，不能把某个循环内的比较或验证
+   传播为所有循环都满足的状态不变式。内部令牌不写成协议运行时事实。
+5. canonical 主链、DSL lowerer 和实际生成规则均执行，未建立平行生成器。
+   默认高层编译和直接 DSL 编译均不自动启用；明确的实验 opt-in 才可编译。
+6. refinement_policy 新增 linear_reentry.concrete_refinement_unproved，独立
+   kernel bridge 返回 profile.linear_reentry/unsupported。局部回执不授予训练、
+   真实工具、生产接受或完整 refinement 资格。
+
+支持边界
+- 规则模板数上限不是执行次数或会话数上限。实际规则仍可反复应用。
+- 控制例使用三个共同携带字段，已检查实际循环资源，并做 100 次有限资源
+  投影。起点假设已有一个可达状态；没有声称执行了完整握手或证明可达性。
+- 独立目标表面检查目前覆盖无 let 构造的控制循环；完整 Signed-DH 的 DH、
+  KDF、签名与传输加密构造尚未接入此检查，不能将该检查推广到整个协议。
+- 原有公式渲染器最多 64 个绑定变量。规模控制例的 2/8/16 模板成功，32
+  模板（67 个动作步骤）超出该预算，明确记录 unsupported，不算成功。
+- 成本是启用 tracemalloc 后的 Python 观测，不是 RSS、OS 硬限制或加速结论。
+
+完整原始 Signed-DH
+重新逐字节审计 12 条规则、7 项性质、0 条 restriction。四条传输规则均消费
+并归还同一条 7 字段线性状态；源规则、输入、输出、局部计算和事件均保留。
+当前完整配对仍缺：动态签名注册、peer-key 的不透明符号见证与访问区分、
+任意网络 DH 输入、两个不同 KDF 的代数映射、带 extract 的签名代数映射、
+全部原始事件及七项公式的连接。完整 v3 需求、动作计划和 canonical 目标
+仍未完成。不能把本文控制例命名为完整 Signed-DH，新增完整样本为 0。
+源公式中未要求的时间先后关系不能自行加上。泄露规则不能删除。
+
+复现（从 D:\sylph-tr，使用已有 .venv）
+本目录封存后，使用只读接收器，结果输出到一个新的外部工件目录：
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-084544/receive_linear_reentry.py --output artifacts/linear-reentry-receive-<新的时间戳>
+
+重新运行登记测试同样使用新的外部目录：
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-084544/run_tests.py --group targeted --output artifacts/linear-reentry-targeted-<新的时间戳>
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-084544/run_tests.py --group affected --output artifacts/linear-reentry-affected-<新的时间戳>
+
+原始执行日志、精确命令、JUnit 和模块来源在 targeted-*、affected-*、
+parent-failure-recheck、mutation-* 中。private-test-entrypoints.json 是本私有
+能力的正式登记；未将其伪装成公共生产 Core/API/Search 通过。
+
+修补可复现性
+patch-reconstruction/summary.json 记录从不可变父快照重新应用七个文件补丁、
+加上一个新模块后，与实际私有运行时字节一致。其余父文件单独核对摘要。
+默认 SignedChallenge 的实际模型、DSL 和 typed IR 与父快照完全一致。
+
+失败保留
+- 第一次控制例缺少新增消息/原子操作声明，已补齐明确输入，原始结果保留。
+- 第一次测试调用漏传 contract 的 protocol_id，已修正，未降低断言。
+- 第一次变异检查暴露列表/元组比较无效，已加强断言并抓住同一变异；变异
+  原始返回 0 的失败审计保留，不能把它称为已检出。
+- 显式 kernel guard 初次放在较晚的公式辅助路径；现已移到独立检查入口，
+  确认返回专属 unsupported 诊断，而非依赖其他扩展字段顺带阻断。
+- 已有 events 合同断言失败在父快照独立重新复现；断言未删除、未放宽。
+
+不进行服务器操作、模型加载、推理、训练、下载、原生证明或上传。保留
+所有旧工件、公共源码、Adapter、检查点和 loss。人工审核仍为 false。

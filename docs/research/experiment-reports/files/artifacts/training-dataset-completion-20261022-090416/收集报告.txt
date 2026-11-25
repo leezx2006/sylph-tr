@@ -1,0 +1,53 @@
+本轮交付三个保留全部目标的完整 SignedChallenge 变体候选，新增合格训练样本 0，
+新增完整 Signed-DH 配额 0。尚未完成 24 族各 500 条、合计 12,000 条目标。
+统一数据数量、逐族配额与缺口以本轮 family-board.json 的实际读取为准。
+
+实际修改
+在独立的私有运行时内接通动态签名注册、选择私钥/公钥视图、状态保存实例、
+后续直接使用实际实例的签名/验签，以及源 schema、环境导入、动作 schema、
+typed IR、canonical DSL、独立检查、RAG 和严格阻断。完整文件摘要及
+实际变更清单见 runtime-source-delta.json、runtime-changes.diff；公共 src 未采用。
+
+实际候选
+固定身份、动态身份、允许显式泄露三个变体均保存英文来源说明、完整当前 v3
+需求、完整动作计划、真实原子 RAG、完整 Tamarin 代码和检查记录。实际生成
+HostDerivedExecutability 与 InjectiveAgreement 两个 lemma，没有删掉目标。
+输入沿用正式 code_prompt/HostCodeContext 主链；实际本地 Qwen tokenizer
+统计三例总长分别 5613、5708、5724 token，输出预留 4096，总上下文 16384，
+未截断计划、需求、引用或代码。文件为 candidate-material，未冒充正式 train。
+
+独立与执行证据
+独立检查从实际源需求/计划和实际模型核对注册、状态字段、实际密钥操作数、
+消息、构造、事件、比较及目标公式；禁止生成器调用的替身回归已通过。
+另保存六种 Python 有限 MSR/DY 场景及原始绑定/状态/事件：后注册不替换已存
+实例、同身份错钥匙拒绝、错主体拒绝、无泄露不可伪造、显式泄露后的事件缺口、
+动态身份成功执行。两条完整控制例路径不是官方 Tamarin 执行性证明。
+同一祖先的三个变体不是三个独立协议家族，更不是完整 Signed-DH 模型。
+
+回归与修复前证据
+父 570 文件运行时明确拒绝新合同。已有 events 合同断言在父快照独立重新
+复现。新增 helper 曾使列表 key_ref 触发 TypeError，已修复，原失败断言及新增
+异常引用/结构测试均保留。RAG 曾丢失新注册表而产生 signing_view.orphan，已
+通过最小复现和完整宿主检索/提示链回归修复。最终精确结果在 summary.json，
+原始 stdout/stderr/JUnit、命令和模块来源在 targeted-final/affected-final。
+父基线初次因为 prepare 注入了子运行时而无效，保留日志；parent-recheck-v2
+重新绑定父目录并核查所有模块来源，才是有效基线，未将初次结果算通过。
+
+未完成和边界
+当前输出为 compiler_reference、candidate_only，eligible_for_training=false，
+human_reviewed=false，user_confirmed=false，split=unassigned，开发暴露明确。
+state_bound_signing_views.concrete_refinement_unproved 和独立内核 unsupported
+保留；哈希、字段核对、布尔结果和有限执行都没有获得正式证明或验收资格。
+Signed-DH 原始 12 规则、7 性质仍完整审计保留；peer-key 符号见证投影、自定义
+extract/verify2、独立 KDF、任意 DH 输入及七项公式仍需实际连接。未做真实
+Tamarin/Lean、模型推理、训练、下载、服务器操作或上传。
+
+交接与下一步
+私有源码、完整候选、RAG/实际 token、独立记录、精确 native 待执行清单和
+只读接收器交给 lora chat；这不是合并/训练授权，不改统一指针。候选尚不计
+24 族配额。继续优先完成实际 Signed-DH 主链，保留用户修改、旧证据、Adapter、
+检查点及所有 loss。复现命令和明确支持范围见 能力、边界与复现.txt。
+
+额外待修复：带连字符的 “no private-key compromise” 被现有威胁文本桥误报
+冲突，在父与当前均复现；pending-negation-repro 保存输入、命令和结果。
+这项既有诊断缺陷本轮未修，不计为成功，也未通过删除原断言隐藏。

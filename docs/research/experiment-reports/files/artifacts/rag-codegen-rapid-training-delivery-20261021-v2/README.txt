@@ -1,0 +1,15 @@
+7317 exploratory messages SFT training rows. Rapid wave added960: CDV460 + asymmetric nonce24+476. Registered family labels11 (scoped development profiles); auxiliary564. CDV500, fixed-principal NSL-scoped500. These are distinct plan/code variants of shared inspected source ancestors; no claim of500 independent protocols or full original standards.
+
+Train using dataset/train.jsonl; supervise only assistant output, using loss_boundaries.jsonl. System/user have exactly the actual code-generation prompt and two v3/action plans plus host RAG. Audit metadata are separate. Validation/test/formal-train are empty intentionally; all known variants belong to development/train.
+
+RAG conditions and actual Qwen2.5-Coder-7B tokenizer length statistics are in summary.json. The full-sequence max is15674, median12436, p9514733. No truncation of plans, goals or answers is permitted. Only complete reference units were removed for budget.
+
+4090 starting configuration suggestion: Qwen2.5-Coder-7B-Instruct revisionc03e6d358207e414f1eca0bb1891e29f1db0e242; QLoRA NF4 double quantization; bf16 on supported hardware; rank16 alpha32 dropout0.05; all linear projection modules; microbatch1, accumulation16; gradient checkpointing; FlashAttention2 if compatible; max_seq_length16384. Start with a10-step memory/time smoke test, then plan one epoch and assess development outputs before deciding further epochs. VRAM/time have NOT been measured; this package launches nothing. Do not silently truncate to4096/8192.
+
+Source runtimes are included as pinned snapshots for input-contract inspection: legacy540, CSR541, comparison545. Select runtime according to dataset/inference-contract.json. There is no public-source adoption or common-runtime full-corpus replay claim. No model weights, adapter overwrite or training runs. Runtime dependency installation remains a repository/environment task.
+
+Quality: each new row has actual typed compile, independent closed source/target correspondence, real host RAG and real tokenizer evidence. Original existing evidence/statuses are retained unchanged. Native Tamarin/Lean, full executability and individual security results remain not_checked for this wave. Strict/formal qualified0. Human review not performed. Full24-family x500 formal goal is incomplete.
+
+This is a complete training-data transfer, not a standalone full-audit archive. All full source models, per-case request/target/retrieval/command evidence, licenses and previous datasets stay in the repository and are bound by evidence-bindings.json, source_manifest.jsonl and manifests. A separate CDV460 delta ZIP contains its full per-case evidence.
+
+Optional quickstart-512.jsonl is a shorter-record stratified subset from11 registered development families for a first training/time test. Messages are unchanged complete originals; the512 are already included in7317, so do not concatenate both. See its index for actual token totals, assistant loss boundaries and selection bias. It is not a validation/test set or a measured24-hour training guarantee.

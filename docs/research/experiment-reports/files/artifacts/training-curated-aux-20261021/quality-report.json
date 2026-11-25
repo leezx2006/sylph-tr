@@ -1,0 +1,106 @@
+{
+  "utc": "2026-10-21T06:04:42.831588+00:00",
+  "policy": "assistant_curated_exploratory",
+  "auxiliary": {
+    "input_current_v3_requests": 540,
+    "selected": 533,
+    "pending": 7,
+    "registered_family_quota": 0,
+    "authored_ancestor_groups": 1,
+    "source_cohorts": 2,
+    "coarse_structure_groups": 176,
+    "source_files_not_independent_protocols": true
+  },
+  "merged_trainable": {
+    "root": "artifacts/training-curated-merged-20261021-v3",
+    "train": 854,
+    "validation": 0,
+    "test": 0,
+    "by_family": {
+      "iso9798-3-4-signature-challenge": 84,
+      "iso9798-4-4-mac-challenge": 84,
+      "signed-challenge-two-flight-authored": 20,
+      "signed-one-pass-authentication": 81,
+      "iso9798-2-4-aead-challenge": 34,
+      "signed-challenge-development": 533,
+      "signed-diffie-hellman": 18
+    },
+    "parent_complete_messages": 856,
+    "known_inconsistent_descriptions_excluded": 2,
+    "exclusion_file": "exclusions.jsonl",
+    "train_sha256": "84fcccba7110daf95ed2952ec96b8c9a7cc873aa391e809f9ba5a1d0f88352c3",
+    "manifest_sha256": "08bb879394c97a3e29597c10e01386cd8dfa1f107e57cebec095b44582d9d633"
+  },
+  "lengths": {
+    "input_tokens": {
+      "min": 1402,
+      "median": 11932,
+      "p95": 12265,
+      "max": 12288
+    },
+    "answer_tokens": {
+      "min": 647,
+      "median": 1523,
+      "p95": 2865,
+      "max": 3527
+    },
+    "total_tokens": {
+      "min": 2171,
+      "median": 13007,
+      "p95": 14911,
+      "max": 15674
+    }
+  },
+  "rag_conditions": {
+    "normal": 606,
+    "controlled_redundancy": 165,
+    "controlled_empty": 83
+  },
+  "actual_tokenizer": "Qwen2.5-Coder-7B-Instruct@c03e6d358207e414f1eca0bb1891e29f1db0e242",
+  "whole_reference_omissions_aux": 949,
+  "quality": {
+    "aux_independent_source_target_passes": 533,
+    "aux_retokenized": 533,
+    "merged_parent_retokenized": 856,
+    "selected_854_messages_identical_to_retokenized_parent": true,
+    "curation_not_security_proof": true,
+    "human_reviewed": false,
+    "full_standard_family_500_completion_claim": false,
+    "independent_test_claim": false,
+    "known_source_hashes_excluded": 14,
+    "retrieval_strategy": "actual frozen parent-cohort policies; global unified re-retrieval remains pending"
+  },
+  "changes": {
+    "new_model_calls": 0,
+    "new_training_runs": 0,
+    "new_lean_calls": 0,
+    "new_tamarin_calls": 0,
+    "server_probes": 0
+  },
+  "replay": {
+    "library_inputs_preserved": 537,
+    "one_case_request_environment_target_and_messages_byte_equal": true,
+    "first_attempt": "tool identity wrappers absent; preserved diagnostic, then copied three runtime identity assets; no proof calls"
+  },
+  "gpu_plan": {
+    "hardware": "RTX4090 24GB",
+    "method": "QLoRA NF4 double quantization, bf16, FlashAttention2, gradient checkpointing",
+    "micro_batch": 1,
+    "gradient_accumulation": 16,
+    "max_sequence_length": 16384,
+    "packing": false,
+    "loss": "assistant only",
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "learning_rate": 0.0001,
+    "memory_measurement": "not_performed; capacity must be measured",
+    "if_memory_insufficient": "reduce complete RAG references through the shared contract and rebuild data; never truncate plans or targets"
+  },
+  "remaining": [
+    "24 registered families each 500 useful distinct pairs not achieved",
+    "architecture preparing corrected full SignedDH batch; replace existing 18, do not blindly add counts",
+    "WPA2 four-flight/PTK authored scoped batch still to build",
+    "unified final retrieval configuration and independent evaluation sources",
+    "formal repository regressions after source-contract fixes are separate from this immutable data release"
+  ]
+}

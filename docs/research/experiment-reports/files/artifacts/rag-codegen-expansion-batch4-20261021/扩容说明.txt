@@ -1,0 +1,18 @@
+第四批扩容及跨 chat 合并（目标第17轮）
+
+本批72份明确作者设计中70份通过schema/类型/引用、独立源/目标和真实Lean；2份after_commit威胁合同不支持，保留pending。
+70份完整候选：签名24、MAC24、单消息签名22。每条在分区/RAG前执行计划alpha和实际代码let/pair右结合语法糖/一致改名去重，均不同于既有733目标记录；不声称一般语义等价判定。
+MAC新增独立方向AB/BA密钥、选择性密钥泄露及状态交互；其余包含单方泄露、可复用准备状态和收到的嵌套签名票据等明确规格。来源核心和改动逐条保存，full_standard_conformance=false。
+70次真实Lean首次执行，70通过；保留探针、命令、退出码、原始流和绑定报告。有限检查范围不是官方Tamarin安全证明。12份实际代码错误变异均被拒绝，不能冒充攻击反例。
+RAG按新冻结宿主来源排除策略实际检索：49正常、14受控冗余、7空。57公开单元中本策略允许7个，32个已知关联document_id均排除。查询只读计划，最终预算后参考逐条检查；旧批次策略保留，最终统一策略重检索待做。
+本批token中位13685、P95 14082、最大14146；答案最大1959，整条删除参考48个。需求、安全目标与代码未截断。4090显存仍未实测。
+
+架构18条AEAD候选已实际核验1400文件、与本批70及历史733目标再去重、当前重编译18份均逐字节一致。16条独立AEAD关系/2条泄露例外仍不支持，Lean/Tamarin=0，单列needs_independent_support，未加入ready_for_tamarin或训练。
+完整候选链记录733+70+18=821；这是历史记录链计数，不是821个已证明独立协议或合格样本。当前合并待处理完整记录208，其中188条独立+Lean通过待Tamarin，18条新AEAD待独立支持，另2条为上一批保留的其他待处理完整候选。
+combined/train.jsonl保留历史80条开发训练数据，家族配额60不变；新增合格0，严格生产合格0，validation/test=0。所有新案例均已查看的开发分区，不申请未见测试资格。
+本轮0服务器连接探测、0Tamarin、0模型调用/训练；完整执行及每项安全性质仍待真实工具检查。人工前置条件按用户豁免，human_reviewed=false，自动门槛保留。
+12/12新分工及提示词已保存并实际发送架构chat；历史源码修改、实验、Adapter/loss继续保留。
+
+目录：dataset/原始构建；recorded-lean/真实内核证据；delivery/本批70；external-aead-import/18待支持；combined/工作队列；selection/和selection_pending/保留设计检查；retrieval-policy-audit.json核对实际参考；key-semantic-mutations/实际代码反例。
+复现使用.venv/Scripts/python.exe -X utf8：select_cases.py -> build_batch.py build --output 新目录 --per-family 24 -> record_lean.py -> audit_batch.py -> import_architecture.py -> prepare_remote.py --suffix=-lf -> finalize.py。固定写入入口拒绝覆盖，需在新的同级目录复制脚本及固定输入后重建。远端包仅生成未执行，import_results.py须有真实日志才准入。
+tools/evaluate.py提供相同模型/输入有无RAG评测，编译器参考单独归因，当前无真实模型评测。最终24族各500、独立测试、共同RAG策略发布、全量工具验收和训练均未完成。

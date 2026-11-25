@@ -1,0 +1,230 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>修复模块问题审计与执行提示词</title><style>body{max-width:1200px;margin:30px auto;padding:18px;font:16px/1.85 system-ui;color:#24384a}table{width:100%;border-collapse:collapse;margin:20px 0}td,th{border:1px solid #d7e1e8;padding:10px;text-align:left;vertical-align:top}th,.lead{background:#eef5f8}.lead{padding:18px}details{padding:14px;border:1px solid #d7e1e8;margin:16px 0}a{color:#236b8b}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:15px;background:#f4f7f9}textarea{width:100%;height:420px;font:14px/1.6 monospace;box-sizing:border-box}button{padding:10px;margin:10px 0}</style>
+<h1>需求解译修复模块：问题审计与修复提示词</h1>
+<p class="lead">本次在需求解译草稿修复路径中定位 26 项问题、策略不足和边界。三个 P0 是必要内容删减、已知签名载荷置空、错误密码覆盖。完整清单区分代码缺陷、能力限制和实验验证缺口；不宣称穷尽整个项目所有修复子系统的潜在错误。</p>
+<p>P0 表示本次内容质量修复的优先级。这些待审提案没有获得人工确认、独立保真或安全证明，不能把内容缺陷描述为已绕过这些准入环节。</p>
+<p>当前六个关键文件与实验快照相同。现有 60 个相关测试通过；离线 7 个探针、14 次已发布语义变更重放确认额外问题；5 个有内容问题的变更轮次已回存。本次没有真实模型调用，没有修改生产修复器或旧实验数据。</p>
+<p>完整、可直接执行的修复提示词 · 完整问题 JSON · 离线证据 · 测试记录</p>
+<h2>问题索引</h2><table><tr><th>ID / 优先级</th><th>类别</th><th>问题</th></tr>
+<tr><td><a href="#A01">A01 / P0</a></td><td>实证缺陷</td><td>有效引文可绕过必要载荷的保留检查</td></tr>
+<tr><td><a href="#A02">A02 / P0</a></td><td>实证缺陷</td><td>已知签名载荷可清空成 null 并发布</td></tr>
+<tr><td><a href="#A03">A03 / P0</a></td><td>实证缺陷</td><td>错误引用和密码覆盖的内容检查不足</td></tr>
+<tr><td><a href="#A04">A04 / P1</a></td><td>实证缺陷</td><td>空壳密码关系被作为推进和完成处理</td></tr>
+<tr><td><a href="#A05">A05 / P1</a></td><td>策略不足</td><td>角色到身份值及内部名称的修复路径不完整</td></tr>
+<tr><td><a href="#A06">A06 / P1</a></td><td>实证缺陷</td><td>密码输出、接收、比较和目标引用缺少整链一致性修复</td></tr>
+<tr><td><a href="#A07">A07 / P1</a></td><td>策略不足</td><td>字段范围缺少完成修复所需的依赖闭包</td></tr>
+<tr><td><a href="#A08">A08 / P1</a></td><td>实证缺陷</td><td>未改值的补丁也会永久占用完成状态</td></tr>
+<tr><td><a href="#A09">A09 / P1</a></td><td>实证缺陷</td><td>字段一旦处理就退出，部分关系难以继续补全</td></tr>
+<tr><td><a href="#A10">A10 / P1</a></td><td>实证缺陷</td><td>元数据也被要求提供新的事实引文</td></tr>
+<tr><td><a href="#A11">A11 / P1</a></td><td>策略不足</td><td>无关补丁共用一包原子事务，阻塞有效工作</td></tr>
+<tr><td><a href="#A12">A12 / P1</a></td><td>实证缺陷</td><td>遗漏空集合键会关闭原本支持的追加入口</td></tr>
+<tr><td><a href="#A13">A13 / P1</a></td><td>实证缺陷</td><td>结构候选被拒后没有反馈真正的补丁</td></tr>
+<tr><td><a href="#A14">A14 / P1</a></td><td>实证缺陷</td><td>反馈前八条常是旧提示，真正的新冲突被遗漏</td></tr>
+<tr><td><a href="#A15">A15 / P1</a></td><td>策略不足</td><td>重复和推进指纹没有区分语义与表示变化</td></tr>
+<tr><td><a href="#A16">A16 / P1</a></td><td>策略不足</td><td>案例查询主要由范围组名推导，缺少具体故障特征</td></tr>
+<tr><td><a href="#A17">A17 / P2</a></td><td>策略不足</td><td>检索没有拒选与完整适用性契约</td></tr>
+<tr><td><a href="#A18">A18 / P1</a></td><td>实证缺陷</td><td>内容有问题的补丁可回存为可检索案例</td></tr>
+<tr><td><a href="#A19">A19 / P1</a></td><td>策略不足</td><td>上下文只有局部字符预算，整请求仍很大</td></tr>
+<tr><td><a href="#A20">A20 / P1</a></td><td>实证缺陷</td><td>案例上下文未进入通用证据适配器</td></tr>
+<tr><td><a href="#A21">A21 / P1</a></td><td>能力边界</td><td>提供方格式错误、余额失败与可恢复工作缺少细分</td></tr>
+<tr><td><a href="#A22">A22 / P2</a></td><td>策略不足</td><td>运行原因和界面不足以解释修复质量</td></tr>
+<tr><td><a href="#A23">A23 / P1</a></td><td>验证缺口</td><td>测试充分覆盖控制流程，缺少真实语义回退反例</td></tr>
+<tr><td><a href="#L01">L01 / P1</a></td><td>能力边界</td><td>当前 IR 的密码原语能力限制修复上限</td></tr>
+<tr><td><a href="#L02">L02 / P2</a></td><td>能力边界</td><td>修复入口依赖可编辑的类型化草稿</td></tr>
+<tr><td><a href="#L03">L03 / P1</a></td><td>验证缺口</td><td>当前实验只能评价整套冷启动策略的表现</td></tr>
+</table><h2>逐项证据与验收</h2>
+<details id="A01"><summary>A01 · P0 · 有效引文可绕过必要载荷的保留检查</summary>
+<p><b>问题：</b>case_guided 的 proposed(address) 只看补丁有引文和 proposed 标记；非空替换列表由此可以移除已有成员。原文中的身份、签名、会话密钥被删除后仍可能发布待审结果。出处检查不能提供这种语义删减许可。</p><p><b>证据：</b>Otway–Rees r01/r03、Yahalom r03、SigFox r01/r02、X.509 r03 的实际差异；离线重放仍被当前门禁接受。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/review_auto_repair.py">review_auto_repair.py:168</a> · <a href="../../../../../../src/sylph_tr/requirements/review_auto_repair.py">review_auto_repair.py:204</a></p>
+<p><b>修复方向：</b>以源文中的发送、保护和核验义务及可审计变换检查替代“有引文即可删除”。保留内容在正确的加密/签名和发送路径中的含义，不机械保留错误的旧字符串。</p><p><b>验收：</b>阻止删除 A/B、kab、sig 及密文改明文；允许把原先错误但已声明的载荷替换为正确载荷。</p></details>
+<details id="A02"><summary>A02 · P0 · 已知签名载荷可清空成 null 并发布</summary>
+<p><b>问题：</b>新增 needs_clarification 被全部排除在新冲突门禁之外；标量没有与非空列表相同的退化约束。已明确 message_ref 改成 null 可以成为 proposed。</p><p><b>证据：</b>offline-probes.json clear_known_message_ref：authentications/AliceAuthentication/message_ref 从 auth_transcript 改为 null 后发布。清空 evidence_ref 的反例被拒，不能把所有字段都描述为可绕过。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/review_auto_repair.py">review_auto_repair.py:216</a> · <a href="../../../../../../src/sylph_tr/requirements/review_auto_repair.py">review_auto_repair.py:222</a> · <a href="../../../../../../src/sylph_tr/requirements/requirement_review_correction.py">requirement_review_correction.py:308</a></p>
+<p><b>修复方向：</b>区分源文确有不确定性的修订与把已知事实降为未知；精确分类新增澄清原因，保留不完整建议但不将信息丢失算推进。</p><p><b>验收：</b>该最小例子不能再作为有效修复推进；正确的信息纠正仍可执行，不得全局禁止 null。</p></details>
+<details id="A03"><summary>A03 · P0 · 错误引用和密码覆盖的内容检查不足</summary>
+<p><b>问题：</b>引用存在、附有真实引文或诊断减少，不足以验证它是否为正确的签名对象、哈希输入或受保护载荷。</p><p><b>证据：</b>EDHOC r02 新哈希遗漏输入；SigFox r02 签名对象改成 na 且发送明文；X.509 r03 把密文引用换为 encData。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/review_auto_repair.py">review_auto_repair.py:158</a> · <a href="../../../../../../src/sylph_tr/requirements/repair_cases.py">repair_cases.py:27</a> · <a href="../../../../../../src/sylph_tr/requirements/requirement_semantic_plan.py">requirement_semantic_plan.py:109</a></p>
+<p><b>修复方向：</b>生成类型化语义差异与源文保护层/输入项检查；在支持范围内核对完整输入和连接，不能把字符串存在当内容正确。</p><p><b>验收：</b>对三种错误均给出具体违反项；有用的 KEMTLS Finished 局部修复保留。</p></details>
+<details id="A04"><summary>A04 · P1 · 空壳密码关系被作为推进和完成处理</summary>
+<p><b>问题：</b>部分草稿允许空字段是合理设计，但新关系的密钥、密文、解密输出为空且 message_ref 指向网络消息时，仍可能被发布、完成和回存。需要把不完整提案与义务修复分开。</p><p><b>证据：</b>NSPK r02/r03、Woo–Lam r03 以及 Otway–Rees r01 的关系；A02 所用新澄清豁免也放过大量新缺口。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/structured_requirement_review.py">structured_requirement_review.py:41</a> · <a href="../../../../../../src/sylph_tr/requirements/review_auto_repair.py">review_auto_repair.py:216</a> · <a href="../../../../../../src/sylph_tr/runtime/api/runtime_requirement_repair.py">runtime_requirement_repair.py:404</a></p>
+<p><b>修复方向：</b>保留有用部分输出供审阅，增加完整连接义务和进度类别；不完整关系继续修复，不进入语义成功或可用语义案例。</p><p><b>验收：</b>追加有意义但未接通的关系被标为 incomplete，不能显示为该工作项已解决。</p></details>
+<details id="A05"><summary>A05 · P1 · 角色到身份值及内部名称的修复路径不完整</summary>
+<p><b>问题：</b>角色和消息中的身份数据需要区分；当前草稿可同时有角色 A 和“引用未声明 A”。在没有补身份值的工作项里，模型通过删 A/B 减少错误。</p><p><b>证据：</b>Yahalom r03、Otway–Rees r01/r03 初稿的 references undeclared A/B 与后续删除；实验字段优先级通常未包含 base_values 追加。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/structured_requirement_review.py">structured_requirement_review.py:35</a> · <a href="../../../../../../src/sylph_tr/requirements/requirement_review_correction.py">requirement_review_correction.py:42</a> · <a href="../../../../../../tools/evaluation/run_autosm18_case_repair.py">run_autosm18_case_repair.py:142</a></p>
+<p><b>修复方向：</b>对源文明示的身份发送建立可审计的角色/身份值映射和内部命名修复；表示选择与公开知识、初始化事实分开。</p><p><b>验收：</b>A/B 保留在正确消息中，不要求作者命名内部 ID，也不擅自增加公开知识假设。</p></details>
+<details id="A06"><summary>A06 · P1 · 密码输出、接收、比较和目标引用缺少整链一致性修复</summary>
+<p><b>问题：</b>只修一处引用不能修复所有消费者；消息 ID、数据值、签名证据、验证结果和本地/收到实例应明确区分。不能仅凭同名比较断言错误，也不能把同名填回算已完成。</p><p><b>证据：</b>KEMTLS r02 的接受条件已改为 ServerFinishedMAC_Verified，但 security_intents 仍为 ServerFinishedMACVerified；NSPK、Woo–Lam 的本地/收到 nonce 仍未完整绑定。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/review_dependencies.py">review_dependencies.py:36</a> · <a href="../../../../../../src/sylph_tr/runtime/api/runtime_requirement_repair.py">runtime_requirement_repair.py:332</a></p>
+<p><b>修复方向：</b>围绕实际产生者/消费者做一致性工作项；生成者与转发者分开，收到实例与本地预期值按消息和角色实例区分。</p><p><b>验收：</b>修正别名时更新所有获准消费者；转发不被改成重新加密；同名实例有可检查的来源绑定。</p></details>
+<details id="A07"><summary>A07 · P1 · 字段范围缺少完成修复所需的依赖闭包</summary>
+<p><b>问题：</b>API 固定最多 16 个字段；实验按消息等字段排序选范围，没有确保声明、关系、发送、验证消费者在同一可完成工作项内。</p><p><b>证据：</b>selected-targets.json 与 KEMTLS 残留目标引用、身份值缺少追加范围；这是修复范围和实验选择的共同限制。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/requirement_review_correction.py">requirement_review_correction.py:114</a> · <a href="../../../../../../src/sylph_tr/runtime/api/runtime_requirement_repair.py">runtime_requirement_repair.py:194</a> · <a href="../../../../../../tools/evaluation/run_autosm18_case_repair.py">run_autosm18_case_repair.py:142</a></p>
+<p><b>修复方向：</b>启动前规划有界的依赖工作项并展示范围；超范围则明确所需字段或拆成后续项，不能运行中擅自扩权。</p><p><b>验收：</b>同一次修复能更新必要声明和消费者；与该义务无关的已确认内容保持不变。</p></details>
+<details id="A08"><summary>A08 · P1 · 未改值的补丁也会永久占用完成状态</summary>
+<p><b>问题：</b>completed_proposal_targets 加入所有 correction_audit 的 target，不检查前后值是否相同。</p><p><b>证据：</b>SSH r02 首轮五个语义 no-op 被列为 completed，第二轮从允许目标中消失。offline-probes.json 已复核。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/runtime/api/runtime_requirement_repair.py">runtime_requirement_repair.py:404</a> · <a href="../../../../../../src/sylph_tr/runtime/api/runtime_requirement_repair.py">runtime_requirement_repair.py:332</a></p>
+<p><b>修复方向：</b>分别记语义修改、证据修改与 no-op；完成由义务满足决定。</p><p><b>验收：</b>混合了引文修复的 no-op 不妨碍之后真正修复该字段；引文改善仍被如实记录。</p></details>
+<details id="A09"><summary>A09 · P1 · 字段一旦处理就退出，部分关系难以继续补全</summary>
+<p><b>问题：</b>除 no-op 外，真实但部分的修改也被一次性标记完成；追加的关系字段不在原固定授权列表内，剩余轮次无法逐步完善。</p><p><b>证据：</b>NSPK 空密文关系、Woo–Lam 空共享密钥连接与 terminal human_review_required；控制器按触及 target 排除后续操作。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/runtime/api/runtime_requirement_repair.py">runtime_requirement_repair.py:259</a> · <a href="../../../../../../src/sylph_tr/runtime/api/runtime_requirement_repair.py">runtime_requirement_repair.py:404</a> · <a href="../../../../../../src/sylph_tr/requirements/requirement_review_correction.py">requirement_review_correction.py:101</a></p>
+<p><b>修复方向：</b>以工作项剩余义务管理多轮；为新增对象建立在既有授权内可审计的后续编辑机制。</p><p><b>验收：</b>第一轮部分关系能在原预算内继续接通；不允许借新增关系编辑无关字段。</p></details>
+<details id="A10"><summary>A10 · P1 · 元数据也被要求提供新的事实引文</summary>
+<p><b>问题：</b>apply_correction 在区分操作类型之前对每个 patch 强制非空新引文，内部地址/问题 target 重定向也受同一规则。</p><p><b>证据：</b>合并后的新版 61 轮引文类拒绝中，46 轮缺新引文的项目只涉及 issues/provenance 元数据。不能据此认定其余补丁一定正确。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/requirement_review_correction.py">requirement_review_correction.py:293</a> · <a href="../../../../../../src/sylph_tr/requirements/requirement_review_correction.py">requirement_review_correction.py:296</a> · <a href="../../../../../../src/sylph_tr/runtime/api/runtime_clarification.py">runtime_clarification.py:470</a></p>
+<p><b>修复方向：</b>宿主确定性处理可验证地址/空白；元数据用自己的可核对前提，事实修改继续有源文依据。</p><p><b>验收：</b>元数据无需制造事实引文；伪造、错误位置及事实变更仍被拒绝或明确标为未核实。</p></details>
+<details id="A11"><summary>A11 · P1 · 无关补丁共用一包原子事务，阻塞有效工作</summary>
+<p><b>问题：</b>任一 patch 的 schema/引文错误会使全部事务失败；规划层没有区分独立元数据与应一起修复的密码依赖项。原子性本身应保留在相关事务内。</p><p><b>证据：</b>NSPK r02 首轮 issues/4/target 无引文，使同包其他修改一并失败；元数据拒绝在实验中反复出现。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/requirement_review_correction.py">requirement_review_correction.py:253</a> · <a href="../../../../../../src/sylph_tr/runtime/api/runtime_requirement_repair.py">runtime_requirement_repair.py:352</a></p>
+<p><b>修复方向：</b>规划独立事务；元数据可单独处理，密码生成/发送/验证链保持原子提交。</p><p><b>验收：</b>独立坏元数据不回滚另一独立好事务；相关密码链不会被拆成有误的半成品。</p></details>
+<details id="A12"><summary>A12 · P1 · 遗漏空集合键会关闭原本支持的追加入口</summary>
+<p><b>问题：</b>correction_fields 只为 plan 中已有的 group 广告 append_rows；可选 encryptions 缺键和空数组行为不同。</p><p><b>证据：</b>offline-probes.json：缺 encryptions 时无追加入口，加空数组后有；正式实验前对此做过共同准备适配，生产逻辑仍如此。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/requirement_review_correction.py">requirement_review_correction.py:70</a></p>
+<p><b>修复方向：</b>按实际 schema 对可选集合提供确定性的空槽规范化，保存前后及哈希，不创造协议事实。</p><p><b>验收：</b>缺键和空集合具有相同可用操作，历史生产失败不被重记成功。</p></details>
+<details id="A13"><summary>A13 · P1 · 结构候选被拒后没有反馈真正的补丁</summary>
+<p><b>问题：</b>feedback_context 只取 child.failed_patch；通过 apply_correction 后再被 validate_transition 拒绝的候选，修改在 correction_audit 中，failed_patch 通常不存在。</p><p><b>证据：</b>Example r02 首轮 new_conflict 的 previous_failure.rejected_patch=null；离线探针确认。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/repair_cases.py">repair_cases.py:198</a> · <a href="../../../../../../src/sylph_tr/requirements/repair_cases.py">repair_cases.py:207</a></p>
+<p><b>修复方向：</b>按本轮父子 audit 差量构造被拒修改的目标、前后值、操作和依据，绑定父版本。</p><p><b>验收：</b>typed rejection 与 schema rejection 都反馈实际尝试，不能混入旧轮次补丁。</p></details>
+<details id="A14"><summary>A14 · P1 · 反馈前八条常是旧提示，真正的新冲突被遗漏</summary>
+<p><b>问题：</b>反馈按 child.issues 的顺序切前八条，未计算本次门禁引入/保留的真实违反项。</p><p><b>证据：</b>Example r02 的 duplicate_value 不在反馈中，实际送出的八条主要是旧 source_evidence/model_question；probe 已确认。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/repair_cases.py">repair_cases.py:206</a> · <a href="../../../../../../src/sylph_tr/requirements/review_auto_repair.py">review_auto_repair.py:211</a></p>
+<p><b>修复方向：</b>返回稳定、结构化的本次拒绝原因和最小相关上下文，优先新问题再旧问题，明确遗漏。</p><p><b>验收：</b>引入重复值、重复 ID、签名覆盖丢失等都能在下一轮看到具体目标与原因。</p></details>
+<details id="A15"><summary>A15 · P1 · 重复和推进指纹没有区分语义与表示变化</summary>
+<p><b>问题：</b>candidate_key 包含 proposal/引文；patch 指纹包含引文及 patch 顺序。仅改排版或引文可能避开语义重复检测；失败后仍对同一大范围、同一类案例重试。</p><p><b>证据：</b>新版 142 轮中多次重复与格式修复；代码只有完全相同候选/补丁指纹与一次触及 target 的完成状态。不是所有元数据变化都无用。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/review_auto_repair.py">review_auto_repair.py:28</a> · <a href="../../../../../../src/sylph_tr/runtime/api/runtime_requirement_repair.py">runtime_requirement_repair.py:366</a> · <a href="../../../../../../src/sylph_tr/requirements/repair_cases.py">repair_cases.py:150</a></p>
+<p><b>修复方向：</b>独立语义、元数据和规范化指纹；按工作项记录诊断与义务推进，允许真实证据修正，约束实质重复。</p><p><b>验收：</b>改引文顺序不会掩盖重复语义；有用引文修正不会被错误地当循环阻断。</p></details>
+<details id="A16"><summary>A16 · P1 · 案例查询主要由范围组名推导，缺少具体故障特征</summary>
+<p><b>问题：</b>features 把消息组直接归为 payload、密码组归为 crypto，所有 message_ref 又归为 signature_coverage；没有充分利用新违反项、值类型和输入输出义务。</p><p><b>证据：</b>合并正式比较的 142 轮只选中 generic-crypto 102 次、generic-missing_relation 40 次；这不是八类案例均得到有效检验。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/repair_cases.py">repair_cases.py:55</a> · <a href="../../../../../../src/sylph_tr/requirements/repair_cases.py">repair_cases.py:91</a></p>
+<p><b>修复方向：</b>按具体失败工作项、操作类型、命名空间、保护层和依赖故障检索，保存归类依据。</p><p><b>验收：</b>引用、签名覆盖、转发、嵌套、元数据等变体可选到适用策略，不能仅按组名命中。</p></details>
+<details id="A17"><summary>A17 · P2 · 检索没有拒选与完整适用性契约</summary>
+<p><b>问题：</b>即使相似度为零仍选第一条；未显式过滤 schema/格式/能力前提。family 只去 AutoSM 前缀和标点，同族别名隔离能力有限；本次没有观察到跨族泄漏。</p><p><b>证据：</b>零相似案例仍被选中的离线探针；family()、retrieve_case() 代码。通用 missing_relation 示例通过当前 schema，不能宣称示例格式无效。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/repair_cases.py">repair_cases.py:51</a> · <a href="../../../../../../src/sylph_tr/requirements/repair_cases.py">repair_cases.py:101</a> · <a href="../../../../../../src/sylph_tr/requirements/repair_cases.py">repair_cases.py:44</a></p>
+<p><b>修复方向：</b>提供不选案例/最低适用门槛、版本与类型前提、质量状态、明确协议族标识及保守隔离。</p><p><b>验收：</b>不适用案例不进入提示；同族/同源排除保持有效，阈值不能为命中率硬调。</p></details>
+<details id="A18"><summary>A18 · P1 · 内容有问题的补丁可回存为可检索案例</summary>
+<p><b>问题：</b>retain_case 仅要求 checks.resolved 非空与大小合限；标为 advisory/not certified 后仍会进入一般案例检索。标注不是质量准入。</p><p><b>证据：</b>五个明确有内容问题的修改轮次实际回存：Yahalom r03/2、Otway r01/3、SigFox r02/1、X.509 r03/1、Otway r03/1。实验案例库隔离，未观测跨样本污染。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/repair_cases.py">repair_cases.py:120</a> · <a href="../../../../../../src/sylph_tr/requirements/repair_cases.py">repair_cases.py:111</a></p>
+<p><b>修复方向：</b>区分隔离候选、元数据案例、具备必要内容检查的语义案例；回退/不完整候选保留审计但不默认供语义检索。</p><p><b>验收：</b>这五例不能成为默认语义经验；确定性的引文规范化可按元数据用途复用。</p></details>
+<details id="A19"><summary>A19 · P1 · 上下文只有局部字符预算，整请求仍很大</summary>
+<p><b>问题：</b>dependency_context 有 24k 字符上限，feedback 有 12k，但请求另含全部 issues、provenance、editable schema 和完整源文，没有统一总预算。</p><p><b>证据：</b>原运行新版提示 token 中位数 43,602；完整比较新版 142 次/6,622,152 tokens，对照 54 次/2,205,199 tokens。无法单独归因给某一组件。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/requirement_review_correction.py">requirement_review_correction.py:114</a> · <a href="../../../../../../src/sylph_tr/runtime/api/runtime_clarification.py">runtime_clarification.py:457</a> · <a href="../../../../../../src/sylph_tr/runtime/api/runtime_clarification.py">runtime_clarification.py:485</a></p>
+<p><b>修复方向：</b>整请求预算统一覆盖必要源文、对象、schema、案例和失败；去重复、保留完整记录、显式列出遗漏。</p><p><b>验收：</b>实际 prompt 有可执行预算与送达记录；不能截断引文后假称上下文完整。</p></details>
+<details id="A20"><summary>A20 · P1 · 案例上下文未进入通用证据适配器</summary>
+<p><b>问题：</b>derive_prompt_context 不识别 case_guidance；source fallback 也不识别 natural_language_requirement。实际路径另传 source_text，因此不能声称源文完全未送达。空 context 还可能因提示中偶有空对象而碰巧匹配。</p><p><b>证据：</b>全部两次运行 211 请求里保留 124 项 context_in_prompt 失败；专门的实际请求核对已确认原文、案例、反馈在 wire 中。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/verification/model_call_evidence.py">model_call_evidence.py:79</a> · <a href="../../../../../../src/sylph_tr/verification/model_call_evidence.py">model_call_evidence.py:93</a> · <a href="../../../../../../src/sylph_tr/runtime/api/runtime_clarification.py">runtime_clarification.py:480</a></p>
+<p><b>修复方向：</b>新增版本化的上下文/来源/检索适配和实际送达校验，支持 case_id；保留历史字节与失败，不重生成旧 context。</p><p><b>验收：</b>新调用上下文非空且与实际请求匹配；篡改/删掉案例或反馈会失败，旧证据继续按旧规则读取。</p></details>
+<details id="A21"><summary>A21 · P1 · 提供方格式错误、余额失败与可恢复工作缺少细分</summary>
+<p><b>问题：</b>JSON/截断可成为 provider_error 并立即停止，不能像补丁 schema 错误那样进入有限反馈；HTTP 402 在公共状态里归为笼统 provider_failure。已终止任务不能原位恢复，补跑需要手工建新任务。</p><p><b>证据：</b>13 次 402 后执行了 13 项完整补跑，其中两项各重做了一个已返回的正常拒绝轮次；原调用和费用已保留，没有静默续权。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/runtime/api/runtime_clarification.py">runtime_clarification.py:532</a> · <a href="../../../../../../src/sylph_tr/runtime/api/runtime_requirement_repair.py">runtime_requirement_repair.py:235</a> · <a href="../../../../../../src/sylph_tr/runtime/providers/failure_diagnostics.py">failure_diagnostics.py:35</a></p>
+<p><b>修复方向：</b>明确错误类别；可修格式问题在现有预算内反馈；余额问题提供绑定原工作的新授权后续任务机制，累计记账。</p><p><b>验收：</b>不无限自动重试、不清零预算、不覆盖终止历史；恢复后来源、配置、剩余工作与累计消耗可核对。</p></details>
+<details id="A22"><summary>A22 · P2 · 运行原因和界面不足以解释修复质量</summary>
+<p><b>问题：</b>控制器把一些异常折叠为 binding_or_request_invalid/internal_error；界面主要显示 correction_audit，failed_patch、案例选择和质量状态未充分展示。human_review_required 也混合了范围结束与真实缺信息。</p><p><b>证据：</b>RequirementAutoRepair.tsx 的轮次渲染与 stop reason 字典；_work 异常处理。原始数据保留良好，问题是呈现和故障诊断。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/runtime/api/runtime_requirement_repair.py">runtime_requirement_repair.py:412</a> · <a href="../../../../../../apps/benchmark-web/app/components/RequirementAutoRepair.tsx">RequirementAutoRepair.tsx:40</a> · <a href="../../../../../../apps/benchmark-web/app/lib/requirementAutoRepair.ts">requirementAutoRepair.ts:14</a></p>
+<p><b>修复方向：</b>显示具体停止原因、失败补丁、实际违反项、案例、改前改后和完成质量；异常日志保留安全的结构化原因。</p><p><b>验收：</b>用户能区分元数据整理、部分提案、局部修复、待审、真实补充问题和正式确认，不泄露密钥。</p></details>
+<details id="A23"><summary>A23 · P1 · 测试充分覆盖控制流程，缺少真实语义回退反例</summary>
+<p><b>问题：</b>当前测试检查授权、预算、幂等、取消、回滚等；已有 no-op 测试只覆盖单独 no-op，没有覆盖混合元数据进展时的完成状态。不能将这些通过解释为协议修复正确。</p><p><b>证据：</b>本次实际运行 60 tests passed；7 个离线探针及 14 次已发布语义变更重放仍暴露上述问题。</p>
+<p><b>代码：</b><a href="../../../../../../tests/unit/test_requirement_case_repair.py">test_requirement_case_repair.py:195</a> · <a href="../../../../../../tests/integration/test_requirement_auto_repair_lifecycle.py">test_requirement_auto_repair_lifecycle.py:72</a></p>
+<p><b>修复方向：</b>补真实反例、正确替换正例、变名/改顺序/嵌套变体、混合 no-op、反馈和案例质量生命周期测试；维护已有控制保证。</p><p><b>验收：</b>给出问题 ID 到回归测试、代码改动和证据的对应；不能只对内部函数或协议名写镜像断言。</p></details>
+<details id="L01"><summary>L01 · P1 · 当前 IR 的密码原语能力限制修复上限</summary>
+<p><b>问题：</b>encryptions 当前是非对称加密关系；对称加密、KEM、KDF、AEAD/XOR 等没有同等完整类型和编译路径。修复模块不能凭多轮补丁补出不存在的语义能力。</p><p><b>证据：</b>requirement_semantic_plan 的加密 key_pair/非对称初始化要求；Woo–Lam、Otway 等共享密钥没有落到新增 encryptions 关系中。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/requirement_semantic_plan.py">requirement_semantic_plan.py:184</a> · <a href="../../../../../../src/sylph_tr/requirements/requirement_semantic_plan.py">requirement_semantic_plan.py:530</a></p>
+<p><b>修复方向：</b>保留原文操作和精确支持缺口；需要扩展时同步类型、依赖、检查、编译与适用证明，不只放宽 schema。</p><p><b>验收：</b>不把 MAC 当对称加密或 DH 当 KEM；未完成类型在报告中保持未完成。</p></details>
+<details id="L02"><summary>L02 · P2 · 修复入口依赖可编辑的类型化草稿</summary>
+<p><b>问题：</b>无可用 proposal、重复/歧义 ID 或局部无效结构会使 correction_fields 为空；实验的 28 份非历史类型化初稿由共同准备适配恢复，没有证明生产入口能自动恢复这些响应。</p><p><b>证据：</b>correction_fields 的早退和 nodes 异常；run02/preparation-summary.json 的 54 份准备记录及原生产状态。</p>
+<p><b>代码：</b><a href="../../../../../../src/sylph_tr/requirements/requirement_review_correction.py">requirement_review_correction.py:54</a> · <a href="../../../../../../src/sylph_tr/requirements/structured_requirement_review.py">structured_requirement_review.py:112</a></p>
+<p><b>修复方向：</b>有界解析、保存原始响应、隔离坏行、确定性命名与可修部分；语义歧义不靠猜，失败状态不重分类。</p><p><b>验收：</b>完整片段可修且截断问题/未知事实不伪造；重复身份的物理地址和语义身份区分可审计。</p></details>
+<details id="L03"><summary>L03 · P1 · 当前实验只能评价整套冷启动策略的表现</summary>
+<p><b>问题：</b>54 份来自公开开发集，每样本独立八类通用模板，范围最多 16 字段，实际调用量不同；无组件消融、留族测试或人工独立正确率。</p><p><b>证据：</b>merged analysis：19 待审、11 结构变化；AI 内容评阅为 1 局部、3 部分、7 问题。完整比较 196 请求，真实累计 211 请求/8,926,662 observed tokens。</p>
+<p><b>代码：</b><a href="../../../../../../tools/evaluation/run_autosm18_case_repair.py">run_autosm18_case_repair.py:48</a> · <a href="../../../../../../tools/evaluation/analyze_autosm18_replacement.py">analyze_autosm18_replacement.py:24</a></p>
+<p><b>修复方向：</b>固定新版本、独立/留族协议、公平预算和组件消融；分别报告格式、内容、完整连接、回退、调用和人工结果。</p><p><b>验收：</b>离线重放不叫新模型准确率；不把待审修改/减少诊断叫语义正确率；不外推为论文完整复现。</p></details>
+<h2>已有保证和本次排除的疑点</h2><ul>
+<li>新的未知引用替换另一未知引用，在已测例子中被拒绝；现有 common_cause 区分有效。</li>
+<li>测试中的 evidence_ref 置空被拒绝，不能把 message_ref 的漏洞泛化为任意字段均能绕过。</li>
+<li>通用 missing_relation 示例符合当前行模式；不能把模型输出问题全归因于示例 schema 无效。</li>
+<li>父草稿不可变、授权、预算、幂等性、取消、签名日志、进程锁和人工确认边界已有测试，修复不能拆掉这些保证。</li></ul>
+<h2>执行顺序</h2><ol><li>先加真实回退、置空、混合 no-op、反馈缺失等回归，保留正确纠正的正例。</li>
+<li>修内容义务和依赖完整工作项，分开确定性元数据整理。</li><li>修完成状态、反馈、重复检测、案例隔离和上下文预算。</li>
+<li>修证据适配、恢复和界面；明确并逐项处理上游 IR 能力和入口边界。</li>
+<li>重放保留数据并逐项验收；之后另立独立协议与组件消融实验。</li></ol>
+<h2>完整执行提示词</h2><p>提示词要求实际修改代码、完成离线验证并交付报告。本次只生成提示词，没有启动其中的代码改造。</p>
+<button onclick="copyPrompt()">复制完整提示词</button><textarea id="prompt" readonly>你在 D:/sylph-tr 工作。请依据当前代码和真实实验反例，完成“自然语言需求解译草稿修复模块”的系统改造，交付代码、回归测试、离线重放结果和修复报告。不要只调整系统提示词，也不要以增加轮数或放宽所有检查代替修复。
+
+先阅读以下材料，再实施：
+1. D:/sylph-tr/artifacts/requirement-repair-audit-20261020/findings.json：A01–A23、L01–L03 共 26 项问题、证据、代码位置及验收要求。
+2. D:/sylph-tr/artifacts/requirement-repair-audit-20261020/offline-probes.json 与 existing-tests.json。
+3. D:/sylph-tr/artifacts/autosm18-case-repair-20261020-supplement01/analysis.json、merged-results.json、source-reading-notes.json、failure-analysis.json。
+4. 原实验目录 D:/sylph-tr/artifacts/autosm18-case-repair-20261020-run02。通过 merged-results.json.data_root 查找每个实际采用结果的修复请求、每轮 attempted_candidate、failed_patch、最终草稿和 semantic-diff.json。原始 source.txt 是内容核对依据，AI 评阅是待核实的评阅意见，不是人工批准或形式证明。
+
+tools/evaluation/audit_requirement_repair.py 是本次基线故障复现程序，其中有意断言旧缺陷仍可复现；修复后应将对应场景转成期待正确行为的回归测试，不能为了让该旧探针继续通过而保留缺陷。不要改写已保存的基线观测。
+
+工作范围与原则
+当前工作区存在大量其他修改，先检查适用的 AGENTS.md 和状态，只改与本任务有关的文件，保留现有修改和所有历史实验数据。主要模块是：
+- src/sylph_tr/requirements/review_auto_repair.py
+- src/sylph_tr/requirements/requirement_review_correction.py
+- src/sylph_tr/requirements/repair_cases.py
+- src/sylph_tr/runtime/api/runtime_requirement_repair.py
+- src/sylph_tr/runtime/api/runtime_clarification.py
+- src/sylph_tr/requirements/structured_requirement_review.py、review_dependencies.py 及有关模式、关系检查
+- src/sylph_tr/verification/model_call_evidence.py
+- src/sylph_tr/runtime/providers/failure_diagnostics.py
+- apps/benchmark-web/app/components/RequirementAutoRepair.tsx、app/lib/requirementAutoRepair.ts 及相关调用入口
+- 对应单元、集成、网页测试和评估工具。
+
+本任务完成代码改造与离线验证，不调用付费模型。不得改写历史响应、历史失败、人工审阅记录、账目或旧证据以制造成功；新结果另建目录。保持输入原文、已有协议漏洞、威胁模型和目标强度，不擅自增强协议。继续保留不可变父草稿、来源和草稿绑定、授权范围、调用预算、取消、幂等性、HMAC 日志、进程锁和人工确认边界。自动结果仍是待审建议。
+
+一、先添加能暴露真实缺陷的回归用例
+用现有实验输入输出和源码级最小例子重现问题，不能只写断言内部实现的测试。至少覆盖：
+- Yahalom 删除原文要求发送的 A/B；Otway–Rees 删除 A/B 或 kab；SigFox 删除签名或把密文及其签名换成明文。
+- 已正确的 authentications/AliceAuthentication/message_ref 被带有效引文的补丁改成 null，当前版本会发布该修改。修复后不得将已明确事实降为未知并计作进展；仍应允许事实确实有冲突的待审修订，不能伪称任意英文已被自动证明。
+- X.509 用 encData 替换缺失的 encDataCiphertext；EDHOC 哈希遗漏 data_2、CIPHERTEXT_2、data_3；NSPK 的空壳加密关系未连接密文与发送。
+- SSH 首轮夹带的五个未改值字段被加入 completed_proposal_targets，随后从修复范围剔除。
+- Example 的 typed candidate 因 duplicate_value 被拒后，feedback_context 没有被拒补丁，也漏掉真正的新错误。
+- 缺少 encryptions 键时不提供追加操作；存在空 encryptions 时却提供操作。
+- 纯元数据修正没有“新事实引文”时的处理；一个坏元数据补丁不能阻止另一独立有效工作项。
+- KEMTLS 的正例：补回 ClientFinishedMAC_Evidence、ServerFinishedMAC_Evidence 并修正验证引用。还要检查 security_intents、acceptance/verified_refs 等所有消费者是否保持一致，不能只修一个引用。
+增加重命名、角色名变化、顺序变化、空白引文、嵌套加密、单项载荷直接引用、错误但已声明载荷纠正等变体，避免按协议名或预期字符串硬编码。把旧响应用作回归反例，不把该协议的正确答案或参考 spthy 模型注入修复提示/案例库。
+
+二、改进修复目标和内容保持检查（A01–A07、L01）
+1. 建立有限、可审计的“源文内容承诺/修改义务”及 typed semantic diff，至少能表达发送与接收者、载荷项及顺序、加密/签名/哈希的输入输出、密钥持有者与生成者、转发、比较的本地和收到实例、验证到接受及目标引用的连接。
+2. 原文要求的内容不能因未声明引用而被删除。需要通过身份值声明、值/消息/证据命名空间区分、载荷组合、派生输出及接收绑定解决。区分角色和身份值，但不要要求协议作者命名内部 ID；表示选择不能偷偷增加公开知识、信任或初始化假设。
+3. 保持语义义务，不能简单冻结旧字段所有成员。允许把原先错误但已声明的载荷替换成原文规定的载荷，也允许用正确的密文结构替代错误的平铺明文；必须展示内容如何保留在正确的保护层和发送路径中。不得只把被删项挪到无关、未使用的关系里。
+4. 精确引文证明出处，不证明修改含义。消除“非空结果 + 任意有效引文即可删除已知项”和“新增 needs_clarification 一概不算冲突”的绕过路径。把预期重审、新建明确事实、不完整提案、已知事实退化分别处理。
+5. 可保留有用的不完整提案供评阅，但明确标为不完整；不把空密钥、空密文、网络消息编号代替数据值的关系视为已解决，不标记完成、不提升为语义修复成功、不进入可复用的语义案例。
+6. 当前不能一般性证明任意自然语言蕴涵。限定自动检查的可表达范围，记录 source span、变换见证、检查结果及未知项。避免简单正则全称判定、伪造英文正确性证明或把所有选择都推回人工。
+7. 对称加密、KEM、KDF、AEAD、XOR 等能力缺口需要明确处理。已有类型确实能表达时完善绑定；不能表达时保留源文中的操作并输出精确的支持缺口，禁止以 MAC 代替加密、DH 代替 KEM、明文代替密文。若扩展可执行 IR，必须同步 schema、依赖、检查、编译与适用的正确性契约；不能仅加 JSON 枚举就宣称已支持。没有完成的能力在报告中明确列出。
+
+三、用依赖完整的工作项组织修复（A06–A12）
+1. 将选定问题整理为可审计的依赖工作项，包含同次修改必需的声明、密码操作、发送字段、接收字段、验证结果及消费者。保持授权范围；需要额外字段时，在启动前给出可审阅范围或拆成后续工作项，不能在模型执行中悄悄扩大授权。
+2. 独立元数据整理与协议内容修改分开，依赖相关的密码、消息和验证修改保持原子性。不能把一个必须整体一致的事务拆成有错误的半成品发布，也不应让无关元数据错误回滚全部独立工作。
+3. 对有模式定义但输入遗漏的可选关系集合，提供确定性的空槽规范化，记录规范化及哈希变化；不创造协议事实。对于局部 JSON、重复内部 ID 和无效行，提供保留原始输入的有界恢复/隔离路径；歧义不能靠猜测消除，历史接口失败不能重记成功。
+4. 完成状态依据工作项义务是否满足，不能依据字段曾被补丁触及。未改值字段不占用语义完成状态；有效的引文修复可记录为元数据进展。部分完成的加密/组合关系应在剩余预算内继续修复，新行字段的可编辑性须通过现有授权契约控制。
+5. 纯地址、内部名称和空白引文整理应尽量由宿主确定性完成。事实修改继续要求可追溯依据；不能一刀切放开引文，也不要强迫内部地址重定向制造新的协议事实引文。保留每次规范化的前后值、来源和操作记录。
+
+四、修好反馈、重复检测和上下文预算（A13–A16、A19）
+1. 对 typed candidate 被拒的情况，从本轮 correction_audit 差量构造真正的被拒补丁；优先反馈新引入的具体违反项、目标、前后值及父版本。不能只发送“new_conflict”加前八条旧提示。明确列出未送出的信息，完整信息继续保留在日志。
+2. 区分语义内容、元数据和规范化指纹，忽略无关补丁排序及重复引文。检测实质重复，但允许有效引文修复推进。按工作项记录剩余问题；失败后可选择适用的其他策略或案例，在相同调用预算内进行有限重试。
+3. 给整个请求设置可执行的输入预算，统一考虑原文、必要父对象、字段模式、真正的失败反馈和案例。保留完整原始数据，提示只送必要的完整记录和源文片段；不得截断引文后假装完整。记录实际发送、摘要、遗漏与 token 用量。避免把所有 diagnostics、全量 provenance 和重复依赖图反复发送。
+
+五、改进案例检索与回存（A16–A18）
+1. 从具体失败义务和操作类型检索，不能仅因 scope 含 messages/加密集合就认定发生相应错误。区分引用错、密码原语错、签名覆盖错、嵌套或转发错与元数据错。
+2. 案例携带适用模式/版本、类型前提、失败类别和验证状态；不适用或得分不足时允许不选案例。改进协议族元数据与同源隔离，避免仅靠去掉 AutoSM 前缀猜协议族。保留选中、未选中及理由记录。
+3. 不能因为 resolved 列表非空就把补丁回存成语义修复经验。实际已有五个内容有问题的修改轮次被回存。建立隔离候选与可用案例状态、质量过滤、去重和失败反馈；元数据经验只用于元数据。未经内容核对的候选可以保留供分析，但不得默认参与可信语义案例检索。
+4. 通用案例和回存案例均需有类型一致、可验证的操作范式。复用的是变换模式与适用条件，不是其他协议的 ID、密码事实、引文或安全假设。保持案例快照与可复现性，后续更新不得改变正在执行任务的已绑定快照。
+
+六、证据、故障恢复与界面（A20–A22）
+1. 给 case_guidance、previous_failure、dependency_context 及 natural_language_requirement 提供明确的新版证据适配器。新调用的上下文提取、检索绑定、hash 和 prompt 检查必须指向实际发出的内容；不得让空字典偶然匹配而被当作有效案例送达。区分正常输出和请求失败。
+2. 保留旧证据的原始字节与失败结果，不能重生成旧 context.json 来抹掉 124 项失败。兼容读取旧版本；新策略、诊断或证据规则变更需版本化，旧任务的可读性不等于新策略下继续执行授权。
+3. 区分余额不足、容量、超时、网络、模型 JSON/截断/模式错误与宿主错误。可以纠正的输出格式问题在原预算内反馈；不可自动恢复的余额问题提供准确原因和现有父版本。
+4. 为已终止或中断的任务设计可审计、带新授权绑定的后续任务/恢复机制，保留累计请求、未知 usage、旧失败及剩余工作。禁止静默清零预算、修改旧终止历史、自动跨过总时间上限或隐式补充模型调用权。
+5. 界面展示来源、修改前后、失败补丁、真正违反项、案例及适用理由、进度类别、剩余义务和具体停止原因；“处理过”“待审”“局部修复”“完整义务满足”“人工确认”“独立保真”“证明通过”必须区分。不要把内部 ID 生成、格式整理包装成协议作者必须补充的新设计选择。
+
+七、验收与实验（A23、L02–L03）
+先运行审计里记录的现有 60 个测试，再添加上述反例、正例及故障场景；需要同步实际 HTTP 路径、网页行为和数据契约测试。保留原有授权、日志、并发、预算、取消及历史记录测试。输出逐项 A01–A23/L01–L03 的解决、部分解决、已排除或未完成状态及证据，不能把未完成项写成通过。
+对保留的 54 份初稿及原补丁执行确定性重放：验证具体回退被阻止、有用局部修复仍能保留、错误但已声明的内容可以正确修改、元数据不再妨碍无关工作、完整依赖连通性可检查。重放不是新的模型准确率实验。
+新增评估指标应分别记录正常响应、接口失败、原文准备、规范化、元数据改善、局部义务修复、不完整建议、内容回退、完整模型状态、人工/独立决定、调用/token 消耗。不能把“产生待审修改”“诊断减少”直接当语义正确率。
+后续真实模型评估应使用固定新版本、独立或留出协议族、公平预算，并做案例检索/失败反馈/元数据整理/语义保持检查的消融。当前公共开发集、冷启动通用案例和不同实际调用量不足以单独证明某个模块有效。
+
+交付要求
+实际修改代码并完成必要离线验证，生成新的可复核报告；不要只返回方案。报告说明改了什么、为何能处理这些反例、哪些检查是确定性的、哪些仍依赖内容评阅、测试/重放结果及剩余能力缺口。原实验数据不变；所有新输入、输出、失败、规范化、补丁、来源、案例、预算与版本均能追溯。不要通过新增防御性限制，把原文已经明确、项目能够表达的事实重新变成等待人工回答的问题。
+</textarea>
+<script>function copyPrompt(){const e=document.getElementById("prompt");e.focus();e.select();if(navigator.clipboard)navigator.clipboard.writeText(e.value).catch(()=>document.execCommand("copy"));else document.execCommand("copy");}</script></html>

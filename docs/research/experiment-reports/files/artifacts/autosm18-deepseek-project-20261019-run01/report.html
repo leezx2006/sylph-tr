@@ -1,0 +1,214 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="refresh" content="30"><title>AutoSM × DeepSeek 实验实时记录</title>
+<style>body{max-width:1300px;margin:32px auto;font:15px/1.7 system-ui;padding:16px;color:#203047}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd5df;padding:8px;text-align:left}th{background:#eaf0f8}pre{white-space:pre-wrap}</style>
+<h1>AutoSM 18 × 当前项目 × DeepSeek</h1>
+<p>真实生产六类解译入口；S/S0 共享首次草稿。所有请求、原始响应、候选和修复诊断独立保存。待确认不等于失败或通过。</p>
+<p>注册与源码哈希 · 全部结果 · CSV · 模块实验状态 · 原始调用证据目录</p>
+<pre>{
+  &quot;status&quot;: &quot;generation_phase_finished_review_pending&quot;,
+  &quot;phase&quot;: &quot;main&quot;,
+  &quot;started_utc&quot;: &quot;2026-10-19T15:41:43.524951+00:00&quot;,
+  &quot;registered_trials&quot;: 162,
+  &quot;finished_trials&quot;: 33,
+  &quot;official_tamarin_calls&quot;: 0,
+  &quot;accepted&quot;: 0,
+  &quot;updated_utc&quot;: &quot;2026-10-19T15:43:10.803081+00:00&quot;,
+  &quot;caller_context_budget&quot;: {
+    &quot;name&quot;: &quot;autosm18-deepseek-main&quot;,
+    &quot;elapsed_seconds&quot;: 87.48400000002584,
+    &quot;max_wall_seconds&quot;: 86400,
+    &quot;host_model_calls&quot;: 11,
+    &quot;max_host_model_calls&quot;: 2322,
+    &quot;tamarin_calls&quot;: 0,
+    &quot;max_tamarin_calls&quot;: 0,
+    &quot;observed_provider_tokens&quot;: 32623,
+    &quot;max_observed_provider_tokens&quot;: null,
+    &quot;usage_missing_host_calls&quot;: 0,
+    &quot;invocation_host_model_calls&quot;: 11,
+    &quot;invocation_tamarin_calls&quot;: 0,
+    &quot;invocation_observed_provider_tokens&quot;: 32623,
+    &quot;invocation_usage_missing_host_calls&quot;: 0,
+    &quot;invocation_elapsed_seconds&quot;: 87.48400000002584,
+    &quot;exact_token_usage_available&quot;: true,
+    &quot;provider_internal_retries_hard_bounded&quot;: false,
+    &quot;token_accounting&quot;: &quot;provider_observed_when_available; estimates_are_not_exact_or_a_billing_cap&quot;
+  },
+  &quot;actual_provider_usage&quot;: {
+    &quot;provider_attempts&quot;: 17,
+    &quot;observed_total_tokens&quot;: 129480,
+    &quot;attempts_missing_usage&quot;: 0,
+    &quot;exact_usage_available&quot;: true
+  },
+  &quot;finished_utc&quot;: &quot;2026-10-19T15:43:11.007801+00:00&quot;,
+  &quot;frozen_source_unchanged&quot;: true,
+  &quot;outcome_counts&quot;: {
+    &quot;registered_not_started&quot;: 129,
+    &quot;extraction_failed&quot;: 12,
+    &quot;generated_unverified&quot;: 11,
+    &quot;execution_error&quot;: 10
+  }
+}</pre>
+<table><tr><th>协议 / 重复</th><th>组</th><th>阶段状态</th><th>问题数</th><th>输入输出与诊断</th></tr>
+<tr><td>denning_sacco / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>denning_sacco / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>denning_sacco / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>denning_sacco / 2</td><td>D</td><td>generated_unverified</td><td></td><td>结果 · Tamarin</td></tr>
+<tr><td>denning_sacco / 2</td><td>S</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>denning_sacco / 2</td><td>S0</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>denning_sacco / 3</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>denning_sacco / 3</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>denning_sacco / 3</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>edhoc / 1</td><td>D</td><td>generated_unverified</td><td></td><td>结果 · Tamarin</td></tr>
+<tr><td>edhoc / 1</td><td>S</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>edhoc / 1</td><td>S0</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>edhoc / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>edhoc / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>edhoc / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>edhoc / 3</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>edhoc / 3</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>edhoc / 3</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>example / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>example / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>example / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>example / 2</td><td>D</td><td>generated_unverified</td><td></td><td>结果 · Tamarin</td></tr>
+<tr><td>example / 2</td><td>S</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>example / 2</td><td>S0</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>example / 3</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>example / 3</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>example / 3</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>kao_chow / 1</td><td>D</td><td>generated_unverified</td><td></td><td>结果 · Tamarin</td></tr>
+<tr><td>kao_chow / 1</td><td>S</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>kao_chow / 1</td><td>S0</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>kao_chow / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>kao_chow / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>kao_chow / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>kao_chow / 3</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>kao_chow / 3</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>kao_chow / 3</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>kemtls / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>kemtls / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>kemtls / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>kemtls / 2</td><td>D</td><td>generated_unverified</td><td></td><td>结果 · Tamarin</td></tr>
+<tr><td>kemtls / 2</td><td>S</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>kemtls / 2</td><td>S0</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>kemtls / 3</td><td>D</td><td>generated_unverified</td><td></td><td>结果 · Tamarin</td></tr>
+<tr><td>kemtls / 3</td><td>S</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>kemtls / 3</td><td>S0</td><td>extraction_failed</td><td>1</td><td>结果 · 初始六类解译</td></tr>
+<tr><td>lake / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>lake / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>lake / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>lake / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>lake / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>lake / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>lake / 3</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>lake / 3</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>lake / 3</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>naxos / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>naxos / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>naxos / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>naxos / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>naxos / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>naxos / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>naxos / 3</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>naxos / 3</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>naxos / 3</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nspk / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nspk / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nspk / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nspk / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nspk / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nspk / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nspk / 3</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nspk / 3</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nspk / 3</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nssk / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nssk / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nssk / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nssk / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nssk / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nssk / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>nssk / 3</td><td>D</td><td>generated_unverified</td><td></td><td>结果 · Tamarin</td></tr>
+<tr><td>nssk / 3</td><td>S</td><td>execution_error</td><td></td><td>结果</td></tr>
+<tr><td>nssk / 3</td><td>S0</td><td>execution_error</td><td></td><td>结果</td></tr>
+<tr><td>otway_rees / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>otway_rees / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>otway_rees / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>otway_rees / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>otway_rees / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>otway_rees / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>otway_rees / 3</td><td>D</td><td>generated_unverified</td><td></td><td>结果 · Tamarin</td></tr>
+<tr><td>otway_rees / 3</td><td>S</td><td>execution_error</td><td></td><td>结果</td></tr>
+<tr><td>otway_rees / 3</td><td>S0</td><td>execution_error</td><td></td><td>结果</td></tr>
+<tr><td>sigfox / 1</td><td>D</td><td>generated_unverified</td><td></td><td>结果 · Tamarin</td></tr>
+<tr><td>sigfox / 1</td><td>S</td><td>execution_error</td><td></td><td>结果</td></tr>
+<tr><td>sigfox / 1</td><td>S0</td><td>execution_error</td><td></td><td>结果</td></tr>
+<tr><td>sigfox / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>sigfox / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>sigfox / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>sigfox / 3</td><td>D</td><td>generated_unverified</td><td></td><td>结果 · Tamarin</td></tr>
+<tr><td>sigfox / 3</td><td>S</td><td>execution_error</td><td></td><td>结果</td></tr>
+<tr><td>sigfox / 3</td><td>S0</td><td>execution_error</td><td></td><td>结果</td></tr>
+<tr><td>splice_as / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>splice_as / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>splice_as / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>splice_as / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>splice_as / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>splice_as / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>splice_as / 3</td><td>D</td><td>generated_unverified</td><td></td><td>结果 · Tamarin</td></tr>
+<tr><td>splice_as / 3</td><td>S</td><td>execution_error</td><td></td><td>结果</td></tr>
+<tr><td>splice_as / 3</td><td>S0</td><td>execution_error</td><td></td><td>结果</td></tr>
+<tr><td>ssh / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>ssh / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>ssh / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>ssh / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>ssh / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>ssh / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>ssh / 3</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>ssh / 3</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>ssh / 3</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>stubblebine / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>stubblebine / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>stubblebine / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>stubblebine / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>stubblebine / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>stubblebine / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>stubblebine / 3</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>stubblebine / 3</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>stubblebine / 3</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>toy / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>toy / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>toy / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>toy / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>toy / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>toy / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>toy / 3</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>toy / 3</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>toy / 3</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>woo_lam / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>woo_lam / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>woo_lam / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>woo_lam / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>woo_lam / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>woo_lam / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>woo_lam / 3</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>woo_lam / 3</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>woo_lam / 3</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>x509_1 / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>x509_1 / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>x509_1 / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>x509_1 / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>x509_1 / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>x509_1 / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>x509_1 / 3</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>x509_1 / 3</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>x509_1 / 3</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>yahalom / 1</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>yahalom / 1</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>yahalom / 1</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>yahalom / 2</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>yahalom / 2</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>yahalom / 2</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>yahalom / 3</td><td>D</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>yahalom / 3</td><td>S</td><td>registered_not_started</td><td></td><td></td></tr>
+<tr><td>yahalom / 3</td><td>S0</td><td>registered_not_started</td><td></td><td></td></tr>
+</table><p>审阅确认、独立忠实性评价、原生编译及官方验证按实际到达阶段报告。阶段未执行不计为编译错误。</p></html>

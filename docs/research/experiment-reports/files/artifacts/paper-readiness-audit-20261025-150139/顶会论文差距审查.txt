@@ -1,0 +1,109 @@
+Sylph-TR 顶会论文就绪审查
+审查日期：2026-10-25（北京时间）
+对象：D:/sylph-tr 当前工作区；HEAD 311a60cabcee12de9cde1d55c8c3cdd07d4550f5。
+
+结论：项目已有实质工程、独立检查与限定形式结果，可以作为论文工作的研究原型；当前不足以支持“通用、可靠、端到端自动安全协议建模/修复系统”的强主张。主要欠账在可区分的方法贡献、独立评价、同候选完整实证和限定语义连接。没有合理依据给出“完成百分比”、录用概率或承诺。
+
+一、本轮实际范围与方法
+固定1401个源码/形式化/测试/工具/文档/前端/配置文件摘要，解析全部452个生产Python模块的AST，无Python语法解析错误。检查了需求、动作规划、编译与局部证据、搜索、修复、形式桥、严格验收、RAG、LoRA、任务/前端及复现入口；关键调用链和代表性实现逐段读取，其余按全库索引、导入关系、测试和证据交叉检查。不是逐行完整安全审计或全空间正确性证明。
+开始时Git状态记录309个已跟踪修改条目、2个删除条目和447个未跟踪条目；未跟踪目录可能代表多个文件，不能称为758个源码文件。历史测试不继承。
+审查没有修改生产代码、降低准入、执行真实模型/Tamarin、训练、下载或访问服务器。新增文件只在本审查目录。外部资料仅用于核对已存在的方法及投稿标准。
+
+二、已经有价值的成果，避免重复把已修复项说成缺陷
+1. canonical真实编译、源/目标独立检查、候选与工具身份绑定、失败关闭的严格验收已有生产实现。
+2. 已有V4核心双向轨迹、V5源原子操作及V6事务/状态/公式对应、登记来源与局部密钥保密证明源文件。不能再概括为“只有项相等检查”。但这些结论均有明确前提，且本轮未重新编译Lean。
+3. 当前静态绝对导入扫描没有发现 requirements/compiler→generation 或 acceptance→runtime 的直接反向导入；这只支持这些显式边界，不证明所有动态依赖无环。
+4. 新动作规划回归通过：已有协议的晚Running行为可保留；公开DY输入不再强制循环诚实发送；显式签名key_ref沿身份选择。10月21日旧A01/A02/A03不再全部照抄为当前缺陷。
+5. 后续桌面交付包已有真实启动、浏览器和RAG查询记录。不能再笼统说项目没有可运行演示；该记录同时写明Lean/Tamarin未就绪、需求模型调用未测试，且不是本次启动验证。
+6. 最新18模型确实有真实Tamarin记录，V7确实有12次真实GPU对照，V8确实发生续训；这些事实也不能合并成当前完整主链成功。
+
+三、论文层面的主要不足
+R01 创新定位需要重做实质对照。
+AutoSM已经有自然语言→中间表示→静态修复→Sapic+/Tamarin；Protocol IR预印本覆盖语义审核、来源、目标与泄露假设；Tamgram已有高层语言到MSR的形式语义连接。RAG、LoRA、IR、确认界面和工具集成分别都不是独占创新。
+建议主张集中为：冻结需求下、可独立检查的候选构造与证书约束的修复/剪枝。需列出与上述工作在保证对象、自动化边界、错误接受、证明前提和成本上的区别。当前资料尚不充分证明其方法增益；这不等于否定原创性。
+
+R02 全链路成果仍不连续。
+10月22日18例解译准入报告：18例仍阻断，0例端到端完成/严格接受；该状态不等于本轮模型准确率为0。另行编写、修订的18份.spthy通过工具检查不能补授上游解译、用户确认或自动生成资格。
+应先选定受支持的完整正例、真实攻击负例和歧义阻断例，在同一冻结版本记录原文、确认、计划、原始生成、编译、独立检查、证明、保真和验收；人工改动及编译器回退单独计入。
+
+R03 形式结果与论文强结论之间仍有缺口。
+V6给出自定义核心中完整源事务、fresh/状态、有限轨迹及公式对应的实质定义和定理。官方解析/命名AST与编码、特征组合和目标模型语义连接仍开放，V6独立离线导出不自动授予生产准入。
+本轮实际公开SignedChallenge编译产物仍有 typed_signature_key_identity.concrete_refinement_unproved。源码明确保持 official_Tamarin_refinement_proved=false、protocol_security_proved=false、discharged_blockers=[]。
+不是要求为投论文形式化每个库或证明Tamarin二进制：可把引擎列为TCB。但论文必须证明自己所声称的编译/语义关系，列全前提并连接实际候选；若只主张有限结构检查，就不能写成源协议安全保证。不得删除blocker制造完成。
+
+R04 安全目标及独立评价真值不足。
+真实Tamarin报告：18/18解析；14/18严格预计算完成，2拒绝、2超时。29条存在性查询11条verified、18未决；7条安全查询1条verified、2条falsified、4未决。12份模型根本没有安全性质命题。
+这些是给定模型/假设下的结果；存在执行不等于安全；不安全协议发现预期攻击可以是分析成功。应补齐源协议要求的目标与不泄露/妥协假设，不能给模型补更弱命题凑完成率。
+语义正确性的真值应独立于生成器和共享的有限解析器。可以使用来源核对、受控变异、差分检查和独立复核组合，不要求全库逐条人工签字，但不能以同一生成器自检形成循环论证。
+
+R05 数据规模没有转化为独立泛化证据。
+当前v48指针登记10016探索样本，24个登记族中14有行、10为空，另有辅助/来源组；2038是辅助样本，4179为private-contract-only记录。不能把30个来源/开发标签等同于30个独立协议族。统一库validation/test均0、independent_test=false；formal/strict资格0只表示未完成对应资格，不能据此判定所有训练标签错误。
+资料来自多个冻结私有runtime，当前指针明确没有全库统一runtime复验。该问题会影响统一输入合同和后续可复现性。
+实际V8训练用v30的9035行，8583训练/452开发留出；不同于最新10016行。开发划分的源祖先重叠，不能作为独立协议泛化。下一步需按祖先族冻结未暴露测试、核查RAG/提示/开发暴露，报告精确及结构近重复；基座预训练污染未知应保留unknown。
+
+R06 LoRA效果证据尚缺。
+已授权完成的V7十二次实验：历史v1基座解析0/2、V7 2/2；当前v3两例分别有/无RAG的8次均解析失败。V7验证例还出现消息拆分偏离。样本小，只能支持该固定设置，不能推广“V7普遍失效”或“RAG无用”。
+最新本地续训记录显示V8未完成标记、已备份step450；停机前远端记录至471，必须重启后复核，不能当成本轮实时状态。记录明确evaluation_enabled=false。本轮没有访问远端。
+当前生产provider仍v7_lora，按旧release验证adapter，依赖torch2.9.1；新续训配置为2.8.0。不可直接换权重目录冒充V8接入。
+先固定可用检查点、输入合同与发布身份，做同输入/预算的基座/V7/V8对照并保存原始候选；loss下降不是生成正确率、安全性或泛化证明。当前不应以追加训练替代该评价。
+
+R07 证书搜索和Lean的增益尚未被拆开验证。
+实际certificate_search.__call__消费已经物化的candidate，随后编译/独立lowering并检查规则前缀。支持九类稳定静态错误证书，但未完成图搜索部分枚举上的证书剪枝，有限beam也无通用完备性。
+历史结构实验中source_semantics与full_kernel同样拒绝52/52注入错误、没有拒绝16个保持语义的控制例。可证明该测试集内行为一致，不能从此表推出Lean新增检测率。Lean的独立证明保障应另行论证。
+补充不同规模/错误密度的固定空间，用同预算开关对照记录候选、真正检查、剪枝、调用、峰值内存及墙钟耗时，区分减少重复编译与提前剪枝。正向分支仍可达、失败分类正确是必要条件。
+
+R08 RAG评估侧重来源命中，未证明下游质量提升。
+机制检索报告的41查询由20个历史来源查找、5个结构锚点、16个无标签探针组成。file BM25在20来源查询中hit@5为20，hybrid19；mechanism BM25的5个结构锚点覆盖5，对应file BM25覆盖4。既有收益也有退化，样本小且标签不是语义适配真值。
+所有selected mechanism仍binding_pending，报告明确没有真实模型采用/生成安全收益、独立盲测或词法引用蕴含证明。需固定同模型/需求/计划，比较无RAG、BM25、混合，测最终行为保真和性质结果；不能只报检索hit率。
+
+R09 需求保持修复仍是有限机制，广泛能力未建立。
+已实现continuation.restore_declared_flow与transcript.restore_requirement_components，并有顺序组合与完整重验。缺少验签、两个自动选择有歧义的续接状态等仍不支持。不能把恢复建模遗漏称为任意协议攻击修复。
+现有纠错对照主要是开发签名家族的人为错误；真实模型错误中的覆盖率、修复引入偏差率、人工介入和成本分布尚不足。需分别研究错误建模恢复与协议重新设计，后者进入显式需求修订。
+
+R10 统计、实用性与可复现交付还需统一。
+目前多个实验使用不同源码epoch、条件、模型和预算；历史结构生成只有4 direct vs4 action-plan，同一样本开/关修复，不是12个独立生成。18模型证明跨批次改变资源限额，不能当单变量性能对照。
+应固定实验单位为协议祖先及其场景，报告重复内方差、成对差值/置信区间、失败分母和人工时间。没有适用于所有顶会的“必须N个协议”门槛；需用多样性与统计精度论证样本量。
+若主张可用性/节省专家时间，需有独立使用者任务或可复核的编辑负担评价；界面启动、单元测试数量、训练loss都不能替代。
+前端、运行时和兼容层仍复杂（server.py 3980行），这增加维护和复现风险，但代码长不是拒稿理由，优先保证论文主链和证据清单唯一。发布包、主工作树、各训练冻结副本应有明确角色，逐行实验指向准确版本。
+
+四、本轮重新确认的实现/复现问题
+D01 threat_model.py:33按含attacker/adversary名词的句子筛选。单句“The attacker can forge signatures.”被拒；“The attacker controls the network. It can forge signatures.”、“...; he can forge signatures.”及“All private keys become public after the first session.”均从源筛查返回而未阻断。只复现该生产函数，未证明最终验收绕过；后续独立审核边界仍存在。
+D02 evidence_impact.py:30只把create_state/consume_state记入状态边，read_persistent_state消费者漏入影响集合。线性对照含reader，持久读取不含。当前仍全量重验/不允许proof复用，所以影响范围报告不完整不能扩大宣称为已发现错误证明。
+D03 正式测试登记缺tests.unit.test_encoding_compatibility；run_test_group.py check返回1，官方smoke在该步停止。未直接改清单以掩盖本轮结果。
+D04 reproduce.py formal只登记Audit和V1/V2/V3。V4(72)、V5(17)、V6(85)合计174条#print axioms审计命令漏入入口；不是174个互异安全定理。CI虽显式列V4，仍没两项V5/V6审计。没有据此声称定理错误。
+D05 structure_utility.register把proxy原值、固定聊天授权语句、旧探针8265 token直接写入新清单。本轮使用虚构凭据可复现字符串落盘，模型/证明调用均0。需脱敏并要求新运行来源，历史receipt与新运行计量分开；未检查或暴露真实秘密。
+历史全库审计的其他问题本轮未逐项重放，保持待重新核验，不自动当作仍存在或已修复。
+
+五、本轮验证与日志
+1. 10个模块定向离线回归：370 passed、6 real_lean deselected；见targeted-offline.log/xml。替身在conftest中明确替代Lean传输；不能计作真实Lean或Tamarin证明。
+2. 正式测试登记：失败，缺1个模块；见test-registration.log。
+3. 官方smoke：失败，CLI help通过，测试登记失败，未到其public-pilot阶段；见public-smoke/report.json。
+4. 独立执行公开pilot准备：成功，真实canonical编译/源目标正负检查满足预期；actual_external_calls=0、ready=false、accepted=false。此项不把整体smoke改成通过。
+5. 本轮新最小函数探针复现D01/D02/D04/D05。首份探针把保存的parent/child列表引用在后续线性对照中修改，导致输入快照显示错误；已保留current-probes-initial.json，改为deepcopy后重跑至current-probes.json。诊断数值未改变，以后者为复核依据。
+6. 生产Python AST452个通过；Lean文本扫描命中一条解释“not an axiom”的注释，不是公理声明。未进行本轮Lean编译/公理审计，不能授予新证明资格。
+7. 未执行：全Core/API/Search、前端类型/lint/build、实际模型推理、训练、真实Tamarin协议实验、服务器状态验证。此前历史证明/推理只引用其原冻结记录。
+
+六、建议推进顺序
+第一优先：修D01-D05，统一可复现实验版本和正式入口；保留所有失败日志。
+第二优先：选一个有意义且当前支持的协议片段，完成同候选的原文/冻结需求/计划/模型/执行性/目标/保真链。形式主张只覆盖已证片段，未证明特征继续阻断。
+第三优先：冻结真正独立的协议祖先测试与审查真值，先测已训练检查点，后决定是否继续训练。明确基座/V7/V8输入预算一致。
+第四优先：做方法消融及适用的最近工作对照，把搜索、修复、RAG、Lean保障与模型生成分别归因，再扩大规模。
+第五优先：从机器记录生成论文结果表，补威胁有效性、人工成本、TCB、失败案例及匿名可运行artifact。
+不要求先扩展所有密码原语或补齐24族，不要求所有端到端样例安全；要求主张、范围和证据一致。对于原本不安全协议，预期攻击是有效研究结果。
+
+七、主要证据入口
+当前定义：docs/research/claims.md；docs/development/source-stateful-v6.md；docs/development/checked-certificate-search.md；docs/development/semantic-repair-contract-v1.md。
+真实18模型：artifacts/autosm18-remote-tamarin-20261022-132051/实际验证报告.txt。
+解译准入：artifacts/autosm18-interpretation-gated-20261022-115309/交付报告.txt。
+数据：artifacts/training-coordination-20261021/latest-exploratory-dataset.json及其指向v48的summary/split_manifest。
+训练：artifacts/training-resume-deployment-20261022/deployment-status.json及delivery-notes-draft.zh.txt。
+对照：artifacts/structure-utility-20261018-run01/summary.json；artifacts/finetuning-decision-20261021-034320/决策结论.txt；artifacts/module-improvement-rag-mechanism-20261019-192557/final-report.json。
+外部定位：external-references.json。CCS官方要求重视新颖性、安全重要性、执行质量及开放科学；并不存在“测试数达标即可顶会”的标准。
+
+八、精确命令（从D:/sylph-tr运行）
+本轮离线命令与环境注入见run_offline_checks.py和offline-checks.json；重跑请先将本目录脚本复制至新的artifacts审查目录，避免已存在的输出路径。
+.venv/Scripts/python.exe -B -X utf8 tools/testing/run_test_group.py check
+.venv/Scripts/python.exe -B -X utf8 tools/reproducibility/reproduce.py smoke --output artifacts/NEW-AUDIT/public-smoke
+.venv/Scripts/python.exe -B -X utf8 tools/evaluation/prepare_public_trace_pilot.py --output artifacts/NEW-AUDIT/direct-public-pilot
+定向pytest完整argv已保存在offline-checks.json；PYTHONPATH使用本地固定测试依赖、src和仓库根，-m "not real_lean"、禁用缓存、独立basetemp和JUnit输出。
+当前最小复现为probe_current.py；只有本地复制和函数调用，无模型/证明执行权限。

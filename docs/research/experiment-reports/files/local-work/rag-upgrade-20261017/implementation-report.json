@@ -1,0 +1,4797 @@
+{
+  "schema_version": "sylph-tr.rag-upgrade-delivery/1.0",
+  "generated_at": "2026-10-17T10:36:25.704047+00:00",
+  "status": "engineering_delivered_generation_value_unverified",
+  "repository": "D:/sylph-tr",
+  "hardware": "Intel Core i7-14700K; 20 cores / 28 logical processors; CPU encoder",
+  "index": {
+    "document_count": 34093,
+    "document_types": {
+      "chunk": 31425,
+      "model": 2658,
+      "property_template": 10
+    },
+    "window_count": 279706,
+    "vector_count": 164109,
+    "access_policy": {
+      "trusted": 25195,
+      "restricted": 8898
+    },
+    "encoding_audit": {
+      "parent_counts": {
+        "chunk": 31425,
+        "model": 2658,
+        "property_template": 10
+      },
+      "parents_over_encoder_limit": {
+        "chunk": 24295,
+        "model": 2467,
+        "property_template": 9
+      },
+      "silently_truncated_windows": 0,
+      "max_window_tokens": 128,
+      "coverage": "all supplied parent text tokens; overlapping original character slices"
+    },
+    "build_runtime": {
+      "workers": 3,
+      "threads_per_worker": 4,
+      "batch_size": 128
+    },
+    "build_seconds": 2554.15,
+    "encoding_contract": {
+      "schema_version": "sylph-tr.encoding-windows/2.0",
+      "runtime_model": "sylph-tr/paraphrase-multilingual-MiniLM-L12-v2-mean-v1",
+      "fastembed_version": "0.8.0",
+      "model_file_sha256": "634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99",
+      "tokenizer_sha256": {
+        "config.json": "c8ec081fdad2df991bf5abbf18418fec7a5cdaa421f60ffb060a30040b8c376f",
+        "tokenizer.json": "fa685fc160bbdbab64058d4fc91b60e62d207e8dc60b9af5c002c5ab946ded00",
+        "tokenizer_config.json": "0666eebf692422757e1dddf3c9fb1ded73ba3dc726c5828671fc89e45bf3609f",
+        "special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835"
+      },
+      "effective_max_tokens": 128,
+      "special_tokens": 2,
+      "overlap_tokens": 16,
+      "pooling": "MEAN",
+      "normalized_l2": true,
+      "text_projection": "neural-vector-parent-text/1.0",
+      "splitter": "token-offsets-newline-boundary/2.0",
+      "query_aggregation": "mean_of_all_bounded_windows_then_l2",
+      "document_aggregation": "best_window_per_parent",
+      "contract_sha256": "b23d0ee765020b8f081d26e2e21512b43ca7434fac083ee764bf8d9f43f662e3"
+    }
+  },
+  "index_artifacts_bytes": {
+    "metadata.sqlite3": 206274560,
+    "vectors.faiss": 252071469,
+    "manifest.json": 3359
+  },
+  "encoding_before": {
+    "chunk": {
+      "parents": 31425,
+      "over_effective_limit": 24295,
+      "over_limit_rate": 0.7731105807478122,
+      "median_tokens": 256,
+      "max_tokens": 8793,
+      "sum_tokens": 24339084
+    },
+    "model": {
+      "parents": 2658,
+      "over_effective_limit": 2467,
+      "over_limit_rate": 0.9281414597441685,
+      "median_tokens": 654.5,
+      "max_tokens": 144538,
+      "sum_tokens": 3309621
+    },
+    "property_template": {
+      "parents": 10,
+      "over_effective_limit": 9,
+      "over_limit_rate": 0.9,
+      "median_tokens": 246.5,
+      "max_tokens": 305,
+      "sum_tokens": 2403
+    }
+  },
+  "legacy_omissions": {
+    "omitted_tokens_by_parent_type": {
+      "chunk": 20599989,
+      "model": 2978579,
+      "property_template": 1147
+    },
+    "structural_units_crossing_or_after_v1_prefix": {
+      "equational_theory": 1396,
+      "lemma": 19560,
+      "restriction": 3195,
+      "rule": 23335,
+      "header": 688,
+      "signature": 1631,
+      "heuristic": 101,
+      "predicate": 28,
+      "options": 30,
+      "tactic": 887,
+      "macro": 19,
+      "test": 30,
+      "process": 104,
+      "preprocessor": 1
+    },
+    "examples": {
+      "chunk": [
+        {
+          "doc_id": "chunk:77f47588c9ad587e65604a07",
+          "source_path": "knowledge_base/protocol_census/sources/bluetooth-pairing-formal-verification/patched/patched.spthy",
+          "source_sha256": "3bc1a97b30c014492cd205ad6c67855a32c435ff146a7ba3895fc9cd672717c4",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 380,
+          "end_char": 706,
+          "omitted_text_sha256": "c2b43e24eebdfbf963bcd7659434284ceb7f30d95ccef38985e78a1451bb1e78",
+          "omitted_tokens": 67
+        },
+        {
+          "doc_id": "chunk:295881a12fd81dae80c8c939",
+          "source_path": "knowledge_base/protocol_census/sources/bluetooth-pairing-formal-verification/patched/patched.spthy",
+          "source_sha256": "3bc1a97b30c014492cd205ad6c67855a32c435ff146a7ba3895fc9cd672717c4",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 338,
+          "end_char": 1085,
+          "omitted_text_sha256": "eef40f1297d1ab55a81ddcfeac43eece207fbbffcb498ac6c9ecfecb6e8ecae6",
+          "omitted_tokens": 306
+        },
+        {
+          "doc_id": "chunk:9eed07713d773cbb275a7ecd",
+          "source_path": "knowledge_base/protocol_census/sources/bluetooth-pairing-formal-verification/patched/patched.spthy",
+          "source_sha256": "3bc1a97b30c014492cd205ad6c67855a32c435ff146a7ba3895fc9cd672717c4",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 382,
+          "end_char": 3148,
+          "omitted_text_sha256": "2b9bd044564cbed918ea4a1aba8ad98b5a99b7638933d0d059f404dc1cb0e7b5",
+          "omitted_tokens": 1026
+        },
+        {
+          "doc_id": "chunk:b901ea810b8457b8c3387580",
+          "source_path": "knowledge_base/protocol_census/sources/bluetooth-pairing-formal-verification/patched/patched.spthy",
+          "source_sha256": "3bc1a97b30c014492cd205ad6c67855a32c435ff146a7ba3895fc9cd672717c4",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 390,
+          "end_char": 12136,
+          "omitted_text_sha256": "4ec6127cd6f2dab2bedff5dd896cfcd9a1b9ce699ba8f81328d9966e45542089",
+          "omitted_tokens": 4978
+        },
+        {
+          "doc_id": "chunk:ec5a2b8c884afeeaf3d5598b",
+          "source_path": "knowledge_base/protocol_census/sources/bluetooth-pairing-formal-verification/patched/patched.spthy",
+          "source_sha256": "3bc1a97b30c014492cd205ad6c67855a32c435ff146a7ba3895fc9cd672717c4",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 394,
+          "end_char": 12147,
+          "omitted_text_sha256": "2ec757c8848f183da24e5a7179be44d39cd91ec925c4482947f37e330e9f11d9",
+          "omitted_tokens": 4084
+        }
+      ],
+      "model": [
+        {
+          "doc_id": "model:tm_4b03e2067c1f7ecbb702c0ce",
+          "source_path": "knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-2-4.spthy",
+          "source_sha256": "4b03e2067c1f7ecbb702c0cedcb39beb162cdba66087443623dff4e1139da624",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 352,
+          "end_char": 1484,
+          "omitted_text_sha256": "5d1da3ef638ebed5e856b44a71fd817fc200b4bf3fcdf5035b322ef84afffc75",
+          "omitted_tokens": 568
+        },
+        {
+          "doc_id": "model:tm_f66f248d0324a247c0ccbc28",
+          "source_path": "knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-2-4/979824_basic.spthy",
+          "source_sha256": "f66f248d0324a247c0ccbc28423b15c624837515b52a73c0e074d7b31283ac54",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 344,
+          "end_char": 1500,
+          "omitted_text_sha256": "9968590ec108899b60f87b0275fe3f8c14f5707a10636a3d613ea94d27a5c158",
+          "omitted_tokens": 582
+        },
+        {
+          "doc_id": "model:tm_b34353b756a5857f2cc3a10f",
+          "source_path": "knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-2-4/979824_basic_results.spthy",
+          "source_sha256": "b34353b756a5857f2cc3a10f088a8032f839314c48b035ce68153fca339dab8a",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 346,
+          "end_char": 2043,
+          "omitted_text_sha256": "ab7ebdcbe468d6664a29ad934b8e1b57b10e50e5576a0cc005d87cc9220cd738",
+          "omitted_tokens": 863
+        },
+        {
+          "doc_id": "model:tm_de586ed8d1367be355fd5079",
+          "source_path": "knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-2-4/979824_leak_always_0.spthy",
+          "source_sha256": "de586ed8d1367be355fd507922db8d728e4b2afc6fda39c5458d665e947ea09a",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 334,
+          "end_char": 1516,
+          "omitted_text_sha256": "9a9badd2d7ad57a92231d654c7a82240e5b8f843844f632a518358246d9918f3",
+          "omitted_tokens": 592
+        },
+        {
+          "doc_id": "model:tm_0bd07162890265be46e64c83",
+          "source_path": "knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-2-4/979824_leak_always_0_results.spthy",
+          "source_sha256": "0bd07162890265be46e64c83d1a8719600ce6d80748577d9d605b929d8ef8a44",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 335,
+          "end_char": 2059,
+          "omitted_text_sha256": "fd9fc42c5050263d6c74855820a23bfdb3c9c7ce50f8f5e158613875f90222ef",
+          "omitted_tokens": 873
+        }
+      ],
+      "property_template": [
+        {
+          "doc_id": "template:A_SECRECY_EVENT",
+          "source_path": "fixtures/A_SECRECY_EVENT/positive.spthy",
+          "source_sha256": "21624efbcd37cbb6b15e7b0a7dff806ccc6c37513179441bb6122e08711e0439",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 425,
+          "end_char": 720,
+          "omitted_text_sha256": "9a5bc1320ae08ed5cdf1f3b87b843547d976d2a61be3f6f1e87d662477910584",
+          "omitted_tokens": 75
+        },
+        {
+          "doc_id": "template:A_WEAK_AGREEMENT",
+          "source_path": "fixtures/A_WEAK_AGREEMENT/positive.spthy",
+          "source_sha256": "0f6cd72f832b767dc0e9256422ffa233d187ffced1bb0784543691480b999872",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 398,
+          "end_char": 769,
+          "omitted_text_sha256": "5acb9bf39b8aa693b8ba6ef30d73361b60777caa112c233ccca21f490d448011",
+          "omitted_tokens": 94
+        },
+        {
+          "doc_id": "template:A_NONINJECTIVE_AGREEMENT",
+          "source_path": "fixtures/A_NONINJECTIVE_AGREEMENT/positive.spthy",
+          "source_sha256": "785d9551790773d9ecccea1a09dbaa7410e1a5a2dd24f9c828e3409bd6b8be8d",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 403,
+          "end_char": 849,
+          "omitted_text_sha256": "29475c410a0248de1f33c4a5afea5ca0ea583134f941f8c6a565a60bfc3778eb",
+          "omitted_tokens": 120
+        },
+        {
+          "doc_id": "template:A_INJECTIVE_AGREEMENT",
+          "source_path": "fixtures/A_INJECTIVE_AGREEMENT/positive.spthy",
+          "source_sha256": "d350d9b64ef024c10418c4252424b7b2d269e6b4fb9a019ab1e0f4bb34ddacc3",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 408,
+          "end_char": 929,
+          "omitted_text_sha256": "95488c06b9c63fff7898561c128871ea1c37926a280160828c40d652bd15e554",
+          "omitted_tokens": 147
+        },
+        {
+          "doc_id": "template:A_KEY_AGREEMENT",
+          "source_path": "fixtures/A_KEY_AGREEMENT/positive.spthy",
+          "source_sha256": "1c0fe962060c72c783b49099225f69984771b0a6b2733f44d1c1a8ce8aa4ada0",
+          "position_base": "encoded_parent_text_projection",
+          "first_omitted_char": 385,
+          "end_char": 814,
+          "omitted_text_sha256": "72e365f3c370d965b18296af6a120000201647256d6ac65bb0ba38c60ae0cf63",
+          "omitted_tokens": 107
+        }
+      ]
+    },
+    "scope": "syntactic positions in supplied text; no claim that a prefix encodes the meaning of a whole unit"
+  },
+  "omission_counting_scope": "declaration occurrences across supplied, possibly overlapping parents; not unique source units",
+  "vector_validation": {
+    "metadata_source_bound": true,
+    "vector_embedding_attested": false,
+    "ok": true,
+    "faiss": {
+      "vectors": 164109,
+      "dimensions": 384
+    },
+    "encoding_contract": {
+      "schema_version": "sylph-tr.encoding-windows/2.0",
+      "runtime_model": "sylph-tr/paraphrase-multilingual-MiniLM-L12-v2-mean-v1",
+      "fastembed_version": "0.8.0",
+      "model_file_sha256": "634d0f66c29dc934c8fa72b8a4fe91dd4d420a22f1d82a241058d4316e659a99",
+      "tokenizer_sha256": {
+        "config.json": "c8ec081fdad2df991bf5abbf18418fec7a5cdaa421f60ffb060a30040b8c376f",
+        "tokenizer.json": "fa685fc160bbdbab64058d4fc91b60e62d207e8dc60b9af5c002c5ab946ded00",
+        "tokenizer_config.json": "0666eebf692422757e1dddf3c9fb1ded73ba3dc726c5828671fc89e45bf3609f",
+        "special_tokens_map.json": "8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835"
+      },
+      "effective_max_tokens": 128,
+      "special_tokens": 2,
+      "overlap_tokens": 16,
+      "pooling": "MEAN",
+      "normalized_l2": true,
+      "text_projection": "neural-vector-parent-text/1.0",
+      "splitter": "token-offsets-newline-boundary/2.0",
+      "query_aggregation": "mean_of_all_bounded_windows_then_l2",
+      "document_aggregation": "best_window_per_parent",
+      "contract_sha256": "b23d0ee765020b8f081d26e2e21512b43ca7434fac083ee764bf8d9f43f662e3"
+    },
+    "encoding_audit": {
+      "parent_counts": {
+        "chunk": 31425,
+        "model": 2658,
+        "property_template": 10
+      },
+      "parents_over_encoder_limit": {
+        "chunk": 24295,
+        "model": 2467,
+        "property_template": 9
+      },
+      "silently_truncated_windows": 0,
+      "max_window_tokens": 128,
+      "coverage": "all supplied parent text tokens; overlapping original character slices"
+    },
+    "sqlite": {
+      "integrity": "ok",
+      "rows": 34093,
+      "trusted": 25195,
+      "document_types": {
+        "chunk": 31425,
+        "model": 2658,
+        "property_template": 10
+      }
+    },
+    "artifact_sha256": {
+      "vectors.faiss": "3968e31afaceec2a19c63e76e57134bd046781537b03d65c69466b1c22b8de8c",
+      "metadata.sqlite3": "c0dd0995c246cf6cfa42a70c649982cf242eb57bf41b95fffb1df4ed3a0328b8"
+    }
+  },
+  "public_snapshot": {
+    "schema_version": "sylph-tr.public-snapshot-build/1.0",
+    "candidate_count": 2668,
+    "reference_count": 57,
+    "source_counts": {
+      "https://github.com/tamarin-prover/tamarin-prover": 8,
+      "https://github.com/ANSSI-FR/tamarin-parser": 8,
+      "https://github.com/SoundVerification/wireguard": 8,
+      "https://github.com/MatCos/TamRL": 8,
+      "https://github.com/OSUSecLab/bluetooth-pairing-formal-verification": 6,
+      "https://github.com/mnm-team/tamarin-ikev2": 4,
+      "https://github.com/congenial-max/OpenID4VCI_v1-1_IAE_cross-session-holder-binding-confusion_FormalSecurityAnalysis": 2,
+      "https://github.com/secgroup/PUF-model": 5,
+      "https://github.com/viperproject/diodon-artifact": 2,
+      "https://github.com/EricssonResearch/v2x-self-revocation": 4,
+      "https://github.com/inspire-group/cryptographic-dv-tamarin-model": 1,
+      "workspace://sylph-tr": 1
+    },
+    "provenance_parent_count": 57,
+    "catalog_sha256": "0f12539ac889c2e50247c5853ae87a3b69e0972a8070895111c4614db3658e74",
+    "policy_sha256": "e9de7e5869bc891ae6b4a9624a1112a8222c994dd5d7ece2c7cb59c4a557103e",
+    "mechanism_adoption_approved": false,
+    "blockers": [
+      "target_semantic_compatibility_requires_explicit_binding"
+    ],
+    "exclusion_counts": {
+      "host_governance_does_not_authorize_generation": 697,
+      "no_surface_checked_bounded_public_unit": 40,
+      "bounded_source_diversity": 1864,
+      "model_reference_only_projection": 10
+    }
+  },
+  "public_validation": {
+    "source_bound": true,
+    "reference_count": 57,
+    "policy_sha256": "e9de7e5869bc891ae6b4a9624a1112a8222c994dd5d7ece2c7cb59c4a557103e",
+    "mechanism_adoption_approved": false,
+    "complete_protocol_compiled": false,
+    "proof_authority": "none"
+  },
+  "deployment": {
+    "schema_version": "sylph-tr.rag-release/1.0",
+    "retrieval_defaults": {
+      "graph_enabled": false,
+      "selection_basis": "explicit graph opt-in; development ablation did not establish a relevance gain"
+    },
+    "paths": {
+      "vector_store": ".local/rag-upgrade-20261017/windowed-store-v2",
+      "public_catalog": ".local/rag-upgrade-20261017/public-snapshot-v5/catalog.json",
+      "public_manifest": ".local/rag-upgrade-20261017/public-snapshot-v5/manifest.json",
+      "model_cache": "knowledge_base/vector_store/model_cache"
+    },
+    "artifacts": {
+      "active_chunks": {
+        "path": "knowledge_base/active/tamarin_rag.sqlite3",
+        "sha256": "f0382756ccc01dfb082ea4a4c09a01639109b941ee07b3ddceafd3c4bea3ad71"
+      },
+      "model_catalog": {
+        "path": "knowledge_base/active/model_catalog.sqlite3",
+        "sha256": "d1d3c66552ad7546077449bdbf52525ac614d2144b05e59d87f021daf52aca56"
+      },
+      "templates": {
+        "path": "knowledge_base/security_property_templates/property_templates.sqlite3",
+        "sha256": "316411bfc46a09307b0ae8b6d6e6c9bbd89d4f9e9fc3f632d7cdd5843a76222e"
+      },
+      "semantic_vectors": {
+        "path": "knowledge_base/hybrid_retrieval/semantic_vectors.sqlite3",
+        "sha256": "49df466661aef4c8511f0229d501837cd8987eeceb65611e777ea2904770dd45"
+      },
+      "governance:manifest.json": {
+        "path": "knowledge_base/governance/manifest.json",
+        "sha256": "23f4f6652905fc5466fc0b73ee6a37019d231bb5f4330771020b1ea1515a95de"
+      },
+      "governance:documents.jsonl": {
+        "path": "knowledge_base/governance/documents.jsonl",
+        "sha256": "469ceaa649db58157747160d80dbbb82a64d8be642631bc59024a5c9bccb2b72"
+      },
+      "governance:model_level.sqlite3": {
+        "path": "knowledge_base/governance/model_level.sqlite3",
+        "sha256": "3e7a7a7eb221ca170ce97d28128e6215051ca3ac6a9c99c23634c47096585b3d"
+      },
+      "governance:model_level_manifest.json": {
+        "path": "knowledge_base/governance/model_level_manifest.json",
+        "sha256": "d0f90115db6ab3294085ebe4a435f820c1c1a4e23f29ca13964ee0aacca93c85"
+      },
+      "governance:cross_protocol_graph.sqlite3": {
+        "path": "knowledge_base/governance/cross_protocol_graph.sqlite3",
+        "sha256": "fe29225d8b4cc350cbf0d6a08c04b2cc768f8b74606675ff64ad5806d2ee66ae"
+      },
+      "governance:cross_protocol_graph_manifest.json": {
+        "path": "knowledge_base/governance/cross_protocol_graph_manifest.json",
+        "sha256": "f4b2147329ab812d19f60c37266830f3b0df233413e7ed502eb5ec1aab61af39"
+      },
+      "neural:manifest.json": {
+        "path": ".local/rag-upgrade-20261017/windowed-store-v2/manifest.json",
+        "sha256": "4812fd53316098f0f4b3a4f7ff77447f12882632d151a892180e9759d57dcd4e"
+      },
+      "neural:metadata.sqlite3": {
+        "path": ".local/rag-upgrade-20261017/windowed-store-v2/metadata.sqlite3",
+        "sha256": "c0dd0995c246cf6cfa42a70c649982cf242eb57bf41b95fffb1df4ed3a0328b8"
+      },
+      "neural:vectors.faiss": {
+        "path": ".local/rag-upgrade-20261017/windowed-store-v2/vectors.faiss",
+        "sha256": "3968e31afaceec2a19c63e76e57134bd046781537b03d65c69466b1c22b8de8c"
+      },
+      "public_catalog": {
+        "path": ".local/rag-upgrade-20261017/public-snapshot-v5/catalog.json",
+        "sha256": "070611754f475ad6e6983800e5286484938bbd446ddad8d5047b408ea2cf3656"
+      },
+      "public_manifest": {
+        "path": ".local/rag-upgrade-20261017/public-snapshot-v5/manifest.json",
+        "sha256": "02688a4c01ae821562973bd4846c7672706d7149a797255819230de3a8546851"
+      }
+    },
+    "encoding_contract_sha256": "b23d0ee765020b8f081d26e2e21512b43ca7434fac083ee764bf8d9f43f662e3",
+    "authority": "deployment consistency only; no human-review or proof authority",
+    "release_sha256": "bf549a82f18780378d8342a1ea7bec3ed16fb9d78cd6843d6fba5a58b9294381"
+  },
+  "deployment_rollback": {
+    "original_sha256": "5aba9e7307ab22e7c342f79c804e3b01e5e1220858e96f07b34668a5fd33d95a",
+    "rollback_sha256": "5aba9e7307ab22e7c342f79c804e3b01e5e1220858e96f07b34668a5fd33d95a",
+    "rollback_preserved_all_original_bytes": true
+  },
+  "runtime": {
+    "schema_version": "sylph-tr.rag-local-readiness/1.0",
+    "release_sha256": "bf549a82f18780378d8342a1ea7bec3ed16fb9d78cd6843d6fba5a58b9294381",
+    "constructor_seconds": 2.5921314000006532,
+    "first_rag_probe_seconds": 65.95996970000124,
+    "cached_rag_probe_seconds": 0.012484999999287538,
+    "parent_document_count": 34093,
+    "neural_vector_count": 164109,
+    "index_present": true,
+    "encoder_query_succeeded": true,
+    "full_corpus_retrieval_ready": true,
+    "canonical_public": {
+      "configured": true,
+      "ready": true,
+      "document_count": 57,
+      "blockers": [],
+      "compatibility": "checked per target before ranking; unknown mechanisms excluded; explicit explanation references remain advisory",
+      "delivery_status": "not_attested_by_health; inspect actual model-call receipts",
+      "proof_authority": "none"
+    },
+    "default_graph_enabled": false,
+    "default_graph_observed": false,
+    "health_attests_actual_model_delivery": false,
+    "external_model_calls": 0,
+    "proof_calls": 0
+  },
+  "retrieval": {
+    "benchmark_scope": "24 existing development queries; fixed obligations O_syn/O_pres_snd; max 8 hits; estimated token budget 6000; no model/prover",
+    "before_restoration_scope": "two preserved hybrid/graph components with legacy vectors, current unchanged data and remaining dependencies; not a historical whole-repository checkout",
+    "benchmark_sha256_before": "023a185e284d4890f8588676011b588b825f683cd837f2f4e78e460c6987b8e7",
+    "benchmark_sha256_after": "023a185e284d4890f8588676011b588b825f683cd837f2f4e78e460c6987b8e7",
+    "before": {
+      "hybrid_no_graph": {
+        "query_count": 24,
+        "recall_at_5": 0.20833333333333334,
+        "mrr_at_5": 0.1597222222222222,
+        "median_seconds": 0.6109,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0,
+        "rows": [
+          {
+            "query_id": "g01",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_05c55f5f69e8fda9f2e2c75c",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_4c492a492030aed029301847",
+              "model:tm_db9d7409d388f75a2b17da6e",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2764,
+            "context_sha256": "ee3fa35f00ad0e45fc7be756a5524e35378f866d36b2e23a0cca7c8b58349c72",
+            "packages": [],
+            "seconds": 6.547
+          },
+          {
+            "query_id": "g02",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_806444c023e4b95d39f172f8",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "template:A_SECRECY_EVENT",
+              "template:B_REPLAY_RESISTANCE"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2951,
+            "context_sha256": "e1fc28a7f75ddcd1194ddf89f67379ae3fc35c759de54888eae01bf4dfa7d744",
+            "packages": [],
+            "seconds": 0.6682
+          },
+          {
+            "query_id": "g03",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_SECRECY_EVENT",
+              "model:tm_10079e02eb2e4e09ad6bb0d3",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_KEY_AGREEMENT",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_WEAK_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2204,
+            "context_sha256": "daa219ae059b47d18d5151a8ab015952ddc5b0ada35643486ff86bf4bcf45914",
+            "packages": [],
+            "seconds": 0.5395
+          },
+          {
+            "query_id": "g04",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_05d36e9f60339004d2dec2a8",
+              "template:C_FORWARD_SECRECY",
+              "template:A_KEY_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_8681a8914ac1d0ec214d3dc9",
+              "model:tm_bf05b33db95a689bae1966c3"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 5500,
+            "context_sha256": "6bf0c10ada6ef81ac6265784d3bc21db741685c48c9341444387c9bb7380320a",
+            "packages": [],
+            "seconds": 0.6956
+          },
+          {
+            "query_id": "g05",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_6c7ffde550a700ed671e7d20",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_SECRECY_EVENT",
+              "model:tm_a0dc56c0d7fb95a8231fe8f4",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2365,
+            "context_sha256": "2a4a5c31dc8c825dd8b004f615f7be7ddc7f3db2eab923858b6d57fe58612420",
+            "packages": [],
+            "seconds": 0.5969
+          },
+          {
+            "query_id": "g06",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_8509bc63b96292102a8e0332",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_91cbe5787bc2a12e77b913e7",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_6b94bfd3462fe8399a92168b"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3162,
+            "context_sha256": "5d65e0165f08f34f9af082d5751887373b451fc43cbd518fac18c76d15a7bdc2",
+            "packages": [],
+            "seconds": 0.536
+          },
+          {
+            "query_id": "g07",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "model:tm_8509bc63b96292102a8e0332",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_f097f9e6fde7e7e696078fc2"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1644,
+            "context_sha256": "518a7a4a5866dd8c48033a7b5a7a60898c9718fcdd56e0f5f8c5a3f9e7e70c87",
+            "packages": [],
+            "seconds": 0.5245
+          },
+          {
+            "query_id": "g08",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_6c7ffde550a700ed671e7d20",
+              "template:A_SECRECY_EVENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:B_REPLAY_RESISTANCE"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2534,
+            "context_sha256": "08098baf3ac1765c81b9ad41e52f0b922dbf074622a1367128b98ff49412bda4",
+            "packages": [],
+            "seconds": 0.5724
+          },
+          {
+            "query_id": "g09",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_c97f3d435a532eb65a5758f7",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:C_FORWARD_SECRECY",
+              "template:A_KEY_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2212,
+            "context_sha256": "f9277762267badbb4f4af8dbb14639a329525a003c203204967d3f60cefe6731",
+            "packages": [],
+            "seconds": 0.6016
+          },
+          {
+            "query_id": "g10",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_be54991c828d7c84587bb451",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:C_FORWARD_SECRECY",
+              "template:A_SECRECY_EVENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_INJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2449,
+            "context_sha256": "ee1f285664e47a81a106a5edd00ffd1a99789e0f3745b611c80f088fe108b321",
+            "packages": [],
+            "seconds": 0.6326
+          },
+          {
+            "query_id": "g11",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "template:A_SECRECY_EVENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_6c7ffde550a700ed671e7d20",
+              "model:tm_a0dc56c0d7fb95a8231fe8f4"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2693,
+            "context_sha256": "34de73bb5629c2f0ad5e034a82fcff2d9f55b8ea37b11f9ea2cf0f877aa457c8",
+            "packages": [],
+            "seconds": 0.6204
+          },
+          {
+            "query_id": "g12",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_8f905fe57f09ed1d9c01a230",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:D_REACHABILITY_EVENT",
+              "template:A_KEY_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2012,
+            "context_sha256": "d7c1cd4a323b79b157d06288644585edcdceddf18b271bf00f14beeb961596c5",
+            "packages": [],
+            "seconds": 0.6057
+          },
+          {
+            "query_id": "g13",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_6e021a95349f210f8c266002",
+              "template:D_REACHABILITY_EVENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_KEY_AGREEMENT"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3604,
+            "context_sha256": "13764c95eebb583f702e0c4439ab322bd19944c8fdfc0ce8fa24f86f42d18859",
+            "packages": [],
+            "seconds": 0.6161
+          },
+          {
+            "query_id": "g14",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_38d964ffcce50ae0aba4a9b7",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_804efd3cc9350705c2100709",
+              "model:tm_59002c5902cbcd4c0a727af2",
+              "template:C_FORWARD_SECRECY"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3400,
+            "context_sha256": "35e1b3cb2b2d3460118deeb0ac1af91976678418d3d2135d52d11ef03d8b8cff",
+            "packages": [],
+            "seconds": 0.671
+          },
+          {
+            "query_id": "g15",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_SECRECY_EVENT",
+              "model:tm_683c5b84ad3a261b9dd6fa19",
+              "template:C_FORWARD_SECRECY",
+              "template:D_REACHABILITY_EVENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_6611a89bd4181010e014fea3"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1725,
+            "context_sha256": "d0ec0fe4cc30894f0b3a742df44fc7d282804090198d11812db1e8068b08f7e4",
+            "packages": [],
+            "seconds": 0.6883
+          },
+          {
+            "query_id": "g16",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_KEY_AGREEMENT",
+              "model:tm_a10c33936bbe2fa7d6e57faa",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:C_FORWARD_SECRECY",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_WEAK_AGREEMENT"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.3333333333333333,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2667,
+            "context_sha256": "9ddc0d1fb130cf7a9af8ce972eb561f2c1ee221363846e2a82facffe56605bb0",
+            "packages": [],
+            "seconds": 0.5432
+          },
+          {
+            "query_id": "g17",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_05d36e9f60339004d2dec2a8",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_1d6f733408458935605f8b6b",
+              "model:tm_10079e02eb2e4e09ad6bb0d3",
+              "model:tm_a10c33936bbe2fa7d6e57faa",
+              "template:A_SECRECY_EVENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3095,
+            "context_sha256": "7e59b2ff10a828ac8f0c36f5ed1c9e5753730a646453ba3bc5fb51171f96baa0",
+            "packages": [],
+            "seconds": 0.7389
+          },
+          {
+            "query_id": "g18",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:D_REACHABILITY_EVENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_806444c023e4b95d39f172f8",
+              "template:A_SECRECY_EVENT",
+              "model:tm_6c7ffde550a700ed671e7d20"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3040,
+            "context_sha256": "227c4aabfb32d9cd4f9d549d947fced7a5f78e91b1e7c9b8601e58a17cc38f73",
+            "packages": [],
+            "seconds": 0.5926
+          },
+          {
+            "query_id": "g19",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_KEY_AGREEMENT",
+              "model:tm_33d4a9e3f151502fe586412d",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:B_REPLAY_RESISTANCE",
+              "template:C_FORWARD_SECRECY"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1853,
+            "context_sha256": "bde40c7d7f56d97840968b4ee6dc29b3bdf3548edf91587ed062d2b96a2a931f",
+            "packages": [],
+            "seconds": 0.6793
+          },
+          {
+            "query_id": "g20",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_KEY_AGREEMENT",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:B_REPLAY_RESISTANCE",
+              "template:D_REACHABILITY_EVENT"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1803,
+            "context_sha256": "a545d783afe527c7fe595052de48c457e1c9d9082b39778dab8e746c8fe9cc3f",
+            "packages": [],
+            "seconds": 0.5707
+          },
+          {
+            "query_id": "g21",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_6b94bfd3462fe8399a92168b",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:C_FORWARD_SECRECY",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1723,
+            "context_sha256": "a8eb64caa6eef9bf8e9faf2214fc944aab630456f18f7019bcaa0e3fef7223a6",
+            "packages": [],
+            "seconds": 0.6862
+          },
+          {
+            "query_id": "g22",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_KEY_AGREEMENT",
+              "model:tm_05d36e9f60339004d2dec2a8",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:C_FORWARD_SECRECY"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2461,
+            "context_sha256": "8bb55200e8895aa3e29939462566da6fc63849a1c8cd9fe9257233380dea306a",
+            "packages": [],
+            "seconds": 0.5347
+          },
+          {
+            "query_id": "g23",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_22691b44bd8f02e1c82a3629",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:B_REPLAY_RESISTANCE",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1853,
+            "context_sha256": "9c37176bfd5c226ddcae5776d26e0f55c8c933379fa9ddb5c1879dcd48aae629",
+            "packages": [],
+            "seconds": 0.6736
+          },
+          {
+            "query_id": "g24",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_10079e02eb2e4e09ad6bb0d3",
+              "template:A_KEY_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_SECRECY_EVENT",
+              "template:C_FORWARD_SECRECY",
+              "template:B_REPLAY_RESISTANCE"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2208,
+            "context_sha256": "eeec073c2eb2ad1180d7b44c2c1553bdb82fcc92e8c14cf9f0d5ffb8afd6b617",
+            "packages": [],
+            "seconds": 0.6038
+          }
+        ]
+      },
+      "hybrid": {
+        "query_count": 24,
+        "recall_at_5": 0.20833333333333334,
+        "mrr_at_5": 0.1597222222222222,
+        "median_seconds": 2.96155,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0,
+        "rows": [
+          {
+            "query_id": "g01",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_05c55f5f69e8fda9f2e2c75c",
+              "model:tm_4c492a492030aed029301847",
+              "model:tm_db9d7409d388f75a2b17da6e",
+              "model:tm_82edc0a93cd7153efc5144a3",
+              "model:tm_3bc1a97b30c014492cd205ad"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3622,
+            "context_sha256": "9c6fe469c03caccfca8f6ac3f8756c52f17e03b0e474ca1924178307e3aca097",
+            "packages": [],
+            "seconds": 2.8742
+          },
+          {
+            "query_id": "g02",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_806444c023e4b95d39f172f8",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_af75258582e001b45788c176",
+              "model:tm_271b99d3b3e0ccf4ae087ac3",
+              "model:tm_e44f8f2015b79b62c59f3898",
+              "model:tm_c70359ec89ca94ecd210442c",
+              "model:tm_10079e02eb2e4e09ad6bb0d3"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 4294,
+            "context_sha256": "c16812ffe3e02e4ccabf1cd9bda1884209f69d80f21ecb64848768ac7f0982be",
+            "packages": [],
+            "seconds": 4.9105
+          },
+          {
+            "query_id": "g03",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_SECRECY_EVENT",
+              "model:tm_10079e02eb2e4e09ad6bb0d3",
+              "model:tm_2818f373988d8364fe96d9a9",
+              "model:tm_5e367eac0424e261d3d2aca8",
+              "model:tm_3260bd799d1907e1cbd445c2",
+              "template:A_INJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3357,
+            "context_sha256": "95176cefa37394de30343454a77f4c8a8596ccfc372415266378b709ba375c7a",
+            "packages": [],
+            "seconds": 2.3775
+          },
+          {
+            "query_id": "g04",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_05d36e9f60339004d2dec2a8",
+              "model:tm_1d6f733408458935605f8b6b",
+              "model:tm_ff02876a1b9407519983c9b1",
+              "model:tm_40b77f58d57660e91e682940",
+              "template:C_FORWARD_SECRECY"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2943,
+            "context_sha256": "ead4fb2760494bb4d5cbb2414456e26fe7aba5264f6ec4c71b5c604165f27d1a",
+            "packages": [],
+            "seconds": 1.6075
+          },
+          {
+            "query_id": "g05",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_6c7ffde550a700ed671e7d20",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_271b99d3b3e0ccf4ae087ac3",
+              "model:tm_e44f8f2015b79b62c59f3898",
+              "model:tm_10079e02eb2e4e09ad6bb0d3",
+              "model:tm_05c55f5f69e8fda9f2e2c75c",
+              "model:tm_02e4152534880a3d530a241a"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3565,
+            "context_sha256": "913a84a158cdba04786b815ec376e192df56e7f4ad6873a4f75cb8bcbf551481",
+            "packages": [],
+            "seconds": 4.2638
+          },
+          {
+            "query_id": "g06",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_8509bc63b96292102a8e0332",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_4f1ce668823d2e5650b97fd1",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_107cef565827a7c7168c381d",
+              "model:tm_271b99d3b3e0ccf4ae087ac3"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2884,
+            "context_sha256": "8885aef92f6ab12f8ee5e4807b5b1f3192888f8730bb9d4d909082ba043c28e6",
+            "packages": [],
+            "seconds": 5.2182
+          },
+          {
+            "query_id": "g07",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "model:tm_8509bc63b96292102a8e0332",
+              "model:tm_91cbe5787bc2a12e77b913e7",
+              "model:tm_045c2113677d99a41b768115",
+              "model:tm_10c59a32c10285b6cbd8c283",
+              "template:B_SESSION_KEY_CONSISTENCY"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1019,
+            "context_sha256": "30832eb75540e3d8e8f535c396b1a25e20233f410bced1c953481c0868e9facf",
+            "packages": [],
+            "seconds": 3.829
+          },
+          {
+            "query_id": "g08",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "model:tm_05c55f5f69e8fda9f2e2c75c",
+              "model:tm_56a55260ca1f8a52a8f5f9c7",
+              "model:tm_71345eb38121eebbf668dd1f",
+              "model:tm_4c492a492030aed029301847",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_f0144c460b914df5a0b511b2"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3094,
+            "context_sha256": "07897930cb323c9c971e15bcfb5e80cc0b01df194bf91992f3bbb131edb4477f",
+            "packages": [],
+            "seconds": 4.8461
+          },
+          {
+            "query_id": "g09",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_c97f3d435a532eb65a5758f7",
+              "model:tm_262df8104a8fa33dfcd5664a",
+              "model:tm_c58a9a2b36d146fb33a71dc9",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2517,
+            "context_sha256": "c4f25cd4665cd1053c29f7e6ed37cdc5119fa608e4e83cdf0245f3e9c24476b3",
+            "packages": [],
+            "seconds": 2.4625
+          },
+          {
+            "query_id": "g10",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_be54991c828d7c84587bb451",
+              "model:tm_40b77f58d57660e91e682940",
+              "model:tm_1d6f733408458935605f8b6b",
+              "model:tm_033942e900865101ac8367b7",
+              "model:tm_040f2ee7500aa5535ab07523",
+              "template:A_NONINJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2102,
+            "context_sha256": "d5ee706c8f2a7e3b9aedbf4e73c1cd59f100e3cf0b78e9f690950d5f9826e552",
+            "packages": [],
+            "seconds": 2.0368
+          },
+          {
+            "query_id": "g11",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "template:A_SECRECY_EVENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_6c7ffde550a700ed671e7d20",
+              "model:tm_a0dc56c0d7fb95a8231fe8f4"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2693,
+            "context_sha256": "cbe264f585e97f1eaa810d031c74f699356ada165ea77ede98befe6394a9165b",
+            "packages": [],
+            "seconds": 1.4931
+          },
+          {
+            "query_id": "g12",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "model:tm_71345eb38121eebbf668dd1f",
+              "model:tm_db9d7409d388f75a2b17da6e",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_8f905fe57f09ed1d9c01a230"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1701,
+            "context_sha256": "b68b32d630dfe387e5cbbf169748502dbc84796aee4858fc9c7b1e5070a0d617",
+            "packages": [],
+            "seconds": 3.3099
+          },
+          {
+            "query_id": "g13",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_6e021a95349f210f8c266002",
+              "model:tm_6c7e8239e2687006b689214c",
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_15cbe4a4150607f960f27b4a",
+              "model:tm_10c59a32c10285b6cbd8c283",
+              "model:tm_0ef4940ed8c789abe5b578f9",
+              "template:A_SECRECY_EVENT"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3791,
+            "context_sha256": "d1661708567e4b9a4e6bebb216b0691c89a912e32ea6ed8699422351771600c6",
+            "packages": [],
+            "seconds": 5.7514
+          },
+          {
+            "query_id": "g14",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_38d964ffcce50ae0aba4a9b7",
+              "model:tm_3b613099471f584072988ec2",
+              "model:tm_56a55260ca1f8a52a8f5f9c7",
+              "model:tm_79c07b1cf5fc3d4fbc3f54f7",
+              "model:tm_1d9a891472e5468defa03cfe",
+              "template:A_NONINJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3083,
+            "context_sha256": "13051cab320173e6f556a4fa744dc719a43eb37d14816385d305066b30f85190",
+            "packages": [],
+            "seconds": 4.1611
+          },
+          {
+            "query_id": "g15",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_SECRECY_EVENT",
+              "model:tm_683c5b84ad3a261b9dd6fa19",
+              "model:tm_4fdd01a103f2978ea6d6df18",
+              "model:tm_003c8d640b58cafd03b75ff5",
+              "model:tm_36c070d67c96fd98ba61efb1",
+              "model:tm_60fd89fe6b222e349fc09a71",
+              "model:tm_2198e84ac13d32d8b3bcdd69"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1065,
+            "context_sha256": "c8b659b6b7e5e7007f08177571c3ca28ae3859e512d35514a4245726d1496bd2",
+            "packages": [],
+            "seconds": 1.7565
+          },
+          {
+            "query_id": "g16",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_KEY_AGREEMENT",
+              "model:tm_a10c33936bbe2fa7d6e57faa",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_82edc0a93cd7153efc5144a3",
+              "model:tm_79c07b1cf5fc3d4fbc3f54f7"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.3333333333333333,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2825,
+            "context_sha256": "a96c30d562f05160ede55007b4ffff622d93ad4ac9aa3f6f39271ec14992177e",
+            "packages": [],
+            "seconds": 4.7107
+          },
+          {
+            "query_id": "g17",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_05d36e9f60339004d2dec2a8",
+              "model:tm_1d6f733408458935605f8b6b",
+              "model:tm_e0c581b99e94851fc2b5a72d",
+              "model:tm_988350a480263142e497b949",
+              "model:tm_c43a1ed8b7ed21084611c25d",
+              "model:tm_ff02876a1b9407519983c9b1"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3732,
+            "context_sha256": "0b432980aa937cf5f1cdf38dcf86d954270ad55ce1aecc6ec8807077f3495299",
+            "packages": [],
+            "seconds": 1.9008
+          },
+          {
+            "query_id": "g18",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "model:tm_d6b1c3ce406bcc46077bd8d9",
+              "model:tm_b59a9b6b672f3d818acf5b85",
+              "model:tm_806444c023e4b95d39f172f8",
+              "model:tm_af75258582e001b45788c176",
+              "template:C_KCI_RESILIENT_AUTHENTICATION"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 4786,
+            "context_sha256": "1e799ec23016c63c11a911f579dc30b2aa43f4c8e276d9bc23f9b453f8315cf8",
+            "packages": [],
+            "seconds": 3.0489
+          },
+          {
+            "query_id": "g19",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_KEY_AGREEMENT",
+              "model:tm_33d4a9e3f151502fe586412d",
+              "model:tm_3b613099471f584072988ec2",
+              "model:tm_2f847b4e9d4a8e282fe92509",
+              "model:tm_a8554e69ba689838f8eb7c6c",
+              "model:tm_47f26e633aa0386410d21395"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2243,
+            "context_sha256": "a0c10c08c10c2744a53626d88d3a3a3570d73a137cd2249326dccad18e1cb276",
+            "packages": [],
+            "seconds": 1.8514
+          },
+          {
+            "query_id": "g20",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_KEY_AGREEMENT",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "model:tm_c58537e51a95f32e464f662f",
+              "model:tm_db9d7409d388f75a2b17da6e",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_NONINJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2080,
+            "context_sha256": "8fdbf4e499b6d800d30c5f38a59d9d75aa460df48dabd67f89d6e1661d2e1ae1",
+            "packages": [],
+            "seconds": 1.5183
+          },
+          {
+            "query_id": "g21",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_6b94bfd3462fe8399a92168b",
+              "model:tm_03c530583a293fcb56a787ae",
+              "model:tm_5de231ec0c595fad1050c974",
+              "model:tm_2818f373988d8364fe96d9a9",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1140,
+            "context_sha256": "0cbe213d54411545c80204b6119fddce6ff626a5f42c7560d03da25326768c85",
+            "packages": [],
+            "seconds": 5.4056
+          },
+          {
+            "query_id": "g22",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_KEY_AGREEMENT",
+              "model:tm_05d36e9f60339004d2dec2a8",
+              "model:tm_1d6f733408458935605f8b6b",
+              "model:tm_40b77f58d57660e91e682940",
+              "model:tm_b59a9b6b672f3d818acf5b85",
+              "model:tm_33d4a9e3f151502fe586412d"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2959,
+            "context_sha256": "b51c53096c6c51b88827ab97a7726f74cbbe09573d442d2ffb879a704fc8cc3e",
+            "packages": [],
+            "seconds": 3.8259
+          },
+          {
+            "query_id": "g23",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_22691b44bd8f02e1c82a3629",
+              "model:tm_82edc0a93cd7153efc5144a3",
+              "model:tm_4c492a492030aed029301847",
+              "model:tm_71345eb38121eebbf668dd1f",
+              "model:tm_10079e02eb2e4e09ad6bb0d3",
+              "model:tm_05c55f5f69e8fda9f2e2c75c"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1101,
+            "context_sha256": "b0691004add138be18d8dfc4b6a3e77fbecfb2d12d99af568d37545416506e5c",
+            "packages": [],
+            "seconds": 2.6796
+          },
+          {
+            "query_id": "g24",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_10079e02eb2e4e09ad6bb0d3",
+              "model:tm_2818f373988d8364fe96d9a9",
+              "model:tm_5e367eac0424e261d3d2aca8",
+              "model:tm_03c530583a293fcb56a787ae",
+              "model:tm_3260bd799d1907e1cbd445c2",
+              "template:A_KEY_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2527,
+            "context_sha256": "24a549c8864bac50d016c53f16efd630735e43521d7ea2bc87d217b93847c17c",
+            "packages": [],
+            "seconds": 2.4345
+          }
+        ]
+      },
+      "bm25_only": {
+        "query_count": 24,
+        "recall_at_5": 0.1875,
+        "mrr_at_5": 0.1284722222222222,
+        "median_seconds": 0.30075,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0,
+        "rows": [
+          {
+            "query_id": "g01",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_b186d80e3a9a7d91cd0242da",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_69ca82588fbd038a445b7766",
+              "model:tm_1c1b171aa97a55e217aa48f1",
+              "model:tm_40b77f58d57660e91e682940",
+              "model:tm_8509bc63b96292102a8e0332"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2479,
+            "context_sha256": "b8be1bbaf64b558bb2b68394f80a44d1ebf91e9e439bcf82b006f28353c4cccf",
+            "packages": [],
+            "seconds": 0.2276
+          },
+          {
+            "query_id": "g02",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_74ac58ceb8b9c0d10bde63b8",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_6c7ffde550a700ed671e7d20"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2092,
+            "context_sha256": "2baf20b4131877eae16d03178ae0dba4a0230edccc046fb0429ba7bd59de79ed",
+            "packages": [],
+            "seconds": 0.295
+          },
+          {
+            "query_id": "g03",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_8c5ef2c8f1227ba2179a4a55",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_SECRECY_EVENT",
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_52a9ef0690cadec823297728"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2685,
+            "context_sha256": "9b0e0ccde1b73dec936fe9e14749dd4884a5e9c7922dce27e9a3f47618ca7afc",
+            "packages": [],
+            "seconds": 0.3391
+          },
+          {
+            "query_id": "g04",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_6c7ffde550a700ed671e7d20",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_60da3736706d40be4aed0c30"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2583,
+            "context_sha256": "d3b2360b1cfa5eebcc7322ad22dc09d21f5b3d2b8de3aebb7ec0acba8f3f36cb",
+            "packages": [],
+            "seconds": 0.2967
+          },
+          {
+            "query_id": "g05",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_99213b8da578efd872529f95",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_SECRECY_EVENT",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "model:tm_60da3736706d40be4aed0c30",
+              "model:tm_a0dc56c0d7fb95a8231fe8f4"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1660,
+            "context_sha256": "4aaa6d2f37e69d63ef337a7f4ab32b5727d09a0cb3d013196a44c8a341253d24",
+            "packages": [],
+            "seconds": 0.3227
+          },
+          {
+            "query_id": "g06",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_c02a68a792bf50d1be021d08",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_8cc49f7b315d4b0a33d1c6bb",
+              "model:tm_71d294a86b41d29a0b075a2a",
+              "model:tm_26de49c4cd479293c38b644a",
+              "model:tm_d969466648ee83a454921d0b"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3847,
+            "context_sha256": "a1314c8f10bfa11d9f2638d34b3fee45c25fb38abddcc4560a95dd38349b653a",
+            "packages": [],
+            "seconds": 0.2051
+          },
+          {
+            "query_id": "g07",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_b186d80e3a9a7d91cd0242da",
+              "model:tm_24ef0a084275a051858a38b1",
+              "model:tm_69ca82588fbd038a445b7766"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3003,
+            "context_sha256": "9b9a33c4e0a4c83ec6c1d9804bfcca8ab61e9ddf0ff02bc5b2eec07868987006",
+            "packages": [],
+            "seconds": 0.319
+          },
+          {
+            "query_id": "g08",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_WEAK_AGREEMENT",
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_6c7ffde550a700ed671e7d20",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_60da3736706d40be4aed0c30"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2951,
+            "context_sha256": "799408c2664c849326cb35bd59c2d9985d09e3524e840f2ffeaf2b338a5ee6b3",
+            "packages": [],
+            "seconds": 0.2637
+          },
+          {
+            "query_id": "g09",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_8c5ef2c8f1227ba2179a4a55",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_91be8a78cc781b173dfe9bb7"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2753,
+            "context_sha256": "41339bd72d2bb057f34d5549f8ab1a5ef938989d0c2ec135463eb1914b582888",
+            "packages": [],
+            "seconds": 0.3766
+          },
+          {
+            "query_id": "g10",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_51da44d8fad23d664e9f5b05",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_e10964449cebfadd2b1ae07f",
+              "model:tm_d6d4e0ec1ff1258d144cc51d",
+              "model:tm_33d4a9e3f151502fe586412d"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1757,
+            "context_sha256": "d80bc449ea124838ac03f2a0008f36993411d614ae1d94be804cfc4d4524ce0e",
+            "packages": [],
+            "seconds": 0.271
+          },
+          {
+            "query_id": "g11",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_b8f58fde87cdb785ef346d4f",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_SECRECY_EVENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "template:A_KEY_AGREEMENT",
+              "model:tm_60da3736706d40be4aed0c30"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2429,
+            "context_sha256": "7eff2b659569c1bad5dc2d6f056afa5b4598aa86ae1755bbd3065e759d8a924b",
+            "packages": [],
+            "seconds": 0.3982
+          },
+          {
+            "query_id": "g12",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "template:A_WEAK_AGREEMENT",
+              "template:B_REPLAY_RESISTANCE",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "template:A_KEY_AGREEMENT",
+              "model:tm_60da3736706d40be4aed0c30"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1828,
+            "context_sha256": "93d1af27da1aade544e0cb12396d5f20bd2141c31734b9d2120227706431e201",
+            "packages": [],
+            "seconds": 0.2665
+          },
+          {
+            "query_id": "g13",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_3a3d0fe7804c56243ce6cca7",
+              "template:D_REACHABILITY_EVENT",
+              "template:A_SECRECY_EVENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "model:tm_645f8fc3fb3988896a68d43b",
+              "template:A_INJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3072,
+            "context_sha256": "c70db8d0e26e5e0baef86dbf55c5a6e2f4f0f61d6c5b8bf9d8bd0b6948135611",
+            "packages": [],
+            "seconds": 0.3991
+          },
+          {
+            "query_id": "g14",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_7daee4ac8cd563aec3d2b954",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_677f9ac0082d410ecdec6058",
+              "template:A_SECRECY_EVENT"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2309,
+            "context_sha256": "226d020da98594402e16e0628203594f324f65aae011f50567ce7741b3f96129",
+            "packages": [],
+            "seconds": 0.3481
+          },
+          {
+            "query_id": "g15",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_d721a36f9c6bd6a638ef7acd",
+              "template:C_FORWARD_SECRECY",
+              "template:A_SECRECY_EVENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_418318225ba3e2f86335775d",
+              "template:A_KEY_AGREEMENT",
+              "model:tm_2afcb67d1f5321fef6a20215"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.25,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2679,
+            "context_sha256": "cacf11ea473961d211c671f790e0256342f79af2e579b98ab0ee2c2d40ddbcb4",
+            "packages": [],
+            "seconds": 0.3996
+          },
+          {
+            "query_id": "g16",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_6b94bfd3462fe8399a92168b",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_4427937fbb9af47db97ab88f",
+              "template:A_SECRECY_EVENT"
+            ],
+            "recall_at_5": 0.5,
+            "mrr_at_5": 0.3333333333333333,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3208,
+            "context_sha256": "8ba81c719b160b06e4d30d93bd83c324558823f402843ce0105ca251a8f2995b",
+            "packages": [],
+            "seconds": 0.2399
+          },
+          {
+            "query_id": "g17",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_8c5ef2c8f1227ba2179a4a55",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT",
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_78d5cab374c4a103f4739324",
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_91be8a78cc781b173dfe9bb7"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3026,
+            "context_sha256": "3140aae75561116b5dadf73da6e04e60abd5eab781b75c66fe4068ec638f9a0c",
+            "packages": [],
+            "seconds": 0.3187
+          },
+          {
+            "query_id": "g18",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_3a3d0fe7804c56243ce6cca7",
+              "template:C_FORWARD_SECRECY",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT",
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_645f8fc3fb3988896a68d43b"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3123,
+            "context_sha256": "1394ff30bfef0f5463e34092a3544ea9e1401b4c2615c6be84cd10c0e92172e2",
+            "packages": [],
+            "seconds": 0.324
+          },
+          {
+            "query_id": "g19",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_0935338592ebfc712aceace3",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:C_FORWARD_SECRECY",
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_24ef0a084275a051858a38b1"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2779,
+            "context_sha256": "5a587d28ddb09516371a7c633b321dd49e8e6ce4f60ea204cec659d314d1835d",
+            "packages": [],
+            "seconds": 0.2398
+          },
+          {
+            "query_id": "g20",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT",
+              "template:D_REACHABILITY_EVENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_24ef0a084275a051858a38b1",
+              "template:A_NONINJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2344,
+            "context_sha256": "2f0f92b63f78a2ec49bc99f719b438cafab87683d5ef8f950230aaaa0969be18",
+            "packages": [],
+            "seconds": 0.3048
+          },
+          {
+            "query_id": "g21",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_6b94bfd3462fe8399a92168b",
+              "template:D_REACHABILITY_EVENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_24ef0a084275a051858a38b1"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2393,
+            "context_sha256": "82f72cc4518b513999d531a722a56608c5b75365e4b07ca4aafd6b68a13ef4ca",
+            "packages": [],
+            "seconds": 0.2589
+          },
+          {
+            "query_id": "g22",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_55c6cc8a519285546cc78a7c",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT",
+              "template:D_REACHABILITY_EVENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_24ef0a084275a051858a38b1",
+              "template:A_NONINJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2310,
+            "context_sha256": "c390b9d9ae3bf5ca6176b791e35f344874d0d9557e38d7fa049f39dc12c2c659",
+            "packages": [],
+            "seconds": 0.2888
+          },
+          {
+            "query_id": "g23",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_2afcb67d1f5321fef6a20215",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_418318225ba3e2f86335775d"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2418,
+            "context_sha256": "7177f1cc3f18fbb1f34c555f4d7aba589ca3b54cd41a4be368dbf39cd9c81ba2",
+            "packages": [],
+            "seconds": 0.2695
+          },
+          {
+            "query_id": "g24",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_10079e02eb2e4e09ad6bb0d3",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_3260bd799d1907e1cbd445c2"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1850,
+            "context_sha256": "5f04538b7bbced109e4de13f65f65065e676c91a157f54f23af45b8acd423cfa",
+            "packages": [],
+            "seconds": 0.3123
+          }
+        ]
+      }
+    },
+    "after": {
+      "hybrid_no_graph": {
+        "query_count": 24,
+        "recall_at_5": 0.20833333333333334,
+        "mrr_at_5": 0.1597222222222222,
+        "median_seconds": 1.20205,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0,
+        "rows": [
+          {
+            "query_id": "g01",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_a025e1da183ac48eb0fe956b",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_1d6f733408458935605f8b6b"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 4427,
+            "context_sha256": "616fb6397f60df2da40dad5445980c84618527b2633d39b5dc027d96bb32b926",
+            "packages": [
+              {
+                "root": "ccbb88639cdbe2fb3fd5807a",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:Register_pk"
+                ]
+              },
+              {
+                "root": "f63470899d38131db1fdf1dd",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:C_2",
+                  "source_unit:rule:C_3",
+                  "source_unit:rule:Reveal_ltk",
+                  "source_unit:rule:S_2"
+                ]
+              },
+              {
+                "root": "157d43f0584be2da1b173115",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:C_2",
+                  "source_unit:rule:C_3",
+                  "source_unit:rule:Reveal_ltk",
+                  "source_unit:rule:S_2"
+                ]
+              }
+            ],
+            "seconds": 61.7488
+          },
+          {
+            "query_id": "g02",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_b4d0cd8d9e36ff0106ec4323",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:D_REACHABILITY_EVENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_ff4f47195c855e83211c7fda"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2669,
+            "context_sha256": "7d33f957d2be519f05969229f49733880304937b12df3bf1926ff2639316038a",
+            "packages": [
+              {
+                "root": "61d47383466c2f8730fc4e3c",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "ccede2d4746d480aaacd278a",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 1.108
+          },
+          {
+            "query_id": "g03",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_SECRECY_EVENT",
+              "model:tm_10079e02eb2e4e09ad6bb0d3",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_KEY_AGREEMENT",
+              "template:B_REPLAY_RESISTANCE"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2209,
+            "context_sha256": "bf65e9458a4ac57b62004bcc5734a36b5f728d887e78c77987e2a31cc4ec89d3",
+            "packages": [
+              {
+                "root": "d7a054f54d0ea7f26ed7c4ed",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:CI_Credential_Endpoint",
+                  "source_unit:rule:Hon_Client_RecvCred",
+                  "source_unit:rule:Reveal_CI_Ltk"
+                ]
+              }
+            ],
+            "seconds": 1.014
+          },
+          {
+            "query_id": "g04",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_05d36e9f60339004d2dec2a8",
+              "template:C_FORWARD_SECRECY",
+              "template:A_KEY_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_1d6f733408458935605f8b6b"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2863,
+            "context_sha256": "85ccc398dcd51076503b170332adebcc8330aa8a34c9b24b8d5bec87e34c5cab",
+            "packages": [
+              {
+                "root": "d1b5bb833c07f72f0802ef90",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "e6c64bda9fd124b8168dbf45",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:C_2",
+                  "source_unit:rule:C_3",
+                  "source_unit:rule:Reveal_ltk",
+                  "source_unit:rule:S_2"
+                ]
+              }
+            ],
+            "seconds": 1.1452
+          },
+          {
+            "query_id": "g05",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_33d4a9e3f151502fe586412d",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_SECRECY_EVENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2130,
+            "context_sha256": "4c962a6706fdc9957ea1efacb568abf7b8cd6e1085c2054357aa19ab34a16881",
+            "packages": [
+              {
+                "root": "0ed8995896ba40ed4f5dccac",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:Auth_Associate_With_Supp",
+                  "source_unit:rule:KeyRevealPMK",
+                  "source_unit:rule:Receive_Clear_Message_Auth",
+                  "source_unit:rule:Receive_Clear_Message_Supp",
+                  "source_unit:rule:Receive_Encrypted_Message_Supp",
+                  "source_unit:rule:Supp_Install_Key_Snd_M4",
+                  "source_unit:rule:Supp_Rekey_GroupKey",
+                  "source_unit:rule:Supp_Send_WNM_Sleep_Request",
+                  "source_unit:rule:Supp_Start_WNM_Sleep_Mode_Thread",
+                  "source_unit:rule:Supp_WNM_Receive_Sleep_Accept",
+                  "source_unit:rule:Supp_WNM_Send_Awake_Request",
+                  "source_unit:rule:receiveGTKEncryptedPayload"
+                ]
+              }
+            ],
+            "seconds": 0.9071
+          },
+          {
+            "query_id": "g06",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_6b94bfd3462fe8399a92168b",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:C_FORWARD_SECRECY",
+              "model:tm_a294e61d28a002fc9d29e4da"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 4281,
+            "context_sha256": "abe21cd4a7b55c1529519e005e9443553daba2174b4b8c4073c8b132b6fae13b",
+            "packages": [
+              {
+                "root": "f28e617ad36aa3f42b3a5028",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "9feca7ab5d706de62942d6ce",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "0d10816277534e1f573a1833",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:TC_sign_message"
+                ]
+              }
+            ],
+            "seconds": 0.932
+          },
+          {
+            "query_id": "g07",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "model:tm_8509bc63b96292102a8e0332",
+              "template:A_SECRECY_EVENT",
+              "model:tm_a731f56bae95a62227af09be",
+              "model:tm_f879b537f841feb62fabd418",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1953,
+            "context_sha256": "8af972186a732e1f9b9903b4062b4394d132f387d39b5d8d97414e49281ce8e4",
+            "packages": [
+              {
+                "root": "b404eb6ee89978c0dace36c0",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "24e61c5096d2aac39d3e7f5f",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 1,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "4543ed6df56caba9a6c10e8b",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 1,
+                "unresolved_symbols": [
+                  "source_unit:rule:APRecvMsg4",
+                  "source_unit:rule:RevLtk"
+                ]
+              },
+              {
+                "root": "80c0f81b5412bd8920ce67c6",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 1,
+                "unresolved_symbols": [
+                  "source_unit:rule:APRecvMsg4",
+                  "source_unit:rule:RevLtk"
+                ]
+              }
+            ],
+            "seconds": 1.2499
+          },
+          {
+            "query_id": "g08",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_8d73057aa265fc55512b89a5",
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_71b9fa571830fc4aa41c29f3"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2269,
+            "context_sha256": "3660c293646d900110a31754f9390382d0e66e0a769a08840a736fff863d3255",
+            "packages": [
+              {
+                "root": "b404eb6ee89978c0dace36c0",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "7d494d1d4a57dcdbb849a034",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "da82aa189e0342c0d8deaef8",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 1.1536
+          },
+          {
+            "query_id": "g09",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_10079e02eb2e4e09ad6bb0d3",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_3260bd799d1907e1cbd445c2",
+              "template:C_FORWARD_SECRECY",
+              "template:C_KCI_RESILIENT_AUTHENTICATION"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2141,
+            "context_sha256": "ac40e373717c902be91c8fe82bd8c43d53bce41c300c015f337b565a7d47d850",
+            "packages": [
+              {
+                "root": "523a031bacbbc72a1024334e",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:CI_Credential_Endpoint",
+                  "source_unit:rule:Issue_Prerequisite_VC",
+                  "source_unit:rule:Reveal_CI_Ltk",
+                  "source_unit:rule:Reveal_VictimHolderKey"
+                ]
+              },
+              {
+                "root": "1614e46c2be7ac9e2273fd62",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:CI_Credential_Endpoint",
+                  "source_unit:rule:Hon_Client_RecvCred",
+                  "source_unit:rule:Reveal_CI_Ltk"
+                ]
+              }
+            ],
+            "seconds": 1.1322
+          },
+          {
+            "query_id": "g10",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_55c6cc8a519285546cc78a7c",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:C_FORWARD_SECRECY",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_SECRECY_EVENT",
+              "template:A_INJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2524,
+            "context_sha256": "bafa723ea6ea7d7ae1cffb4b017d433c40b5aa0f49bf5611935cb36597326faf",
+            "packages": [
+              {
+                "root": "60736e6a0fc51c4333b7e18a",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.9237
+          },
+          {
+            "query_id": "g11",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_b9b5552c6e1733ff0853bf64"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 6000,
+            "context_sha256": "827838933df5dd377d7ae4824cbbf11940631f5f166d1493d7b4c12a8c3c557e",
+            "packages": [
+              {
+                "root": "3158147d42cd7fff7edba373",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 5.792
+          },
+          {
+            "query_id": "g12",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:C_FORWARD_SECRECY",
+              "model:tm_8f905fe57f09ed1d9c01a230",
+              "template:A_INJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2757,
+            "context_sha256": "d462b736f0a2b8c7010d6aaf02795248d4bde51f9aa01d4f4afc3071bb7a99de",
+            "packages": [
+              {
+                "root": "b404eb6ee89978c0dace36c0",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "6d29aa91668ab1e508080e48",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:Create_Generic_DAA_Key",
+                  "source_unit:rule:Host_CredentialsReveal",
+                  "source_unit:rule:Host_Init",
+                  "source_unit:rule:Host_JoinComplete",
+                  "source_unit:rule:Host_Load_Qk_For_Ceritfication",
+                  "source_unit:rule:Host_Passthrough_1",
+                  "source_unit:rule:Host_Passthrough_2",
+                  "source_unit:rule:Host_RandomCredentialsReveal",
+                  "source_unit:rule:Host_Randomise_Credentials",
+                  "source_unit:rule:Host_ReceiveCurlyK",
+                  "source_unit:rule:Host_ReceiveEAndCV",
+                  "source_unit:rule:Host_Receive_Certified_Q_k",
+                  "source_unit:rule:Host_Receive_P_TPM_TKT",
+                  "source_unit:rule:Host_Receive_Signature_P_TPM",
+                  "source_unit:rule:Host_Store_DAA_Key",
+                  "source_unit:rule:Host_Store_EK",
+                  "source_unit:rule:Issuer_Check_EK_Send_Challenge",
+                  "source_unit:rule:Issuer_Init",
+                  "source_unit:rule:Issuer_KeyReveal",
+                  "source_unit:rule:Issuer_Verify_Challenge_Issue_Credentials",
+                  "source_unit:rule:Platform_Setup",
+                  "source_unit:rule:TPM2_ActivateCredential",
+                  "source_unit:rule:TPM2_ActivateCredential_2",
+                  "source_unit:rule:TPM2_Commit",
+                  "source_unit:rule:TPM2_Commit_2",
+                  "source_unit:rule:TPM2_Create",
+                  "source_unit:rule:TPM2_CreatePrimary",
+                  "source_unit:rule:TPM2_Hash",
+                  "source_unit:rule:TPM2_Load_And_Certify",
+                  "source_unit:rule:TPM2_Sign",
+                  "source_unit:rule:TPM_AESReveal",
+                  "source_unit:rule:TPM_DAAReveal",
+                  "source_unit:rule:TPM_EKReveal",
+                  "source_unit:rule:TPM_Generic_DAAReveal",
+                  "source_unit:rule:TPM_INIT",
+                  "source_unit:rule:Verifier_Check_TPM_Certificate"
+                ]
+              }
+            ],
+            "seconds": 1.0602
+          },
+          {
+            "query_id": "g13",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_a8554e69ba689838f8eb7c6c",
+              "template:D_REACHABILITY_EVENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:C_FORWARD_SECRECY",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_KEY_AGREEMENT"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2316,
+            "context_sha256": "80cb038139b50f6e99686d21787446c49510f85fc4094464ba429b8b7ccfa861",
+            "packages": [
+              {
+                "root": "08014b7940b440d410f6e655",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 1,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 1.2393
+          },
+          {
+            "query_id": "g14",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_38d964ffcce50ae0aba4a9b7",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:C_FORWARD_SECRECY",
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_804efd3cc9350705c2100709"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2903,
+            "context_sha256": "0b2750ec3244e0fc4fe071abaaeeffff4027acdbf82ce861c1f8f9a09a2c0d6d",
+            "packages": [
+              {
+                "root": "fd6e9244030ab52d5df208e5",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "8bf75c9e4858ccc05e708fe0",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 1.3008
+          },
+          {
+            "query_id": "g15",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_SECRECY_EVENT",
+              "model:tm_683c5b84ad3a261b9dd6fa19",
+              "template:D_REACHABILITY_EVENT",
+              "template:C_FORWARD_SECRECY",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 5946,
+            "context_sha256": "e47719992901c1d9739d014a9355411b09e1334d74cfcc6ba969344abab588de",
+            "packages": [
+              {
+                "root": "29292f772f9d59bfe3f9eace",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:init_homeNet",
+                  "source_unit:rule:init_servNet",
+                  "source_unit:rule:reveal_Ltk_Sqn",
+                  "source_unit:rule:reveal_Ltk_Sym",
+                  "source_unit:rule:reveal_Ltk_supi",
+                  "source_unit:rule:reveal_sk_HN",
+                  "source_unit:rule:ue_receive_authReq_fail_freshness_send_sync_failure",
+                  "source_unit:rule:ue_send_attachReq",
+                  "source_unit:rule:ue_sqn_increase"
+                ]
+              },
+              {
+                "root": "c33a975a8bda004eb975e2d3",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:init_homeNet",
+                  "source_unit:rule:init_servNet",
+                  "source_unit:rule:reveal_Ltk_Sqn",
+                  "source_unit:rule:reveal_Ltk_Sym",
+                  "source_unit:rule:reveal_Ltk_supi",
+                  "source_unit:rule:reveal_sk_HN",
+                  "source_unit:rule:ue_receive_authReq_fail_freshness_send_sync_failure",
+                  "source_unit:rule:ue_send_attachReq",
+                  "source_unit:rule:ue_sqn_increase"
+                ]
+              }
+            ],
+            "seconds": 1.2976
+          },
+          {
+            "query_id": "g16",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_KEY_AGREEMENT",
+              "model:tm_05c55f5f69e8fda9f2e2c75c",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_82edc0a93cd7153efc5144a3",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:C_FORWARD_SECRECY"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.3333333333333333,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 5578,
+            "context_sha256": "f2484c8102faf08d37e926afdde0f653787b12a1f64a5ebfd8eb26846d35aed8",
+            "packages": [
+              {
+                "root": "61308553f1e2b779a3a60b02",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:ChanIn_S",
+                  "source_unit:rule:Create_Generic_DAA_Key",
+                  "source_unit:rule:Host_Init",
+                  "source_unit:rule:Host_Passthrough_1",
+                  "source_unit:rule:Host_Passthrough_2",
+                  "source_unit:rule:Host_RandomCredentialsReveal",
+                  "source_unit:rule:Host_ReceiveCurlyK",
+                  "source_unit:rule:Host_ReceiveEAndCV",
+                  "source_unit:rule:Host_Receive_P_TPM_TKT",
+                  "source_unit:rule:Host_Receive_Signature_P_TPM",
+                  "source_unit:rule:Host_Store_DAA_Key",
+                  "source_unit:rule:Host_Store_EK",
+                  "source_unit:rule:Issuer_Check_EK_Send_Challenge",
+                  "source_unit:rule:Issuer_Init",
+                  "source_unit:rule:Issuer_KeyReveal",
+                  "source_unit:rule:Issuer_Verify_Challenge_Issue_Credentials",
+                  "source_unit:rule:Platform_Setup",
+                  "source_unit:rule:TPM2_ActivateCredential_2",
+                  "source_unit:rule:TPM2_Commit",
+                  "source_unit:rule:TPM2_Create",
+                  "source_unit:rule:TPM2_CreatePrimary",
+                  "source_unit:rule:TPM2_Hash",
+                  "source_unit:rule:TPM2_Sign",
+                  "source_unit:rule:TPM_AESReveal",
+                  "source_unit:rule:TPM_DAAReveal",
+                  "source_unit:rule:TPM_EKReveal",
+                  "source_unit:rule:TPM_Generic_DAAReveal",
+                  "source_unit:rule:TPM_INIT"
+                ]
+              },
+              {
+                "root": "68efe7452b6b446830ccf198",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:Host_CredentialsReveal",
+                  "source_unit:rule:Host_Generate_Message_for_Signing",
+                  "source_unit:rule:Host_Init",
+                  "source_unit:rule:Host_JoinComplete",
+                  "source_unit:rule:Host_Passthrough_1",
+                  "source_unit:rule:Host_Passthrough_2",
+                  "source_unit:rule:Host_Process_Credentials",
+                  "source_unit:rule:Host_RandomCredentialsReveal",
+                  "source_unit:rule:Host_Randomise_Credentials",
+                  "source_unit:rule:Host_ReceiveCurlyK",
+                  "source_unit:rule:Host_ReceiveEAndCV",
+                  "source_unit:rule:Host_Receive_C_TPM_TKT",
+                  "source_unit:rule:Host_Receive_P_TPM_TKT",
+                  "source_unit:rule:Host_Receive_Signature_C_TPM",
+                  "source_unit:rule:Host_Receive_Signature_P_TPM",
+                  "source_unit:rule:Host_Store_DAA_Key",
+                  "source_unit:rule:Host_Store_EK",
+                  "source_unit:rule:Issuer_Check_EK_Send_Challenge",
+                  "source_unit:rule:Issuer_Init",
+                  "source_unit:rule:Issuer_KeyReveal",
+                  "source_unit:rule:Issuer_Verify_Challenge_Issue_Credentials",
+                  "source_unit:rule:Platform_Setup",
+                  "source_unit:rule:TPM2_ActivateCredential",
+                  "source_unit:rule:TPM2_ActivateCredential_2",
+                  "source_unit:rule:TPM2_Commit",
+                  "source_unit:rule:TPM2_Commit_2",
+                  "source_unit:rule:TPM2_Create",
+                  "source_unit:rule:TPM2_CreatePrimary",
+                  "source_unit:rule:TPM2_Hash",
+                  "source_unit:rule:TPM2_Hash_2",
+                  "source_unit:rule:TPM2_Sign",
+                  "source_unit:rule:TPM2_Sign_2",
+                  "source_unit:rule:TPM_AESReveal",
+                  "source_unit:rule:TPM_DAAReveal",
+                  "source_unit:rule:TPM_EKReveal",
+                  "source_unit:rule:TPM_INIT",
+                  "source_unit:rule:Verifier_Check_TPM_Message"
+                ]
+              }
+            ],
+            "seconds": 0.8497
+          },
+          {
+            "query_id": "g17",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_1d6f733408458935605f8b6b",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:D_REACHABILITY_EVENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_05d36e9f60339004d2dec2a8"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3329,
+            "context_sha256": "c8c8d8b1fd23090326ee6d6d577a12aa9fb6eb182c4dc2bdc5cac7ab0adaec85",
+            "packages": [
+              {
+                "root": "157d43f0584be2da1b173115",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:C_2",
+                  "source_unit:rule:C_3",
+                  "source_unit:rule:Reveal_ltk",
+                  "source_unit:rule:S_2"
+                ]
+              },
+              {
+                "root": "e6c64bda9fd124b8168dbf45",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:C_2",
+                  "source_unit:rule:C_3",
+                  "source_unit:rule:Reveal_ltk",
+                  "source_unit:rule:S_2"
+                ]
+              },
+              {
+                "root": "d1b5bb833c07f72f0802ef90",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 1.4412
+          },
+          {
+            "query_id": "g18",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_ff4f47195c855e83211c7fda",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:D_REACHABILITY_EVENT",
+              "template:B_REPLAY_RESISTANCE",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_SECRECY_EVENT",
+              "template:A_KEY_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2487,
+            "context_sha256": "3efb2159a7d4852be853cbbd847c318ece2daebb5d7f4c05c7ae4db9c77b2888",
+            "packages": [
+              {
+                "root": "ccede2d4746d480aaacd278a",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 1.362
+          },
+          {
+            "query_id": "g19",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_KEY_AGREEMENT",
+              "model:tm_4227330ee238be3203eb30c8",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_SECRECY_EVENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:B_REPLAY_RESISTANCE"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 4329,
+            "context_sha256": "846acaeab703d8dddca9d23cefb3e213a8f924111bf7c4bcac3a25d70e61e5ae",
+            "packages": [
+              {
+                "root": "96c5c8de1bbae5cf9549a594",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 1,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 1.2875
+          },
+          {
+            "query_id": "g20",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_KEY_AGREEMENT",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:D_REACHABILITY_EVENT",
+              "template:A_WEAK_AGREEMENT",
+              "template:B_REPLAY_RESISTANCE",
+              "template:B_SESSION_KEY_CONSISTENCY"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1779,
+            "context_sha256": "dbc6a66ce4ba6fd45e3c8f23088281e54dfe107c3b9b1eb9acf6518fdb66cd8e",
+            "packages": [
+              {
+                "root": "b404eb6ee89978c0dace36c0",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.9506
+          },
+          {
+            "query_id": "g21",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_6b94bfd3462fe8399a92168b",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:C_FORWARD_SECRECY",
+              "template:B_SESSION_KEY_CONSISTENCY"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3493,
+            "context_sha256": "c2ae9b817ff4a23512d3c331e0cef8c30a4ba92a59a625b404432437eed2c62d",
+            "packages": [
+              {
+                "root": "f28e617ad36aa3f42b3a5028",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 1.3575
+          },
+          {
+            "query_id": "g22",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_KEY_AGREEMENT",
+              "model:tm_05d36e9f60339004d2dec2a8",
+              "template:B_REPLAY_RESISTANCE",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:C_FORWARD_SECRECY",
+              "template:D_REACHABILITY_EVENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2543,
+            "context_sha256": "97672e2119360042e46d1c26752235abe2fe959c40619b44d823e7d3e6fd2417",
+            "packages": [
+              {
+                "root": "d1b5bb833c07f72f0802ef90",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 1.3943
+          },
+          {
+            "query_id": "g23",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_4c492a492030aed029301847",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2570,
+            "context_sha256": "a9e30a33e4ba874156049d6f8bcef1542cf6b24d18d2b842784c66fecac3bdb0",
+            "packages": [
+              {
+                "root": "44eec518d13504fa20221638",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 1,
+                "unresolved_symbols": [
+                  "source_unit:rule:Host_CredentialsReveal",
+                  "source_unit:rule:Host_RandomCredentialsReveal",
+                  "source_unit:rule:Host_Receive_Quoted_PCR",
+                  "source_unit:rule:Issuer_KeyReveal",
+                  "source_unit:rule:TPM2_Create",
+                  "source_unit:rule:TPM_AESReveal",
+                  "source_unit:rule:TPM_DAAReveal",
+                  "source_unit:rule:TPM_EKReveal",
+                  "source_unit:rule:Verifier_Check_TPM_PCR_Quote"
+                ]
+              }
+            ],
+            "seconds": 1.323
+          },
+          {
+            "query_id": "g24",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_10079e02eb2e4e09ad6bb0d3",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_3260bd799d1907e1cbd445c2",
+              "template:C_FORWARD_SECRECY"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2448,
+            "context_sha256": "d01b94d3e4e4457af718a7cb6a19aaa8ff9df709bf2fe3b2d49ad722700d8bcb",
+            "packages": [
+              {
+                "root": "d7a054f54d0ea7f26ed7c4ed",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:CI_Credential_Endpoint",
+                  "source_unit:rule:Hon_Client_RecvCred",
+                  "source_unit:rule:Reveal_CI_Ltk"
+                ]
+              },
+              {
+                "root": "1614e46c2be7ac9e2273fd62",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:CI_Credential_Endpoint",
+                  "source_unit:rule:Hon_Client_RecvCred",
+                  "source_unit:rule:Reveal_CI_Ltk"
+                ]
+              }
+            ],
+            "seconds": 1.1648
+          }
+        ]
+      },
+      "hybrid": {
+        "query_count": 24,
+        "recall_at_5": 0.16666666666666666,
+        "mrr_at_5": 0.14583333333333334,
+        "median_seconds": 3.65545,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0,
+        "rows_listed_count": 24
+      },
+      "bm25_only": {
+        "query_count": 24,
+        "recall_at_5": 0.1875,
+        "mrr_at_5": 0.1284722222222222,
+        "median_seconds": 0.7296,
+        "forbidden_hits": 0,
+        "retrieval_failures": 0,
+        "rows": [
+          {
+            "query_id": "g01",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_8b3e11d5100714ad388557f9",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_71345eb38121eebbf668dd1f",
+              "model:tm_418318225ba3e2f86335775d",
+              "model:tm_a025e1da183ac48eb0fe956b"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 6000,
+            "context_sha256": "e0ec1e55b5c954e59a1c784574d8ca49c1e4fc4a53eb037fe3804ba2dea99d2b",
+            "packages": [
+              {
+                "root": "98aeed53b6091b8e84c20e44",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "d42d2220973badb050bca7bd",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 1,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "52986c148829b2fea1ad0686",
+                "status": "bounded_reference",
+                "omitted_units": 2,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "ccbb88639cdbe2fb3fd5807a",
+                "status": "bounded_reference",
+                "omitted_units": 26,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:Register_pk"
+                ]
+              }
+            ],
+            "seconds": 0.7903
+          },
+          {
+            "query_id": "g02",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_99213b8da578efd872529f95",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_51da44d8fad23d664e9f5b05",
+              "template:A_INJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1806,
+            "context_sha256": "55bbaa550b12d7cfce832f5d80b9909cc1818af2631f02fa2ca26c2f858a3596",
+            "packages": [
+              {
+                "root": "4e133d4e63a31b8a1da5ba99",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:Init_2",
+                  "source_unit:rule:Resp_1"
+                ]
+              },
+              {
+                "root": "d69eff96ddae7b108e92d45f",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.7782
+          },
+          {
+            "query_id": "g03",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_10079e02eb2e4e09ad6bb0d3",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_SECRECY_EVENT",
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_87c14281f8fae460373f0180"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3320,
+            "context_sha256": "fde388e2e99baffe12dda577837ae3f054d909e51c43d231153271bdc07c33e4",
+            "packages": [
+              {
+                "root": "6d4ea56a7bb551a30c843711",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "8cddff7a32ac31610737b9b5",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.6843
+          },
+          {
+            "query_id": "g04",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_f16d5358e375df4eb8bf35fa",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_d6d4e0ec1ff1258d144cc51d",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_55c6cc8a519285546cc78a7c"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 4290,
+            "context_sha256": "b06fc290979cd6908f0220122ec18a060ea6589d2bbe860d5ccdd1913b30a7bb",
+            "packages": [
+              {
+                "root": "064211aca9c0485975073a72",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "ee69957253887f2a7f66ab1d",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "10ce8c90e77fb9e42fea36e8",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.9653
+          },
+          {
+            "query_id": "g05",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_99213b8da578efd872529f95",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_SECRECY_EVENT",
+              "model:tm_bf2b20d9945781619c2ffec2",
+              "model:tm_a8499c708fef83e7430b702d",
+              "model:tm_959c298043039adfa9e02867"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3820,
+            "context_sha256": "124c7435466e999eab432584154371bb8e624c88e35c6f5e57023c98cb225a20",
+            "packages": [
+              {
+                "root": "4e133d4e63a31b8a1da5ba99",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:Init_2",
+                  "source_unit:rule:Resp_1"
+                ]
+              },
+              {
+                "root": "d4e63a0e8f4e04d1dfc90929",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 2,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "9c9e653b8301bcd3765cd7ee",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.665
+          },
+          {
+            "query_id": "g06",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_c02a68a792bf50d1be021d08",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_b3ff6a5529b5bffe868a9328",
+              "model:tm_d969466648ee83a454921d0b",
+              "model:tm_7daee4ac8cd563aec3d2b954",
+              "model:tm_71d294a86b41d29a0b075a2a"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 4726,
+            "context_sha256": "7b77d8a18dc166f00a56d4a9cb249e5333569bfac247a14bc83f55c1e6476c4b",
+            "packages": [
+              {
+                "root": "fde24294d88bcba03715bdc0",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:TC_sign_message"
+                ]
+              },
+              {
+                "root": "fada8e8e743ee71546ba062f",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "2ef784464aebe3bc655e5f03",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:increment_Tv",
+                  "source_unit:rule:init_parameters"
+                ]
+              },
+              {
+                "root": "35bf27d9300fb9028797be1c",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "c5a850d3ebd544ea36fbb065",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.8289
+          },
+          {
+            "query_id": "g07",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_71345eb38121eebbf668dd1f",
+              "model:tm_b3ff6a5529b5bffe868a9328"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 5987,
+            "context_sha256": "38f6d3052cb7470a18456ed19d6c5fe90e3b7b7ad5d219d16c8d680bb39f42e2",
+            "packages": [
+              {
+                "root": "b404eb6ee89978c0dace36c0",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "d42d2220973badb050bca7bd",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 1,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "c37527b115b2373559330199",
+                "status": "bounded_reference",
+                "omitted_units": 4,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.7643
+          },
+          {
+            "query_id": "g08",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_99213b8da578efd872529f95",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_WEAK_AGREEMENT",
+              "template:B_REPLAY_RESISTANCE",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_51da44d8fad23d664e9f5b05",
+              "template:A_KEY_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1805,
+            "context_sha256": "d75de7203c0dc6815ca08cea05890b1fdbe324036b45ab00a1a4d236cf1edeb3",
+            "packages": [
+              {
+                "root": "4e133d4e63a31b8a1da5ba99",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:Init_2",
+                  "source_unit:rule:Resp_1"
+                ]
+              },
+              {
+                "root": "d69eff96ddae7b108e92d45f",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.5715
+          },
+          {
+            "query_id": "g09",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_cec1aae0791d753dd354589f",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_78d5cab374c4a103f4739324"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3347,
+            "context_sha256": "c328974eae1a12d01d3d70ace8716a1e9480d0f378ed16de836ac19c22756eb4",
+            "packages": [
+              {
+                "root": "8d6d3aa2403a2130529427f1",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "37622552b58dd545d28e5869",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.7627
+          },
+          {
+            "query_id": "g10",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_e10964449cebfadd2b1ae07f",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_63b366c6fc6c5f47dae8c966",
+              "model:tm_d6d4e0ec1ff1258d144cc51d",
+              "model:tm_33d4a9e3f151502fe586412d"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2226,
+            "context_sha256": "17eb020da0517e26f1c7f8e529f08f9ae4023f89e22fe9aedbf33a5dc66b3649",
+            "packages": [
+              {
+                "root": "ce991c818425a698155d63c2",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "703f861c4d329503d62a3b73",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "ea90f9c045417e0f73d97042",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.7325
+          },
+          {
+            "query_id": "g11",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_b21a6c1a67d08b52e2b5fb50",
+              "template:B_REPLAY_RESISTANCE",
+              "template:A_SECRECY_EVENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_KEY_AGREEMENT",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_60da3736706d40be4aed0c30"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2389,
+            "context_sha256": "42286ba3894d713e5e3b761a13be4a130fc0826f1e13177e052904ed4a6b0966",
+            "packages": [
+              {
+                "root": "cef8043c057516ec2dde4b76",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:Ephk_reveal",
+                  "source_unit:rule:Init_2",
+                  "source_unit:rule:Ltk_reveal",
+                  "source_unit:rule:Resp_1",
+                  "source_unit:rule:Sessk_reveal"
+                ]
+              },
+              {
+                "root": "cb4bfc0a31328b8c1682f502",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 3,
+                "unresolved_symbols": [
+                  "source_unit:rule:Init_1",
+                  "source_unit:rule:generate_ltk"
+                ]
+              }
+            ],
+            "seconds": 0.9477
+          },
+          {
+            "query_id": "g12",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:C_FORWARD_SECRECY",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "template:A_WEAK_AGREEMENT",
+              "template:B_REPLAY_RESISTANCE",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "model:tm_d6d4e0ec1ff1258d144cc51d",
+              "template:A_KEY_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3281,
+            "context_sha256": "a18234ea99dd17b72d9b3f55897752f515bac1048279d958be2e74550c699a36",
+            "packages": [
+              {
+                "root": "b404eb6ee89978c0dace36c0",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "ee69957253887f2a7f66ab1d",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.6002
+          },
+          {
+            "query_id": "g13",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_b1bcb09af6ed2f128a1c6254",
+              "template:D_REACHABILITY_EVENT",
+              "template:A_SECRECY_EVENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "model:tm_c74ed8d91e65e5fd6ee8a6ce",
+              "template:A_INJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2603,
+            "context_sha256": "f51c4d9881e275a78be9c603e34b6472255a56df13f26acce1ef98e6ca9dce69",
+            "packages": [
+              {
+                "root": "ac2c578db2cee2357421dc59",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "ec251c66db58c07c968e0ac9",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.8417
+          },
+          {
+            "query_id": "g14",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_7daee4ac8cd563aec3d2b954",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_4c22437419e34a0517bc99c4",
+              "template:A_SECRECY_EVENT"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 1.0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2304,
+            "context_sha256": "09d35b5e5d63d34644192fc90baaaf18439bb6f77a300238268dd8623e44d322",
+            "packages": [
+              {
+                "root": "35bf27d9300fb9028797be1c",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "5592bd4f2958e5ce81a8492b",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.8566
+          },
+          {
+            "query_id": "g15",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_a2777b8d6a05cbb818d58fc3",
+              "template:C_FORWARD_SECRECY",
+              "template:A_SECRECY_EVENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "model:tm_d6d4e0ec1ff1258d144cc51d",
+              "template:A_KEY_AGREEMENT",
+              "model:tm_2f00d237fe20d20645a2d24b"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.25,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3930,
+            "context_sha256": "68c3c437655537eea2399e15431879f16ed4dac791a47116835eda110e6028e6",
+            "packages": [
+              {
+                "root": "a799e37ab95b3e477cd74157",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "ee69957253887f2a7f66ab1d",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "623be82bb9ee233cf179d45b",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.9599
+          },
+          {
+            "query_id": "g16",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_6b94bfd3462fe8399a92168b",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_bb3609183627b36800318f2c",
+              "template:A_SECRECY_EVENT"
+            ],
+            "recall_at_5": 0.5,
+            "mrr_at_5": 0.3333333333333333,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3991,
+            "context_sha256": "13641524765ac3b52665590d9a34b8430347ad92cb799100d169bc55cd9608a7",
+            "packages": [
+              {
+                "root": "f28e617ad36aa3f42b3a5028",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "1f320e54796d77a3bfad61a5",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.6823
+          },
+          {
+            "query_id": "g17",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_8c5ef2c8f1227ba2179a4a55",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT",
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_78d5cab374c4a103f4739324",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 4889,
+            "context_sha256": "0580937906d7a3959027455f5bfe9aea06a62c539297d7264476c4a6452d324d",
+            "packages": [
+              {
+                "root": "45bc60e1c8eb2b4c847bf905",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "37622552b58dd545d28e5869",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.8707
+          },
+          {
+            "query_id": "g18",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_51da44d8fad23d664e9f5b05",
+              "template:C_FORWARD_SECRECY",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT",
+              "model:tm_99213b8da578efd872529f95",
+              "template:D_REACHABILITY_EVENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 1726,
+            "context_sha256": "2cc96a001226ac676344c230788fb2f13a061a83058094ec3e5ed15467c0297f",
+            "packages": [
+              {
+                "root": "d69eff96ddae7b108e92d45f",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "4e133d4e63a31b8a1da5ba99",
+                "status": "bounded_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": [
+                  "source_unit:rule:Init_2",
+                  "source_unit:rule:Resp_1"
+                ]
+              }
+            ],
+            "seconds": 0.6163
+          },
+          {
+            "query_id": "g19",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_78d5cab374c4a103f4739324",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:C_FORWARD_SECRECY",
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_e96df161169efb7a216d25c5"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3399,
+            "context_sha256": "a3561e3b2d8b0929a28302948cba7a4cc6a33ffe54c8b5235dcd66ed62b7e605",
+            "packages": [
+              {
+                "root": "37622552b58dd545d28e5869",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "af55bcd2f47006559d1489e1",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.7031
+          },
+          {
+            "query_id": "g20",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_f5e25848c24cc8b7aab1c890",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT",
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_17036c0f4a5456303bb0e245",
+              "template:A_INJECTIVE_AGREEMENT",
+              "model:tm_78d5cab374c4a103f4739324"
+            ],
+            "recall_at_5": 1.0,
+            "mrr_at_5": 0.5,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3584,
+            "context_sha256": "a26c0382180826c2b70bf7b608cb9312cfc29aa378abad798fcdb3b54e8cc405",
+            "packages": [
+              {
+                "root": "b404eb6ee89978c0dace36c0",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "d026e60d68dbeda7a77d5e41",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "37622552b58dd545d28e5869",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.7267
+          },
+          {
+            "query_id": "g21",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_c02a68a792bf50d1be021d08",
+              "template:D_REACHABILITY_EVENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "model:tm_6b94bfd3462fe8399a92168b"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2660,
+            "context_sha256": "b0d581efd9618a98e1f15a4eee1bfbb28494bef18c664dfeb001e4a079e862f5",
+            "packages": [
+              {
+                "root": "40625cdcd0c52505f657d5d8",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "2e5ca06da4417f866cda9161",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.4744
+          },
+          {
+            "query_id": "g22",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_55c6cc8a519285546cc78a7c",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT",
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_78d5cab374c4a103f4739324",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 3779,
+            "context_sha256": "db652b6e83c71c8b384d4b8e855359ec1baec1effc5581ec46bfc4116ec9e158",
+            "packages": [
+              {
+                "root": "10ce8c90e77fb9e42fea36e8",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "37622552b58dd545d28e5869",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.686
+          },
+          {
+            "query_id": "g23",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:D_REACHABILITY_EVENT",
+              "model:tm_cec1aae0791d753dd354589f",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_KEY_AGREEMENT",
+              "template:C_KCI_RESILIENT_AUTHENTICATION",
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_418318225ba3e2f86335775d"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 2381,
+            "context_sha256": "3c8ca351a9299d50b58e21bb044c8cb3ea3e6928dc5b266f10c23347b13db0f6",
+            "packages": [
+              {
+                "root": "8d6d3aa2403a2130529427f1",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "27d9453efce9317d04982cef",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.6416
+          },
+          {
+            "query_id": "g24",
+            "status": "retrieved",
+            "ranked_document_ids": [
+              "template:B_REPLAY_RESISTANCE",
+              "model:tm_78d5cab374c4a103f4739324",
+              "template:B_SESSION_KEY_CONSISTENCY",
+              "template:A_KEY_AGREEMENT",
+              "template:A_INJECTIVE_AGREEMENT",
+              "template:A_NONINJECTIVE_AGREEMENT",
+              "template:A_WEAK_AGREEMENT",
+              "model:tm_8c5ef2c8f1227ba2179a4a55"
+            ],
+            "recall_at_5": 0.0,
+            "mrr_at_5": 0,
+            "forbidden_document_hits": [],
+            "context_tokens_estimated": 4968,
+            "context_sha256": "cc1e8fea9b40bb85147564e7386bce9376ca1932b595993a1b011c4baffbffd3",
+            "packages": [
+              {
+                "root": "37622552b58dd545d28e5869",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              },
+              {
+                "root": "45bc60e1c8eb2b4c847bf905",
+                "status": "catalog_dependency_reference",
+                "omitted_units": 0,
+                "fragment_or_mixed_units": 0,
+                "unresolved_symbols": []
+              }
+            ],
+            "seconds": 0.6384
+          }
+        ]
+      }
+    }
+  },
+  "property_routing": {
+    "schema_version": "1.0",
+    "evaluated_at": "2026-10-17T10:22:26.411201+00:00",
+    "evaluation_scope": "fixed development/regression property-template routing set; not a held-out test and not end-to-end code-generation accuracy",
+    "case_count": 10,
+    "corpus_hash": "f764ba4ba70d2dc7d8d969992daf9995d8fa0998041cf934113606102819c7f7",
+    "baseline": {
+      "retriever": "property-template FTS5/BM25 only",
+      "recall_at_1": 0.0,
+      "recall_at_3": 0.0,
+      "mrr": 0.0
+    },
+    "hybrid": {
+      "retriever": "hybrid-tamarin-rag-v3-model-first",
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0
+    },
+    "context_coverage": {
+      "verified_template_rate": 1.0,
+      "code_context_rate": 1.0
+    },
+    "cases": [
+      {
+        "id": "reachability_zh",
+        "query": "协议至少要有一条能完整执行到目标事件的诚实轨迹",
+        "expected_template": "D_REACHABILITY_EVENT",
+        "baseline_bm25_rank": null,
+        "hybrid_rank": 1,
+        "hybrid_top_template": "D_REACHABILITY_EVENT",
+        "has_verified_template": true,
+        "has_code_context": true,
+        "active_channels": [
+          "semantic_vector",
+          "neural_vector",
+          "structural_chunk_bm25",
+          "model_catalog_bm25",
+          "obligation_bm25"
+        ]
+      },
+      {
+        "id": "secrecy_zh",
+        "query": "攻击者在任何执行中都不应学到新生成的秘密材料",
+        "expected_template": "A_SECRECY_EVENT",
+        "baseline_bm25_rank": null,
+        "hybrid_rank": 1,
+        "hybrid_top_template": "A_SECRECY_EVENT",
+        "has_verified_template": true,
+        "has_code_context": true,
+        "active_channels": [
+          "semantic_vector",
+          "neural_vector",
+          "structural_chunk_bm25",
+          "model_catalog_bm25",
+          "obligation_bm25"
+        ]
+      },
+      {
+        "id": "weak_agreement_zh",
+        "query": "一方完成认证时对端此前必须参与过，但不要求双方对消息数据达成一致",
+        "expected_template": "A_WEAK_AGREEMENT",
+        "baseline_bm25_rank": null,
+        "hybrid_rank": 1,
+        "hybrid_top_template": "A_WEAK_AGREEMENT",
+        "has_verified_template": true,
+        "has_code_context": true,
+        "active_channels": [
+          "model_first",
+          "semantic_vector",
+          "neural_vector",
+          "structural_chunk_bm25",
+          "model_catalog_bm25",
+          "obligation_bm25"
+        ]
+      },
+      {
+        "id": "niagree_zh",
+        "query": "接受方提交的数据必须在对端运行事件中出现，同时允许同一个对端运行被复用",
+        "expected_template": "A_NONINJECTIVE_AGREEMENT",
+        "baseline_bm25_rank": null,
+        "hybrid_rank": 1,
+        "hybrid_top_template": "A_NONINJECTIVE_AGREEMENT",
+        "has_verified_template": true,
+        "has_code_context": true,
+        "active_channels": [
+          "semantic_vector",
+          "neural_vector",
+          "structural_chunk_bm25",
+          "model_catalog_bm25",
+          "obligation_bm25"
+        ]
+      },
+      {
+        "id": "injective_zh",
+        "query": "每次提交必须对应唯一的对端会话，防止一条运行支持多个接受事件",
+        "expected_template": "A_INJECTIVE_AGREEMENT",
+        "baseline_bm25_rank": null,
+        "hybrid_rank": 1,
+        "hybrid_top_template": "A_INJECTIVE_AGREEMENT",
+        "has_verified_template": true,
+        "has_code_context": true,
+        "active_channels": [
+          "model_first",
+          "semantic_vector",
+          "neural_vector",
+          "structural_chunk_bm25",
+          "model_catalog_bm25",
+          "obligation_bm25"
+        ]
+      },
+      {
+        "id": "key_agreement_zh",
+        "query": "通信双方最终计算出的会话密钥必须相同并绑定到彼此身份",
+        "expected_template": "A_KEY_AGREEMENT",
+        "baseline_bm25_rank": null,
+        "hybrid_rank": 1,
+        "hybrid_top_template": "A_KEY_AGREEMENT",
+        "has_verified_template": true,
+        "has_code_context": true,
+        "active_channels": [
+          "model_first",
+          "semantic_vector",
+          "neural_vector",
+          "structural_chunk_bm25",
+          "model_catalog_bm25",
+          "obligation_bm25"
+        ]
+      },
+      {
+        "id": "replay_zh",
+        "query": "同一个令牌只能被服务器接受一次，重复报文不得再次成功",
+        "expected_template": "B_REPLAY_RESISTANCE",
+        "baseline_bm25_rank": null,
+        "hybrid_rank": 1,
+        "hybrid_top_template": "B_REPLAY_RESISTANCE",
+        "has_verified_template": true,
+        "has_code_context": true,
+        "active_channels": [
+          "semantic_vector",
+          "neural_vector",
+          "structural_chunk_bm25",
+          "model_catalog_bm25",
+          "obligation_bm25"
+        ]
+      },
+      {
+        "id": "session_consistency_zh",
+        "query": "相同会话标识不能建立两个不同密钥",
+        "expected_template": "B_SESSION_KEY_CONSISTENCY",
+        "baseline_bm25_rank": null,
+        "hybrid_rank": 1,
+        "hybrid_top_template": "B_SESSION_KEY_CONSISTENCY",
+        "has_verified_template": true,
+        "has_code_context": true,
+        "active_channels": [
+          "model_first",
+          "semantic_vector",
+          "neural_vector",
+          "structural_chunk_bm25",
+          "model_catalog_bm25",
+          "obligation_bm25"
+        ]
+      },
+      {
+        "id": "pfs_zh",
+        "query": "会话结束后长期私钥被偷也不能恢复旧会话密钥",
+        "expected_template": "C_FORWARD_SECRECY",
+        "baseline_bm25_rank": null,
+        "hybrid_rank": 1,
+        "hybrid_top_template": "C_FORWARD_SECRECY",
+        "has_verified_template": true,
+        "has_code_context": true,
+        "active_channels": [
+          "model_first",
+          "semantic_vector",
+          "neural_vector",
+          "structural_chunk_bm25",
+          "model_catalog_bm25",
+          "obligation_bm25"
+        ]
+      },
+      {
+        "id": "kci_zh",
+        "query": "攻击者拿到 Alice 的长期私钥后仍不能伪装未泄露的 Bob 欺骗 Alice",
+        "expected_template": "C_KCI_RESILIENT_AUTHENTICATION",
+        "baseline_bm25_rank": null,
+        "hybrid_rank": 1,
+        "hybrid_top_template": "C_KCI_RESILIENT_AUTHENTICATION",
+        "has_verified_template": true,
+        "has_code_context": true,
+        "active_channels": [
+          "model_first",
+          "semantic_vector",
+          "neural_vector",
+          "structural_chunk_bm25",
+          "model_catalog_bm25",
+          "obligation_bm25"
+        ]
+      }
+    ]
+  },
+  "generation": {
+    "schema_version": "sylph-tr.rag-generation-audited-summary/1.0",
+    "source_report_sha256": "7ecceebff2ee954c492c340a871f221fc767caea1743055139c343b4005e3538",
+    "authorization": "at most 6 model calls; not authorization for 6 CLI processes with unknown internal retries",
+    "authorized_max_model_calls": 6,
+    "planned_conditions": 6,
+    "outer_process_attempts_started": 2,
+    "persisted_completed_call_records": 1,
+    "interrupted_outer_attempts": 1,
+    "provider_sampling_attempt_count": null,
+    "provider_sampling_count_status": "unattested; CLI reconnected internally; no inference completion confirmed",
+    "successful_generated_candidates": 0,
+    "requested_model": "gpt-5.6-sol",
+    "observed_execution_model": null,
+    "proof_calls": 0,
+    "parsing_and_compilation_of_real_candidates": null,
+    "nonvacuous_execution": null,
+    "semantic_fidelity": null,
+    "security_goal_verification": null,
+    "provider_tokens_and_charge": null,
+    "final_deployed_snapshot_tested_by_real_model": false,
+    "prior_report_clarification": "human_authorized_max_outer_calls was an incorrect accounting interpretation; this summary records the actual authorization scope",
+    "conditions": [
+      {
+        "case_id": "fresh-secret",
+        "condition": "closed_book",
+        "status": "connection_timeout"
+      },
+      {
+        "case_id": "fresh-secret",
+        "condition": "atomic_only",
+        "status": "interrupted_outcome_unknown"
+      },
+      {
+        "case_id": "fresh-secret",
+        "condition": "public_bm25",
+        "status": "not_executed"
+      },
+      {
+        "case_id": "signed-message",
+        "condition": "closed_book",
+        "status": "not_executed"
+      },
+      {
+        "case_id": "signed-message",
+        "condition": "atomic_only",
+        "status": "not_executed"
+      },
+      {
+        "case_id": "signed-message",
+        "condition": "public_bm25",
+        "status": "not_executed"
+      }
+    ],
+    "next_execution_guard": "provider must attest bounded_sampling_attempts before any further external call"
+  },
+  "holdout": {
+    "schema_version": "sylph-tr.rag-split-audit/1.0",
+    "grouping": [
+      "protocol_family",
+      "source_repository",
+      "semantic_fingerprint"
+    ],
+    "document_count": 2668,
+    "connected_components": 2,
+    "largest_component": 2666,
+    "split_sizes": {
+      "train": 2666,
+      "dev": 2
+    },
+    "status": "blocked_by_group_connectivity",
+    "blind_queries_available": false,
+    "heldout_generation_claim_permitted": false,
+    "next_requirement": "independently authored/annotated tasks with family/source/duplicate exclusions frozen before tuning",
+    "content_sha256": "43d6379696959e7a8b2abf616e5c0980fdbe99768b8c9cd4ecd5c0b606d1ab42"
+  },
+  "proof_runtime": {
+    "ready": false,
+    "code": "proof.runtime_unsupported",
+    "message": "unsupported memory enforcement: guest hard address-space limit was not demonstrated",
+    "proof_calls": 0
+  },
+  "test_evidence": {
+    "formal_vector_group": {
+      "modules": 14,
+      "passed": 61,
+      "subtests_passed": 3,
+      "log": "vector-group-v2.log"
+    },
+    "engineering_and_deployment": {
+      "passed": 139,
+      "log": "engineering-regressions-deployment-final.log"
+    },
+    "applicability_ranking_and_provider_boundary": {
+      "passed": 163,
+      "log": "public-applicability-final.log"
+    },
+    "provider_boundary_fixture_update": {
+      "passed": 52,
+      "log": "provider-boundary-fixtures-fixed.log"
+    },
+    "parent_provenance": {
+      "passed": 64,
+      "log": "final-provenance-check.log"
+    },
+    "frontend": {
+      "typecheck": "passed",
+      "eslint_changed_files": "passed",
+      "workflow_tests_passed": 19,
+      "logs": [
+        "frontend-typecheck-delivery.log",
+        "frontend-lint-delivery.log",
+        "frontend-workflow-delivery.log"
+      ]
+    },
+    "note": "overlapping suites; counts must not be added into a claimed unique test total"
+  },
+  "remaining_limits": [
+    "No successful real generated candidate; provider internal sampling count and charges are unattested; no further external call made.",
+    "No real proof, nonvacuous execution, semantic fidelity or target verification result.",
+    "Full-corpus Hybrid/Graph remain diagnostic; canonical supports atomic prompts and the explicit public sparse subset.",
+    "Family/source/near-duplicate connected groups do not support an independent blind split.",
+    "Original upstream source is incomplete; pre-existing broken chunks cannot all be recovered.",
+    "Window coverage does not establish cross-window semantic binding or improved generation quality.",
+    "Cold full source/window validation remains about 66 seconds; vector contexts cost more than legacy contexts at fixed graph settings.",
+    "RRF channel weights have not been independently calibrated on a held-out set; graph defaults use development evidence only."
+  ],
+  "encoding_after": {
+    "windows_by_parent_type": {
+      "chunk": 248542,
+      "model": 31138,
+      "property_template": 26
+    },
+    "window_count": 279706,
+    "unique_window_texts": 164109,
+    "max_window_tokens": 128,
+    "silently_truncated_windows": 0,
+    "coverage_scope": "supplied source projection only; not unavailable upstream text"
+  },
+  "prepared_generation_contexts": [
+    {
+      "case_id": "fresh-secret",
+      "condition": "closed_book",
+      "public_documents_prepared": 0,
+      "atomic_operators_prepared": 0,
+      "prompt_context_chars": 511,
+      "omitted_document_ids": [],
+      "prepared_context_matches_actual_messages": true,
+      "provider_called": false,
+      "request_sha256": "c2ff7bc8c65a6874817050c2b4de7c9a37f85dc1cb87e495012e26d4a15cce5e"
+    },
+    {
+      "case_id": "fresh-secret",
+      "condition": "atomic_only",
+      "public_documents_prepared": 0,
+      "atomic_operators_prepared": 8,
+      "prompt_context_chars": 14396,
+      "omitted_document_ids": [],
+      "prepared_context_matches_actual_messages": true,
+      "provider_called": false,
+      "request_sha256": "98a5be4267ceb4de80539f593ce4510c5431ee4c696bafe51fe6e25c20f8efa7"
+    },
+    {
+      "case_id": "fresh-secret",
+      "condition": "public_bm25",
+      "public_documents_prepared": 3,
+      "atomic_operators_prepared": 8,
+      "prompt_context_chars": 27416,
+      "omitted_document_ids": [],
+      "prepared_context_matches_actual_messages": true,
+      "provider_called": false,
+      "request_sha256": "1c0235bba370b41cd1b97081d4df1ed4a2c7b4f3d80e2834988ec36a8bf71a17"
+    },
+    {
+      "case_id": "signed-message",
+      "condition": "closed_book",
+      "public_documents_prepared": 0,
+      "atomic_operators_prepared": 0,
+      "prompt_context_chars": 511,
+      "omitted_document_ids": [],
+      "prepared_context_matches_actual_messages": true,
+      "provider_called": false,
+      "request_sha256": "78010f32bd1fb71e1fd06f45e1958e3c8db94b6bb3ad1e0204142db5c2064dd0"
+    },
+    {
+      "case_id": "signed-message",
+      "condition": "atomic_only",
+      "public_documents_prepared": 0,
+      "atomic_operators_prepared": 8,
+      "prompt_context_chars": 14502,
+      "omitted_document_ids": [],
+      "prepared_context_matches_actual_messages": true,
+      "provider_called": false,
+      "request_sha256": "645361c6e66d19329f949b93a59b3e7927be8efbb30f6701bb225dcafe905f28"
+    },
+    {
+      "case_id": "signed-message",
+      "condition": "public_bm25",
+      "public_documents_prepared": 3,
+      "atomic_operators_prepared": 8,
+      "prompt_context_chars": 29129,
+      "omitted_document_ids": [],
+      "prepared_context_matches_actual_messages": true,
+      "provider_called": false,
+      "request_sha256": "607809a7649bda3c4a93feb835deb2936eb9aac6d5134d2b13412f747fcb4be4"
+    }
+  ],
+  "context_package_audit": {
+    "hybrid_no_graph": {
+      "packages": 43,
+      "status_counts": {
+        "bounded_reference": 24,
+        "catalog_dependency_reference": 19
+      },
+      "omitted_unit_occurrences": 0,
+      "fragment_or_mixed_unit_occurrences": 6,
+      "unresolved_symbol_occurrences": 182,
+      "max_estimated_context_tokens": 6000
+    },
+    "hybrid": {
+      "packages": 109,
+      "status_counts": {
+        "bounded_reference": 73,
+        "catalog_dependency_reference": 36
+      },
+      "omitted_unit_occurrences": 124,
+      "fragment_or_mixed_unit_occurrences": 17,
+      "unresolved_symbol_occurrences": 590,
+      "max_estimated_context_tokens": 6000
+    },
+    "bm25_only": {
+      "packages": 59,
+      "status_counts": {
+        "catalog_dependency_reference": 45,
+        "bounded_reference": 14
+      },
+      "omitted_unit_occurrences": 32,
+      "fragment_or_mixed_unit_occurrences": 7,
+      "unresolved_symbol_occurrences": 19,
+      "max_estimated_context_tokens": 6000
+    }
+  },
+  "delivery_files": {
+    "scope": "files touched for RAG; some contain preserved pre-existing user changes",
+    "files": [
+      {
+        "path": ".env.example",
+        "sha256": "c00eb130cfbe491ab44d4f1cf97e81a507af2abcee2f7d5c8ffa99ad49d0e9af",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "f473fa0e34c4a54b460cf0702b937a3a9c8fc6b6f68730cde6282331b502950b"
+      },
+      {
+        "path": "apps/benchmark-web/app/BenchmarkConsole.tsx",
+        "sha256": "26330e9c926b268f18e4f6331cf33d72bff579e1939119fe7e54937606bc33fb",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "apps/benchmark-web/app/types.ts",
+        "sha256": "4f75f3e24bf11990832163b9be2ef4026144ce5cd79f259de2fbd1968ab2bfc1",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "docs/README.md",
+        "sha256": "676222390683cc9eaa3d273d8e019d1901ceb9936c8e4a0d6e9e1ac79fb51de7",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "docs/current-user-manual.md",
+        "sha256": "9862d3ea9b4edfdd9c90bae8c7faee605e54724e0c822caee1db996fb279cb5b",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "7ee8ae33036ca52a651c14203d00e33532d8e1c144b95e488c352c89396b453a"
+      },
+      {
+        "path": "docs/development/rag-upgrade-20261017.md",
+        "sha256": "d632035b049290748207bece67b59488e9e5c3db08871a9e70efe8498792b06f",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "docs/development/reproducible-rag-builds-zh.md",
+        "sha256": "46d3213b5a5ae05c46b40ed4eeb1c8ca67597ee3dab08d96e151ff725316af9b",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "knowledge_base/hybrid_retrieval/README.md",
+        "sha256": "31d8a6738f564194704c7283371d6c0780bed8672c687fdb46365d23e596ac31",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "src/sylph_tr/generation/search/retrieval_search.py",
+        "sha256": "280b9e0af4627375f3dc492d3bf4d70a9a33c0a81e46a8b95cf90261b6c89221",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "450dc3470f68bc96e7959c97ddc7b15c433364aa65dbdfc4b3d302394b5d6762"
+      },
+      {
+        "path": "src/sylph_tr/rag/context_packages.py",
+        "sha256": "ad3fd57b42b2f3e875dcacffa8614d781a38d896489a7f72d00f89bf59f62388",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "src/sylph_tr/rag/cross_protocol_graph.py",
+        "sha256": "4c3cee6566d7f273f0d964840c3afdbf31f35be06f733f66608e609e7d4d5a2e",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "fadaf2e527915464688e8f3dd71e2db836fa2a83ba09db67f827bff47943e409"
+      },
+      {
+        "path": "src/sylph_tr/rag/deployment.py",
+        "sha256": "9a33451fd2d3f3557c4bfd2884a27801acc016cb2d32ce2d02e45ccf37d7000b",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "src/sylph_tr/rag/encoding_windows.py",
+        "sha256": "84339f2adcd1cdab9dd52a6efafd9afca85f678291b22339aad95c53db7b752d",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "src/sylph_tr/rag/hybrid.py",
+        "sha256": "85ab8cdf86ff90a4678a195d8259af0f152bfa99e2097990726dc9d299c62396",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "8486da2474b6afaf6510c623dafbf0f368f101b5c2853d0a7586ef0beb738c7a"
+      },
+      {
+        "path": "src/sylph_tr/rag/model_level.py",
+        "sha256": "dbf32fe5aefeb56333af80a8f8becdffd3cdf13f675ca64a058edf046584358b",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "src/sylph_tr/rag/neural_vector.py",
+        "sha256": "0597c213dd7d9a44c3ccf4503a6f9846d4aff0e2035fc7fe14b992cf8abb023a",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "724a0a9e24a9ee95f055409364cf25b9bc2baf55860c4a17caf474837a5f851d"
+      },
+      {
+        "path": "src/sylph_tr/rag/public_knowledge.py",
+        "sha256": "46c5fb403d0c1fe0dae6e91cbea939115a875f975a744d2b5dc345d03dd715ce",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "2559d78aaa39951429710b5775827731fb988ca51b67f3c9be6b6a448db7f4f1"
+      },
+      {
+        "path": "src/sylph_tr/rag/public_snapshot.py",
+        "sha256": "11df1b192ceaabd4ea6170b7813eb48972c24b1673a32ea64c25c5d361653569",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "src/sylph_tr/rag/readiness.py",
+        "sha256": "afadd2a7746c9223903f7737470bb616b8a68608ad46851392120a044e051dee",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "src/sylph_tr/rag/semantic_action_rag.py",
+        "sha256": "b5797d970b1400089e2781d9ff7a871b08fafabed3ca17907d6aff230fef3cae",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "7937ebc8d3ad1186dbd568d67f10257b169c654b1bb5ae4a954808cf8cb4074f"
+      },
+      {
+        "path": "src/sylph_tr/rag/source_units.py",
+        "sha256": "d6cce1892d24cbc29f2357ee1260e4feefcd42824a85338c3723ab5081a640db",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "src/sylph_tr/rag/windowed_vector.py",
+        "sha256": "4114d84f2f7e6ffe3dff04c50459b1b759d2a5e3bc68560aadb158e98ab5f004",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "src/sylph_tr/runtime/api/runtime_readiness.py",
+        "sha256": "a6f5263dc02d4bd2cac3969768de409c73d14feb784168bffe05b65a5c516809",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "85d6c59a37b4d6ab66882d8c300e7d5618390e6ebf9f2cdea502b79058cf201d"
+      },
+      {
+        "path": "src/sylph_tr/runtime/api/server.py",
+        "sha256": "c2d26d026afc7f8e50b8e5f3afc7c56cae440f9cf94071454dff7328b8043c81",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "2773410f1a5abe1af9a638b4a5d2720942b5391133d6524405c2ee33e65f8a48"
+      },
+      {
+        "path": "src/sylph_tr/runtime/workflow/runtime_retrieval.py",
+        "sha256": "88919d0b9022468c76d2ad6162f926c66a3f519da3bd577258bf35c39f23eaf3",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "d6613e68f552623023a13a88ed23489719ef9de417688243a0603d870ed7a288"
+      },
+      {
+        "path": "tests/current_requirements.py",
+        "sha256": "23bc55900701f7b5116f2f8cfd74562c4a52a663f0d3e225137f4296b0dcfe31",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tests/integration/test_rag_http_controls.py",
+        "sha256": "2ee7ccc81e3eefd76ad459df4e12d122eb584bad728b12c58fc07834e6863a1c",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tests/unit/test_encoding_windows.py",
+        "sha256": "174d56746efc37e85027c4234b8133edb0df4a1abe0c4d795bc70142bf46659f",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tests/unit/test_neural_vector_store.py",
+        "sha256": "6eedeb76d93280ceaeb8c13ac6a82c712832d962e85dead714681c269a9f7005",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tests/unit/test_rag_upgrade_contracts.py",
+        "sha256": "9dc65ae96a9bc96dd840f4291209fbadf55bfe1412313afb96c5706d3970abc8",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tools/environment/README.local-console.md",
+        "sha256": "d9123af636cd0d3a5762d991afad72c4541d864c02d3774aea145adc0f9db2ff",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tools/environment/start_local_console.ps1",
+        "sha256": "430a0c06e182ed831fe767aee1a51d0b961434a691fd2af3806266cb47518e12",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "ce190ecf64484de2030a0350eafac7a7fa673b78a07436b525ca99df748ba125"
+      },
+      {
+        "path": "tools/rag/audit_encoding_coverage.py",
+        "sha256": "3fe41695cbd294cd68683bd16226393ebbdb68db4fb5fc77a52d631d0cbd2ec7",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tools/rag/build_public_rag_snapshot.py",
+        "sha256": "a7c8557be4a7da3cd934913119ff5002216ef1d5d10619428f2e1e4690e8efec",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tools/rag/build_windowed_vector_store.py",
+        "sha256": "a50fa5bcceb26831093c0878c77a491a4af51df536cafeb7617a41011eaf4cfa",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tools/rag/check_rag_runtime.py",
+        "sha256": "b54b8a927934ea9226a15f3d81b17030e1afd1bb8a46e1349cc5e14a661b24ad",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tools/rag/evaluate_hybrid_retrieval.py",
+        "sha256": "f387e5e967cd5668e7048cbe750dfa2d6232602e84d86519df89052d224c6738",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tools/rag/evaluate_rag_upgrade.py",
+        "sha256": "69375558d988b2dabfa4371385ddca7d00896e08293fdaa3ff7e671a4e5253ec",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tools/rag/manage_rag_release.py",
+        "sha256": "e38d279f61a4559a2c5c4941b5cf1e53fabdf4f15b45b08e5e72047ef26421df",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tools/rag/prepare_rag_holdout.py",
+        "sha256": "5878c80f021a04d4abbde412bd057e66855fb918d0ed76bb948a5821ae6e5a91",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tools/rag/run_generation_pilot.py",
+        "sha256": "a25a8c87700f03f4a423170f303b06b8d493432c056e8169309ddd672c749e30",
+        "tracked_in_git": false,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": null
+      },
+      {
+        "path": "tools/rag/validate_vector_store.py",
+        "sha256": "77c32737d916e2264ae7b0dbef091246c0632f98559730848bb44b1a796cd402",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "bb588b982ca1b98c7d7fb879534e6a684a3eb94caa001ef74a78f1e40dbee7f4"
+      },
+      {
+        "path": "tools/testing/test-groups.json",
+        "sha256": "a3d9178c9210d3f1632a6045552980ebb32070b363514cb9cef0aab2ad5a65d6",
+        "tracked_in_git": true,
+        "included_in_source_delivery": true,
+        "initial_backup_sha256": "55cd835b609541b9bd6bc74608441554eaebe187e208c2969746614b207087a4"
+      }
+    ],
+    "file_count": 43,
+    "environment_change": "only SYLPH_TR_RAG_RELEASE pointer; original bytes validated by rollback",
+    "ci_included_in_source_delivery": true,
+    "git_commit_or_push_performed": false,
+    "git_index_staging_performed": false,
+    "source_tree_sha256": "8bb5f28ad11b57ee82201fcb63dae3a57ba45fe43e3be8a5444f8e7ae14c1eb6"
+  },
+  "source_delivery_check": {
+    "ok": true,
+    "file_count": 2002,
+    "source_tree_sha256": "8bb5f28ad11b57ee82201fcb63dae3a57ba45fe43e3be8a5444f8e7ae14c1eb6",
+    "errors": []
+  },
+  "dependency_recovery_audit": {
+    "unresolved_occurrences": 182,
+    "recoverable_from_exact_source_parent": 0,
+    "source_count": 13,
+    "examples": []
+  },
+  "content_sha256": "162e11f0a4ccc26d34b1ccc61f28c79ddb793dae3b2d828ca3fe42b44a028809"
+}

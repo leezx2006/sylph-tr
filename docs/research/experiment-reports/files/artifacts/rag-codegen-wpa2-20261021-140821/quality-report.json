@@ -1,0 +1,145 @@
+{
+  "utc": "2026-10-21T07:18:40.466872+00:00",
+  "train": 2302,
+  "validation": 0,
+  "test": 0,
+  "by_family": {
+    "iso9798-2-4-aead-challenge": 500,
+    "iso9798-3-4-signature-challenge": 84,
+    "iso9798-4-4-mac-challenge": 84,
+    "signed-challenge-two-flight-authored": 20,
+    "signed-one-pass-authentication": 81,
+    "signed-challenge-development": 533,
+    "wpa2-four-way-handshake": 500,
+    "signed-diffie-hellman": 500
+  },
+  "previous_clean_train": 854,
+  "net_available_increase": 1448,
+  "new_distinct_protocol_targets": 1446,
+  "restored_corrected_descriptions": 2,
+  "merge": {
+    "examined": 2336,
+    "selected": 2302,
+    "old_aead_duplicates_removed": 34,
+    "new_aead_and_dh_cohorts_preferred": true
+  },
+  "wpa2": {
+    "samples": 500,
+    "coarse_structure_groups": 182,
+    "source_ancestor_groups": 1,
+    "primary_workflow_reference_files": 2,
+    "atomic_steps": 5,
+    "flights": 4,
+    "goals_per_sample": 10,
+    "full_rule_and_formula_comparisons": 500,
+    "actual_tokenizer_rechecks": 500,
+    "mutation_rejections": {
+      "target_text_changes": 14,
+      "source_mismatches": 3
+    },
+    "mutation_scope": "finite representation and source correspondence, including local-output spelling; not a security attack proof",
+    "rag_conditions": {
+      "normal": 350,
+      "controlled_redundancy": 100,
+      "controlled_empty": 50
+    },
+    "lengths": {
+      "input_tokens": {
+        "min": 4849,
+        "median": 8426,
+        "p95": 8933,
+        "max": 9087
+      },
+      "answer_tokens": {
+        "min": 4614,
+        "median": 4698,
+        "p95": 4820,
+        "max": 4981
+      },
+      "total_tokens": {
+        "min": 9520,
+        "median": 13123,
+        "p95": 13658,
+        "max": 13975
+      },
+      "rag_incremental_tokens": {
+        "min": 0,
+        "median": 3489,
+        "p95": 3990,
+        "max": 3990
+      },
+      "whole_reference_omissions": 4150
+    },
+    "output_budget": 6144,
+    "full_standard_translation": false,
+    "original_13_goal_equivalence": false
+  },
+  "global_lengths": {
+    "input_tokens": {
+      "min": 1402,
+      "median": 11975,
+      "p95": 12223,
+      "max": 12288
+    },
+    "answer_tokens": {
+      "min": 647,
+      "median": 2079,
+      "p95": 4725,
+      "max": 4981
+    },
+    "total_tokens": {
+      "min": 2171,
+      "median": 13692,
+      "p95": 14389,
+      "max": 15674
+    },
+    "rag_incremental_tokens": "recorded in parent-cohort tokenization; not recomputed in merge"
+  },
+  "global_rag_conditions": {
+    "normal": 1617,
+    "controlled_redundancy": 456,
+    "controlled_empty": 229
+  },
+  "global_integrity": {
+    "distinct_normalized_plan_pairs": 2302,
+    "distinct_normalized_code": 2302,
+    "actual_complete_tokenizer_rechecks": 2302,
+    "maximum_tokens": 15674,
+    "dedup_scope": "consistent identifier renaming, let expansion, pair sugar and explicit DH syntax; no general semantic-equivalence proof",
+    "corpus_root": "artifacts/training-curated-merged-20261021-v5",
+    "train_sha256": "b98ac6e0916398c8f8c1fc4d0baaac958473fee8db4174b58e5f827894fa7128",
+    "manifest_sha256": "06bd6a0739b0209364b8e5c8a7a3715483f3672a09775992b360221e1ba018f4"
+  },
+  "inference_contract": {
+    "common_prompt_and_fit_function": true,
+    "output_budget_policy": "select_output_budget.py",
+    "source_only_policy_checked_on": 2302,
+    "existing_host_default_2048_unchanged": true,
+    "required_job_setting": "candidate_generation.max_new_tokens = selected 4096 or 6144"
+  },
+  "evaluation": {
+    "paired_cases": 2302,
+    "prompts": 4604,
+    "model_calls": 0,
+    "actual_model_outputs": 0,
+    "compiler_reference_outputs": 16,
+    "compiler_reference_attribution_separate": true,
+    "unknown_tool_results_retained": true,
+    "independent_test_claim": false
+  },
+  "human_reviewed": false,
+  "assistant_curated": true,
+  "strict_qualified": 0,
+  "full_24_by_500_goal_complete": false,
+  "remaining": [
+    "18 registered families have no current curated rows; signature/MAC/one-pass are below500",
+    "native per-sample Lean/Tamarin and full upstream correspondence remain incomplete",
+    "unseen-source evaluation partitions and final unified retrieval-policy rerun remain incomplete",
+    "RTX4090 memory fit remains unmeasured; no new training started"
+  ],
+  "model_inference_calls": 0,
+  "training_runs": 0,
+  "dataset_native_lean_calls": 0,
+  "dataset_native_tamarin_calls": 0,
+  "server_probes": 0
+}

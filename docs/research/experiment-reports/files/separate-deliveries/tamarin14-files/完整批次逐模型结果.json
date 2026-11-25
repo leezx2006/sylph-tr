@@ -1,0 +1,994 @@
+{
+  "totals": {
+    "models": 18,
+    "parse_passed": 18,
+    "strict_completed": 14,
+    "strict_rejected": 2,
+    "complete_warning_free_searches": 6,
+    "existence_verified": 11,
+    "safety_verified": 1,
+    "safety_falsified": 2,
+    "unresolved_lemmas": 22
+  },
+  "phases": [
+    {
+      "folder": "remote-60s-final",
+      "stop": "operator_stop",
+      "complete": false
+    },
+    {
+      "folder": "remote-phase2",
+      "stop": null,
+      "complete": false
+    },
+    {
+      "folder": "remote-phase3",
+      "stop": "operator_stop",
+      "complete": false
+    },
+    {
+      "folder": "remote-phase4",
+      "stop": null,
+      "complete": true
+    }
+  ],
+  "rows": [
+    {
+      "case": "denning_sacco",
+      "sha256": "056804c8d0d29730311246196e239871599efff13a1396c534a59aa2c2812a55",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "tool_exit_zero",
+      "issues": [],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "verified",
+          "raw": "verified (515 steps)"
+        },
+        {
+          "name": "epoch_three_message_run",
+          "quantifier": "exists-trace",
+          "outcome": "verified",
+          "raw": "verified (2171 steps)"
+        }
+      ],
+      "attempts": [
+        {
+          "label": "denning_sacco-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\denning_sacco-parse.log",
+          "output_sha256": "6b6324a7cb35fb55f35e37835b11a454b72570d0bc3eb32f790dce1a7583f704"
+        },
+        {
+          "label": "denning_sacco-strict",
+          "status": "tool_exit_zero",
+          "seconds": 1.005,
+          "raw_log": "remote-phase2\\results\\denning_sacco-strict.log",
+          "output_sha256": "98d96c14b05a1f8ad3af12122f9c055f51c7e5a138c0209a01441a8a0db1c023"
+        },
+        {
+          "label": "denning_sacco-prove",
+          "status": "timeout",
+          "seconds": 60.56,
+          "raw_log": "remote-60s-final\\results\\denning_sacco-prove.log",
+          "output_sha256": "7bfcf73b929d06db917e02824a0dff75a24fed80ced235e5f074a8e3753a323d"
+        },
+        {
+          "label": "denning_sacco-prove",
+          "status": "tool_exit_zero",
+          "seconds": 89.944,
+          "raw_log": "remote-phase3\\results\\denning_sacco-prove.log",
+          "output_sha256": "c4651bf6a8b0e5bcdb52fdeb8cdc7a56601d671615c9cfd5cd1c6e7d30e1799b"
+        }
+      ]
+    },
+    {
+      "case": "edhoc",
+      "sha256": "1173be51c359c0b6be96c038d56d3ca46df28ee6e27c9d5ebb0a9fd7e4f9c451",
+      "parse": "passed",
+      "strict_precompute": "tool_failed",
+      "property_search": "tool_exit_zero",
+      "issues": [
+        "multiplication_restriction",
+        "derivation_timeout"
+      ],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        },
+        {
+          "name": "unsupported_suite_error",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        }
+      ],
+      "attempts": [
+        {
+          "label": "edhoc-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\edhoc-parse.log",
+          "output_sha256": "0b039a26373503acc84c1c727d85eece0fb1cc423bc4a44fcf9b289dae79118b"
+        },
+        {
+          "label": "edhoc-strict",
+          "status": "tool_failed",
+          "seconds": 13.08,
+          "raw_log": "remote-phase2\\results\\edhoc-strict.log",
+          "output_sha256": "9e4b130eb00123f5b6f6883026f19527ad0f00d4afc8cde20a3586447b5bf7f4"
+        },
+        {
+          "label": "edhoc-prove",
+          "status": "tool_exit_zero",
+          "seconds": 43.934,
+          "raw_log": "remote-60s-final\\results\\edhoc-prove.log",
+          "output_sha256": "d9cc8f31d6a65f419edeee77843b67f7d3a3867cc3e5a25edc1a40a339471d84"
+        }
+      ]
+    },
+    {
+      "case": "example",
+      "sha256": "5daff01d9b9d536bb7712a4f0ffcb6074e5ab6cb86d19892cf433df1c749214b",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "tool_exit_zero",
+      "issues": [],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "verified",
+          "raw": "verified (7 steps)"
+        },
+        {
+          "name": "proposed_client_key_secrecy",
+          "quantifier": "all-traces",
+          "outcome": "verified",
+          "raw": "verified (4 steps)"
+        }
+      ],
+      "attempts": [
+        {
+          "label": "example-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\example-parse.log",
+          "output_sha256": "e8d28c18872b7800e5fc4d43fd6140412e889a2f9d33c8c45956ed1790dc1433"
+        },
+        {
+          "label": "example-strict",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-phase2\\results\\example-strict.log",
+          "output_sha256": "d09891a0790b132513f427a6d717ed6320888fcbeeba7b4fbfbe74309f1b7a07"
+        },
+        {
+          "label": "example-prove",
+          "status": "tool_exit_zero",
+          "seconds": 1.005,
+          "raw_log": "remote-60s-final\\results\\example-prove.log",
+          "output_sha256": "5f68ed76ca11863e2aa72101a8ee942feeaa70f26bfbede15d04596a86ac7040"
+        }
+      ]
+    },
+    {
+      "case": "kao_chow",
+      "sha256": "fb3e874dab03a80953d1c21a2f5f7499978621984fb2737c258600537ae6f469",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "timeout",
+      "issues": [
+        "heap_exhausted"
+      ],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        }
+      ],
+      "attempts": [
+        {
+          "label": "kao_chow-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\kao_chow-parse.log",
+          "output_sha256": "1cc40439ae3cfead3b7239516224a2eeddf35cdcdf9021d6af1961741ac2b3f1"
+        },
+        {
+          "label": "kao_chow-strict",
+          "status": "tool_exit_zero",
+          "seconds": 1.007,
+          "raw_log": "remote-phase2\\results\\kao_chow-strict.log",
+          "output_sha256": "e703006384b769e6838f291f5fac6c9fd456d51f8db04336cfb680d6e36d0f4e"
+        },
+        {
+          "label": "kao_chow-prove",
+          "status": "timeout",
+          "seconds": 60.219,
+          "raw_log": "remote-60s-final\\results\\kao_chow-prove.log",
+          "output_sha256": "9b0edae24c0df0a8ab98997442c7386dff72a823a61db822373001235031e7d6"
+        },
+        {
+          "label": "kao_chow-prove",
+          "status": "tool_failed",
+          "seconds": 132.102,
+          "raw_log": "remote-phase3\\results\\kao_chow-prove.log",
+          "output_sha256": "8f31ba469fb7624bbd611842847cd3f93a1c083dab2a931f5de8311226300dc8"
+        },
+        {
+          "label": "kao_chow-lemma-executable",
+          "status": "timeout",
+          "seconds": 300.237,
+          "raw_log": "remote-phase4\\results\\kao_chow-lemma-executable.log",
+          "output_sha256": "9b0edae24c0df0a8ab98997442c7386dff72a823a61db822373001235031e7d6"
+        }
+      ]
+    },
+    {
+      "case": "kemtls",
+      "sha256": "82f9cbc7089c44e16f6b6a4b942ec6194252eb1ca912b81c8d4473792f7e7ea0",
+      "parse": "passed",
+      "strict_precompute": "tool_failed",
+      "property_search": "tool_exit_zero",
+      "issues": [
+        "convergence_fvp_unestablished",
+        "derivation_timeout"
+      ],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        },
+        {
+          "name": "retry_completes",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        }
+      ],
+      "attempts": [
+        {
+          "label": "kemtls-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\kemtls-parse.log",
+          "output_sha256": "e0b10ad064c0bc5a0d376934a3f5f70f9cc58f56fe4c5f7dcebaeefe52e82588"
+        },
+        {
+          "label": "kemtls-strict",
+          "status": "tool_failed",
+          "seconds": 4.528,
+          "raw_log": "remote-phase2\\results\\kemtls-strict.log",
+          "output_sha256": "bb1c3fdcd927f19ed161bc80175dc883eaeabb738a3ad7da092127f21fbb49b4"
+        },
+        {
+          "label": "kemtls-prove",
+          "status": "tool_exit_zero",
+          "seconds": 38.881,
+          "raw_log": "remote-60s-final\\results\\kemtls-prove.log",
+          "output_sha256": "795f898da3a203e201a3e39e38f7f37d7931b332b252055a8dddb3fde9a2a5af"
+        }
+      ]
+    },
+    {
+      "case": "lake",
+      "sha256": "a09df52234f5a497ee35ceaca44da5cbe16bfdaa5c36098aeae20e5e700b2b77",
+      "parse": "passed",
+      "strict_precompute": "timeout",
+      "property_search": "timeout",
+      "issues": [],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        },
+        {
+          "name": "figure_exchange_preserves_inequality",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        },
+        {
+          "name": "last_key_retry_runs",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        }
+      ],
+      "attempts": [
+        {
+          "label": "lake-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\lake-parse.log",
+          "output_sha256": "cc6086052def26b08946b4124b146a0ef2f306afc11c10b32b0fa6c8756ec62e"
+        },
+        {
+          "label": "lake-strict",
+          "status": "timeout",
+          "seconds": 120.111,
+          "raw_log": "remote-phase3\\results\\lake-strict.log",
+          "output_sha256": "e09800fed35aad34ec94044527ba43ddc3490ba6c2d61459f79c16b141a09fef"
+        },
+        {
+          "label": "lake-strict",
+          "status": "timeout",
+          "seconds": 300.071,
+          "raw_log": "remote-phase4\\results\\lake-strict.log",
+          "output_sha256": "e09800fed35aad34ec94044527ba43ddc3490ba6c2d61459f79c16b141a09fef"
+        },
+        {
+          "label": "lake-prove",
+          "status": "timeout",
+          "seconds": 60.023,
+          "raw_log": "remote-60s-final\\results\\lake-prove.log",
+          "output_sha256": "e09800fed35aad34ec94044527ba43ddc3490ba6c2d61459f79c16b141a09fef"
+        }
+      ]
+    },
+    {
+      "case": "naxos",
+      "sha256": "005b0d1fc0a07c335aca18dfeefae1ee95c4194f611a748f24ff77f677fe35ae",
+      "parse": "passed",
+      "strict_precompute": "timeout",
+      "property_search": "timeout",
+      "issues": [],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        }
+      ],
+      "attempts": [
+        {
+          "label": "naxos-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\naxos-parse.log",
+          "output_sha256": "5e1331a6f053c5322a5c874fc01fbcf0d88882f6b6e82b3e366f17fd7cc3addc"
+        },
+        {
+          "label": "naxos-strict",
+          "status": "timeout",
+          "seconds": 120.129,
+          "raw_log": "remote-phase3\\results\\naxos-strict.log",
+          "output_sha256": "9abb68f73415811d6255ee8370de98e2c2fca78bb5b65dbad31d452a49ce8867"
+        },
+        {
+          "label": "naxos-strict",
+          "status": "timeout",
+          "seconds": 300.077,
+          "raw_log": "remote-phase4\\results\\naxos-strict.log",
+          "output_sha256": "9abb68f73415811d6255ee8370de98e2c2fca78bb5b65dbad31d452a49ce8867"
+        },
+        {
+          "label": "naxos-prove",
+          "status": "timeout",
+          "seconds": 60.503,
+          "raw_log": "remote-60s-final\\results\\naxos-prove.log",
+          "output_sha256": "9abb68f73415811d6255ee8370de98e2c2fca78bb5b65dbad31d452a49ce8867"
+        }
+      ]
+    },
+    {
+      "case": "nspk",
+      "sha256": "05ee06922c9087e249bba6bab556700c358f4567412959b3b1e9ac786a2ced35",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "timeout",
+      "issues": [
+        "heap_exhausted"
+      ],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        },
+        {
+          "name": "proposed_responder_agreement",
+          "quantifier": "all-traces",
+          "outcome": "unresolved",
+          "raw": null
+        }
+      ],
+      "attempts": [
+        {
+          "label": "nspk-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\nspk-parse.log",
+          "output_sha256": "c5355a48262d98b166a98803bfa37f8883de482193553700be8524effd49bd09"
+        },
+        {
+          "label": "nspk-strict",
+          "status": "tool_exit_zero",
+          "seconds": 0.605,
+          "raw_log": "remote-phase3\\results\\nspk-strict.log",
+          "output_sha256": "462bff54364b700b6dbe026f177eb1445756bd0e85111b56b2c4ae3ef409be5a"
+        },
+        {
+          "label": "nspk-prove",
+          "status": "timeout",
+          "seconds": 60.449,
+          "raw_log": "remote-60s-final\\results\\nspk-prove.log",
+          "output_sha256": "3b4cc64488b2354d3729eea76358f9f2d20990c71e66cde36edbf34aec51bcb7"
+        },
+        {
+          "label": "nspk-prove",
+          "status": "tool_failed",
+          "seconds": 146.824,
+          "raw_log": "remote-phase3\\results\\nspk-prove.log",
+          "output_sha256": "3528a404296496fab45ad89f500f1bfe8ec2d0e7f0335d413a12f8e6f8b845b9"
+        },
+        {
+          "label": "nspk-lemma-executable",
+          "status": "timeout",
+          "seconds": 150.171,
+          "raw_log": "remote-phase4\\results\\nspk-lemma-executable.log",
+          "output_sha256": "3b4cc64488b2354d3729eea76358f9f2d20990c71e66cde36edbf34aec51bcb7"
+        },
+        {
+          "label": "nspk-lemma-proposed_responder_agreement",
+          "status": "timeout",
+          "seconds": 150.129,
+          "raw_log": "remote-phase4\\results\\nspk-lemma-proposed_responder_agreement.log",
+          "output_sha256": "3b4cc64488b2354d3729eea76358f9f2d20990c71e66cde36edbf34aec51bcb7"
+        }
+      ]
+    },
+    {
+      "case": "nssk",
+      "sha256": "58fa1ab47d251caddbcd46a0543832cdd825918f962869bf7e33d29fa2d7f7fb",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "timeout",
+      "issues": [
+        "heap_exhausted"
+      ],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        },
+        {
+          "name": "proposed_session_key_secrecy",
+          "quantifier": "all-traces",
+          "outcome": "unresolved",
+          "raw": null
+        }
+      ],
+      "attempts": [
+        {
+          "label": "nssk-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\nssk-parse.log",
+          "output_sha256": "38f3798297a8b36b408f92afb783bda1c52ec6a4d154a1d0dc058516ec00762d"
+        },
+        {
+          "label": "nssk-strict",
+          "status": "tool_exit_zero",
+          "seconds": 0.606,
+          "raw_log": "remote-phase3\\results\\nssk-strict.log",
+          "output_sha256": "bf46c920091e7b85998a02aaf4e7da074eb2689e16755cb91686ccb7eed8d0e2"
+        },
+        {
+          "label": "nssk-prove",
+          "status": "operator_stop",
+          "seconds": 4.025,
+          "raw_log": "remote-60s-final\\results\\nssk-prove.log",
+          "output_sha256": "a76a2241b2fa28b817b6064f74cd03b10f45dcfd9c3457552fe4f8849bbb114c"
+        },
+        {
+          "label": "nssk-prove",
+          "status": "tool_failed",
+          "seconds": 70.179,
+          "raw_log": "remote-phase3\\results\\nssk-prove.log",
+          "output_sha256": "65ffc311e5a536fd3ebbbac634822fd6284c27ddda1e6df81e73c93ed636376f"
+        },
+        {
+          "label": "nssk-lemma-executable",
+          "status": "timeout",
+          "seconds": 150.162,
+          "raw_log": "remote-phase4\\results\\nssk-lemma-executable.log",
+          "output_sha256": "a76a2241b2fa28b817b6064f74cd03b10f45dcfd9c3457552fe4f8849bbb114c"
+        },
+        {
+          "label": "nssk-lemma-proposed_session_key_secrecy",
+          "status": "timeout",
+          "seconds": 149.973,
+          "raw_log": "remote-phase4\\results\\nssk-lemma-proposed_session_key_secrecy.log",
+          "output_sha256": "a76a2241b2fa28b817b6064f74cd03b10f45dcfd9c3457552fe4f8849bbb114c"
+        }
+      ]
+    },
+    {
+      "case": "otway_rees",
+      "sha256": "2da5920e7e024183930f511662f4f946da3160beb699ae440c388ffeb9c1662f",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "tool_exit_zero",
+      "issues": [],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "verified",
+          "raw": "verified (70 steps)"
+        }
+      ],
+      "attempts": [
+        {
+          "label": "otway_rees-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.503,
+          "raw_log": "remote-60s-final\\results\\otway_rees-parse.log",
+          "output_sha256": "ea117c319d027d6560586f438bf37180b72f4bafba05f239d8d9082444540169"
+        },
+        {
+          "label": "otway_rees-strict",
+          "status": "tool_exit_zero",
+          "seconds": 1.211,
+          "raw_log": "remote-phase3\\results\\otway_rees-strict.log",
+          "output_sha256": "5b1e713d0894ccf3d705edf5f9bddf306f3f173ee1db876348aaa8c3e1e7955f"
+        },
+        {
+          "label": "otway_rees-prove",
+          "status": "tool_exit_zero",
+          "seconds": 4.84,
+          "raw_log": "remote-phase3\\results\\otway_rees-prove.log",
+          "output_sha256": "a041d27e5ea3338b4597f32fc4a04426b5ba287ab95f5abba7033fd3dcf191ec"
+        }
+      ]
+    },
+    {
+      "case": "sigfox",
+      "sha256": "fc4157b764d63025ca352d08c89a6cc11e97498ae248ab677150f7fa4f973297",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "tool_exit_zero",
+      "issues": [],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "verified",
+          "raw": "verified (11 steps)"
+        },
+        {
+          "name": "identity_variant_runs",
+          "quantifier": "exists-trace",
+          "outcome": "verified",
+          "raw": "verified (13 steps)"
+        }
+      ],
+      "attempts": [
+        {
+          "label": "sigfox-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\sigfox-parse.log",
+          "output_sha256": "bcb743ec241be85ce22a363f12c3fb1d90ba05f1febf531727d2065f7c77264f"
+        },
+        {
+          "label": "sigfox-strict",
+          "status": "tool_exit_zero",
+          "seconds": 0.605,
+          "raw_log": "remote-phase3\\results\\sigfox-strict.log",
+          "output_sha256": "6e870b249026eb52472da6d12297115479ff0b33a41bc33b67b8daf7c2309d45"
+        },
+        {
+          "label": "sigfox-prove",
+          "status": "tool_exit_zero",
+          "seconds": 0.605,
+          "raw_log": "remote-phase3\\results\\sigfox-prove.log",
+          "output_sha256": "42e232eb6e116921dc27d7c7eeb3fbec38a745e8c345a0061cc9975d9200d465"
+        }
+      ]
+    },
+    {
+      "case": "splice_as",
+      "sha256": "28c84f4ede3063b22c9003f9df3be37afa8b306618671e5171fd8ce6ca9c817d",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "timeout",
+      "issues": [],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        },
+        {
+          "name": "epoch_lifetime_exchange_runs",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        },
+        {
+          "name": "cached_key_exchange_runs",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        }
+      ],
+      "attempts": [
+        {
+          "label": "splice_as-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\splice_as-parse.log",
+          "output_sha256": "2d8579dd06b8cf7b8d79f958d280940ccc0031338c4bf97997f6e4fe071a7c0d"
+        },
+        {
+          "label": "splice_as-strict",
+          "status": "tool_exit_zero",
+          "seconds": 2.42,
+          "raw_log": "remote-phase3\\results\\splice_as-strict.log",
+          "output_sha256": "ef400a9f18c0bc2eb815b71554b4a306f2e35974b885d2a7f5468dbed932e10c"
+        },
+        {
+          "label": "splice_as-prove",
+          "status": "operator_stop",
+          "seconds": 24.068,
+          "raw_log": "remote-phase3\\results\\splice_as-prove.log",
+          "output_sha256": "b5404e77b1c549dfe5546122bf27384dbc3f893d1a1bf7713da627e7ff2d7887"
+        },
+        {
+          "label": "splice_as-lemma-executable",
+          "status": "timeout",
+          "seconds": 100.076,
+          "raw_log": "remote-phase4\\results\\splice_as-lemma-executable.log",
+          "output_sha256": "cde135e28852bf467e2490f1da424edf473d7d09a03c48d499de32beb74e857e"
+        },
+        {
+          "label": "splice_as-lemma-epoch_lifetime_exchange_runs",
+          "status": "timeout",
+          "seconds": 100.113,
+          "raw_log": "remote-phase4\\results\\splice_as-lemma-epoch_lifetime_exchange_runs.log",
+          "output_sha256": "cde135e28852bf467e2490f1da424edf473d7d09a03c48d499de32beb74e857e"
+        },
+        {
+          "label": "splice_as-lemma-cached_key_exchange_runs",
+          "status": "timeout",
+          "seconds": 99.859,
+          "raw_log": "remote-phase4\\results\\splice_as-lemma-cached_key_exchange_runs.log",
+          "output_sha256": "cde135e28852bf467e2490f1da424edf473d7d09a03c48d499de32beb74e857e"
+        }
+      ]
+    },
+    {
+      "case": "ssh",
+      "sha256": "273b9779d0b7b548e19e976d9ee9f328e270988d06ab3ffc825db70e253f6cf9",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "tool_exit_zero",
+      "issues": [],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "verified",
+          "raw": "verified (13 steps)"
+        },
+        {
+          "name": "unchecked_exchange",
+          "quantifier": "exists-trace",
+          "outcome": "verified",
+          "raw": "verified (11 steps)"
+        },
+        {
+          "name": "rekey_preserves_session",
+          "quantifier": "exists-trace",
+          "outcome": "verified",
+          "raw": "verified (19 steps)"
+        }
+      ],
+      "attempts": [
+        {
+          "label": "ssh-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\ssh-parse.log",
+          "output_sha256": "b2202caa5701028facf7dbef6d07941bcc7881eb0b516e32a3f729e8b1e85921"
+        },
+        {
+          "label": "ssh-strict",
+          "status": "tool_exit_zero",
+          "seconds": 20.561,
+          "raw_log": "remote-phase3\\results\\ssh-strict.log",
+          "output_sha256": "ac9cea076e673cd876946dcc5ecdd83b0d4ec82762315feb16f9535552953284"
+        },
+        {
+          "label": "ssh-lemma-executable",
+          "status": "tool_exit_zero",
+          "seconds": 22.39,
+          "raw_log": "remote-phase4\\results\\ssh-lemma-executable.log",
+          "output_sha256": "371dcdda72ae6c1f375b225a91e874a1ac0607089f1c1505edffcab0ff2478d7"
+        },
+        {
+          "label": "ssh-lemma-unchecked_exchange",
+          "status": "tool_exit_zero",
+          "seconds": 21.783,
+          "raw_log": "remote-phase4\\results\\ssh-lemma-unchecked_exchange.log",
+          "output_sha256": "7d93873c8b1eadd4172289dc9c52036ccf946277be61a0eb7d2d3fb088cf6624"
+        },
+        {
+          "label": "ssh-lemma-rekey_preserves_session",
+          "status": "tool_exit_zero",
+          "seconds": 24.805,
+          "raw_log": "remote-phase4\\results\\ssh-lemma-rekey_preserves_session.log",
+          "output_sha256": "69cf50f5d6c854100954c5f67304943bb2453ae585b1e24c15626a6434802ad0"
+        }
+      ]
+    },
+    {
+      "case": "stubblebine",
+      "sha256": "45ed7214285c20cbe46b0e21d1ace9280752494049c3f21fb0dae2ed40f62957",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "timeout",
+      "issues": [],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        },
+        {
+          "name": "initial_then_ticket_reuse_runs",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        }
+      ],
+      "attempts": [
+        {
+          "label": "stubblebine-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.503,
+          "raw_log": "remote-60s-final\\results\\stubblebine-parse.log",
+          "output_sha256": "41877ab0029aece86180054824972c199d07005f96e560ec67c1795496307ddf"
+        },
+        {
+          "label": "stubblebine-strict",
+          "status": "tool_exit_zero",
+          "seconds": 1.413,
+          "raw_log": "remote-phase3\\results\\stubblebine-strict.log",
+          "output_sha256": "462ccea5084992372037842f481af22ffcf9860507bae515f7163d39636ce32b"
+        },
+        {
+          "label": "stubblebine-lemma-executable",
+          "status": "timeout",
+          "seconds": 150.148,
+          "raw_log": "remote-phase4\\results\\stubblebine-lemma-executable.log",
+          "output_sha256": "732608895a80d7570b220822569baa8d43bc292fb06a7079ce8874b72eeb5fdc"
+        },
+        {
+          "label": "stubblebine-lemma-initial_then_ticket_reuse_runs",
+          "status": "timeout",
+          "seconds": 149.953,
+          "raw_log": "remote-phase4\\results\\stubblebine-lemma-initial_then_ticket_reuse_runs.log",
+          "output_sha256": "732608895a80d7570b220822569baa8d43bc292fb06a7079ce8874b72eeb5fdc"
+        }
+      ]
+    },
+    {
+      "case": "toy",
+      "sha256": "b91742be427d9872badc4ad604eda1686e646a5e830af6572ac62825ad01401c",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "tool_exit_zero",
+      "issues": [],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "verified",
+          "raw": "verified (6 steps)"
+        },
+        {
+          "name": "proposed_session_key_secrecy",
+          "quantifier": "all-traces",
+          "outcome": "falsified",
+          "raw": "falsified - found trace (5 steps)"
+        },
+        {
+          "name": "proposed_blake_agreement",
+          "quantifier": "all-traces",
+          "outcome": "falsified",
+          "raw": "falsified - found trace (3 steps)"
+        }
+      ],
+      "attempts": [
+        {
+          "label": "toy-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\toy-parse.log",
+          "output_sha256": "450f721a0704c60bbe49c0a4d760821f20b9806cd1a10ca5f48b5e2afa52967a"
+        },
+        {
+          "label": "toy-strict",
+          "status": "tool_exit_zero",
+          "seconds": 0.404,
+          "raw_log": "remote-phase3\\results\\toy-strict.log",
+          "output_sha256": "36e62591fa0f2556c6c00e9c9be782a0b21d00def15288a5be76893f57ac4cae"
+        },
+        {
+          "label": "toy-prove",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\toy-prove.log",
+          "output_sha256": "b9cc4da787cd9237a21d81cfc32d705207160787b3672317212574cefbac4c4e"
+        }
+      ]
+    },
+    {
+      "case": "woo_lam",
+      "sha256": "d962ca6cec8fe216d18654a7e106bc08fe6250a17a1d6fa0183a92f0a0363075",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "timeout",
+      "issues": [],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "verified",
+          "raw": "verified (10 steps)"
+        },
+        {
+          "name": "proposed_one_way_authentication",
+          "quantifier": "all-traces",
+          "outcome": "unresolved",
+          "raw": null
+        }
+      ],
+      "attempts": [
+        {
+          "label": "woo_lam-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\woo_lam-parse.log",
+          "output_sha256": "522f4e43bcfe68136b43caad45fa2d73d55fed8f3a62b9d16354c3917d56a0c2"
+        },
+        {
+          "label": "woo_lam-strict",
+          "status": "tool_exit_zero",
+          "seconds": 0.404,
+          "raw_log": "remote-phase3\\results\\woo_lam-strict.log",
+          "output_sha256": "854d71fdb4afc55c5117b2dbb0fd6b303bdea92b8d520fc2a26c41666b34d85b"
+        },
+        {
+          "label": "woo_lam-lemma-executable",
+          "status": "tool_exit_zero",
+          "seconds": 0.606,
+          "raw_log": "remote-phase4\\results\\woo_lam-lemma-executable.log",
+          "output_sha256": "61dd8b813b44f7fc714d5f9dceef8b4e8c1f1c8428901f84692832bfa2ccc4c1"
+        },
+        {
+          "label": "woo_lam-lemma-proposed_one_way_authentication",
+          "status": "timeout",
+          "seconds": 299.573,
+          "raw_log": "remote-phase4\\results\\woo_lam-lemma-proposed_one_way_authentication.log",
+          "output_sha256": "d63bc9cd1e4cea72d0a1309c2a9c08ccff55786ef26de9825cafd9450d96333a"
+        }
+      ]
+    },
+    {
+      "case": "x509_1",
+      "sha256": "8cc36225244ae49810b457048add47677c562e810d3cc11e7bfd9f05230b5599",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "timeout",
+      "issues": [],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        }
+      ],
+      "attempts": [
+        {
+          "label": "x509_1-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\x509_1-parse.log",
+          "output_sha256": "48eba51a3f0d427376214c6e3c74bfc05aa61453826390e87b5fa9052b27147f"
+        },
+        {
+          "label": "x509_1-strict",
+          "status": "tool_exit_zero",
+          "seconds": 2.219,
+          "raw_log": "remote-phase3\\results\\x509_1-strict.log",
+          "output_sha256": "7a4609e636dffdb138bcb006098e657b791ba437113f46a598e51114b70892ed"
+        },
+        {
+          "label": "x509_1-lemma-executable",
+          "status": "timeout",
+          "seconds": 300.233,
+          "raw_log": "remote-phase4\\results\\x509_1-lemma-executable.log",
+          "output_sha256": "0d1eb58433c4caededdd633f62cbf5de607926fb7349535b1f36de13cf339c12"
+        }
+      ]
+    },
+    {
+      "case": "yahalom",
+      "sha256": "8d0bb5d4594dafc6fdfab38c8bff2c8a17b183f863e4941aee7b28f1c4ce733b",
+      "parse": "passed",
+      "strict_precompute": "tool_exit_zero",
+      "property_search": "timeout",
+      "issues": [],
+      "lemmas": [
+        {
+          "name": "executable",
+          "quantifier": "exists-trace",
+          "outcome": "unresolved",
+          "raw": null
+        },
+        {
+          "name": "proposed_responder_agreement",
+          "quantifier": "all-traces",
+          "outcome": "unresolved",
+          "raw": null
+        }
+      ],
+      "attempts": [
+        {
+          "label": "yahalom-parse",
+          "status": "tool_exit_zero",
+          "seconds": 0.504,
+          "raw_log": "remote-60s-final\\results\\yahalom-parse.log",
+          "output_sha256": "446f5df9847d05f63564c3cf62e8885016da8979ade6f7b06560fdce985a34fc"
+        },
+        {
+          "label": "yahalom-strict",
+          "status": "tool_exit_zero",
+          "seconds": 0.807,
+          "raw_log": "remote-phase3\\results\\yahalom-strict.log",
+          "output_sha256": "9e87bedead56e7aae034c0098c833c6962911e59edc7a957971e0f0032853ffa"
+        },
+        {
+          "label": "yahalom-lemma-executable",
+          "status": "timeout",
+          "seconds": 150.163,
+          "raw_log": "remote-phase4\\results\\yahalom-lemma-executable.log",
+          "output_sha256": "e07d8d5b8f3bfe8bbe9dedf5e366824c9d7a5804ab362619e9a924222088aa18"
+        },
+        {
+          "label": "yahalom-lemma-proposed_responder_agreement",
+          "status": "timeout",
+          "seconds": 149.972,
+          "raw_log": "remote-phase4\\results\\yahalom-lemma-proposed_responder_agreement.log",
+          "output_sha256": "e07d8d5b8f3bfe8bbe9dedf5e366824c9d7a5804ab362619e9a924222088aa18"
+        }
+      ]
+    }
+  ],
+  "independent_source_fidelity": false,
+  "upstream_acceptance_granted": false
+}

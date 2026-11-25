@@ -1,0 +1,76 @@
+动作规划：理论边界与最小反例审计
+时间：2026-10-21；工作区：D:/sylph-tr
+HEAD：311a60cabcee12de9cde1d55c8c3cdd07d4550f5
+
+结论
+当前确认两类过强的建模/准入假设，以及一项规划能力与显式密钥语义不一致。
+已观察到的后果是误拒、无法忠实分析某些缺陷协议、自动规划能力不足；没有据此证明错误协议能够通过严格验收。
+这是当前脏工作区的只读专项审计，不是完整正确性证明，不是此前部署包的验证，也不改变现有源码。
+
+A01 / P1：把安全目标的期望顺序用作模型准入前提
+位置：src/sylph_tr/compiler/semantic_action_scheduling.py:519-531
+      src/sylph_tr/compiler/protocol_dsl.py:1906-1935
+触发：分析已有协议，其源行为是在 Bob 接受后，Alice 才发出 Running；目标仍要求每个 Commit 对应较早的 Running。
+手写输入 late_running 明确绑定 model_existing 和 v3 原子组：Alice 先签名并保存状态，Bob 验签、Commit、生成新鲜回执；Alice 收到回执后消费状态并 Running。
+当前结果：环境检查及 canonical 环境准入返回；完整编译在调度处报 plan.cyclic_step_dependencies。
+循环中的关键边为 AliceLateRunning -> BobAccept，理由 running_before_commit；反向边来自真实声明的 Receipt 收发。
+诊断消融：仅在独立测试进程中让调度函数不读取目标，其他源码及完整环境不变。动作展开与源行为检查可以完成，但原有 DSL 检查继续报 dsl.property.event_order。没有把该消融结果作为可执行或已接受产品结果。
+理论问题：轨迹性质是模型上需要验证的命题；性质可能为假，不等于源协议无法表达。合成安全协议时可用作候选筛选，但 model_existing 应保留这种行为供检查，或准确报告支持边界，不能把目标顺序当作原协议已有的因果约束。
+范围：没有运行 Tamarin 求出攻击轨迹；没有证明最终接受绕过；没有建议简单删除两个检查后直接放行。
+证据：run3/late_running.input.json、run3/late_running.compile.json、goal-edge-ablation-v2.json、late-running-ablation-projection.json。
+
+A02 / P1：把网络输入一律约束为先有该条诚实发送
+位置：src/sylph_tr/compiler/semantic_action_scheduling.py:492-506
+      src/sylph_tr/compiler/semantic_action_elaboration.py:449
+触发：两个独立原子规则各先接收公开值再发送公开值：Alice 接收 bob_id 后发送 alice_id，Bob 接收 alice_id 后发送 bob_id。
+二者的消息发生、方向、接收绑定、原子组均在源输入中明确声明，攻击者为 active_dolev_yao。此子模型附加到既有 SignedChallenge 正例上，保留原目标及状态约束。
+当前结果：环境及 canonical 环境准入返回；编译因 PublicAB / PublicBA 的互相依赖报 plan.cyclic_step_dependencies。
+理论问题：主动 DY 攻击者能提供已知公开消息，In 不是对特定诚实 Out 的直接消费。对应公开值子模型可从攻击者输入启动，而现有调度硬性要求两方都先诚实发送，制造了不必要的环。
+现有 sent_messages 检查也要求先遇到声明的发送，故修正不能仅删除调度边。
+范围：这是模型表达/调度完备性问题；没有发现此规则会使攻击者注入在已生成 Tamarin 中自动消失，更没有证明安全性假阳性。全局诚实执行见证是一种证据要求，不能当成所有网络输入的运行时语义。
+证据：run3/public_cycle.input.json、run3/public_cycle.canonical.json、run3/public_cycle.compile.json。
+
+A03 / P2：显式签名密钥身份在规划选键阶段退化为按 owner 唯一选择
+位置：src/sylph_tr/generation/planning/source_atomic_plan.py:56
+      src/sylph_tr/generation/search/signature_operator_search.py:1553-1573
+触发：同一 Alice 持有两把明确区分的签名私钥，关系/Signature 类型已经指定具体身份与配对公钥。
+成对结果：两次签名复用同一把密钥，手写动作可编译，原子规划器可返回计划；两次签名分别使用两把密钥，手写动作仍可编译，原子规划器却报 planning.atomic_unsupported / unambiguous signing key identity required。
+真实搜索函数入口另测：仅一个认证关系、保留第二把已声明密钥，也返回 search.signature_key_contract_unsatisfied，尚未展开候选。它不是多目标唯一性限制导致的失败。
+理论判断：这是规划器支持范围/完整性缺口，不能据此说密码学密钥校验错误；底层编译器仍检查精确密钥身份。不能以合并同 owner 密钥或删掉另一把密钥来解决。
+证据：run3/shared_two_signatures.*、run3/distinct_two_signatures.*、run3/one_auth_two_keys.*。
+
+附加观察，不计入新的已确认缺陷
+仅反转动作 steps 数组时，原子组和源环境不变，same_role_order 会导致依赖循环。既有 test_host_rejects_cyclic_step_dependencies 明确把这一行为作为动作计划合同。因此这里只登记“数组局部顺序是现有准入约束”，不把它直接宣传为新绕过或无条件的实现 bug。应区分计划排序、源因果约束、并发 MSR 和存在轨迹。
+没有复现“静态步骤排序可以代替源 state_order 的真实状态边”：当前源检查和本轮正负回归仍要求实际携带路径。
+没有复现“宿主拆分能绕过 v3 原子组”：当前完整源组检查仍存在。
+初始值直接作为保密观察点已有明确 unsupported，未列为新错误。
+
+验证与证据范围
+1. 七组手写离线场景：baseline、public_cycle、late_running、shared_two_signatures、distinct_two_signatures、one_auth_two_keys、array_only_reordered；见 run3/probe-results.json。不是自然语言模型提取结果，不授予用户确认或独立保真。
+2. 完整展开/编译调用使用实际生产 Python 函数，无模型、Lean 或 Tamarin 调用；消融只使用测试进程的调度替换，单独登记。
+3. .venv-vector/Scripts/python.exe -X utf8 -m pytest -q tests/unit/test_semantic_action_plan.py tests/unit/test_semantic_signature_key_identity.py tests/unit/test_source_occurrence_guards.py tests/unit/test_source_instances_secrecy.py tests/unit/test_semantic_shared_aead.py
+   结果：142 passed in 10.79s；原始日志 targeted-tests.log。
+4. .venv-vector/Scripts/python.exe -X utf8 -m pytest -q tests/unit/test_source_semantics.py
+   结果：37 passed in 1.43s；原始日志 source-contract-tests.log。
+5. 测试框架 conftest 的普通离线测试启用 SyntheticKernel；相关流水线测试另有执行适配替身。这179项仅为当前离线回归，不是实际 Lean、实际 Tamarin 或安全证明。
+6. probe 首次启动因测试导入路径缺少 ROOT 而失败；修正为测试脚本显式加入 ROOT。第二次 one_auth_two_keys 手写夹具漏删 second_verified 守卫，被正确拒绝；补齐夹具后第三次才得到有效的单关系双密钥反例。原始 probe.log、probe-run2.log 和首次结果保留，不能把前两次夹具错误算作产品漏洞。
+7. 独立消融最初直接编译，保留 goal-edge-ablation.json/log 的 DSL 拒绝；随后保存中间投影及完整 DSL 诊断，见 goal-edge-ablation-v2.json/log。
+8. 没有生产代码修改，没有调用付费模型，没有新的真实 Tamarin 协议实验，也未重跑 Lean、公理审计、前端或全套 Core/API/Search；本轮只读，不继承旧测试数量。
+
+精确复现命令（在 D:/sylph-tr）
+.venv-vector/Scripts/python.exe -X utf8 artifacts/action-planning-audit-20261021-182530/probe.py
+.venv-vector/Scripts/python.exe -X utf8 artifacts/action-planning-audit-20261021-182530/isolate_goal_edge.py
+当前 probe.py 输出 run3；消融输出 goal-edge-ablation-v2.json。若再次运行，请复制到新审计目录并修改输出路径，保留本轮原始记录。
+
+研究边界
+当前 docs/development/source-stateful-v6.md 明确限定源事务求值、核心模拟/反射、公式对应的前提，并保留 JSON/Python 到命名 AST、官方 Tamarin 连接等义务。不能把该边界算成已证实定理错误，也不能从现有局部证明推出全部动作规划正确。
+此轮没有测量真实模型成功率，也不能把179项离线回归换算为动作规划成功率。上述误拒可解释一部分失败，但是否影响此前18协议及其占比，需要逐案例重放才能判定。
+
+理论核对来源
+Tamarin 官方规则语义（并发多重集重写、前提满足才使规则可执行）：
+https://tamarin-prover.com/manual/master/book/005_protocol-specification-rules.html
+Tamarin 官方性质语义（轨迹性质与攻击者 isend 输入）：
+https://tamarin-prover.com/manual/master/book/007_property-specification.html
+
+优先修正方向
+先把 model_existing 的源模型合法性、执行见证及安全目标真假分开；再把 DY 输入来源与诚实收发覆盖分开；最后让规划选键沿明确身份解析，保持底层严格校验。修复必须同时覆盖调度、展开、DSL 和独立检查，不能仅放宽检查或增加模型重试。

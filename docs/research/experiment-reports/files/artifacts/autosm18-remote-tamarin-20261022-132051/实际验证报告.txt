@@ -1,0 +1,52 @@
+AutoSM18：真实 Tamarin 验证报告
+本轮验证对象：先前修订的 18 份 .spthy 文件；未修改模型以获取通过。
+最终查询批次结束：2026-10-22 14:45:47（北京时间）。
+训练及服务最终观测：2026-10-22 14:52:25（北京时间）。
+
+结果
+- 18/18 通过真实 Tamarin 语法解析。
+- 14/18 完成 --quit-on-warning 严格预计算；2 份检查拒绝，2 份超时未决。
+- 共 29 条执行轨迹存在性查询：11 条 verified，18 条未决。
+- 共 7 条安全性质查询：1 条 verified，2 条 falsified，4 条未决。
+- 6 个模型的全部已声明查询有无警告的完成结果，其中包含 Toy 的两个反例；这不是 6 个安全协议。
+- 12 份模型本身没有保密或认证安全性质，仅完成执行轨迹查询也不能推出安全。
+
+确定结果
+- Example：执行轨迹找到；proposed_client_key_secrecy 在该模型中验证。
+- Toy：执行轨迹找到；proposed_session_key_secrecy、proposed_blake_agreement 被反例否定。
+- Denning–Sacco：2 条执行轨迹查询完成。
+- Otway–Rees：1 条执行轨迹查询完成。
+- Sigfox：2 条执行轨迹查询完成。
+- SSH：3 条执行轨迹查询完成。
+- Woo–Lam：执行轨迹找到；认证性质查询超时。
+
+仍需处理
+- EDHOC：DecodeMessage2 的 XOR 模式违反 multiplication restriction；抽象左侧项后 rid、sig、ad2 在右侧未绑定。严格检查拒绝。
+- KEMTLS：自定义 decap/encap 等式触发 Subterm Convergence Warning；收敛及有限变体条件未建立。警告不等于等式已被证明错误，但当前严格检查不能通过。
+- NAXOS、LAK06：最终各 300 秒严格预计算仍超时；尚不能判断它们完成预计算后会产生何种性质结果。
+- Kao–Chow、NSPK、NSSK、SPLICE/AS、Stubblebine、X.509、Yahalom，以及 Woo–Lam 的安全性质，在本轮最终限额内没有完成。
+- 增加内存不是建模错误或搜索复杂性的通用解决办法。超时未记为性质失败，未知也未记为通过。
+
+资源与训练
+最终验证上限：整棵验证进程树 2 核等效 CPU 配额、4 GiB 内存、2 GiB GHC 堆，串行查询、无 GPU。
+最初 1 GiB 批次出现验证 cgroup OOM；2 GiB 批次的部分查询出现 GHC 堆耗尽；随后升至 4 GiB。
+最终批次 memory.events 的 max/oom/oom_kill 均为 0，仍有查询超时。
+每个模型最终性质搜索总预算约 300 秒，按其性质数量分配；NAXOS、LAK06 另做 300 秒严格预计算。
+查询策略和预算跨批次发生改变，本报告不是单变量性能对照，也不是一次默认运行的通过率。
+首个正式批次记录训练第 330 步，最终观察第 368/537 步，skipped_samples=0，原训练工作进程仍存活。
+验证任务结束后所有本轮验证服务均 inactive。未调整训练参数、进程、检查点或 GPU。
+以上支持“未观察到训练中断”，未测定与无验证任务对照的训练速度，不能保证零性能影响。
+
+证据和复核
+- verification-results.json：逐模型、逐性质及每次尝试的归并结果。
+- exact-invocations.json：真实命令参数、限时、退出状态及耗时。
+- remote-60s-final/、remote-phase2/、remote-phase3/、remote-phase4/：原始输出、工具摘要、资源、训练观测和中断日志。
+- source-final-recheck.json：18 份原始模型、本地冻结副本和四批远端副本 SHA-256 一致；已登记调用输出摘要逐一复核。
+- 2CPU/1GiB 批次被 OOM 中断时尚未登记完成的 LAK06 调用另保留 external-outcome.json、unit-journal.txt 和原始输出，不冒充完成调用。
+- 每批 tool-identity.json 与 results/version.log 记录实际 Tamarin 1.12.0 / Maude 3.2.1；工具版本报告含 uncommitted changes，未审计其构建源码。
+- 模型、命令与所有历史批次原始日志保留。没有调用语言模型、付费 API，也没有下载或安装形式工具。
+
+结论范围
+上述结果只属于这些冻结模型及对应已声明性质。引文、自然语言保真、建模假设是否准确覆盖源协议尚须独立审核。
+上游解译阻断、人工确认和严格验收资格保持原状；没有因解析通过或工具 verified 自动解除。
+本轮不证明自然语言理解正确、18 个协议全部安全，或严格验收无法被绕过。

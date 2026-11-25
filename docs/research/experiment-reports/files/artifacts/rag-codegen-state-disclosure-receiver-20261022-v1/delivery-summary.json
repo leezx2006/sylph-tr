@@ -1,0 +1,88 @@
+{
+  "new_auxiliary_rows": 8,
+  "global_total": 8099,
+  "registered_protocol_family_quota_credit": 0,
+  "full_5G_handover_translation": false,
+  "actual_compiles": 8,
+  "actual_independent_checks": 8,
+  "actual_wrong_targets_rejected": 96,
+  "actual_bad_plans_rejected": 56,
+  "source_prompt_full_role_patch_schema_passed": 8,
+  "RAG": {
+    "selected": 8,
+    "rag:normal": 6,
+    "rag:controlled_redundancy": 1,
+    "rag:controlled_empty": 1
+  },
+  "lengths": {
+    "input_tokens": {
+      "min": 1299,
+      "median": 10428,
+      "p95": 12048,
+      "max": 12048
+    },
+    "answer_tokens": {
+      "min": 781,
+      "median": 786,
+      "p95": 789,
+      "max": 789
+    },
+    "total_tokens": {
+      "min": 2086,
+      "median": 11214,
+      "p95": 12837,
+      "max": 12837
+    },
+    "rag_incremental_tokens": {
+      "min": 0,
+      "median": 9132,
+      "p95": 10744,
+      "max": 10744
+    },
+    "whole_reference_omissions": 1
+  },
+  "bindings": {
+    "frozen-v1": {
+      "path": "artifacts/rag-codegen-state-disclosure-receiver-20261022-v1/frozen-v1",
+      "manifest_sha256": "956029854a1dea16647d43b00f497269fb60e95980e5458e9ddf37de3d1db992"
+    },
+    "dataset-8-v2": {
+      "path": "artifacts/rag-codegen-state-disclosure-receiver-20261022-v1/dataset-8-v2",
+      "manifest_sha256": "78d7e978d29b2b9b09f303f50cb0310919997c26cbac8c4a1b3c0265b4d89ba6"
+    },
+    "schema-safety-v1": {
+      "path": "artifacts/rag-codegen-state-disclosure-receiver-20261022-v1/schema-safety-v1",
+      "manifest_sha256": "4b0a1ecae2114d96f63aff544eb89d164333939cfdc407294cc60f8db982b6d5"
+    },
+    "receiver-safety-v1": {
+      "path": "artifacts/rag-codegen-state-disclosure-receiver-20261022-v1/receiver-safety-v1",
+      "manifest_sha256": "74ab1157e87127b988472e76dccc45e377e80e3c4051e78f2600a75590247953"
+    }
+  },
+  "runtime": {
+    "parent": {
+      "path": "artifacts/training-dataset-completion-20261021-234544/frozen-runtime",
+      "manifest_sha256": "edbc916ddb4255a8502a889576200180a742215fcb397d58dea5ed2bdab3ae58",
+      "files": 549
+    },
+    "child": {
+      "path": "artifacts/rag-codegen-state-disclosure-receiver-20261022-v1/frozen-v1",
+      "manifest_sha256": "956029854a1dea16647d43b00f497269fb60e95980e5458e9ddf37de3d1db992",
+      "files": 549
+    },
+    "changed_existing_files": [
+      "src/sylph_tr/generation/planning/semantic_action_schema.py"
+    ],
+    "new_crypto_semantics": false,
+    "public_source_modified": false
+  },
+  "peer_root": {
+    "path": "artifacts/training-dataset-completion-20261021-234544",
+    "manifest_sha256": "e9133bff024c32cb7b31251756f6babaeda0879c4d2b5f88a1660c006a6b459f"
+  },
+  "actual_peer_target_bytes_preserved": true,
+  "new_native_calls": 0,
+  "model_calls": 0,
+  "training_runs": 0,
+  "formal_qualified": 0
+}

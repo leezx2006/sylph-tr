@@ -1,0 +1,10 @@
+本轮整理了533条辅助开发配对，并与架构交付的303条及新20条DH配对合并成856条。跨批计划与代码归一化检查未发现重复，全部856条重新执行真实tokenizer检查；最大15674 tokens。
+随后复核发现2条DH样本的文字说明与密钥注册计划矛盾，因此当前待训练版本是 training-curated-merged-20261021-v3/train.jsonl，共854条。v3保留完整消息原文并通过不可变父版本绑定所有输入、目标和检查证据，不把父版本原856条全部称为当前可用。
+辅助533条属于一个SignedChallenge作者化开发祖先组，粗结构组176个，不能改家族标签抵扣24族500目标。其余样本也保留其简化/作者化范围。来源、工具状态和审计字段不进入模型输入。
+数据为探索微调用途，assistant_curated=true、human_reviewed=false。没有新模型、训练、Lean、Tamarin或服务器调用，不宣称全部安全性质或完整协议refinement已证明。已有历史检查保存在只读父工件。当前validation/test为空，不能声称独立测试。
+构建命令：.venv\Scripts\python.exe -X utf8 artifacts/training-curated-aux-20261021/build_curated.py --output 新目录名
+原始生产源码后续已有合同修复，复现旧批次可使用replay/build_curated.py，它从source-snapshot导入本轮537个保存的库输入，并保留3个运行时身份脚本。smoke-two用同一案例完整复现了request/environment/target/messages，检查通过；smoke-one缺运行时脚本的失败记录保留，不计数据。
+复核辅助批次：.venv\Scripts\python.exe -X utf8 artifacts/training-curated-aux-20261021/verify_curated.py
+合并脚本merge_curated.py支持显式DH语法的工件去重，不改变生产解析器；exclusions脚本隔离已知文字矛盾。所有预算超限只移除完整参考单元，辅助批共移除949个参考单元，未截断计划或代码。
+4090建议和实际长度见quality-report.json；尚未测量显存，不保证16K训练一定可装入24GB。
+正式仓库Core/API/Search及Lean检查位于另一个rag-codegen-contract-fixes工件；其进展不能自动作为这些样本的逐例证明。24族各500仍未完成。

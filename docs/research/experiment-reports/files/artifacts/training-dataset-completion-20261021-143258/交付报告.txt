@@ -1,0 +1,53 @@
+本轮训练数据交付与实际支持改进
+
+本轮新增11条完整、助手筛选的探索微调样本：derived-aead-development-control 10条，dh-derived-aead-envelope-control 1条。均为英文v3需求+动作计划+实际允许RAG→完整Tamarin代码，human_reviewed=false。不存在人工审核等待项；未运行的证明如实登记，不妨碍本轮探索训练整理。未启动训练、模型推理或新样本Tamarin实验。
+
+交付目录
+- curated-derived-controls：2条，manifest SHA22339a255408ff4c653c5646d38ac48c9af1f97195846a342fd218c5029ef98d。
+- curated-derived-variants：9条，manifest SHA506a7e4811375e224ee90d58cd868c9dda9b2f0d1aeb0466113fe7f9ec4cb26f。
+- 与v5旧2302条进行alpha/let/pair结构去重，新11条零重复。此归一化不是语义等价证明。
+- 实际tokenizer最大prompt10145，总序列12902，16K容量，输出预留6144，未截断计划或答案。RAG正常9条、受控冗余2条、空上下文0条；小样本不声称达到70/20/10比例。
+
+实际修改和前后证据
+1. 派生AEAD：原完整schema允许derived，但展开器只接受derived MAC，控制例报requirement_plan.semantics_unsupported。现由真实局部hash计算或显式状态恢复密钥，编译使用实际派生项，无预配回退。直接DSL仍需要新显式opt-in，保留derived_aead_keys.concrete_refinement_unproved。5个公共源文件及3个审核文件的具体SHA和补丁见public-changes.json/patch。
+2. 审核提供值：原真实HTTP对合法关联身份、密钥和解密结果产生39条reference_unknown及2条不适用的session_ref澄清；现形状检查后登记提供值，依赖政策1.1，正确区分解密别名/独立输出及声明类型。HTTP记录由200+extraction_invalid变为200待确认、400未确认拒绝、200确认后待独立保真。仍没有严格接受或真实用户确认。
+3. 空引用与可修订资格：明确global/association初始状态的session_ref null为不适用；未知scope仍保留阻断。ready_to_resolve是进入修订界面的资格，不是生成权限。最初新测试误将它当生成资格，已改为明确断言无展开、无accepted、无保真资格及对应阻断；实际阻断检查保留。
+4. 数据变体：5种明确有序KDF输入，结果由状态携带或在接收方重算；携带结果时不再需要保留seed。9条新计划先冻结，再编译、检索、tokenize和筛选。四个认证目标、三条消息和严格门槛保持。没有用改名或RAG变化计数。
+
+准备过程真实失败
+- 独立有限检查器最初只支持携带完整关联元组的状态；新增携带派生结果的普通owner状态显式映射，不凭变量名推断会话。首次拒绝及修正日志保留。
+- Windows write_text导致首批9条目标CRLF与真实编译LF不一致，字节断言正确拒绝。新版本输出精确UTF8字节，原需求/动作/目标不变；保留全部首批失败工件，没有降低断言。
+- 早期作者控制例的比较/验签原子顺序和说明词法问题保留在早期日志；它们不是当前样本通过证据。
+
+当前源码的验证
+新增正式回归39项通过：26条派生AEAD、12条审核关联提供值、1条本地真实HTTP处理链。Core/API/Search及既有Lean检查的完整结果如下；只有exit=0的阶段通过：
+- check: exit=0, 0.078s
+- core: exit=0, 1255.547s
+- api: exit=0, 895.875s
+- search: exit=0, 4.484s
+- lake-build: exit=0, 2.219s
+- canonical-build: exit=0, 6.891s
+- v4-build: exit=0, 1.844s
+- canonicalv1-audit: exit=0, 4.516s
+- canonicalv2-audit: exit=0, 2.907s
+- canonicalv3-audit: exit=0, 2.907s
+- canonicalv4-audit: exit=0, 2.907s
+- base-audit: exit=0, 2.890s
+
+正式入口、命令、时间、PID、日志及摘要位于registered-checks。公共源码与测试身份全程未变化。537个当前源文件SHA见public-source-identity.json；此前545文件原型与后来的公共基线分开记录，snapshot-rebinding.json解释衔接。2302条旧目标在最终公共冻结源下全部字节一致，耗时137.438秒；v5中另有2条历史单消息文字说明冲突由lora另版处理，本轮不改写v5。
+API保留一个原有显式opt-in真实Tamarin协议测试未运行，条件及原测试文件SHA见registered-checks-notes.json；没有新增skip或降低其断言。本轮未涉及前端代码，因此没有重复前端类型/lint/构建。文档同时同步实际诊断版本17.0，源码诊断版本未因说明调整而改变。
+
+独立核对与研究边界
+后续确认缺陷：pending-derived-mac-review-v2/ 保存了一个最小配对。其显式derived MAC需求可完成展开与编译，审核入口却因旧的“仅initial”分支返回唯一阻断review.unsupported_semantics。当前公共源码和正式长跑已冻结，未在运行中改写；下一公共写入窗口应修正并增加HTTP配对回归。这个缺陷不阻止本轮11条AEAD/DH练习的离线整理，也不能由本轮通过项掩盖。
+next-mac-prototype/ 已准备对应最小修补，隔离副本3条正负回归通过；它不是当前公共源码或已完成生产修复。新原型与当前正式检查结果分别保存。
+10条关联派生控制通过不调用生成器的有限源/实际规则及完整公式核对，9条变体另有27个目标错误变体被拒绝。1条DH信封超出该有限检查器范围，保留not_run。所有候选仍保留各自canonical/profile/refinement阻断。
+既有Lean build/audit是当前形式工程复核，不是11条新样本协议级证明；没有对这些样本执行Tamarin语法、执行性或安全验证。AEAD沿用符号对称加密+成功比较，不宣称具体AEAD/AAD/KDF安全。DH信封仍明文发送签名记录，不是完整SIGMA-I或身份隐藏模型。
+
+数据目标与下一步
+联合最新v6已封存3566条探索配对，本轮root独立核对了全局manifest、5个显式父目录及全部输入/目标/消息绑定和强结构去重，另将新增或改变的输入在当前公共冻结源码重放（结果见replay-v6-current.json）。目标数据为签名挑战500、MAC500、单消息502、AEAD500、DH500、WPA2 500、旧挑战开发533、双消息20、关联派生控制10、DH信封1；均不是独立测试家族或完整标准等价证明。
+相对原v5的2302条，结构不同的新目标1264条，原2302个目标均保留。两个旧说明的修订恢复不算新目标，明确计入单消息的额外2条。此前一次将v5的自包含路径规则直接套到v6的只读引用包导致核对拒绝；后改为逐个验证5个显式父manifest与路径归属，未放开任意仓库路径。
+v6目录本身不是独立审计迁移包。train.jsonl包含完整训练messages；审计复查还依赖5个父目录，迁移时必须按parent-manifest-verification.json保留。未上传、部署或在服务器启动训练。
+root原有两个相关练习族各500条，其他十个分工族仍未完成；新11条作为派生密钥开发辅助，不抵扣完整标准协议族配额。lora负责全局去重合并和另一12族，不能将未完成批次或目标数量记为已完成。全局12000条仍未完成。后续优先处理真正阻止新协议配对的最小表达缺口，不将SignedChallenge模板改名冒充其他家族。
+旧Adapter摘要仍为4fcb7356863f3b080aede438e2ce232006038aef9c09a0d8fe96ee5e44264a1e，原loss目录4个文件的字节与原manifest一致，详见protected-training-records.json。未进行本轮训练或覆盖历史权重/日志。
+
+精确复现命令见复现命令.txt。早期失败、当前定向检查、实际HTTP记录、完整组日志、输入与目标及所有摘要均保留。严格通过项和待完成研究义务分别报告；不把unknown、timeout、取消或工具故障当成功。

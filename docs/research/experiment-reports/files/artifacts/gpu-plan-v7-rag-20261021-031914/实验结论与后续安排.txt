@@ -1,0 +1,112 @@
+本轮真实 GPU 动作规划、RAG 与 V7 实验
+时间：2026-10-21
+本地目录：D:\sylph-tr\artifacts\gpu-plan-v7-rag-20261021-031914
+服务器目录：/root/autodl-tmp/tamarin_project/experiments/gpu-plan-v7-rag-20261021-031914
+
+结论
+
+真实 GPU 推理链已经执行：英文实验需求 → Qwen 基座动作规划 → 本机冻结检查器诊断 → GPU 重生成动作计划 → 结构编译检查 → RAG → V7 Adapter 代码生成 → 实际 Tamarin 解析。
+硬件和模型加载成功，但生成质量没有通过验收。本轮不是 18 个协议全部完成，也不是全链路安全证明成功。
+
+18 份输入已逐例审查并形成英文补全材料。完整可试验补充草案只有 example；另外加入已有 SignedChallenge 作为受支持路径控制例，它不计入原 18 例的完成数。其他 17 例仍有原文歧义或当前语言无法表达的语义，没有强行送入代码生成器。
+新增 31 项显式字段提案，其中 28 项是长期共享密钥的固定实例初始化/作用域选择，3 项是 EDHOC 接收端辅助数据的来源角色补回。前 28 项不是原文已证明事实，也没有获得用户确认；不能直接升级为生产需求。
+
+本轮数字（只属于本轮冻结工件）
+
+- 真实 GPU 调用 8 次：基座动作规划 4 次，V7 代码生成 4 次。
+- 动作首轮：0/2 通过；按实际诊断各重生成一次后：2/2 通过结构编译检查。
+- SignedChallenge 的重生成动作计划通过 canonical 源/目标静态预检；example 的加密/哈希关系仍被形式化 profile 拒绝。
+- V7 + RAG：0/2 通过 Tamarin 语法解析。
+- 相同需求、动作、系统提示、模型和预算，移除 RAG 引用的对照：0/2 通过解析。
+- 最终严格接受：0。用户需求确认：0。真实 Tamarin 证明搜索：0。真实 Lean 编译：0。
+- 输入 token 合计 40,404，输出 token 合计 4,490；8 次推理耗时合计约 143.70 秒，不含加载、检查、传输和空闲。
+- 模型加载约 14.59 秒。PyTorch 峰值保留显存 7,887,388,672 字节（约 7.35 GiB）；进程峰值 RSS 约 6.39 GiB。
+- 无推理超时、取消或 OOM。退出后 GPU 占用恢复为 2 MiB，worker 已不存在。
+- 8 项离线证据/接口核验通过。它们只证明绑定、对照、结构编译与拒绝行为，不证明协议安全。
+
+需求补全的具体边界
+
+example：保留原英文三步协议；明确提出可信且可重复的 S 公钥注册；C 生成的新 k 用新鲜符号原子表示；增加显式的 C 私有 ClientPending(k) 线性续接状态；提出执行性和 k 保密目标。没有添加原文未要求的哈希比较，也没有声称客户端认证。
+这些选择写入 proposed-request.json 的英文补充段，保留原 source 和草案。它是开发实验提案，不是假冒用户确认。k 的后续对称加密使用不在这个短片段中。
+
+其他 17 例在 completion-review/<case>/ 下分别保存：原文、原草案、提议修改后的部分草案、英文密钥来源/状态策略/安全目标说明、残留阻断和 schema 诊断。典型剩余项：
+- Otway-Rees：第三条消息的箭头与说明收件人矛盾。
+- LAK06：图中不等时更新与正文相等时更新矛盾，Reader/Backend 职责也不完整。
+- SigFox：加密载荷是 pkA 还是 A 存在两个版本；不能擅自拆分原文复用的密钥。
+- NAXOS：实际 kI/kR 派生公式没有包含在输入中。
+- EDHOC/KEMTLS/SSH：方法分支、KDF/AEAD/协商、错误处理或主机密钥验证分支不能被删除。
+- NSPK：原文允许任意 agent C 的公钥；不能压缩成两个固定诚实参与者后宣称分析了完整协议。
+- 多个服务器分发协议：S 生成并传送 Kab，不能为满足 schema 把 Kab 改成 A/B 初始共享密钥。
+- Toy：公开 nonce 经公开 kdf 派生的 key 仍可被攻击者计算；这是源级分析，未冒充真实 Tamarin 攻击轨迹。
+所有待确定目标均标成“评价目标提案”，不标成满足目标的结果。见 completion-review-index.json。
+
+模型与 RAG 实际路径
+
+- GPU：RTX 5090；Python 3.12.3；torch 2.8.0+cu128；Transformers 4.57.6；PEFT 0.18.1。
+- 基座：现有 Qwen2.5-Coder-7B-Instruct，本地 NF4 双重量化/BF16；没有下载或训练。
+- 动作规划：同一基座，关闭 Adapter。原始模型输出、格式清理和每次诊断分别保留；未拿手写动作替代生成结果。
+- 专有模型生成：开启已有 V7 generation_best Adapter；SHA-256 为 1394519edb4cd44cc48732f562881be0c1b5190d503a610978c5a19bc244c4a5。
+- 原始模型文件与本轮结束时的完整哈希相匹配。当前本地基座文件可绑定到现有固定 revision 清单；不能补造 V7 历史训练时未记录的 revision。
+- 代码生成使用冻结源码内实际 code_prompt / retrieval_search 合同。每个开启 RAG 的 V7 输入实际携带 8 个按查询排序的代码自有原子操作引用，保存查询、检索、动作和提示身份。
+- 本轮 RAG 范围是 atomic_only；没有把未配置的全库公开知识库冒充已接入，没有加载旧库、隐藏答案、目标模型或参考协议代码。没有向量模型初始化或下载。
+- 对照只清空 rag_context.references；其余需求、动作和系统提示保持相同。样本只有两个，不能据此声称 RAG 有益/有害、训练有效率或跨协议泛化。
+- V7 历史训练输入为 v1 配对且不含 RAG；本轮 v3/RAG 合同与历史分布不同。这是需要进一步校准的因素，不能仅凭本轮判定权重本身损坏。
+
+实际失败与原始证据
+
+动作规划首轮：example 缺少 terminal transition；SignedChallenge 的 compare_bound_field 多出 acceptance_id，且没有明确 terminate。将宿主诊断和已有合同反馈后，基座重生成计划通过结构检查。单一完整 JSON fence 的移除单独记录，没有语义改写。
+
+Tamarin 解析结果：
+  example + RAG：第 13 行第 27 列遇到不合法项表达式。
+  SignedChallenge + RAG：第 19 行第 27 列遇到不合法函数项。
+  example 无 RAG：第 4 行 builtins: encrypt/2 不被接受。
+  SignedChallenge 无 RAG：同样存在不合法密钥函数项，详情见其 parse.log。
+四次均为真实解析器退出码 1；没有把 timeout 或工具失败算作反例。
+
+人工核对还发现：
+- example + RAG 生成 !State_ClientPending，但后续按线性 State_ClientPending 消费，违反冻结的线性生命周期。
+- example 两种条件都擅自加了 HashOfK 与本地 hash(k) 的比较；输入动作没有这项检查，不能作为自动修复接受。
+- example 的“KeySecrecy”公式不是对攻击者 K(k) 知识的保密性质，目标发生偏离。
+- SignedChallenge 两种条件均把公/私钥事实当作函数项使用，且公钥登记值没有按 pk(private) 构造。
+- SignedChallenge 的 injective agreement 输出缺少唯一性条件；开启 RAG 的版本还缺少验签为真的强制检查。
+以上是具体代码观察，不是成功运行后的协议攻击证明。独立源/目标检查对实际 SignedChallenge 输出也返回 rejected，unsupported formula token；没有替换成编译器参考模型。
+
+Tamarin 检查器身份
+
+实际命令使用 restored_v7/tools/tamarin-prover --parse-only，属于 Tamarin 程序内置解析器，不是 Sylph-TR 自写的语法检查器。我们只调用、限时并保存日志。
+该二进制报告 Tamarin 1.12.0、Maude 3.1、git 82780bbaf3328a45f624ddb41e51bf75425f851c，并标注 with uncommited changes；因此没有将其认证为完全未修改的官方发行包。其字节哈希和版本原文保存在 identity-after.json。
+语法解析不验证安全性、执行性、需求保真或完整 refinement。
+
+源码保护与证据资格
+
+HEAD 见 head.txt；原未提交改动见 git-status-before.txt。本轮没有改动生产 src、测试门槛或历史实验。
+发现六个源文件并行变化后，保存差异路径，冻结 580 个代码/配置/形式化文件，并补入 276 个工具文件。GPU 重生成后的计划使用这个副本重新核验；当前工作区后续变化不能继承这些结果。
+冻结副本初次缺少 lake-wsl.cmd 导致一次工件身份检查失败，补齐后重新通过；原失败回执保留，不计为协议拒绝。一次准备对照的 shell 引号错误也未产生模型调用，改为持久脚本后执行。其他准备阶段诊断见 preparation-findings.json。
+未授予用户确认、独立保真审核资格、Lean 证明或严格接受。example 即使作为候选质量实验完成推理，其正式加密 profile blocker 仍存在。
+
+复现与查看
+
+本机离线复核（不调用模型）：
+  D:\sylph-tr\.venv\Scripts\python.exe D:\sylph-tr\artifacts\gpu-plan-v7-rag-20261021-031914\test_experiment.py
+  D:\sylph-tr\.venv\Scripts\python.exe D:\sylph-tr\artifacts\gpu-plan-v7-rag-20261021-031914\summarize_run.py
+
+服务器查看本轮推理：
+  cd /root/autodl-tmp/tamarin_project/experiments/gpu-plan-v7-rag-20261021-031914
+  cat runtime.json finished.json
+  cat outputs/07-example-v7/tamarin-parse.log
+  cat outputs/07-signed_challenge_control-v7/tamarin-parse.log
+
+单独重跑内置语法解析（不会搜索证明）：
+  /root/autodl-tmp/tamarin_project/restored_v7/tools/tamarin-prover --parse-only outputs/07-example-v7/candidate.spthy +RTS -N2 -M4G -RTS
+
+本轮首次推理启动方式已记录在 gpu_worker.py 与 worker.log：使用现有 .venv_gpu/bin/python -u gpu_worker.py。worker 只读取当前实验目录中的不可变 jobs，输出到新目录；不要对已完成的 outputs 原地重启。需要重放时创建新的目录，复制固定脚本及希望重放的 job，重新记录模型身份；那是固定提示重放，不能冒充新一轮动作规划到下游的动态联调。
+动态联调时应先执行规划 jobs，下载并核验结果，再由 audit_gpu_plans.py 产生后续 generation jobs。脚本与本轮提示、原始输出均已保存；不要跳过中间检查直接把未知计划标为合格。
+
+下一步判断
+
+1. 先解决剩余原文选择和可执行语言覆盖。需要新增对称加密、传输得到的会话密钥、KDF/时间/分支等能力，不能靠填字符串消除 blocker。
+2. 做一次 V7 原始训练合同的公开已知样例校准，区分加载/量化/格式迁移与泛化问题。
+3. 建立经过实际 Tamarin 解析和独立语义检查的 v3 需求 + 动作 + RAG 配对数据，以及专门的错误修复对照，再评估新一轮微调。现有结果足以说明 V7 当前输出还不能直接用，尚不足以证明训练方案的因果改进效果。
+4. 在当前两例先达到语法正确和需求保持，再扩展到其他真正完整的协议输入。硬件不是本轮失败的主要表现：真实推理已完成，失败发生在生成代码的语法与语义上。
+
+未执行：新的微调/训练、模型下载、付费 API、真实协议证明搜索、Lean 编译、18 例完整安全实验、部署或 Git 上传。没有承诺模型输出安全或研究义务已经关闭。

@@ -1,0 +1,44 @@
+{
+  "ended_at": "2026-10-21T18:36:33.567472+08:00",
+  "head": "311a60cabcee12de9cde1d55c8c3cdd07d4550f5",
+  "head_unchanged": true,
+  "checked_files": 243,
+  "changed_source_files": [],
+  "production_edits_by_this_audit": false,
+  "observations": "run3/probe-results.json",
+  "findings": [
+    {
+      "id": "A01",
+      "priority": "P1",
+      "kind": "model_admission_overconstraint",
+      "status": "reproduced",
+      "file": "semantic_action_scheduling.py",
+      "line": 519
+    },
+    {
+      "id": "A02",
+      "priority": "P1",
+      "kind": "network_causality_overconstraint",
+      "status": "reproduced",
+      "file": "semantic_action_scheduling.py",
+      "line": 492
+    },
+    {
+      "id": "A03",
+      "priority": "P2",
+      "kind": "planner_support_inconsistency",
+      "status": "reproduced",
+      "file": "source_atomic_plan.py",
+      "line": 56
+    }
+  ],
+  "tests": {
+    "offline_passed": 179,
+    "failed": 0,
+    "executed_real_models": false,
+    "executed_real_tamarin": false,
+    "executed_real_lean": false,
+    "ordinary_pytest_kernel": "SyntheticKernel test double"
+  },
+  "full_correctness_or_acceptance_bypass_proved": false
+}

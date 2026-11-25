@@ -1,0 +1,40 @@
+本轮新增完整源派生候选配对1条；新增准入训练行0、原协议合格配额0、严格合格0。这个1条包含实际完整英文需求、v3计划、动作计划、真实原子RAG及完整目标代码，不是局部组件，也不是全量训练集完成。
+
+一、完整候选与原协议
+candidate-preparation-final为首个NSLPK3源派生候选。公开源原始摘要75fb9e3d693155dabc5ed87ac605afba64f60e98d4c236b1abbad86c4b3a754d，固定revision为5f0cbdb563c36d6db27788e534fb056558b4cf8c；实际源文件与历史来源/许可台账保存在sources及source-provenance。
+实际代码经过v3需求展开、动作检查、typed IR、DSL、同一个canonical降级器生成。模型保留7个源规则模式，发出原4个公式及单独标注的HostDerivedExecutability目标；唯一Equality restriction用于实际解密、配对和比较检查，没有加入会话、身份或泄露限制。
+原四目标为types[sources]、nonce_secrecy、injective_agree、session_key_setup_possible。独立检查器直接读取实际原始源公式与实际目标公式，保留完整量词、参数、KU/K、时间条件、任意actor/peer唯一性、任意时刻泄露例外、sources属性及exists-trace。只作明确事件/registry名称映射，不调用生成器获取预期答案。
+
+二、真实修正与支持扩展
+独立新建源派生需求，没有改写旧六目标开发样例。修正旧开发第二消息的分组：原NSL为右结合(2,ni,nr,R)，旧开发为(2,(ni,nr),R)。同时去除新源需求中原协议没有的“恢复I等于独立选择期望I”比较；响应者状态保存真正恢复的I。该旧开发仍是其原冻结需求的模型，不能据此宣布它普遍错误或静默替换历史样本。
+新增多角色数据观察合同与四类封闭语义目标，而非让输入提供任意Tamarin公式AST。Running/Commit使用实际actor、peer及(init/resp,ni,nr)完整元组。观察不授予Verified、密钥来源或认证能力。
+原密钥注册允许任意公开名称、同身份多钥、跨规则重新选钥和任意时间泄露；pending状态没有增加密钥字段。原四个线性Secret资源输出和独立消费规则保留。
+实际RAG入口复现了公钥registry元数据在公开投影丢失、而带标记密钥又被送入可执行环境校验的问题。现在保留非目标的registry/资源/观察声明，使用只读声明依赖视图；不重建私有目标，不把删减视图当可执行环境。旧比较投影入口兼容保留。公开投影移除source_trace_goals，完整代码生成输入仍保留原需求目标。
+
+三、独立核对和非空执行
+独立核对覆盖完整实际规则、全部构造项/局部定义、owner查询、状态、消息、8个端点观察、4个线性输出、消费规则和完整公式。它的JSON/schema形状检查、解析与编码仍属于Python可信计算基。
+6条具体源/目标轨迹逐步核对全部线性/持久状态、多重性、fresh、网络输出、知识和原事件参数/顺序，覆盖正常会话、同一身份、多密钥重选、反向声明顺序、发起者延迟登记、实际泄露，以及攻击者直接发起且收到的nonce为非fresh复合项的响应路径。各规则模式在这些具体轨迹中均被执行。
+这不是全行为覆盖定理、官方Tamarin语义证明或安全性质验证。KU内建知识事件的完整语义、全轨迹/性质转移及Python映射正确性尚未证明。已有refinement blocker继续保留，未删除任何研究义务。
+
+四、实际RAG和长度
+实际atomic_only检索得到8条原子算子引用；没有加载旧库、公开整协议答案或隐藏评测。模型输入严格只有requirement_semantic_plan、semantic_action_plan、rag_context，审计/来源/答案路径不在提示中。
+使用已有固定Qwen tokenizer本地文件实际计数：输入7920、答案2211、总10131，输出预留4096，上限16384，没有截断计划或目标。只加载tokenizer，不加载模型权重；这是该tokenizer的计数，不是任意提供方的精确计费预算。
+候选已与准备时的v37索引做保守代码结构去重，无相同代码结构命中；不能将此称为语义等价判定或独立协议家族。接收方仍需按最新全局快照重新核对。
+
+五、测试
+新增定向测试50项。受影响正式私有入口543项：542通过、1项旧schema断言失败、0跳过。失败为旧全局禁止“events”断言；已在准确父568重新执行并核对模块来源。没有删该断言、skip或xfail，不声称全绿。
+测试覆盖旧消息分组、actor/peer交换、角色标识/nonce参数错绑、未映射状态字段顺序、4公式弱化/删除、来源属性、KU/时间、泄露例外、唯一性、增加restriction、输入/导入异常结构、实际RAG公开投影和重算摘要的伪造执行记录。可编译但偏离原模型的变体由独立来源检查拒绝；输入非法、未映射范围和真实协议攻击不混为一类。
+第一次分组多出1个测试期望失败，原因是新增目标schema分支插入顺序与显式测试期望不同；仅修正测试侧新增分支位置，其余完整旧合同继续逐项比较。首次失败日志保留。
+公开src的451个Python文件、既有Adapter和11个loss文件未改。私有回归不代表公共Core/API/Search或生产采用；本轮没有真实Lean/Tamarin、模型、训练、服务器、网络或前端操作。
+
+六、资格和剩余事项
+本条保持candidate_only、human_reviewed=false、未替用户确认、eligible_for_training=false、registered_family_quota_eligible=false、strict_qualified=false。
+原生语法/良构/执行性及逐性质检查尚未执行；全行为refinement未证明。既有许可台账仅保留预期GPL-3.0声明，适用范围证据未核实；没有新授予许可，也没有因免除人工审核伪造这些状态。
+默认兼容编译入口对旧动态registry目标仍阻断；本候选只经明确的私有_source_trace_candidate实验开关生成。它不自动获得HTTP/工作流、LoRA或严格验收准入。
+下一步先由接收端核对这一条的冻结身份、完整静态检查与待执行原生检查范围，再扩有实际语义差异的源派生变体；不扩辅助组合，不拿测试数量填500配额，不提前训练。
+
+七、离线复现
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261022-070106\verify_candidate.py --output artifacts\NEW-NSLPK3-RECEIVE
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261022-070106\verify_delivery.py --output artifacts\NEW-NSLPK3-DELIVERY-VERIFY
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261022-070106\run_tests.py --output artifacts\NEW-NSLPK3-TESTS
+输出目录必须不存在。verify_candidate不需要父数据集、模型权重或原生工具；它用当前Python身份产生新的离线执行记录，不升级旧工具回执。正式测试仍预期保留1项旧断言失败并返回非零。

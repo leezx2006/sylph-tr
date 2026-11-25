@@ -1,0 +1,97 @@
+本轮交付：需求保持的独立语义检查与受限修复研究增强
+
+一、结论与证据边界
+已完成实际代码、两份新 Lean 定义/证明、正式回归和一个公开协议祖先的受控对照。源码 HEAD 为 311a60cabcee12de9cde1d55c8c3cdd07d4550f5；工作区原有未提交内容保留。本轮相对于冻结前副本改动 37 个文件；1311 个代码/配置/文档文件在最终验证后摘要一致，1302 个原始副本摘要未变。没有把 HEAD 或历史通过数当成当前源码身份。
+本轮没有执行真实模型推理、Tamarin 协议实验、训练、下载、服务器操作、部署或上传。没有解除研究 blocker、替用户确认需求、伪造自然语言独立审核或授予最终接受。
+
+二、实际修复及兼容影响
+1. 源威胁筛查：跨句紧邻攻击者指代、无攻击者主语的密钥披露、问题句和不确定条件不再静默进入较弱模型。普通否定、明确结构化时机和非威胁协议说明保留兼容。嵌入 JSON 的字符串叶节点分开检查，避免相邻字段拼出虚假披露，同时不允许 JSON 包装绕过披露筛查。它仍是有限规则，不能证明任意自然语言保真。
+2. 影响图：持久状态读取者进入新旧依赖图并向后传播；该图只解释失效范围，所有修复仍需完整重验。
+3. 正式入口：补回 encoding 测试，登记新回归；formal 统一覆盖 7 个审计入口，CI 调用同一入口。本地审计已经运行，托管 CI 未运行。
+4. 实验登记：代理仅保留 scheme/host/port；默认当前授权为空、调用数为零，不复制历史授权或历史探针。CLI 默认只准备；真实调度需要显式当前调用授权。测试只使用虚构凭据。
+5. 新比较恢复模板：仅在冻结需求声明了唯一比较、实际匹配原子接受步骤只漏该操作时，插入原有顺序的操作数，位置在接受事件前。独立检查器核验实际差异、重放父诊断、检查 host 合同并重新展开；额外事件、密钥、restriction、移动比较等改变拒绝。已有 continuation/transcript 模板保留。
+6. 真实工作流：复用原 deterministic repair lifecycle，再进入原完整 evaluator；失败、取消、超时不能获得修复资格或接受。公开异常和旧模板入口保留；修复合同版本升级至 1.2。
+
+原失败/根因/前后证据见 问题处理清单-终验.json；所有中间失败原日志保留。既有 nested schema-hole 测试原先把“无泄露原文”配上“显式泄露合同”，已改成一致正向披露以隔离原来的独立字段诊断，并新增同时断言原文冲突与 schema 错误的回归；没有删除原阻断断言。CI 测试改为核验统一入口、全部七项审计及顺序，没有降低审计范围。
+
+三、方法增量、理论范围和已有工作
+贡献候选一：从冻结结构化源和实际目标字节重建联合义务，辨别候选是否偏离角色/密钥/绑定/状态/事件/公式等约束。贡献候选二：把“建模遗漏恢复”限制为明确可核对的实际差异，区分源协议缺陷，并失效旧证据后重新验证。
+IR、用户确认、哈希和工具接线是已有技术；不单独宣称为新算法。AutoSM、Protocol IR、Tamgram 的作者工件/原论文及逐项证据映射见 docs/development/semantic-repair-study.md。未宣称首创、普适、显著提升或完整安全。
+SignedChallenge 范围：角色身份、重复密钥注册、公钥归属、fresh challenge、签名/配对/投影、注册公钥验签、声明的比较、线性 pending 状态、Running/Commit 完整参数、执行性与 injective agreement 目标；active Dolev–Yao 和无私钥泄露不变。源语义允许重复会话与并发；一个有限非空执行见证不是会话上界，也不是无界安全证明。持久状态局部行为仍受现有支持检查约束。
+新 RepairComparisonV1 给出实际编码操作的一处精确插入及其余步骤保持；SourceComparisonV6 给出现有解释器对当前绑定追加 equality event/guard，资源与绑定不变，不相等时 guard 不成立。实际源操作前缀、参数和非空执行由具体闭合实例检查。没有声称错误父计划与修正计划轨迹等价。
+已有 core 模拟结果的方向/前提仍保留；本轮未证明实际目标的 universal TargetSafe 前提，未完成官方 Tamarin 语义接合。因此不能推出实际源协议安全。
+
+四、完整证据链
+study-bound-prepared/input.json：原始英文描述、未确认需求、环境、实际确定性 source-atomic 计划、IR/编译结果。该计划明确标为 compiler reference，不是模型生成。
+study-bound-prepared/manifest.json：输入、提示、来源包、工具预算及所有准备文件摘要。
+study-bound-lean/candidates/：同一实际模型的 10 个固定变体、各检查结果和适用的独立有限 replay。检查器实际消费 candidate JSON 内的 UTF-8 模型字符串；原 .spthy 文本视图在 Windows 上有 CRLF 转换，保留未改。exact-model-inputs/ 另存与 40 条检查记录摘要逐一匹配的精确输入字节；两种文件摘要和转换说明见 exact-model-bindings.json。实际证明目录的模型和 Lean 源文件均已核对原始字节摘要。
+study-bound-lean/repairs/：错误父计划、精确修复、绑定及重验。
+study-bound-lean/actual-proof/：实际目标字节、源/计划/映射输入、ActualSourceStatefulV6.lean、ActualComparisonFootprint.lean、canonical-kernel.json、原始 stdout/stderr、工具版本及进程回执。
+其中实际源实例审计 30 项，精确差异闭合实例审计 1 项，非空 core 执行证明成立；discharged_blockers 为空。该固定实验保存回执的唯一 Lean 调用 8 次（版本探测单列），去重依据与每次命令见 study-tool-invocations.json；回归套件的调用不混入实验分母。
+候选需求、计划、模型、语义/检查器变化使旧绑定失效；哈希只是身份，进程回执只是执行证明，#eval 不是闭合证明项。Python 解析/编码、共享类型与 schemas、源义务提取、Lean 运行时/内核和操作系统运输在可信计算基内。Tamarin 引擎为后续工具信任边界，本轮未运行。
+具体剩余 blocker: ["typed_signature_key_identity.concrete_refinement_unproved"]。
+
+五、本轮冻结源码正式验证
+为了避免普通替身与真实 Lean 混淆，Core/API 按 real_lean 标记拆分两次正式入口；两部分选择数互补，非删除或跳过测试。Search 运行完整入口。
+- core-offline-bound: 4530 passed, 20 deselected, 53 subtests passed in 537.60s (0:08:57)
+- core-lean-bound: 20 passed, 4530 deselected, 9 subtests passed in 727.77s (0:12:07)
+- api-offline-bound: 1022 passed, 1 skipped, 26 deselected, 2 subtests passed in 416.93s (0:06:56)
+- api-lean-bound: 26 passed, 1023 deselected in 467.19s (0:07:47)
+- search-bound: 171 passed, 12 subtests passed in 4.39s
+formal 构建和七项公理审计通过，共 401 个声明；只允许 propext、Quot.sound、Classical.choice，未出现 sorryAx。新证明没有 sorry/admit 或新增公理。
+API 既有真实 Tamarin opt-in 测试未启用；未改 skip 条件，不算通过。前端未修改，未额外运行前端构建。完整命令/环境在 commands-and-environment.json，原始日志为对应 *.log。其余阶段失败、取消或源码漂移日志均保留，不计入最终通过数。
+
+六、固定对照的实际结果
+B：同一 SignedChallenge 开发祖先，10 个固定候选（3 合法控制、7 显式偏离），4 个检查臂。标签由预先声明的实际变异及适用的独立有限 replay 共同支持；并非将被测检查器当唯一真值。
+- finite_surface_parser: 10 个固定候选；合法保留 3/3；偏离漏拒 6/7；误拒 0；未执行/未决 0；累计 0.0059 秒。
+- metadata_structure: 10 个固定候选；合法保留 3/3；偏离漏拒 6/7；误拒 0；未执行/未决 0；累计 0.0067 秒。
+- independent_source: 10 个固定候选；合法保留 3/3；偏离漏拒 0/7；误拒 0；未执行/未决 0；累计 0.0997 秒。
+- canonical_kernel: 10 个固定候选；合法保留 3/3；偏离漏拒 0/7；误拒 0；未执行/未决 0；累计 30.2260 秒。
+finite_surface_parser 是项目有限解析器，不是官方 Tamarin --parse-only。这里的“漏拒”表示隔离臂未检出指定偏离，不是生产错误接受。时间是本机单次描述性值；不作显著性、泛化或加速结论。
+C：保留 clean；实际恢复 transcript 缺项与冻结源声明的 comparison 缺项；missing verification 超出模板范围并拒绝；另一个结构化源不含比较的控制按原样编译，拒绝自动增强，且不宣称它与原英文保真。没有真实 Tamarin 攻击结论。
+A 两臂各两次以及 C 通用反馈四次只完成固定输入/首诊断/预算/结果格式，真实模型调用共 0 次。两份历史真实生成错误仅登记原始来源摘要，未重绑定成当前结果，不能计作本轮模型效果。
+
+七、后续执行与未完成事项
+后续真实实验待办-终验.txt 给出 8 次上限、相同输入、超时/停止条件和缺失资源；需要先固定同一模型/提供器身份及预算适配再获得当前授权。当前没有选择或调用模型，不自动训练。
+仍需证明：实际认证目标的普遍性质及对应前提、官方 Tamarin 完整语义接合、任意自然语言蕴含、跨会话一般安全和通用修复能力；旧证据安全复用也未授予。独立保真审核、需求用户确认和严格验收仍未完成。实际峰值内存/显存未测量，不能以预算代替测量。
+
+八、修改文件
+- .github/workflows/ci.yml
+- docs/development/semantic-repair-contract-v1.md
+- docs/development/semantic-repair-study.md
+- docs/development/source-stateful-v6.md
+- docs/research/claims.md
+- formal/CanonicalV1Audit.lean
+- formal/CLAIMS.md
+- formal/RefinementV6Audit.lean
+- formal/SylphTRFormal/RepairComparisonV1.lean
+- formal/SylphTRFormal/SourceComparisonV6.lean
+- formal/TRUST_MODEL.md
+- REPRODUCING.md
+- src/sylph_tr/evaluation/compiler_v4_cases.py
+- src/sylph_tr/evaluation/semantic_repair_study.py
+- src/sylph_tr/evaluation/structure_utility.py
+- src/sylph_tr/generation/repair/comparison_repair.py
+- src/sylph_tr/generation/repair/evidence_impact.py
+- src/sylph_tr/generation/repair/semantic_repair_contract.py
+- src/sylph_tr/requirements/source_behavior.py
+- src/sylph_tr/requirements/threat_model.py
+- src/sylph_tr/requirements/threat_text_analysis.py
+- src/sylph_tr/runtime/workflow/stages/semantic_execution_deterministic.py
+- src/sylph_tr/verification/comparison_repair_proof.py
+- src/sylph_tr/verification/source_stateful_v6.py
+- tests/unit/test_ci_contract.py
+- tests/unit/test_declared_comparison_repair.py
+- tests/unit/test_release_preparation.py
+- tests/unit/test_repair_evidence_impact.py
+- tests/unit/test_review_independent_checks.py
+- tests/unit/test_semantic_repair_study.py
+- tests/unit/test_source_stateful_v6.py
+- tests/unit/test_source_threat_declarations.py
+- tests/unit/test_structure_utility.py
+- tools/evaluation/run_semantic_repair_study.py
+- tools/evaluation/run_structure_utility.py
+- tools/reproducibility/reproduce.py
+- tools/testing/test-groups.json
+
+完整文件与字节摘要见 delivery-manifest.json。final-source-snapshot.patch 是相对本轮开始的已有用户工作区副本的差异，不是相对干净 HEAD 的差异。

@@ -1,0 +1,12 @@
+当前训练样本 6087 条，本轮实际新增 1501 条。
+数据入口：D:\sylph-tr\artifacts\training-curated-merged-20261021-v14\train.jsonl
+同目录包括 source_manifest、split_manifest、retrieval_traces、label_checks、loss_boundaries、逐族容量及质量报告。
+本轮先完成30条端到端试跑，再扩动态公钥绑定500；500条全量独立复验，60个实际错误目标均拒绝。
+伙伴新增Sigma/证书为闭合独立完整代码检查；signed-DH仅部分独立表面/目标观察，完整检查仍unsupported。实际新增数量以summary为准。
+所有新增样本都有真实检索上下文、实际Qwen tokenizer、完整代码与源计划绑定；不截断计划、目标或答案。
+保留全部旧训练JSONL字节前缀。新数据均为已知开发谱系的语义变体，不能称为新增独立协议或完整标准覆盖。
+严格合格0；原生Tamarin/Lean、完整可执行性及逐属性安全验证待补。validation/test为空，不作为独立泛化评测。
+动态公钥绑定500条使用封存私有v3扩展，公共源码未修改；推理运行时见inference-contract.json。
+train.jsonl可以直接复制到训练端。transfer训练压缩包包含全部messages和训练审计索引；完整复核仍需仓库引用的源案例/RAG/运行时/历史父目录。
+仅监督assistant输出，边界在loss_boundaries.jsonl。实际长度分布在summary.json，最大序列未超过16384。
+4090可先试NF4 4bit QLoRA、batch1、gradient checkpointing；16K显存是否足够另行实测。本轮没有启动真实训练。

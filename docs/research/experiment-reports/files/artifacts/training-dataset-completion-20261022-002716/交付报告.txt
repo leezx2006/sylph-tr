@@ -1,0 +1,58 @@
+本轮新增 468 条完整探索训练配对；探索标准下 schema/编译/独立核对通过 468；严格工具合格样本新增 0；完整原协议配额抵扣 0。
+没有完成双方各 6,000 / 合计 12,000 的完整家族目标。所有未证明、未执行项目仍明确保留。
+
+一、实际材料
+curated-key-updates-v1/exploratory-candidates.jsonl：468 行英文 v3 requirements＋完整动作计划＋实际允许 RAG→完整 Tamarin 代码。
+每例保存 source_text、需求、动作、环境、投影、目标、独立检查、检索原包、实际 RAG、token 记录与来源绑定。
+来源为 assistant-authored finite key-update exercises，标签为 canonical_compiler_reference；没有把它们记成模型生成或人工审核。human_reviewed=false。
+family_id=derived-key-multiround-update-development；related_registered_family=5g-handover-key-update。仍属同一开发祖先，完整标准/原版模型等价/独立测试资格均为 false。
+本有限目录共有 488 项：两轮 72、三轮 416；前批已交付 20，本轮补齐其余 468。没有为了达到 500 补改名样例。
+每项差异记录于 semantic-variant-catalogue.json：实际 KDF 基底依赖、哪一轮绑定 cell 上下文、披露的是哪个状态中的哪轮密钥、线性消费或持久读取。
+这些是明确的操作和项结构差异；没有证明所有模型两两在任意攻击者观察下不等价。近似重复继续保守留在同一开发家族，不能当独立来源或泛化测试。
+对 v27 实际 8,099 行和前批 20 行做跨批强结构摘要去重；本批目标结构及需求/计划对均为 468 个不同摘要。
+
+二、检查及实际成本
+468/468 完成真实 requirement schema、action schema、分角色 action schema、需求展开、实际 canonical 编译和独立全部规则/项/公式核对。
+独立核对不调用生成器获得预期答案；构建后另对固定的 32 个代表输入禁用生成入口复核，全部通过。
+保存并拒绝 3,680 份实际损坏的目标，包括 KDF 参数错序、状态字段/owner 错配、弱化目标、删除执行性、额外 restriction、错误或遗漏密钥披露。
+交付核对实际验证 3,744 个样例依赖文件、936 份有/无 RAG 开发评测输入、全部负例摘要和所有行消息身份。
+RAG 条件按固定 id 摘要排序分配：正常 328、受控冗余 93、受控空上下文 47；不是把冗余/空条件称为自然检索。
+14 个隔离来源及 document ID/家族/别名/证明分析路径继续过滤。实际 RAG 来自允许检索，并记录最终完整引用和真实 tokenizer 计数。
+最长完整序列 14,108，容量 16,384，输出预留 4,096；需求、动作、代码均未截断。实际 min/median 等可从各 token-budget.json 重新统计。
+468 项 schema/编译/独立预检耗时 87.844 秒；完整配对生成阶段 260.594 秒。两阶段有短暂重叠，交付前确认两进程都 exit 0，最终逐项输入/输出摘要一致。没有将两数相加当实际总工时，没有对未测的旧流程声称加速倍数。
+神经模型加载入口禁止，实际模型调用、训练、Lean、Tamarin 均为 0。
+真实 native 语法、执行性、安全性质及完整 refinement 未执行/未证明；有限规则对应不能替代这些结论。安全目标始终按各冻结输入保留，没有修改攻击者或目标来获取工具成功。
+
+三、版本、文件保护和生产影响
+HEAD 311a60cabcee12de9cde1d55c8c3cdd07d4550f5；未提交修改记录于 git-status-before/after.txt。
+公开 src 的 451 个 Python 文件与本批前快照一致。前批全部封存文件、冻结运行时和用户文件未改。
+运行时复用 artifacts/rag-codegen-state-disclosure-receiver-20261022-v1/frozen-v1，549 文件 manifest SHA-256：956029854a1dea16647d43b00f497269fb60e95980e5458e9ddf37de3d1db992。
+没有新增生产源码、API、编译语义或前端变更。本批不重复旧 212 项回归、公开 Core/API/Search 或 Lean 长跑，不继承它们的通过资格。
+父来源为 artifacts/training-dataset-completion-20261022-001421，manifest 213c279ad4ec7bea027570521bea7f380a6a9979a674cb07e6cbbb4535b8c5a7，全部文件逐项复核未变。
+使用的公开 v27 基线实际 8,099 行，train SHA a2212856b2ddfad45fb092f1bc11984ad6f162041c583c04f083384887fa306d。
+构建期间 lora 独立发布 v28：8,119 行。本批 468 尚未并入此数字，不重复计入此前 20 条。
+模型权重、旧 Adapter、训练检查点及 loss 没有改动；本轮没有服务器、下载、付费或真实训练操作。
+
+四、逐族真实缺口
+family-gap-dashboard.json 从 v27 实际 curation_index 逐行统计，不用目标数冒充结果。
+本 chat 12 族已有相关探索标签：5g-aka 500；5g-handover 0；Bluetooth 0；IKEv2 0；AEAD 730；MLS 0；NSL 500；PQ-IKEv2 0；SIGMA-I 1,024；Signed DH 709；TLS 768；WireGuard 0。
+这些合计 4,231 条相关开发材料。原版来源完整性/配额资格均尚未得到证明，逐族完整家族缺口仍各 500，合计 6,000。
+本轮 468 和前批 20 使用辅助家族标签，不借 related_registered_family 冒充注册家族覆盖。
+当前缺少的原版语义/来源/工具证据已逐族列于 dashboard；来源配置文件数与样本数分别统计。
+
+五、下一项原模型障碍的实际复现
+original-resource-prerequisite/request.json 实际声明 RANReady1 控制状态与独立线性 RANSessionKey1，泄露仅消费密钥资源，角色状态继续可用。
+source schema 和环境展开后，实际动作编译被 lifecycle.unconsumed_linear_state 拒绝，因为该密钥资源只由攻击者规则消费，未被诚实动作消费。
+静态核对还确认 semantic_action_compilation.py 的 projection.transition_cardinality 明确限制每步最多一个 pre-state/post-state。
+本次没有弱化检查、增加清理行为或把独立密钥资源合并进控制状态后声称原模型已支持。probe 只是待支持依据，不计训练样本。
+下一步优先处理原来源需要的专用密钥资源及多状态原子产物；本有限开发目录已补齐，不继续无限扩同类小练习凑数。
+
+六、复现命令与交付入口
+仓库根目录，已有虚拟环境：
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-002716/collect_updates.py --output artifacts/NEW-KEY-UPDATE-468-REPLAY
+该命令只读本地固定输入、运行时、v27 与前批20及受信RAG/tokenizer；输出目录必须新建，拒绝覆盖。
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-002716/verify_sealed.py
+封存后使用 verify_sealed.py 只读核对；不要运行构建脚本覆盖本批。
+实际日志 preflight.log、collection-attempt1.log、verification-attempt1.log、original-resource-probe.log 全部保留。
+自动检查登记 checks-entrypoints.json；数据身份 delivery-verification.json、baseline.json、public-source-before/after.json、collector-derivation.json 和完整 artifact_manifest.json。
+本批由 lora 依原分工独立接收并维护全局合并指针。未合并条数与全局现存数分别报告。

@@ -1,0 +1,14 @@
+持续目标第18轮：补齐必要宿主语义，不以控制模型代替协议族。
+
+当前v3已存在shared_keys.kind=derived声明，本轮让显式hash输出可成为有准确owners/key_id/derived trust的MAC密钥。编译器直接使用局部hash值，不初始化成预共享密钥。发送者/验证者都必须有显式计算或真实状态传递；派生key泄露和AEAD仍不支持。新DSL哈希密钥项保持h(...)符号语义，显式实验opt-in及derived_mac_keys.concrete_refinement_unproved阻塞保留，不能声称密钥派生安全或完成WPA2。
+必要源码路径修改前保存了当前工作树文件。before-manifest与source-change-manifest精确记录本轮增量；未回退用户改动，旧源码快照/实验保留。after-source保存本轮src。需求/动作/RAG三字段和共用提示词/序列化继续沿用，未增加审计字段进模型。
+
+最终347项回归和3个子测试通过；原80个开发训练目标重编译逐字节相同。实际目标中私自把BA密钥替换成AB密钥，在移除旧codegen_units后由独立解析拒绝，证据为event_compilation.crypto_binding。
+改动前即存在的support matrix状态失配已用before副本实际重现：源明确采用不同MAC生成/验证key应为unsupported，旧checker误报为代码错误。本轮只增加更保守的profile.mac_key_contrast边界，未授予错误密钥模型准入；最终支持矩阵回归通过。
+边界回归中的旧签名测试执行了2次真实Lean（正例与改变数值声明的负例），复制原始pytest实际回执；它不验证派生MAC或WPA2。该既有测试仅保留执行命令/版本/输出摘要，没有原始流，不把它用于新数据准入。本轮派生控制Lean=0、Tamarin=0，canonical仍因association profile不支持，控制模型不是家族SFT样本。
+
+对本方48来源对象全量检查：33普通原模型候选，2份v2x proofs目录中的原模型候选，12 WPA3 *_results_freshness含solve证明结果，1 OpenID DependencyGraph展开工件。前35可继续忠实源映射，后13隔离。v2x作者README明确proofs是模型目录，两文件无检测到的solve/qed/equivalence脚本，目录名本身不足以断言为证明输出；仍无训练资格。架构5g b7e已解证明输出也隔离，共14个SHA。新分类delta覆盖后续使用，不改旧冻结包；以前48原素材对象不能继续概称48份原模型。
+架构AEAD包842文件、12族来源包518文件已实际只读核验。原18 AEAD中16个新实验真实Lean结果单独叠加，不增加样本、不加入canonical188。其12族43原模型/47配置合同、74新增小文本是来源，不是完整SFT。
+
+全局完整候选记录链821、canonical独立+Lean待Tamarin188、历史开发train80、开发家族配额60、严格生产合格0均保持。此轮新增完整家族候选0/新增合格0，24×500仍未完成。本目录family_capacity逐24族列责任和剩余配额；source-and-partner-audit-v2是来源新分类与隔离准据。
+未监听服务器、未调用模型或训练。下一步是派生/association的独立实际代码对应及真实Lean支持，以及WPA2完整13目标/接受执行；不得用本轮通用控制覆盖这些缺口。

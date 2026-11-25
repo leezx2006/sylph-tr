@@ -1,0 +1,168 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>AutoSM DeepSeek 实验分析</title>
+<style>body{max-width:1100px;margin:36px auto;padding:20px;font:16px/1.8 system-ui;color:#203047}table{border-collapse:collapse;width:100%;margin:20px 0}td,th{border:1px solid #ccd7e3;padding:10px;text-align:left}th{background:#eaf0f8}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6fa;padding:16px}.notice{background:#fff1d9;padding:18px}a{color:#17588e}</style>
+<h1>AutoSM 18 × 当前项目 × DeepSeek：阶段实验报告</h1>
+<p class="notice">本报告保留真实调用和所有失败。生产解译、允许的修复、直接生成已按实际记录；需求确认与独立评审留空。原生编译、RAG对照与故障实验需后续准入，官方 Tamarin 的硬内存约束预检仍未通过。这里没有完整系统成功率或安全正确性结论。</p>
+<p>打开明早待填写审阅表 · 空白 JSON 模板 · <a href="report.html">逐项记录</a> · 调用输入输出索引 · 数据完整性审计</p>
+<table><tr><th>组</th><th>登记数</th><th>实际阶段结果</th></tr>
+<tr><td>S</td><td>54</td><td>{&quot;extraction_failed&quot;: 28, &quot;draft_requires_correction&quot;: 26}</td></tr>
+<tr><td>S0</td><td>54</td><td>{&quot;extraction_failed&quot;: 28, &quot;draft_requires_correction&quot;: 26}</td></tr>
+<tr><td>D</td><td>54</td><td>{&quot;generated_unverified&quot;: 53, &quot;generation_failed&quot;: 1}</td></tr>
+</table><p>S：当前六类解译与有界修复；S0：共享首次草稿、无诊断模型修复；D：相同协议文本的直接生成基线。共享数据不算两次模型调用。原文首尾空白的显式处理对所有组一致，官方原文件完整保留。</p>
+<h2>证据与用量</h2><p>call_hash_integrity_passed 仅统计请求、响应、原文及记录链等哈希完整性；call_evidence_passed 保留生产证据验证器的完整结果。空 context/retrieval 未作为独立 JSON 子对象出现在提示中时，生产验证器仍可能报告 context_in_prompt=false；这里保留此诊断，不修改验证器或提升为通过。</p><pre>{
+  &quot;audited_utc&quot;: &quot;2026-10-19T15:58:19.594547+00:00&quot;,
+  &quot;registered_trials&quot;: 162,
+  &quot;expected_trials&quot;: 162,
+  &quot;trial_ids_unique&quot;: true,
+  &quot;frozen_sources_unchanged&quot;: true,
+  &quot;frozen_source_files&quot;: 579,
+  &quot;original_and_effective_inputs_valid&quot;: true,
+  &quot;input_checks&quot;: {
+    &quot;example&quot;: true,
+    &quot;toy&quot;: true,
+    &quot;nspk&quot;: true,
+    &quot;nssk&quot;: true,
+    &quot;sigfox&quot;: true,
+    &quot;lake&quot;: true,
+    &quot;naxos&quot;: true,
+    &quot;x509_1&quot;: true,
+    &quot;ssh&quot;: true,
+    &quot;edhoc&quot;: true,
+    &quot;kemtls&quot;: true,
+    &quot;yahalom&quot;: true,
+    &quot;kao_chow&quot;: true,
+    &quot;splice_as&quot;: true,
+    &quot;otway_rees&quot;: true,
+    &quot;woo_lam&quot;: true,
+    &quot;denning_sacco&quot;: true,
+    &quot;stubblebine&quot;: true
+  },
+  &quot;provider_attempts&quot;: 135,
+  &quot;call_evidence_passed&quot;: 16,
+  &quot;call_hash_integrity_passed&quot;: 135,
+  &quot;empty_context_only_diagnostics&quot;: 119,
+  &quot;observed_tokens&quot;: 2052981,
+  &quot;attempts_missing_usage&quot;: 0,
+  &quot;outcome_counts&quot;: {
+    &quot;S&quot;: {
+      &quot;extraction_failed&quot;: 28,
+      &quot;draft_requires_correction&quot;: 26
+    },
+    &quot;S0&quot;: {
+      &quot;extraction_failed&quot;: 28,
+      &quot;draft_requires_correction&quot;: 26
+    },
+    &quot;D&quot;: {
+      &quot;generated_unverified&quot;: 53,
+      &quot;generation_failed&quot;: 1
+    }
+  },
+  &quot;blank_review_entries&quot;: 54,
+  &quot;repair_statistics&quot;: {
+    &quot;jobs&quot;: 26,
+    &quot;rounds&quot;: 27,
+    &quot;stop_reasons&quot;: {
+      &quot;patch_rejected&quot;: 22,
+      &quot;repair.new_conflict&quot;: 2,
+      &quot;repeated_candidate_or_patch&quot;: 1,
+      &quot;repair.obligation_changed&quot;: 1
+    },
+    &quot;paired_diagnostic_decreases&quot;: 0,
+    &quot;fidelity_improvement&quot;: &quot;not_independently_evaluated&quot;
+  },
+  &quot;independent_fidelity_review&quot;: &quot;pending&quot;,
+  &quot;official_tamarin&quot;: &quot;blocked_by_actual_memory_enforcement_preflight&quot;,
+  &quot;model_returned_ids&quot;: [
+    &quot;deepseek-flash&quot;
+  ],
+  &quot;effective_configurations&quot;: [
+    {
+      &quot;temperature&quot;: 0,
+      &quot;max_tokens&quot;: 4500,
+      &quot;response_format&quot;: &quot;json_object&quot;,
+      &quot;calls&quot;: 81
+    },
+    {
+      &quot;temperature&quot;: 0.2,
+      &quot;max_tokens&quot;: 16000,
+      &quot;response_format&quot;: &quot;json_object&quot;,
+      &quot;calls&quot;: 54
+    }
+  ],
+  &quot;comparison_scope&quot;: &quot;stage execution and diagnostic records; no same-sampling end-to-end superiority claim&quot;,
+  &quot;caveat&quot;: &quot;provider-reported model IDs are not immutable model revision attestations&quot;
+}</pre>
+<p>实际采样配置以 call-index.json 和每次 wire request 为准：生产解译使用 temperature=0、4500 输出 token 上限、90 秒超时；D 基线使用 temperature=0.2、较高输出上限、180 秒超时。本轮因此只报告阶段执行与诊断，不能声称相同采样设置下的系统优势。正式端到端对照需在需求审阅后统一采样设置并重新冻结配置。</p>
+<h2>完整方案的各项状态</h2><pre>[
+  {
+    &quot;experiment&quot;: &quot;E1&quot;,
+    &quot;status&quot;: &quot;automatic_candidate_phase_recorded_user_review_pending&quot;,
+    &quot;registered_trials&quot;: 162,
+    &quot;final_system_success_rate&quot;: null
+  },
+  {
+    &quot;experiment&quot;: &quot;E2&quot;,
+    &quot;status&quot;: &quot;initial_and_final_review_artifacts_saved_independent_scoring_pending&quot;,
+    &quot;precision&quot;: null,
+    &quot;recall&quot;: null
+  },
+  {
+    &quot;experiment&quot;: &quot;E3&quot;,
+    &quot;status&quot;: &quot;awaiting_independently_audited_environment_and_action_plans&quot;,
+    &quot;registered_tasks&quot;: 18
+  },
+  {
+    &quot;experiment&quot;: &quot;E4&quot;,
+    &quot;status&quot;: &quot;awaiting_confirmed_workflows_and_corpus_isolation&quot;,
+    &quot;registered_trials&quot;: 54
+  },
+  {
+    &quot;experiment&quot;: &quot;E5&quot;,
+    &quot;status&quot;: &quot;awaiting_independently_audited_valid_models&quot;,
+    &quot;registered_tasks&quot;: 18
+  },
+  {
+    &quot;experiment&quot;: &quot;E6&quot;,
+    &quot;status&quot;: &quot;paired_diagnostic_and_repair_traces_saved&quot;,
+    &quot;statistics&quot;: {
+      &quot;jobs&quot;: 26,
+      &quot;rounds&quot;: 27,
+      &quot;stop_reasons&quot;: {
+        &quot;patch_rejected&quot;: 22,
+        &quot;repair.new_conflict&quot;: 2,
+        &quot;repeated_candidate_or_patch&quot;: 1,
+        &quot;repair.obligation_changed&quot;: 1
+      },
+      &quot;paired_diagnostic_decreases&quot;: 0,
+      &quot;fidelity_improvement&quot;: &quot;not_independently_evaluated&quot;
+    }
+  }
+]</pre>
+<h2>S 组最终诊断代码（不等于独立正确性评分）</h2><pre>{
+  &quot;review.needs_clarification&quot;: 230,
+  &quot;review.source_evidence_insufficient&quot;: 193,
+  &quot;review.model_question&quot;: 156,
+  &quot;review.reference_unknown&quot;: 132,
+  &quot;review.source_quote_invalid&quot;: 87,
+  &quot;review.source_missing&quot;: 57,
+  &quot;review.unresolved_choice&quot;: 41,
+  &quot;review.address_unknown&quot;: 27,
+  &quot;provider.output_format_error&quot;: 22,
+  &quot;review.role_value_collision&quot;: 16,
+  &quot;requirement_plan.semantics_unsupported&quot;: 16,
+  &quot;review.unsupported_semantics&quot;: 11,
+  &quot;requirement_plan.value_initialization_unknown&quot;: 7,
+  &quot;review.source_semantic_conflict&quot;: 6,
+  &quot;requirement_plan.invalid_fresh_kind&quot;: 5,
+  &quot;extraction_invalid&quot;: 4,
+  &quot;requirement_plan.duplicate_value&quot;: 4,
+  &quot;requirement_plan.state_fields&quot;: 2,
+  &quot;review.schema_invalid&quot;: 2,
+  &quot;provider.output_incomplete&quot;: 2,
+  &quot;requirement_plan.shared_key_identity&quot;: 2,
+  &quot;requirement_plan.message_fields&quot;: 1,
+  &quot;requirement_plan.atomic_scope&quot;: 1,
+  &quot;requirement_plan.transcript&quot;: 1
+}</pre>
+<p>首轮适配故障数据保留在相邻的 run01，并有 run-disposition.json 说明，不与本轮混算。两个预检目录也保留。需求审阅与独立评审由用户后续安排。</p>
+<p>输入输出包 · 完整可分享证据包 · 压缩包哈希</p>
+</html>

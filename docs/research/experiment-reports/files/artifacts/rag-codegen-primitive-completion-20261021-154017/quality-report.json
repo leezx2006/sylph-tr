@@ -1,0 +1,122 @@
+{
+  "created_utc": "2026-10-21T08:19:34.093330+00:00",
+  "previous_goal_turn_classification": "progress: registered and transmitted verified 12/12 ownership prompt",
+  "current_goal_turn_classification": "progress: 1253 new primitive targets, 11 architecture controls, 2 restored descriptions, 30 real Lean checks, complete release verification",
+  "dataset": "artifacts/training-curated-merged-20261021-v6",
+  "train": 3566,
+  "validation": 0,
+  "test": 0,
+  "formal_train": 0,
+  "formal_validation": 0,
+  "formal_test": 0,
+  "previous_clean_train": 2300,
+  "net_available_increase": 1266,
+  "new_distinct_targets": 1264,
+  "restored_description_corrections": 2,
+  "by_family": {
+    "iso9798-3-4-signature-challenge": 500,
+    "iso9798-4-4-mac-challenge": 500,
+    "signed-one-pass-authentication": 502,
+    "iso9798-2-4-aead-challenge": 500,
+    "signed-challenge-two-flight-authored": 20,
+    "signed-challenge-development": 533,
+    "wpa2-four-way-handshake": 500,
+    "signed-diffie-hellman": 500,
+    "derived-aead-development-control": 10,
+    "dh-derived-aead-envelope-control": 1
+  },
+  "registered_family_labels_present": 6,
+  "registered_family_labels_at_least_500_exploratory": 6,
+  "strict_qualified": 0,
+  "strict_registered_family_target": 12000,
+  "strict_goal_achieved": false,
+  "authored_source_group_labels": 9,
+  "independent_protocol_or_source_count_not_established": true,
+  "source_group_labels": [
+    "authored-core-iso9798-2-4-aead-challenge",
+    "authored-core-iso9798-3-4-signature-challenge",
+    "authored-core-iso9798-4-4-mac-challenge",
+    "authored-core-signed-diffie-hellman",
+    "authored-core-signed-one-pass-authentication",
+    "authored-core-wpa2-four-way-handshake",
+    "authored-derived-controls",
+    "authored-signed-challenge",
+    "authored-two-flight"
+  ],
+  "family_source_group_associations": 10,
+  "coarse_structure_groups": 1025,
+  "rag_conditions": {
+    "normal": 2498,
+    "controlled_redundancy": 713,
+    "controlled_empty": 355
+  },
+  "token_distributions": {
+    "input_tokens": {
+      "min": 1330,
+      "median": 11991,
+      "p95": 12240,
+      "max": 12288
+    },
+    "answer_tokens": {
+      "min": 647,
+      "median": 1710,
+      "p95": 4707,
+      "max": 4981
+    },
+    "total_tokens": {
+      "min": 2097,
+      "median": 13665,
+      "p95": 14332,
+      "max": 15674
+    },
+    "rag_incremental_tokens": {
+      "min": 0,
+      "median": 9070,
+      "p95": 9528,
+      "max": 10935
+    }
+  },
+  "full_sequences_retokenized": 3566,
+  "primitive_source_target_replays": 1500,
+  "real_lean_probes_passed": 30,
+  "lean_scope": "finite constructor correspondence; full refinement and protocol security unproved",
+  "target_faults_rejected": 12,
+  "source_mismatches_rejected": 6,
+  "security_attack_evidence_new": 0,
+  "tamarin_sample_checks_new": 0,
+  "historical_candidate_failures": 269,
+  "unresolved_candidates": 267,
+  "pending_reasons": {
+    "profile.threat": 207,
+    "profile.initialization": 60
+  },
+  "evaluation_prompts": 7132,
+  "compiler_reference_outputs": 20,
+  "real_model_outputs": 0,
+  "compiler_reference_plan_checks": {
+    "True": 12,
+    "None": 8
+  },
+  "complete_executability_unknown": 20,
+  "train_sha256": "d688ed98c7ae7a13881caf11c1ae04f2ddf678bafbdd7f3866cd3c90d8ad89c1",
+  "dataset_manifest_sha256": "d89eb8b39f40e69bc276b64879c81f73ef6f9d8fc8af4949d777963a27f3cdc1",
+  "evidence": {
+    "primitive-1500-verification.json": "d9c7fa08c081400b8db8e45a6f8c5e53f91bf0f1866434c108824d34692f223a",
+    "verify-v6.stdout.log": "fc0e9f29c51416f768236233a42b1b83c35f7997e6a9e1aa208fcd47673d5f77",
+    "recorded-lean-pilot30/summary.json": "9f7366b467f93fead90c451d8fda125f4bcdb7dfc847c9b2407ef46997416926",
+    "actual-mutation-evidence-v2/summary.json": "be317d5f171852483f693f8732bfbc9d5e95983b9d83e585a5796f1a6b21b9b8",
+    "evaluation-inputs/binding.json": "382575307b9ec0565ad60e659dd418985f7e98ec024b3be923221c522a1aca35",
+    "evaluation-compiler-reference/results.json": "06cf94f658de833b135cb205536477b7ec79abed3dbd79f1c3125f735f0c17bb"
+  },
+  "model_calls": 0,
+  "training_runs": 0,
+  "server_probes": 0,
+  "vr_am_measurement": "not_executed",
+  "remaining": [
+    "18 registered family labels have no exploratory pairs in this release",
+    "All 24 families still lack strict 500 qualification",
+    "Native guarded Tamarin parse/wellformedness, complete acceptance execution, every security property and full source/standard-scope evidence remain",
+    "No isolated unseen validation/test sources",
+    "derived MAC HTTP review defect remains pending next public-source window"
+  ]
+}

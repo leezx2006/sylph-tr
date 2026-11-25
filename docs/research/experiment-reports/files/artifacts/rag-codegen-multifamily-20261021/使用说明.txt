@@ -1,0 +1,77 @@
+Sylph-TR 跨协议族数据构建工具
+
+所有命令从仓库根目录执行。Windows 使用 .venv\Scripts\python.exe；Linux 使用该仓库环境的 python。
+以下示例中的新目录不得已经存在。构建不会覆盖历史数据，也不会调用模型或启动训练。
+
+当前可查看的文件
+1. 扩容报告.txt：实际数量、覆盖、适配边界、质量检查与剩余工作。
+2. dataset/candidates.jsonl：新增 60 条待验收 messages；不能当作合格训练集。
+3. combined/candidates.jsonl：原有 533 + 新增 60 = 593 条；不是 593 条合格标签。
+4. dataset/train.jsonl、validation.jsonl、test.jsonl：按严格准入保持为空。
+5. dataset/cases/<id>/：原始作者规格、v3 计划、目标、RAG、Lean、全部属性检查和摘要。
+6. dataset/family_capacity.json：24 个注册族的 500 条目标和当前缺口。
+7. review_packets.jsonl：计划/目标哈希绑定的语义复核包；空 reviewer 不是已审核。
+8. source_manifest / split_manifest / retrieval_traces / label_checks / pending_samples 在 dataset/ 下齐备。
+9. audit.json、tests.log、run_records.json、delivery_manifest.json：审计、测试、命令与文件摘要。
+
+重建首批（使用新目录；仅允许每族最多 20 个试验案例）
+python artifacts/rag-codegen-multifamily-20261021/build_dataset.py build --per-family 20 --output artifacts/multifamily-rebuild-new --tamarin tools/environment/tamarin-wsl.cmd
+
+必要本地资源
+- .local/rag-remediation-20261017/public-snapshot-v9：已冻结、核验过的宿主公共检索库。
+- .local/lora/base/Qwen2.5-Coder-7B-Instruct-c03e6d3：实际 tokenizer 文件，构建不加载权重。
+- artifacts/protocol-family-search-20261021：24 族检索来源、修正与来源绑定。
+- artifacts/rag-codegen-expansion-20261021：历史候选及跨轮去重依据。
+- knowledge_base/verified_sketches-v2/families：本地参考与许可证。
+- 当前 src/、formal/、Lean 工具链与 Python 依赖：源码版本绑定在 dataset/source-identity.json。
+dataset/source-snapshot/ 保存构建时实际源码；重放应使用匹配版本的独立仓库，保留本地现有修改。
+dataset 内复制的脚本是运行时快照；当前入口位于本目录，评测使用下面 tools/evaluate.py。
+
+完整性检查
+python artifacts/rag-codegen-multifamily-20261021/build_dataset.py verify --dataset artifacts/rag-codegen-multifamily-20261021/dataset
+verify 只核验文件字节，不能替代协议正确性证明。
+
+在有合格运行环境的 Linux 服务器复核现有 60 条
+python artifacts/rag-codegen-multifamily-20261021/build_dataset.py recheck --dataset artifacts/rag-codegen-multifamily-20261021/dataset --output artifacts/multifamily-linux-check-new --tamarin /absolute/path/to/tamarin-prover
+宿主运行能力必须通过预检，不能关闭内存限制来绕过失败。实际工具版本与命令会逐例记录。
+recheck 会重新执行适用的 Lean/Tamarin 检查；MAC、持久状态、泄露等独立检查器缺口不会因换服务器自动消失。
+若源码版本已修改，应新建数据版本，不能把新结果覆盖进旧版本。
+
+录入真实人工语义复核（可选；没有时不会伪造或自动批准）
+在 recheck 增加 --reviews path/to/reviews.jsonl。
+每行必须包含：id、plans_sha256、target_sha256、status="human_reviewed"、
+conclusion="faithful_to_plans"、reviewer、reviewed_utc、basis。
+哈希应与本样本 checks.json 完全一致；不同目标、空依据或重复记录拒绝使用。
+审核身份是操作人声明，工具不会声称外部实名认证。
+
+有/无 RAG 的实际生成评测
+dataset/evaluation_inputs.jsonl 每个 id 有 with_rag 与 without_rag 两条提示。
+使用同一个模型身份与 generation_config 生成实际输出，再保存 predictions.jsonl。
+每行包含 id、condition、candidate_origin="model"、provider_identity、generation_config、
+messages_sha256、candidate（完整代码字符串）；可额外保存 hit_token_limit。
+不能将编译器输出标为 model；编译器参考必须 candidate_origin="compiler_reference"。
+
+python artifacts/rag-codegen-multifamily-20261021/tools/evaluate.py --dataset artifacts/rag-codegen-multifamily-20261021/dataset --predictions path/to/predictions.jsonl --output artifacts/multifamily-evaluation-new --tamarin /absolute/path/to/tamarin-prover --lean-limit 120
+
+该入口本身不调用模型。必须配对同样样本、模型与生成参数；来源分开统计。
+代码完整生成率目前指完整 theory 外形且没有报告 token 截断，解析状态另记。
+计划一致性与目标覆盖在检查器不支持时记 unknown；实际可执行性未证明也记 unknown。
+evaluation-smoke/ 是 2 个样本、4 条编译器参考输出的入口演练，不是模型效果或 RAG 收益证据。
+
+回归测试
+python -m pytest artifacts/rag-codegen-multifamily-20261021/test_multifamily.py tests/unit/test_rag_codegen_dataset.py -q
+本次实际运行 13 passed，覆盖双向目标保留、目标删除拒绝、改名去重、状态/泄露差异、同源分区与准入门槛。
+
+汇总与可移植性
+tools/finalize.py 对固定的本轮 dataset 和旧轮目录生成 combined/、review_packets.jsonl、audit.json 和报告。
+它用于一次性完成新目录，不能重复覆盖已生成的 combined/。
+combined/candidate_index.jsonl 的 case_path 相对仓库根；合并检查中的 audit_origin 指明原始记录的解释目录。
+旧样本详情保留在原 artifacts/rag-codegen-expansion-20261021/，没有复制后伪装成新样本。
+移机复核 combined 的全部旧样本需同时转移旧目录；新样本复核使用 dataset。
+源码、正式工具、检索库及 tokenizer 也应按各 identity/manifest 恢复；本目录不是独立安装包。
+
+每族 500 的后续门槛
+本次只开放首批 20/族的试验，未开启 12,000 条批量生成。
+先补齐 21 族的可靠 v3 计划—动作对应关系，扩展有独立验证的 MAC/DH/状态/泄露支持，
+在合格 Linux 主机取得全步骤执行与各属性记录，并完成语义复核和来源隔离后再扩大。
+不能靠同义改写、改名、多 RAG 配置或未经验证的复制达到数量目标。

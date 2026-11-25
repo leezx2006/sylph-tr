@@ -1,0 +1,33 @@
+本批实际新增：430 条完整英文 v3 需求＋动作计划＋实际原子 RAG→完整 Tamarin 代码的探索候选。已封存叶子，等待 lora 接收；不启动训练。
+
+一、实际成果与范围
+430 条均经过当前私有 runtime564 的真实需求展开、canonical 编译/lowering、目标表面核对、独立完整规则及全部公式检查、5 个既有来源目标的事件映射核对和实际本地 Qwen tokenizer 计数。每例有 8 条真实 atomic_operator 引用；没有加载旧完整协议库、神经模型或隐藏答案。最大完整序列 13,388 token，最大答案 4,443，预算 16,384/5,120，未截断需求、计划、答案或参考。13 个重复计划被排除。
+
+这 430 条与已合并 70 条组成同一个相关的 ISO 三轮 AEAD 开发家族的 500 个完整建模练习，保持四个角色步骤、三条消息、任意公开关联身份、可重复共享密钥登记、随时 owner-key reveal、九个观察事件和五个目标。显式变化涉及两侧 nonce 供给/公开/线性或持久资源及六个接收检查，均实际改变目标结构和所测行为。它们不是 500 个独立协议，不是原标准完整转换资格，也不抵扣其他家族。
+
+二、实际执行证据
+对新 430＋旧 70 个实际模型分别从空状态执行三个完整诚实会话及六个错误字段场景，共 3,500 个具体场景、1,500 个完整会话。错误密文只能在实际共享密钥 reveal 后由攻击者构造；保留检查时只允许 guard.false 拒绝，拒绝必须不改变状态，其他异常直接失败。真实 fresh/双份线性/持久读取在第三个会话的结果不同；公开性在协议消息前测量，不能从后续明文输出倒推。
+500 个模型有不同的实测 nonce 等值模式/即时攻击者知识/接收向量。它们是有界的 Python MSR 执行见证，不是一般语义不等价定理、官方 Tamarin 轨迹语义或全局 refinement。
+196 个模型在所选诚实有限轨迹上存在 all-traces 目标的违反结果，来自显式 nonce 误用策略；这是自定义有限语义的结果，不是原生攻击裁决，更不能标作安全正例。此类目标仍忠实保留，未删除性质使其通过。
+
+三、独立复核与回归
+final-receive-v1 从实际输入/模型重新计算全部 500 个执行记录，逐字段比较，禁用生成器，不信 saved passed。通过 3,500 场景；并核对 430 条完整提示/代码/绑定文件、14 个隔离来源、实际 RAG、tokenizer 身份及最新 v35 的计划/代码去重，新增重复均为 0。
+本轮定向及受影响回归共 89 passed，无 skip/xfail，包括接收守卫、双侧 once 限制、线性/持久差异、跨候选拼接、证据伪造及源/目标观察绑定。正式私有入口 private-test-entrypoints.json；未修改公共生产代码，不宣称公共 Core/API/Search 通过。父050303保留的 schema events 全局排除断言失败仍是已知基线问题，本批没有删除断言或把它写成通过。
+
+四、身份与时间
+公共 src 的 451 个 Python 文件、私有 runtime564、父批651文件、已有 Adapter 和全部 loss 文件均与各自冻结摘要相同。运行时与独立检查器身份分别保留，不宣称统一公共运行时。编译器参考不冒充模型输出，human_reviewed=false，未确认输入不获得生产用户确认。
+430 个实际 request 均与输入配方/commitment 相等。配方先构造需求和计划再编译；磁盘 commitment 有155个可证早于目标文件写入，另外275个不主张提前落盘，不能倒签为预注册实验。
+本批初始8例探针曾因新写的代词元数据在聚合威胁文本中含混而阻断；原日志和原文件保留。只澄清自己新写的 nonce 说明主语，没有修改威胁检查器、密钥泄露行为、攻击者或目标。
+
+五、资格与协作
+候选均为 compiler_reference、assistant_curated_exploratory_only、development_exploratory。原生 Tamarin/Lean 未运行，完整原协议 refinement 未证明；严格合格及完整原协议配额新增均为 0。局部执行结果作为审计覆盖层保留，不能修改为真实工具通过。
+接收前统一 v35 登记9,229探索行；本批430待接收，不提前计入全局总量。由 lora 独占维护统一指针与合并包，接收方必须再次核对最新快照及其选用 runtime 的兼容范围。根侧不写共享指针。本批没有模型调用、训练、服务器操作、上传、下载或原生工具调用。
+12,000 原目标尚未完成；不能因某个探索目录将来接近总数便宣布24族各500完成。后续优先推进其他真实缺口，避免无限扩展这一相关开发族。
+
+六、只读复现命令（输出目录必须不存在）
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261022-052333\verify_delivery.py --output artifacts\NEW-ISO-430-RECEIVE
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261022-052333\run_tests.py --output artifacts\NEW-ISO-430-REGRESSION
+接收前 verifier 针对当前统一索引检查新行不重复；本批已合并后会按设计拒绝重复接收，不能删掉该断言冒充新增。历史 final-receive-v1 保留其 v35 身份。
+
+原始记录：collection.log、probe-eight.log、probe-eight-final.log、operational-evidence.log、final-receive-v1.log、regression-targeted-attempt1.log、regression-affected-final/*。父基线失败原始日志位于050303批次，历史目录只读。
+封存信息脚本初次因查询未安装的外部 jsonschema 分发元数据失败，保留 finalize-metadata-attempt1.log 和原脚本；已改为如实登记元数据缺失。实际核验使用冻结 runtime 的本地 domain/json_schema.py，不依赖该外部分发，未安装软件或改变校验器。

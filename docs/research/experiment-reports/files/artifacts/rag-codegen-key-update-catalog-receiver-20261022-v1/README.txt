@@ -1,0 +1,7 @@
+468 new exploratory auxiliary key-update examples; merged v29 total8587. With the previous20 these form one finite488-entry compositional catalogue and one development ancestry, not488independent protocols or original-family quota.
+
+Actual receiver schema/type, byte-equal compilation and independent whole-rule/term/restriction/formula comparisons pass for468. Actual3680wrong targets reject with5generator entrypoints prohibited. Producer actual frozen plan-only retrieval is preserved and revalidated through identical host context/serialization/whole-reference budget/tokenizer logic; no468fresh searches attributed to receiver. Real command, exit, stdout/stderr receipts in execution-logs. RAG328normal/93controlled redundancy/47controlled empty.717complete references omitted; no plan/goal/answer truncation. Max14108tokens. Pilot3matches full data exactly, adding0rows.
+
+936paired prompts and12compiler-reference results prepared: full generation/finite plan consistency/goal coverage pass; actual execution unknown. No model/training/new nativeLean/Tamarin in this increment. Registered counts unchanged; strict0, independent validation/test0. Original key-resource/NCC/secure-channel/conditional-property support remains missing.
+
+Reproduction requires pinned repository parents, source designs, producer retrieval evidence, helper and private549runtime. Run prepare.py then build.py in a fresh artifact copy; existing output directories rejected. Training suggestion uses actual lengths and makes no GPU fit guarantee.

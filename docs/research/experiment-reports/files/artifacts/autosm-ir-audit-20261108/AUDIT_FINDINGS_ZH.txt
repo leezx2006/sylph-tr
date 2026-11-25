@@ -1,0 +1,131 @@
+AutoSM 中间表示与转换审计：已证实的问题及结论边界
+审计日期：2026-11-08
+固定版本：c0fd24320cbadea32e97012436395921a67f0516
+仓库：https://github.com/zerrymore/AutoSM/tree/c0fd24320cbadea32e97012436395921a67f0516
+
+结论
+====
+公开实现的中间表示转换存在可复现的语义信息丢失。已确认的核心问题包括：
+1. 条件约束已经进入中间过程，但后续重写删除了条件；
+2. Op 所产生的可观察事件被删除，破坏事件轨迹及依赖它的性质解释；
+3. pair 的不同嵌套结构被转换为相同项，且与 tuple 表示不一致。
+
+这些反例证明当前实现并非普遍保留语义。它们不证明“分阶段建模必然错误”，
+不证明论文的抽象定理错误，也不能证明我们的六类视图已解决这些问题。
+尤其不能仅凭五类动作数量较少就推导表达能力不足：op 可承载复合操作，
+论文语法还明确包含条件结构。
+
+复现方法与完整性
+==============
+verify_audit.py 调用未修改的 errs_report -> T_transform -> Rewriter；
+该顺序对应 frontend.py 的实际转换路径。没有调用 LLM、付费接口、SAPIC
+编译器或 Tamarin，也没有修改上游文件。
+已逐字节校验 ZIP 与解包后的 106 个源码、基准和 README 文件一致。
+散列、输入、两阶段输出及检查结果在 primary_evidence.json 中。
+
+运行命令（本工作区）：
+& 'D:/sylph-tr/.venv/Scripts/python.exe' -X utf8 -B 'D:/sylph-tr/artifacts/autosm-ir-audit-20261108/verify_audit.py'
+
+反例一：条件作用域丢失
+====================
+输入：
+  Gen(A, x)
+  Gen(A, y)
+  Cond(A, equal(x, y))
+  Send(A, B, 'ok')
+静态报告为空。T_transform 的输出包含：
+  new x;
+  new y;
+  if x = y then out('ok'); 0
+Rewriter 输出包含 new x、new y、out('ok')，但不再包含 if。
+独立封闭对照还证明 if 'allow' = 'deny' then out(...) 与无条件 out(...)
+在 Rewriter 后得到逐字符相同的输出。
+源语义中，两个不同新鲜值不相等，发送不可达；转换后发送可达。
+
+定位：src/gpt/OPS.py:122-124；src/gpt/translator.py:159-168；
+src/gpt/rewriter.py:764-845,952-965。论文 Figure 5 的 T3 本来要求保留 if。
+限定：删除 guard 可扩大行为；单凭这一点不能反驳基于过近似的单向 safety
+soundness，只能证明行为不等价以及实现与 T3 不一致。
+
+反例二：认证性质依赖的事件被删除
+==============================
+输入（使用列明的 Gen / Op / Send 模板）：
+  Gen(A, k)
+  Op(A, accepted(k))
+  Send(A, B, 'done')
+静态报告为空。T_transform 生成 new k; event Accepted(k); out('done')。
+Rewriter 输出 new k; out('done')，Accepted 事件消失。
+
+考虑固定运行一次 A 的封闭环境，且没有其他事件产生过程。
+源过程的一条信号轨迹为 [Accepted(k)]，目标过程只产生空信号轨迹。
+认证式性质：
+  All k #i. Accepted(k)@i ==> (Ex #j. Running(k)@j & j < i)
+在源轨迹中为假，因为没有先前的 Running；在目标轨迹中因不存在 Accepted
+而虚真。这是对事件标签轨迹的逻辑反例，不是实际 Tamarin 验证结果。
+后端也可能因公式引用了不存在的事件而给出良构性警告或拒绝；本次未测量
+这种后端行为，不能声称已经观察到错误的 verified 结果。
+
+定位：src/gpt/OPS.py:65-74 将 Op 映射为 event；
+src/gpt/rewriter.py:952-965 未输出事件节点。
+论文 Figure 4 的 SIGNAL 规则把这类事件作为轨迹标签，Figure 5 的 T8
+要求输出 event。因此公开实现与论文的事件保留规则存在明确落差。
+限定：此结论针对固定提交的实现及上述事件映射；不能据此宣称论文证明已
+被形式化推翻，或十八个实验中某一 verified 结果已被证实是假阳性。
+
+反例三：消息项嵌套结构碰撞
+========================
+pair(pair(a,b),c) 与 pair(a,pair(b,c)) 在 T_transform 中都变成 <a,b,c>，
+经过 Rewriter 仍相同。两种源结构间的差别已无法从输出恢复。
+同一个转换器对 ((a,b),c) 输出 <<a,b>,c>，对 (a,(b,c)) 输出 <a,<b,c>>。
+因此实现支持的 pair 和 tuple 表示不保持一致的结构语义。
+
+定位：src/gpt/OPS.py:28-39 删除嵌套括号，170-171 把 pair 映射为 concat；
+src/gpt/translator.py:113-115 则为 tuple 保留嵌套。
+限定：若 concat 特指有结合律的字节拼接，展平 concat 本身未必有错。
+这里的问题是 pair 的结构区别及两种受支持表示间的不一致。
+
+明确的覆盖边界
+==============
+utils.py:251-270 声明不考虑 loop，并将 assign(k,h(k)) 这类右侧包含旧值
+的单次赋值也排除。实测更新被删，后续 Send(A,B,k) 仍发送原有 k。
+这首先是已声明的范围限制和过宽过滤，不能包装成未披露漏洞。
+论文 Limitations 也明确说 DSL 只覆盖 SAPIC+ 的核心子集，并承认长距离、
+非顺序文档依赖使解析困难。不能把它描述成作者声称无条件覆盖全部协议。
+
+理论保证的边界
+==============
+论文 Lemma 1 的方向是目标过程满足 safety 性质可推出 DSL 模型满足该性质，
+其论证依赖 traces(DSL) 包含于 traces(SAPIC+)。这不是自然语言全文到 DSL
+的无损性定理，也不要求两模型轨迹完全相等。
+因此严谨研究问题是：如何检查原文到中间模型的忠实性，以及实现是否满足
+各转换规则的语义保留义务；不能把后端已验证等同于原协议已被准确建模。
+
+论文出处：Mao et al., LLM-Aided Automatic Modeling for Security Protocol
+Verification, ICSE 2025, DOI 10.1109/ICSE55347.2025.00197。
+本次阅读的是公开可访问全文的 HTML 文本，未取得 PDF，也未审计扩展版证明。
+https://doi.org/10.1109/ICSE55347.2025.00197
+https://www.scribd.com/document/1002236506/Mao-%E7%AD%89-2025-LLM-Aided-Automatic-Modeling-for-Security-Protocol-Verification
+
+补充证据（不用于证明自动 IR 分解错误）
+====================================
+agent-cases/complex_benchmark_results.json 记录了 KEMTLS 密钥依赖、SSH
+性质公式及描述/参考模型之间的差异。仓库 README 明确称 P 模型人工构建，
+因此这些只能证明基准的语义对齐有问题，不能归因自动转换。
+本版本 ZIP 没有 README 所述 examples/reading logs，无法据此重建十八例
+自动生成过程。本审计不把人工 P 模型冒充自动输出。
+
+辅助探针
+========
+agent-state/probe_controlflow.py 与 controlflow_results.json：条件、事件、
+前置过滤、复制及角色调用；其中 Python 原生分支不列入主要支持范围反例。
+agent-language/probe_language.py 与 results.json：pair/tuple、静态检查差异、
+格式化运算符错误。格式化问题是具体实现错误，非 IR 分类必然缺陷。
+agent-cases/complex_benchmark_probe.py 与 complex_benchmark_results.json：
+人工基准文档与模型对照，不能当作自动建模结果。
+
+可用于研究动机的表述
+==================
+AutoSM 的公开实现表明，采用动作级中间表示并完成变量检查，并不足以保证
+协议语义在转换中得到保留。条件作用域、可观察事件和消息项结构均需要明确
+的表示与跨阶段一致性检查。我们提出的多视图设计，应以这些保留义务和反例
+测试作为验证对象；其实际优势仍需通过覆盖率及建模准确度实验建立。

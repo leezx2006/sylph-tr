@@ -1,0 +1,47 @@
+训练集收集分工：架构侧第一批来源和计划配对准备
+日期：2026-10-21（Asia/Shanghai）
+
+这次已经实际整理材料、编写和运行收集/核验程序；12,000 条训练集尚未完成。
+分工：lora 继续三个已验证家族（签名挑战、MAC挑战、真正单消息签名）的各500条；架构负责其余21族。
+各自在独立新目录工作，本批未修改生产/形式源码，也未改写任何历史数据、Adapter 或 loss。
+
+实际产出
+1. 原有公开来源79个文件，核对为78个不同字节对象、30个不同模型文本，保留14个来源仓库的声明和许可证据。
+2. 只读核对已有sources-final.sqlite3整体SHA256及逐行摘要，恢复85个原生协议来源文本；其中60个超出前30个，联合90个。
+   特别排除WireGuard仓库内捆绑的其他协议示例、评测/oracle目录、上游proof输出，不能将447个仓库文件冒充447个WireGuard样本。
+3. 复用已固定RFC9449及两份OpenID4VCI 1.0 deferred模型，后者与1.1 IAE分开登记；共92个不同模型文本和1份RFC规格。
+   没有新增下载；保留未知许可/版本/支持范围，收集动作不授予训练或发布资格。
+4. 原90份中83份提取完整原始操作合同，保留1558条规则和863个原始性质声明。7份因预处理配置/语法保持pending。
+   另外两份OpenID补充模型的合同仍不支持。所有原文逐字节保留；这是原始语法/来源库存，不是Tamarin解析或证明。
+5. NS原版、Lowe修复版、Diodon signed-DH各有完整英文来源说明、逐规则操作映射、全部原始引理/威胁/状态记录。
+   它们分别覆盖7/7/12条实际规则、4/4/7个实际引理；都未冒充当前v3训练计划。
+6. 对当前实际校验器的冻结副本做4个能力探针：无例外保密和固定共享密钥认证例外通过；原NSL需要的保密泄露例外、非对称密钥认证例外明确unsupported。
+   这是已确认的合同边界，不是新发现的正确性漏洞。不能删掉原目标或把aenc认证改成签名以便准入。
+7. 当前公开RAG目录57条中，32条与所登记来源/祖先有关，直接用24族名称排除会漏掉32条。
+   包含把WPA2标为group_key_protocol、signed-DH标为authenticated_key_exchange等情况。给出来源摘要/路径及保守旧分类排除建议。
+   这是后续隔离准备的确实缺口；没有由此声称旧80条已发生答案泄漏，也没有改写旧RAG。
+
+数量与资格
+本批新增完整当前v3候选=0、新训练准入=0、新家族配额=0。
+92个来源模型、83个原始合同、1558条规则和863个目标不能互相替代，更不能算12,000条训练样本。
+原权威开发数据及lora新候选批次分别引用；合并由lora按真实字节、语义及来源组核对，不能将我们的来源对象加到候选或训练数量。
+人工审核前置条件已按用户授权豁免，human_reviewed=false；其余自动门槛保留。
+模型、工具及形式化支持尚未补齐的资料继续pending，不擅自改变威胁、限制或安全目标。
+
+验证
+30项局部回归通过，覆盖注释/字符串伪声明、CRLF、UTF-8字节偏移、字段顺序、持久/线性资源区分、原文/哈希/偏移篡改、来源误标、vendored/oracle排除及RAG祖先提示。
+实际执行能力探针4项，未调用模型、Tamarin、Lean或服务器，未启动微调。
+测试脚本初次增加两组装饰器时有两次语法错误，修复后最终30项通过；旧失败日志原样保留，不计为预期拒绝。首次交接汇总因重复字典键报错，未产生队列/交接文件；修正后重新生成，旧错误日志保留。
+只改独立实验工件，无公共源码/前端修改，因此本批没有运行Core/API/Search或前端构建；这些结果不能继承历史快照。
+
+复核（仓库根目录）
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-collection-architecture-20261021-120050/collect_sources.py verify
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-collection-architecture-20261021-120050/verify_delivery.py
+.\.venv\Scripts\python.exe -X utf8 -m pytest -q artifacts/training-collection-architecture-20261021-120050/test_source_collection.py
+完整重建需将本目录*.py复制到同级新的artifacts目录，顺序运行collect_sources.py collect、recover_source_pool.py、prepare_mappings.py、build_source_contracts.py、collect_supplements.py、probe_capabilities.py、audit_source_isolation.py、prepare_handoff.py。
+每个写入入口拒绝覆盖已有结果；末端交付清单再由seal_delivery.py生成。
+
+后续可直接使用source-mapping-work-queue.jsonl中的21族队列和绑定的原模型/完整原始规则/性质，补齐当前v3的忠实计划与独立检查。
+5个家族仍没有已保留的完整Tamarin作者模型：EMV3DS、MLS、OAuth DPoP、SIGMA-I、TLS1.3；RFC、README、其他语言模型与元数据不能替代它。
+NSL和signed-DH的具体合同缺口见mappings/；不支持项要新增真实语义能力后再进准入，不能只换协议名凑数。
+等待全部24族各500条自动合格去重样本冻结后，再从固定Qwen2.5-Coder-7B-Instruct基座新建LoRA，旧V7和完整loss保留。

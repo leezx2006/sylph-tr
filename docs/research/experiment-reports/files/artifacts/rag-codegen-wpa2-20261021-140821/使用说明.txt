@@ -1,0 +1,21 @@
+当前探索微调集：artifacts/training-curated-merged-20261021-v5/train.jsonl，共2302条，validation/test为空。相比clean854增加1448条可用记录：新增1446个不同代码目标，恢复2个已修订注册说明的旧DH样本。合并2336行时优先保留新版AEAD，去除34个旧版重复。
+
+其中AEAD、签名DH、WPA2各500条；签名挑战84、MAC挑战84、单消息认证81，另有533+20辅助开发样本。辅助样本不抵扣登记24族配额。当前6个登记族有作者化范围的练习，18族仍无训练配对。表见family_capacity.csv，严格资格和探索可用量分开，24族各500尚未完成。
+
+本WPA2批次先通过31条完整小批，再到500条。每条含双方nonce、显式PMK到PTK派生、MAC2/3/4、四次消息、五个原子执行步骤、八项nonce/key认证要求和两项待接受密钥保密要求。独立手写MSR参考逐规则及完整公式对照实际代码500次；19项回归及14个目标文本变造/3个源错配证据已保存，source编译器调用被禁止的独立检查测试通过。有限表示检查不构成原协议完整refinement或安全证明。
+
+这些是明确作者化变体：帧字段绑定、KDF输入、一次/可复用状态、根密钥泄露及额外nonce。属于同一保守开发祖先组，182个粗结构组，并非500个独立协议。上游WPA2仅作四步流程参考，使用条件与原模型摘要保存在reference-source-manifest.jsonl；没有复制原源码为训练目标，没有冒充完整IEEE/ANSSI十三目标、GTK/EAP/安装重传或隐私模型。
+
+RAG通过实际宿主查询、来源筛选、排序和预算函数生成。新500条为350正常、100受控冗余、50空上下文；控制干预明确标记。保留候选、选择和最终上下文，继续排除14个隔离来源及别名，查询只取两份计划且先于目标生成冻结。父批检索策略按版本保留，最终统一策略重检索仍待完成。
+
+实际Qwen tokenizer逐条统计。WPA2答案4614至4981 tokens，因此预留6144输出；其余旧批预留4096。全部2302完整模板重算通过，最大15674，保留完整代码和全部目标。只移除完整RAG单元，本WPA2批移除4150个完整参考单元。select_output_budget.py仅根据两份计划的步骤/目标数量选择预算，已匹配全部2302行；实际推理要给宿主candidate_generation.max_new_tokens设置相同值。宿主原默认2048保持原样，不能声称默认配置可生成长样本。
+
+重建本批：.venv\Scripts\python.exe -X utf8 artifacts/rag-codegen-wpa2-20261021-140821/build_dataset.py --output 新目录 --expanded --limit 500。冻结库复现改用replay/build_dataset.py；source-snapshot保存537个真实库输入和3个运行时身份脚本，仍依赖同仓库已封AUX帮助文件/语料及本地固定tokenizer。smoke-one复现request、environment、target、messages字节相同；这是依赖仓库的可重放工件，不声称单文件可迁移包。
+
+source/目标/MSR一致性和逐项安全结果分开。property_statuses.jsonl逐目标记录本轮未运行的原生检查，历史原始证据保持可追溯；strict_pending_samples.jsonl记录未完成的正式门槛。assistant_curated=true，human_reviewed=false；人工审核豁免按用户后续要求执行，不伪造审核、攻击或证明。
+
+工程合同修复的正式Core 4378通过，API1041通过/1跳过，Search171通过，8项Lean构建/审计通过，身份冻结不变。相应原始日志在rag-codegen-contract-fixes-20261021，本数据的逐例证明状态另记。
+
+后续评测已准备2302组有/无RAG输入，共4604个prompt；相同模型/配置分别生成后用evaluation_entry.py evaluate评估。仅发送messages，审计字段和答案不进入模型。编译器参考自检16个输出单列，实际模型输出为0；未知、不支持与无工具结果保留unknown，不用编译器替代模型输出。评测为开发回归，不是独立测试集。
+
+4090候选配置及实际长度见training-suggestion.json。可先评估NF4 QLoRA、batch1、梯度检查点、16K完整序列；显存是否够需要在最长完整样本上实测forward/backward。基础方法见[PEFT量化文档](https://huggingface.co/docs/peft/developer_guides/quantization)与[Transformers bitsandbytes文档](https://huggingface.co/docs/transformers/quantization/bitsandbytes)。未启动训练，未购买或探测服务器连接。

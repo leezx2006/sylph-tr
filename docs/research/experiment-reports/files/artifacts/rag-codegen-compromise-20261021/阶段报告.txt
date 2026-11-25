@@ -1,0 +1,55 @@
+本轮结果：密钥泄露检查与协议族范围纠正
+
+产物：artifacts/rag-codegen-compromise-20261021/qualified-pilot/
+训练 40；验证 0；测试 0。相较上一冻结批次新增准入 20，本轮是原 60 条候选重新核验，不是额外制造 60 条。历史完整候选 messages 数仍为 593。
+
+iso9798-3-4-signature-challenge: 自动准入 20，家族配额 20
+iso9798-4-4-mac-challenge: 自动准入 0，家族配额 0
+signed-one-pass-authentication: 自动准入 20，家族配额 0
+
+家族配额合计 20/12000；仅 1 个登记族有当前已核验的范围受限样本，均未达到 500。历史“单程签名”标签含验证方挑战，不能计入真正单消息协议配额；保留原始标识以便审计。family_correspondence.jsonl 逐条给出范围、来源摘要、差异和判断。完整标准符合性未获证明。
+
+验证：169 项 pytest 通过、3 项 real_lean 在该命令中 deselected。新 Lean 模块单独编译退出 0。独立源/目标通过 40；真实 Lean 状态 {'passed': 40, 'unsupported': 20}；Tamarin 状态 {'passed': 40, 'not_checked': 20}。完整可执行性 {'verified': 40}；安全性质 {'verified': 45, 'falsified': 75}，保存 75 项实际反例。每条数据均保留全部原始目标。
+
+支持边界：仅显式 active Dolev-Yao、签名、受支持的线性/持久状态、repeatable 签名注册及 any_time 签名私钥泄露。after_commit、MAC、DH、加密、初始状态等仍需各自的独立语义支持；不会仅因编译器能够生成代码而放行。
+
+训练准入按用户直接指令免除人工审核前置条件，human_reviewed=false；严格旧门槛数仍为 0，不宣称人工审核或生产验收。实际数据以 JSONL 和本报告计数为准。source-target 对应与真实 Lean 检查的范围不是自然语言理解正确性或完整 Tamarin 元理论证明。
+
+分组：20 个粗结构组，2 个开发来源组；均已查看/调试，只用于训练/开发，不产生独立测试结论。RAG 条件：{'rag:normal': 28, 'rag:controlled_redundancy': 8, 'rag:controlled_empty': 4}。沿用冻结宿主检索与完整参考裁减，输入仅含两份计划和 RAG；审计字段不入模型输入。
+
+长度统计（实际固定 Qwen tokenizer）：
+{
+  "input_tokens": {
+    "min": 1585,
+    "median": 12000,
+    "p95": 12281,
+    "max": 12281
+  },
+  "answer_tokens": {
+    "min": 810,
+    "median": 1555,
+    "p95": 1800,
+    "max": 1804
+  },
+  "total_tokens": {
+    "min": 2407,
+    "median": 12932,
+    "p95": 13940,
+    "max": 13992
+  },
+  "rag_incremental_tokens": {
+    "min": 0,
+    "median": 9575,
+    "p95": 10473,
+    "max": 10473
+  },
+  "whole_reference_omissions": 194
+}
+
+训练准备：总长度上限仍按 16384 准备，不能截断计划、目标或答案。4090 的建议起点为 4-bit NF4、bf16、micro_batch=1、gradient_checkpointing、LoRA rank=8、gradient accumulation；16384 长序列显存必须先做实际单步测量，OOM 时先减少完整参考单元并重新导出边界。当前服务器只读确认是 RTX 5090，不能据此声称 4090 已实测通过。当前未启动本轮 GPU 训练。
+
+单消息原型：另存 v1 拒绝记录与 v2 四种计划尝试。v2 两条线性队列原型通过 schema/独立检查及真实 Lean，但未执行 Tamarin、未构建 RAG，尚无完整资格；两条持久队列因接收实例跨步绑定不支持而 pending。它们不计入 593 条完整候选或正式训练数。
+
+剩余工作：扩展 MAC/DH/加密/密钥更新等支持并建立逐族映射；修正真正单消息协议覆盖；按来源和结构先分区再扩增；逐批执行真实工具检查。全部 24×500 合格内容收集冻结后，由“架构”对话从固定 Qwen2.5-Coder-7B-Instruct 基座训练新适配器，保留 loss/学习率/步数/资源记录及原始曲线。已有 V7 适配器及其他实验不覆盖。
+
+评测入口：本目录 tools/evaluate.py，数据使用本目录 evaluation-bundle/。已准备 40 对（80 个）有/无 RAG 输入；要求同一样本、相同模型和相同生成配置成对提交，编译器参考单列。4 项评测回归通过，其中模拟工具结果仅用于单元测试，不能当作协议证明。任意 exists-trace 不会被当作完整可执行性。当前 model_calls=0，不存在本轮模型效果结论。

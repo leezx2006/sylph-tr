@@ -1,0 +1,21 @@
+当前 PUF 批次已收尾：1 条完整候选，未并入探索训练库，正式准入 0。本批包含作者弱 PUF 模型的全部 12 条规则、三个原始安全目标和原始登记顺序限制；额外 Equality 只实现输入、状态及哈希的同值约束。两个泄露接口均保留，完整诚实见证覆盖十个必要步骤且排除两种泄露。不代表强 PUF、噪声 PUF或整个协议族已经完成。
+
+产物：delivery-v4/request.json 保存当前 v3 需求与完整动作计划；target.spthy 是完整编译器参考代码；candidate_pairs.jsonl 是单条候选 messages。train.jsonl、validation.jsonl、test.jsonl 均为空，pending_samples.jsonl 如实记录未完成项。原始需求、来源和结果不放入模型输入。
+
+核验：独立检查器禁用生成入口及目标模板后，实际九个 Eq 统一、状态事实视图和双射变量对应使全部 12 个规则多重集、3 个原始公式及原限制对应。它是有限局部核对，不是全轨迹定理。实际 8 个源/目标成对场景、112 次规则执行通过，包含三次完整诚实执行（含服务端与设备身份相同）、三种错包拒绝、两种可执行泄露。Python 有限执行不冒充 Tamarin。
+
+回归：最终混合 324 passed、56 subtests；现有受影响检查 217 passed、3 subtests。导入源均绑定本私有 runtime，没有把公共源码测试计为新分支成功。早期失败和错误运行时导入已保留。另复现并修复父分支对非 PUF 旧环境 semantic_relations=None 的崩溃。未删除断言、skip 或 xfail。没有运行全仓库测试。
+
+RAG：实际宿主 atomic_only 检索，由两份计划构造查询，冻结完整候选、排序、选择、预算及原子语料。正常 8 条，受控冗余 9 条，受控空 0 条。它们是同一条计划的三种条件，不计三条样本；原子参考未覆盖完整 PUF 机制的局限如实保留。没有从目标代码构造查询，没有截断计划、目标或答案。
+
+真实 Qwen2.5-Coder-7B-Instruct tokenizer：正常输入 7970、RAG 增量 2821、答案 2265、总计 10235 tokens；空 RAG 总计 7414；受控冗余总计 10597。assistant-only 边界已实测。模型权重、训练、服务器和新 native 调用均为 0。针对 4090，若以后获准实验，可先测 4-bit QLoRA、bf16、microbatch=1、梯度检查点、rank=16、最大序列 16384；显存和速度未实测，不能保证足够。
+
+严格限制：新目标 Tamarin 解析、良构、完整可执行性和三个性质均 not_checked。真实内核支持检查为 unsupported（公有名动态选择/私有 PUF/多状态等缺少源目标轨迹定理），实际 Lean 调用 0。新的语义复核未完成，human_reviewed=false。原始源过去的证明结果不转移为新目标资格。因此本批不是金标准或正式训练准入。
+
+复现：在 D:\sylph-tr 用 .venv/Scripts/python.exe -X utf8 执行本目录 build_delivery.py --output <新的绝对目录>，会重新执行 schema、编译、独立核对、有限执行、实际 RAG、tokenizer 和内核支持检查，禁止网络、模型和 native。已经在独立目录重建一次，11 个关键文件逐字一致，复制不增加样本。reproduce_runtime.py --output <新的绝对目录> 用冻结父快照和本轮文件重建私有运行时。早期准备/扩展脚本是历史尝试，复现以这两个入口和最终 manifest 为准。
+
+后续评测入口 evaluate_full_puf.py 接收同模型同配置、同样本的 with_rag/without_rag 结果与提示词摘要；准备的 evaluation_inputs.jsonl 不包含原始需求审计字段。仅实际运行过编译器参考 smoke，真实模型评测 0。原始命名视图之外的合法代码编码可能 unsupported；未取得新绑定的原生验证时，完整可执行性和安全性质指标不能报成功。
+
+来源 secgroup/PUF-model，提交 d91eda01515eade83e2a68cf38297ec594bc8c92。MIT 原作者 2020 secgroup@unive 版权及许可保存在 delivery-v4/SOURCE_LICENSE.txt。原始来源、所有历史实验和公共源码均保留。
+
+已核实人类在“架构”对话要求“收集完当前协议族就可以停止了”。本方只完成本批收尾，不再新开族或扩容。后来的“把ikev2全计入”授权另由 IKEv2 独立探索准入记录处理，没有外推为 PUF 准入或正式验收。完整 24×500 正式目标尚未实现。

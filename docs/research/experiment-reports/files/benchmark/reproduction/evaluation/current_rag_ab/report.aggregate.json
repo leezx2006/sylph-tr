@@ -1,0 +1,77 @@
+{
+  "aggregates": {
+    "baseline": {
+      "n": 51,
+      "statuses": {
+        "parse_error": 40,
+        "wellformed_error": 5,
+        "analyzed": 2,
+        "generation_error": 4
+      },
+      "generation_success": 0.9215686274509803,
+      "parser_accepted_or_timed_out": 0.13725490196078433,
+      "strict_analyzed": 0.0392156862745098,
+      "verified_exists_trace": 0.0196078431372549,
+      "total_lemma_results": 5,
+      "verified_lemmas": 3
+    },
+    "rag": {
+      "n": 51,
+      "statuses": {
+        "wellformed_error": 19,
+        "timeout": 4,
+        "parse_error": 21,
+        "generation_error": 5,
+        "analyzed": 2
+      },
+      "generation_success": 0.9019607843137255,
+      "parser_accepted_or_timed_out": 0.49019607843137253,
+      "strict_analyzed": 0.0392156862745098,
+      "verified_exists_trace": 0.0196078431372549,
+      "total_lemma_results": 8,
+      "verified_lemmas": 1
+    }
+  },
+  "paired_effects": {
+    "generation_success": {
+      "mean_difference": -0.0196078431372549,
+      "bootstrap_95_ci": [
+        -0.13725490196078433,
+        0.09803921568627451
+      ],
+      "rag_only_successes": 4,
+      "baseline_only_successes": 5,
+      "mcnemar_exact_two_sided_p": 1.0
+    },
+    "parser_accepted_or_timed_out": {
+      "mean_difference": 0.35294117647058826,
+      "bootstrap_95_ci": [
+        0.17647058823529413,
+        0.5294117647058824
+      ],
+      "rag_only_successes": 22,
+      "baseline_only_successes": 4,
+      "mcnemar_exact_two_sided_p": 0.0005335211753845215
+    },
+    "strict_analyzed": {
+      "mean_difference": 0.0,
+      "bootstrap_95_ci": [
+        -0.0784313725490196,
+        0.0784313725490196
+      ],
+      "rag_only_successes": 2,
+      "baseline_only_successes": 2,
+      "mcnemar_exact_two_sided_p": 1.0
+    },
+    "verified_exists_trace": {
+      "mean_difference": 0.0,
+      "bootstrap_95_ci": [
+        -0.058823529411764705,
+        0.058823529411764705
+      ],
+      "rag_only_successes": 1,
+      "baseline_only_successes": 1,
+      "mcnemar_exact_two_sided_p": 1.0
+    }
+  }
+}

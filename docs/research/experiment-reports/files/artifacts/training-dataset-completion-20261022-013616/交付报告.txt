@@ -1,0 +1,52 @@
+Nonce来源专项与训练配对交付
+
+本轮实际新增6条完整探索训练样本；正式工具合格新增0，完整原协议家族配额新增0。
+文件：curated-nonce-source-misuse-v1/exploratory-candidates.jsonl。
+所有新增行 human_reviewed=false，助手筛选可用于隔离探索训练；未获得真实工具/完整原协议资格。
+仍未完成双方12000、我方12族各500。逐族当前正式资格及缺口见family-gap-dashboard.json：当前明确原协议配额均0、各缺500；4231是原有相关开发行，不冒充原协议资格。
+v31已实际合并9041；channel4待接收、本轮nonce6待接收，不提前把等待项计入全局指针。
+
+本轮6条覆盖：发起者或响应者nonce，分别公开输出、一次双份误生成、一次持久复用。
+保留完整三消息交换、所有构造/解密/比较、两方状态、两项认证目标、四项nonce保密目标和两把私钥的无限时泄露能力。
+每例保存英文来源、v3需求、全部动作计划、实际RAG、完整代码、源码身份、有限独立检查和失败变体。
+这不是复制改名，也未靠更换序列格式增加计数；既有字段排列、角色重命名和辅助目录没有在本批扩展。
+
+为何修改、如何修改：
+1. before/：六例的nonce_pool来源全部被旧合同拒绝。原始NSL/ISO有独立的GenNonce/误生成资源，不能静默改为每次诚实动作内部Fr。
+2. 私有合同加入sylph-tr.nonce-source/1.0：只接受单一Nonce字段、显式拥有者、nonce_pool来源、非initial外部资源、明确fresh/fresh_and_duplicate_once/persistent_once与public_output。
+3. 继续使用现有consume_state/read_persistent_state表达获取资源；普通诚实控制状态和nonce资源分别保留。环境规则是唯一资源producer，不能用诚实create或fresh_value代替。
+4. 投影增加nonce_pool_inputs，真实lowering从NoncePool事实取值；知识和局部绑定来源是线性/持久资源，不宣称每次读取产生fresh值。
+5. duplicate_once同时保留普通fresh供应和一次两份同值供应；persistent_once只生成一次持久资源；公开供应真实Out所生成nonce。相应一次性限制来自冻结源策略，不为使安全目标通过额外添加限制。
+6. 状态生命周期、scope及资源metadata显式关联外部producer，普通状态线性约束未放松。schema、导入、动作和直接DSL均核对来源与字段身份。
+7. profile.nonce_source及environment_nonce_source.concrete_refinement_unproved继续阻断，无证明资格提升。
+私有运行时552文件，改/增10个文件；公共src的451份Python、所有父快照、已有Adapter与loss均未修改。
+
+实际证据：
+- after-v1为未完成投影支持的失败；after-v2为首版实际编译。交付前纠正沿用父英文描述的“每次fresh”说法，after-v3全部重新展开、编译和独立核验。
+- 六例完整源动作/目标规则、构造项及所有七个目标公式（执行性+六安全目标）通过有限检查；禁止目标生成器的独立回放也通过。
+- original-generator-check.json：六个源生成器投影逐事实与项核对一致，四个原一次性限制核对一致。只在检查副本文本中将合法-->和@i拼写规范为限定读取器支持的形式，未修改原始模型。
+- targeted-attempt1有1项调用测试未选旧比较型例外开关导致更早阻断；补齐明确开关后33项通过，未删除任何负例。两份实际资源多重集见证检查两份线性副本最多消费两次、持久资源可重复读取，不冒充完整协议执行性。
+- affected-regression-attempt2本轮重跑父288+新33，共321通过，27.41秒；所有sylph_tr导入在本私有快照。
+- 本批68份实际错误代码全部拒绝，包括漏供应、公开网络代替资源、持久/线性错误、移除公开输出、单份代替双份、无限误生成、错误密钥/比较、目标弱化和添加restriction。
+- 48份工件绑定、12个有无RAG评测输入完整核对。六次正常实际检索，真实本地tokenizer最大总长14765，收集44.56199999999808秒；需求/动作/答案均未截断。与冻结v31实际9041及待接收channel4统一去重，无重复。
+
+能力与限制：
+独立检查是闭合构造项、全规则和全公式对应；不是自然语言蕴含、完整动态NSL/ISO等价或官方Tamarin轨迹定理。
+这六例是冻结范围内的完整三飞行开发变体，不能抵扣完整原协议每族500；原动态公钥注册、运行时身份及精确nonce对唯一性目标仍未映射。
+ISO仍需完整三步原模型配对、零元方向构造子、按运行时身份的泄露例外；联合跨池同值误生成也不在本版范围内。
+公开nonce或nonce复用可能破坏安全目标，原目标未删除；未经真实协议工具核验，不宣布安全或攻击结果。
+
+真实工具准备与用户决定：
+native-inputs/冻结私有fresh nonce对照与nonce公开变体；两次静态+十四次性质，单任务、N1、4GiB、最多1200秒；脚本、输入和约1.98MB本地传递包已就绪，dry-run协议调用0。
+只读本机探针确认Tamarin1.12.0/摘要9d3fcbaa65aeea244cff5b8074338d129427161cc8b02e5aee72d30ee072acc9，Maude3.2.1；未确认其是未经修改的官方构建。
+实际内存限制探针失败：unsupported memory enforcement: guest hard address-space limit was not demonstrated。不能把二进制可运行说成受限证明环境可用。
+本轮有工具版本/身份及内存只读探针，真实协议Tamarin调用0、Lean调用0、模型调用0、训练0、服务器操作0。
+用户明确选择“先继续离线扩容”，随后要求12000条全部收齐核对后再交微调端。准备包未上传，真实验证未执行，也不进行系统转换或训练。
+
+精确复现（从仓库根目录）：
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-013616/verify_sealed.py
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-013616/verify_delivery.py
+& artifacts/training-dataset-completion-20261022-013616/run_private_regression.ps1 -OutputDirectory D:\sylph-tr\.local\regression-runs\NEW-NONCE-RUN
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-013616/run_native_plan.py
+写入型重建：collect_nonce_pools.py --output artifacts/NEW-NONCE-COLLECTION；所有输入与运行时先核验摘要。原始冻结目录不覆写。
+剩余任务按原协议缺口继续推进，未完成目标不标为完成。

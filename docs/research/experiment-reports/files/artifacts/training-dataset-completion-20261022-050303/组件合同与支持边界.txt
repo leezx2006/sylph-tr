@@ -1,0 +1,12 @@
+动态非对称公钥注册组件合同与本轮边界
+
+源字段为当前v3的public_key_registries，版本sylph-tr.public-key-registry/1.0。每行显式声明registry_id、key_pair_ids、principal_source=arbitrary_public_names、registration=repeatable和disclosure。最多16个注册库、每库16个不重复已有加密键对句柄，标识符最多128字符。句柄与角色标签不是运行时主体，也不表示每主体只有一把密钥。
+源完整schema先验证；已有非对称加密句柄必须registered、repeatable并保持同一声明的接收角色模板。不能混入签名/MAC/AEAD句柄。disclosure=per_identity_any_time时，每个私钥句柄都必须有显式any_time、无目标限制的既有泄露能力；none则不能保留这些能力。加密ID与私钥ID别名按实际源声明解析，不重复计能力。未提供新字段时不改变已有行为。
+需求展开保存完整声明，为4个公私钥句柄分别保存registry_id/registry_handle。环境导入重新核对全部成员、双向配对、初始化、信任来源和威胁能力，不能只删除声明、标记或改成另一库。完整重写输入仍必须由外层冻结需求/候选身份检查约束，标记不是不可伪造凭据。
+
+canonical组件：Fr产生新私钥；任意公开主体写入两个持久的owner/private、owner/pk(private)关系，并只发布公钥。没有唯一性、先验角色注册、身份不等、会话完成或额外restriction。泄露从实际owner/key关系读取，事件只记录该owner，Out必须为同一key。此处复用现有tamarin_ast渲染器；组件无协议动作、无安全引理，不是一条平行的完整生成工作流。
+独立检查器读取实际模型，不读取生成器的units或passed，重新解析所有规则并检查单一theory/begin/end、实际代数、fresh来源、关系持久性、原公私钥对应与泄露绑定。源计划、模型、检查器、解析器、验证器和编译/渲染身份均绑定；哈希一致本身不授予证明资格。
+原型实际出现过“中间end/begin后仍把两条局部正确规则当完整组件”的误接受，checker-defect-before.*保存输入和结果；现有1.1检查器明确拒绝。不能把宿主表面检查称为官方Tamarin解析或Lean证明。
+
+本轮未完成动态动作绑定。实际compile/project/elaborate三个动作入口统一以plan.registry_action_bindings_unimplemented阻断；不把旧固定Alice/Bob动作继续接到新注册库。即使调用方只移除typed环境normalized中的声明，键身份标记也会保持阻断。source桥为profile.public_key_registry，策略保留public_key_registry.concrete_refinement_unproved。不存在最终严格接受或完整原协议资格。
+与两个实际原始NSL源码只连接Register_pk、Reveal_ltk两条规则；其余I_1、R_1、I_2、R_2、Secrecy_claim和全部4个目标继续列为未连接，不删除或改写。下一步必须在现有动作IR/DSL中表达主体参数、按实际收到身份查公钥、state身份传输与独立Secret声明，而非把组件模型当完整协议标签。

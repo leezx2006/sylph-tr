@@ -1,0 +1,3355 @@
+{
+  "scope": "read-only source/structure/compiler/finite-source audit; no final acceptance bypass demonstrated",
+  "state_acl": {
+    "canonical_environment": "passed",
+    "compilation": "passed",
+    "finite_source_gate": {
+      "status": "passed"
+    },
+    "units": [
+      {
+        "kind": "rule",
+        "name": "SetupLtk_AliceAuthenticationSigningPrivateKey",
+        "let_bindings": [],
+        "premises": [
+          {
+            "name": "Fr",
+            "arguments": [
+              "~ltk_AliceAuthenticationSigningPrivateKey"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Registered_AliceAuthenticationSigningPrivateKey",
+            "arguments": [
+              "'Alice'"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Ltk_AliceAuthenticationSigningPrivateKey",
+            "arguments": [
+              "'Alice'",
+              "~ltk_AliceAuthenticationSigningPrivateKey"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "Pk_AliceAuthenticationSigningPrivateKey",
+            "arguments": [
+              "'Alice'",
+              "pk(~ltk_AliceAuthenticationSigningPrivateKey)"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "Out",
+            "arguments": [
+              "pk(~ltk_AliceAuthenticationSigningPrivateKey)"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "Step_BobChallenge",
+        "let_bindings": [],
+        "premises": [
+          {
+            "name": "Fr",
+            "arguments": [
+              "~challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_HostStepReached_BobChallenge",
+            "arguments": [
+              "~challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Out",
+            "arguments": [
+              "~challenge"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "State_PendingChallenge",
+            "arguments": [
+              "'Bob'",
+              "~challenge"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "Step_AliceResponse",
+        "let_bindings": [
+          {
+            "name": "auth_transcript",
+            "term": "<'alice_id', 'bob_id', challenge>"
+          },
+          {
+            "name": "alice_signature",
+            "term": "sign(auth_transcript, ltk_AliceAuthenticationSigningPrivateKey)"
+          }
+        ],
+        "premises": [
+          {
+            "name": "Ltk_AliceAuthenticationSigningPrivateKey",
+            "arguments": [
+              "'Alice'",
+              "ltk_AliceAuthenticationSigningPrivateKey"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "In",
+            "arguments": [
+              "challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_InjectiveAgreementRunning",
+            "arguments": [
+              "'alice_id'",
+              "'bob_id'",
+              "challenge",
+              "auth_transcript"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Event_HostStepReached_AliceResponse",
+            "arguments": [
+              "alice_signature",
+              "challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Out",
+            "arguments": [
+              "<'alice_id', alice_signature>"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "Step_BobAccept",
+        "let_bindings": [
+          {
+            "name": "auth_transcript",
+            "term": "<'alice_id', 'bob_id', challenge>"
+          },
+          {
+            "name": "verified_auth",
+            "term": "verify(alice_signature, auth_transcript, pk_AliceAuthenticationSigningPrivateKey)"
+          }
+        ],
+        "premises": [
+          {
+            "name": "Pk_AliceAuthenticationSigningPrivateKey",
+            "arguments": [
+              "'Alice'",
+              "pk_AliceAuthenticationSigningPrivateKey"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "State_PendingChallenge",
+            "arguments": [
+              "'Bob'",
+              "challenge"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "In",
+            "arguments": [
+              "<'alice_id', alice_signature>"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_InjectiveAgreementCommit",
+            "arguments": [
+              "'alice_id'",
+              "'bob_id'",
+              "challenge",
+              "auth_transcript"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Event_HostStepReached_BobAccept",
+            "arguments": [
+              "alice_signature",
+              "challenge"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Eq",
+            "arguments": [
+              "verified_auth",
+              "true"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": []
+      },
+      {
+        "kind": "restriction",
+        "name": "Equality",
+        "formula": {
+          "kind": "quantifier",
+          "quantifier": "all",
+          "variables": [
+            {
+              "name": "x",
+              "sort": "message"
+            },
+            {
+              "name": "y",
+              "sort": "message"
+            },
+            {
+              "name": "i",
+              "sort": "time"
+            }
+          ],
+          "body": {
+            "kind": "implies",
+            "left": {
+              "kind": "action",
+              "fact": {
+                "name": "Eq",
+                "arguments": [
+                  "x",
+                  "y"
+                ],
+                "persistent": false
+              },
+              "timepoint": "#i"
+            },
+            "right": {
+              "kind": "equality",
+              "left": "x",
+              "right": "y",
+              "operator": "="
+            }
+          }
+        }
+      },
+      {
+        "kind": "lemma",
+        "name": "HostDerivedExecutability",
+        "trace_quantifier": "exists-trace",
+        "attributes": [],
+        "formula": {
+          "kind": "quantifier",
+          "quantifier": "exists",
+          "variables": [
+            {
+              "name": "challenge",
+              "sort": "message"
+            },
+            {
+              "name": "alice_signature",
+              "sort": "message"
+            },
+            {
+              "name": "i",
+              "sort": "time"
+            },
+            {
+              "name": "j",
+              "sort": "time"
+            },
+            {
+              "name": "k",
+              "sort": "time"
+            }
+          ],
+          "body": {
+            "kind": "and",
+            "operands": [
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_BobChallenge",
+                  "arguments": [
+                    "challenge"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#i"
+              },
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_AliceResponse",
+                  "arguments": [
+                    "alice_signature",
+                    "challenge"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#j"
+              },
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_BobAccept",
+                  "arguments": [
+                    "alice_signature",
+                    "challenge"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#k"
+              },
+              {
+                "kind": "order",
+                "left": "#i",
+                "right": "#j",
+                "operator": "<"
+              },
+              {
+                "kind": "order",
+                "left": "#j",
+                "right": "#k",
+                "operator": "<"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "lemma",
+        "name": "InjectiveAgreement",
+        "trace_quantifier": "all-traces",
+        "attributes": [],
+        "formula": {
+          "kind": "quantifier",
+          "quantifier": "all",
+          "variables": [
+            {
+              "name": "challenge",
+              "sort": "message"
+            },
+            {
+              "name": "auth_transcript",
+              "sort": "message"
+            },
+            {
+              "name": "j",
+              "sort": "time"
+            }
+          ],
+          "body": {
+            "kind": "implies",
+            "left": {
+              "kind": "action",
+              "fact": {
+                "name": "Event_InjectiveAgreementCommit",
+                "arguments": [
+                  "'alice_id'",
+                  "'bob_id'",
+                  "challenge",
+                  "auth_transcript"
+                ],
+                "persistent": false
+              },
+              "timepoint": "#j"
+            },
+            "right": {
+              "kind": "quantifier",
+              "quantifier": "exists",
+              "variables": [
+                {
+                  "name": "i",
+                  "sort": "time"
+                }
+              ],
+              "body": {
+                "kind": "and",
+                "operands": [
+                  {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Event_InjectiveAgreementRunning",
+                      "arguments": [
+                        "'alice_id'",
+                        "'bob_id'",
+                        "challenge",
+                        "auth_transcript"
+                      ],
+                      "persistent": false
+                    },
+                    "timepoint": "#i"
+                  },
+                  {
+                    "kind": "order",
+                    "left": "#i",
+                    "right": "#j",
+                    "operator": "<"
+                  },
+                  {
+                    "kind": "not",
+                    "operand": {
+                      "kind": "quantifier",
+                      "quantifier": "exists",
+                      "variables": [
+                        {
+                          "name": "i2",
+                          "sort": "time"
+                        }
+                      ],
+                      "body": {
+                        "kind": "and",
+                        "operands": [
+                          {
+                            "kind": "action",
+                            "fact": {
+                              "name": "Event_InjectiveAgreementCommit",
+                              "arguments": [
+                                "'alice_id'",
+                                "'bob_id'",
+                                "challenge",
+                                "auth_transcript"
+                              ],
+                              "persistent": false
+                            },
+                            "timepoint": "#i2"
+                          },
+                          {
+                            "kind": "not",
+                            "operand": {
+                              "kind": "equality",
+                              "left": "#j",
+                              "right": "#i2",
+                              "operator": "="
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "declared_state": {
+      "state_id": "PendingChallenge",
+      "owner": "Bob",
+      "access_roles": [
+        "Alice"
+      ],
+      "lifecycle": "linear",
+      "initial": false,
+      "fields": [
+        "challenge"
+      ]
+    },
+    "expanded_state": {
+      "id": "PendingChallenge",
+      "owner": "Bob",
+      "access_roles": [
+        "Alice",
+        "Bob"
+      ],
+      "persistent": false,
+      "initial": false,
+      "fields": [
+        "challenge"
+      ]
+    }
+  },
+  "initial_state": {
+    "received": {
+      "canonical_environment": "passed",
+      "compilation": "passed",
+      "finite_source_gate": {
+        "status": "unsupported",
+        "code": "profile.construct",
+        "message": "initial knowledge/state, persistent state, or extended crypto/goal requires a separate profile"
+      },
+      "units": [
+        {
+          "kind": "rule",
+          "name": "SetupLtk_alice_sk",
+          "let_bindings": [],
+          "premises": [
+            {
+              "name": "Fr",
+              "arguments": [
+                "~ltk_alice_sk"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [
+            {
+              "name": "Registered_alice_sk",
+              "arguments": [
+                "'Alice'"
+              ],
+              "persistent": false
+            }
+          ],
+          "conclusions": [
+            {
+              "name": "Ltk_alice_sk",
+              "arguments": [
+                "'Alice'",
+                "~ltk_alice_sk"
+              ],
+              "persistent": true
+            },
+            {
+              "name": "Pk_alice_sk",
+              "arguments": [
+                "'Alice'",
+                "pk(~ltk_alice_sk)"
+              ],
+              "persistent": true
+            },
+            {
+              "name": "Out",
+              "arguments": [
+                "pk(~ltk_alice_sk)"
+              ],
+              "persistent": false
+            }
+          ]
+        },
+        {
+          "kind": "rule",
+          "name": "SetupState_SeedCache",
+          "let_bindings": [],
+          "premises": [
+            {
+              "name": "Fr",
+              "arguments": [
+                "~received_seed"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [
+            {
+              "name": "Initialized_SeedCache",
+              "arguments": [
+                "'Alice'"
+              ],
+              "persistent": false
+            }
+          ],
+          "conclusions": [
+            {
+              "name": "State_SeedCache",
+              "arguments": [
+                "'Alice'",
+                "~received_seed"
+              ],
+              "persistent": false
+            }
+          ]
+        },
+        {
+          "kind": "restriction",
+          "name": "UniqueInitialization_SeedCache",
+          "formula": {
+            "kind": "quantifier",
+            "quantifier": "all",
+            "variables": [
+              {
+                "name": "owner0",
+                "sort": "message"
+              },
+              {
+                "name": "i",
+                "sort": "time"
+              },
+              {
+                "name": "j",
+                "sort": "time"
+              }
+            ],
+            "body": {
+              "kind": "implies",
+              "left": {
+                "kind": "and",
+                "operands": [
+                  {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Initialized_SeedCache",
+                      "arguments": [
+                        "owner0"
+                      ],
+                      "persistent": false
+                    },
+                    "timepoint": "#i"
+                  },
+                  {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Initialized_SeedCache",
+                      "arguments": [
+                        "owner0"
+                      ],
+                      "persistent": false
+                    },
+                    "timepoint": "#j"
+                  }
+                ]
+              },
+              "right": {
+                "kind": "equality",
+                "left": "#i",
+                "right": "#j",
+                "operator": "="
+              }
+            }
+          }
+        },
+        {
+          "kind": "rule",
+          "name": "Step_BobChallenge",
+          "let_bindings": [],
+          "premises": [
+            {
+              "name": "Fr",
+              "arguments": [
+                "~challenge"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [
+            {
+              "name": "Event_HostStepReached_BobChallenge",
+              "arguments": [
+                "~challenge"
+              ],
+              "persistent": false
+            }
+          ],
+          "conclusions": [
+            {
+              "name": "Out",
+              "arguments": [
+                "~challenge"
+              ],
+              "persistent": false
+            },
+            {
+              "name": "State_PendingChallenge",
+              "arguments": [
+                "'Bob'",
+                "~challenge"
+              ],
+              "persistent": false
+            }
+          ]
+        },
+        {
+          "kind": "rule",
+          "name": "Step_AliceResponse",
+          "let_bindings": [
+            {
+              "name": "auth_transcript",
+              "term": "<'alice_id', 'bob_id', challenge>"
+            },
+            {
+              "name": "alice_signature",
+              "term": "sign(auth_transcript, ltk_alice_sk)"
+            }
+          ],
+          "premises": [
+            {
+              "name": "Ltk_alice_sk",
+              "arguments": [
+                "'Alice'",
+                "ltk_alice_sk"
+              ],
+              "persistent": true
+            },
+            {
+              "name": "In",
+              "arguments": [
+                "challenge"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [
+            {
+              "name": "Event_AliceRunning",
+              "arguments": [
+                "'alice_id'",
+                "'bob_id'",
+                "challenge",
+                "auth_transcript"
+              ],
+              "persistent": false
+            },
+            {
+              "name": "Event_HostStepReached_AliceResponse",
+              "arguments": [
+                "alice_signature",
+                "challenge"
+              ],
+              "persistent": false
+            }
+          ],
+          "conclusions": [
+            {
+              "name": "Out",
+              "arguments": [
+                "alice_signature"
+              ],
+              "persistent": false
+            }
+          ]
+        },
+        {
+          "kind": "rule",
+          "name": "Step_BobAccept",
+          "let_bindings": [
+            {
+              "name": "auth_transcript",
+              "term": "<'alice_id', 'bob_id', challenge>"
+            },
+            {
+              "name": "verified_auth",
+              "term": "verify(alice_signature, auth_transcript, pk_alice_sk)"
+            }
+          ],
+          "premises": [
+            {
+              "name": "Pk_alice_sk",
+              "arguments": [
+                "'Alice'",
+                "pk_alice_sk"
+              ],
+              "persistent": true
+            },
+            {
+              "name": "State_PendingChallenge",
+              "arguments": [
+                "'Bob'",
+                "challenge"
+              ],
+              "persistent": false
+            },
+            {
+              "name": "In",
+              "arguments": [
+                "alice_signature"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [
+            {
+              "name": "Event_BobCommit",
+              "arguments": [
+                "'alice_id'",
+                "'bob_id'",
+                "challenge",
+                "auth_transcript"
+              ],
+              "persistent": false
+            },
+            {
+              "name": "Event_HostStepReached_BobAccept",
+              "arguments": [
+                "alice_signature",
+                "challenge"
+              ],
+              "persistent": false
+            },
+            {
+              "name": "Eq",
+              "arguments": [
+                "verified_auth",
+                "true"
+              ],
+              "persistent": false
+            }
+          ],
+          "conclusions": []
+        },
+        {
+          "kind": "rule",
+          "name": "Step_ReadSeedCache",
+          "let_bindings": [],
+          "premises": [
+            {
+              "name": "State_SeedCache",
+              "arguments": [
+                "'Alice'",
+                "received_seed"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [
+            {
+              "name": "Event_HostStepReached_ReadSeedCache",
+              "arguments": [],
+              "persistent": false
+            }
+          ],
+          "conclusions": []
+        },
+        {
+          "kind": "restriction",
+          "name": "Equality",
+          "formula": {
+            "kind": "quantifier",
+            "quantifier": "all",
+            "variables": [
+              {
+                "name": "x",
+                "sort": "message"
+              },
+              {
+                "name": "y",
+                "sort": "message"
+              },
+              {
+                "name": "i",
+                "sort": "time"
+              }
+            ],
+            "body": {
+              "kind": "implies",
+              "left": {
+                "kind": "action",
+                "fact": {
+                  "name": "Eq",
+                  "arguments": [
+                    "x",
+                    "y"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#i"
+              },
+              "right": {
+                "kind": "equality",
+                "left": "x",
+                "right": "y",
+                "operator": "="
+              }
+            }
+          }
+        },
+        {
+          "kind": "lemma",
+          "name": "HostDerivedExecutability",
+          "trace_quantifier": "exists-trace",
+          "attributes": [],
+          "formula": {
+            "kind": "quantifier",
+            "quantifier": "exists",
+            "variables": [
+              {
+                "name": "challenge",
+                "sort": "message"
+              },
+              {
+                "name": "alice_signature",
+                "sort": "message"
+              },
+              {
+                "name": "i",
+                "sort": "time"
+              },
+              {
+                "name": "j",
+                "sort": "time"
+              },
+              {
+                "name": "k",
+                "sort": "time"
+              },
+              {
+                "name": "l",
+                "sort": "time"
+              }
+            ],
+            "body": {
+              "kind": "and",
+              "operands": [
+                {
+                  "kind": "action",
+                  "fact": {
+                    "name": "Event_HostStepReached_BobChallenge",
+                    "arguments": [
+                      "challenge"
+                    ],
+                    "persistent": false
+                  },
+                  "timepoint": "#i"
+                },
+                {
+                  "kind": "action",
+                  "fact": {
+                    "name": "Event_HostStepReached_AliceResponse",
+                    "arguments": [
+                      "alice_signature",
+                      "challenge"
+                    ],
+                    "persistent": false
+                  },
+                  "timepoint": "#j"
+                },
+                {
+                  "kind": "action",
+                  "fact": {
+                    "name": "Event_HostStepReached_BobAccept",
+                    "arguments": [
+                      "alice_signature",
+                      "challenge"
+                    ],
+                    "persistent": false
+                  },
+                  "timepoint": "#k"
+                },
+                {
+                  "kind": "action",
+                  "fact": {
+                    "name": "Event_HostStepReached_ReadSeedCache",
+                    "arguments": [],
+                    "persistent": false
+                  },
+                  "timepoint": "#l"
+                },
+                {
+                  "kind": "order",
+                  "left": "#i",
+                  "right": "#j",
+                  "operator": "<"
+                },
+                {
+                  "kind": "order",
+                  "left": "#j",
+                  "right": "#k",
+                  "operator": "<"
+                },
+                {
+                  "kind": "order",
+                  "left": "#k",
+                  "right": "#l",
+                  "operator": "<"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "lemma",
+          "name": "InjectiveAgreement",
+          "trace_quantifier": "all-traces",
+          "attributes": [],
+          "formula": {
+            "kind": "quantifier",
+            "quantifier": "all",
+            "variables": [
+              {
+                "name": "challenge",
+                "sort": "message"
+              },
+              {
+                "name": "auth_transcript",
+                "sort": "message"
+              },
+              {
+                "name": "j",
+                "sort": "time"
+              }
+            ],
+            "body": {
+              "kind": "implies",
+              "left": {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_BobCommit",
+                  "arguments": [
+                    "'alice_id'",
+                    "'bob_id'",
+                    "challenge",
+                    "auth_transcript"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#j"
+              },
+              "right": {
+                "kind": "quantifier",
+                "quantifier": "exists",
+                "variables": [
+                  {
+                    "name": "i",
+                    "sort": "time"
+                  }
+                ],
+                "body": {
+                  "kind": "and",
+                  "operands": [
+                    {
+                      "kind": "action",
+                      "fact": {
+                        "name": "Event_AliceRunning",
+                        "arguments": [
+                          "'alice_id'",
+                          "'bob_id'",
+                          "challenge",
+                          "auth_transcript"
+                        ],
+                        "persistent": false
+                      },
+                      "timepoint": "#i"
+                    },
+                    {
+                      "kind": "order",
+                      "left": "#i",
+                      "right": "#j",
+                      "operator": "<"
+                    },
+                    {
+                      "kind": "not",
+                      "operand": {
+                        "kind": "quantifier",
+                        "quantifier": "exists",
+                        "variables": [
+                          {
+                            "name": "i2",
+                            "sort": "time"
+                          }
+                        ],
+                        "body": {
+                          "kind": "and",
+                          "operands": [
+                            {
+                              "kind": "action",
+                              "fact": {
+                                "name": "Event_BobCommit",
+                                "arguments": [
+                                  "'alice_id'",
+                                  "'bob_id'",
+                                  "challenge",
+                                  "auth_transcript"
+                                ],
+                                "persistent": false
+                              },
+                              "timepoint": "#i2"
+                            },
+                            {
+                              "kind": "not",
+                              "operand": {
+                                "kind": "equality",
+                                "left": "#j",
+                                "right": "#i2",
+                                "operator": "="
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "declared_value": {
+        "id": "received_seed",
+        "type": {
+          "kind": "Nonce"
+        },
+        "creator": "Alice",
+        "public": false,
+        "source": "received"
+      },
+      "declared_recipe": null
+    },
+    "derived": {
+      "canonical_environment": "passed",
+      "compilation": "passed",
+      "finite_source_gate": {
+        "status": "unsupported",
+        "code": "profile.construct",
+        "message": "initial knowledge/state, persistent state, or extended crypto/goal requires a separate profile"
+      },
+      "units": [
+        {
+          "kind": "rule",
+          "name": "SetupLtk_alice_sk",
+          "let_bindings": [],
+          "premises": [
+            {
+              "name": "Fr",
+              "arguments": [
+                "~ltk_alice_sk"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [
+            {
+              "name": "Registered_alice_sk",
+              "arguments": [
+                "'Alice'"
+              ],
+              "persistent": false
+            }
+          ],
+          "conclusions": [
+            {
+              "name": "Ltk_alice_sk",
+              "arguments": [
+                "'Alice'",
+                "~ltk_alice_sk"
+              ],
+              "persistent": true
+            },
+            {
+              "name": "Pk_alice_sk",
+              "arguments": [
+                "'Alice'",
+                "pk(~ltk_alice_sk)"
+              ],
+              "persistent": true
+            },
+            {
+              "name": "Out",
+              "arguments": [
+                "pk(~ltk_alice_sk)"
+              ],
+              "persistent": false
+            }
+          ]
+        },
+        {
+          "kind": "rule",
+          "name": "SetupState_SeedCache",
+          "let_bindings": [],
+          "premises": [
+            {
+              "name": "Fr",
+              "arguments": [
+                "~auth_transcript"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [
+            {
+              "name": "Initialized_SeedCache",
+              "arguments": [
+                "'Alice'"
+              ],
+              "persistent": false
+            }
+          ],
+          "conclusions": [
+            {
+              "name": "State_SeedCache",
+              "arguments": [
+                "'Alice'",
+                "~auth_transcript"
+              ],
+              "persistent": false
+            }
+          ]
+        },
+        {
+          "kind": "restriction",
+          "name": "UniqueInitialization_SeedCache",
+          "formula": {
+            "kind": "quantifier",
+            "quantifier": "all",
+            "variables": [
+              {
+                "name": "owner0",
+                "sort": "message"
+              },
+              {
+                "name": "i",
+                "sort": "time"
+              },
+              {
+                "name": "j",
+                "sort": "time"
+              }
+            ],
+            "body": {
+              "kind": "implies",
+              "left": {
+                "kind": "and",
+                "operands": [
+                  {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Initialized_SeedCache",
+                      "arguments": [
+                        "owner0"
+                      ],
+                      "persistent": false
+                    },
+                    "timepoint": "#i"
+                  },
+                  {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Initialized_SeedCache",
+                      "arguments": [
+                        "owner0"
+                      ],
+                      "persistent": false
+                    },
+                    "timepoint": "#j"
+                  }
+                ]
+              },
+              "right": {
+                "kind": "equality",
+                "left": "#i",
+                "right": "#j",
+                "operator": "="
+              }
+            }
+          }
+        },
+        {
+          "kind": "rule",
+          "name": "Step_BobChallenge",
+          "let_bindings": [],
+          "premises": [
+            {
+              "name": "Fr",
+              "arguments": [
+                "~challenge"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [
+            {
+              "name": "Event_HostStepReached_BobChallenge",
+              "arguments": [
+                "~challenge"
+              ],
+              "persistent": false
+            }
+          ],
+          "conclusions": [
+            {
+              "name": "Out",
+              "arguments": [
+                "~challenge"
+              ],
+              "persistent": false
+            },
+            {
+              "name": "State_PendingChallenge",
+              "arguments": [
+                "'Bob'",
+                "~challenge"
+              ],
+              "persistent": false
+            }
+          ]
+        },
+        {
+          "kind": "rule",
+          "name": "Step_AliceResponse",
+          "let_bindings": [
+            {
+              "name": "auth_transcript",
+              "term": "<'alice_id', 'bob_id', challenge>"
+            },
+            {
+              "name": "alice_signature",
+              "term": "sign(auth_transcript, ltk_alice_sk)"
+            }
+          ],
+          "premises": [
+            {
+              "name": "Ltk_alice_sk",
+              "arguments": [
+                "'Alice'",
+                "ltk_alice_sk"
+              ],
+              "persistent": true
+            },
+            {
+              "name": "In",
+              "arguments": [
+                "challenge"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [
+            {
+              "name": "Event_AliceRunning",
+              "arguments": [
+                "'alice_id'",
+                "'bob_id'",
+                "challenge",
+                "auth_transcript"
+              ],
+              "persistent": false
+            },
+            {
+              "name": "Event_HostStepReached_AliceResponse",
+              "arguments": [
+                "alice_signature",
+                "challenge"
+              ],
+              "persistent": false
+            }
+          ],
+          "conclusions": [
+            {
+              "name": "Out",
+              "arguments": [
+                "alice_signature"
+              ],
+              "persistent": false
+            }
+          ]
+        },
+        {
+          "kind": "rule",
+          "name": "Step_BobAccept",
+          "let_bindings": [
+            {
+              "name": "auth_transcript",
+              "term": "<'alice_id', 'bob_id', challenge>"
+            },
+            {
+              "name": "verified_auth",
+              "term": "verify(alice_signature, auth_transcript, pk_alice_sk)"
+            }
+          ],
+          "premises": [
+            {
+              "name": "Pk_alice_sk",
+              "arguments": [
+                "'Alice'",
+                "pk_alice_sk"
+              ],
+              "persistent": true
+            },
+            {
+              "name": "State_PendingChallenge",
+              "arguments": [
+                "'Bob'",
+                "challenge"
+              ],
+              "persistent": false
+            },
+            {
+              "name": "In",
+              "arguments": [
+                "alice_signature"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [
+            {
+              "name": "Event_BobCommit",
+              "arguments": [
+                "'alice_id'",
+                "'bob_id'",
+                "challenge",
+                "auth_transcript"
+              ],
+              "persistent": false
+            },
+            {
+              "name": "Event_HostStepReached_BobAccept",
+              "arguments": [
+                "alice_signature",
+                "challenge"
+              ],
+              "persistent": false
+            },
+            {
+              "name": "Eq",
+              "arguments": [
+                "verified_auth",
+                "true"
+              ],
+              "persistent": false
+            }
+          ],
+          "conclusions": []
+        },
+        {
+          "kind": "rule",
+          "name": "Step_ReadSeedCache",
+          "let_bindings": [],
+          "premises": [
+            {
+              "name": "State_SeedCache",
+              "arguments": [
+                "'Alice'",
+                "auth_transcript"
+              ],
+              "persistent": false
+            }
+          ],
+          "actions": [
+            {
+              "name": "Event_HostStepReached_ReadSeedCache",
+              "arguments": [],
+              "persistent": false
+            }
+          ],
+          "conclusions": []
+        },
+        {
+          "kind": "restriction",
+          "name": "Equality",
+          "formula": {
+            "kind": "quantifier",
+            "quantifier": "all",
+            "variables": [
+              {
+                "name": "x",
+                "sort": "message"
+              },
+              {
+                "name": "y",
+                "sort": "message"
+              },
+              {
+                "name": "i",
+                "sort": "time"
+              }
+            ],
+            "body": {
+              "kind": "implies",
+              "left": {
+                "kind": "action",
+                "fact": {
+                  "name": "Eq",
+                  "arguments": [
+                    "x",
+                    "y"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#i"
+              },
+              "right": {
+                "kind": "equality",
+                "left": "x",
+                "right": "y",
+                "operator": "="
+              }
+            }
+          }
+        },
+        {
+          "kind": "lemma",
+          "name": "HostDerivedExecutability",
+          "trace_quantifier": "exists-trace",
+          "attributes": [],
+          "formula": {
+            "kind": "quantifier",
+            "quantifier": "exists",
+            "variables": [
+              {
+                "name": "challenge",
+                "sort": "message"
+              },
+              {
+                "name": "alice_signature",
+                "sort": "message"
+              },
+              {
+                "name": "i",
+                "sort": "time"
+              },
+              {
+                "name": "j",
+                "sort": "time"
+              },
+              {
+                "name": "k",
+                "sort": "time"
+              },
+              {
+                "name": "l",
+                "sort": "time"
+              }
+            ],
+            "body": {
+              "kind": "and",
+              "operands": [
+                {
+                  "kind": "action",
+                  "fact": {
+                    "name": "Event_HostStepReached_BobChallenge",
+                    "arguments": [
+                      "challenge"
+                    ],
+                    "persistent": false
+                  },
+                  "timepoint": "#i"
+                },
+                {
+                  "kind": "action",
+                  "fact": {
+                    "name": "Event_HostStepReached_AliceResponse",
+                    "arguments": [
+                      "alice_signature",
+                      "challenge"
+                    ],
+                    "persistent": false
+                  },
+                  "timepoint": "#j"
+                },
+                {
+                  "kind": "action",
+                  "fact": {
+                    "name": "Event_HostStepReached_BobAccept",
+                    "arguments": [
+                      "alice_signature",
+                      "challenge"
+                    ],
+                    "persistent": false
+                  },
+                  "timepoint": "#k"
+                },
+                {
+                  "kind": "action",
+                  "fact": {
+                    "name": "Event_HostStepReached_ReadSeedCache",
+                    "arguments": [],
+                    "persistent": false
+                  },
+                  "timepoint": "#l"
+                },
+                {
+                  "kind": "order",
+                  "left": "#i",
+                  "right": "#j",
+                  "operator": "<"
+                },
+                {
+                  "kind": "order",
+                  "left": "#j",
+                  "right": "#k",
+                  "operator": "<"
+                },
+                {
+                  "kind": "order",
+                  "left": "#k",
+                  "right": "#l",
+                  "operator": "<"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "lemma",
+          "name": "InjectiveAgreement",
+          "trace_quantifier": "all-traces",
+          "attributes": [],
+          "formula": {
+            "kind": "quantifier",
+            "quantifier": "all",
+            "variables": [
+              {
+                "name": "challenge",
+                "sort": "message"
+              },
+              {
+                "name": "auth_transcript",
+                "sort": "message"
+              },
+              {
+                "name": "j",
+                "sort": "time"
+              }
+            ],
+            "body": {
+              "kind": "implies",
+              "left": {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_BobCommit",
+                  "arguments": [
+                    "'alice_id'",
+                    "'bob_id'",
+                    "challenge",
+                    "auth_transcript"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#j"
+              },
+              "right": {
+                "kind": "quantifier",
+                "quantifier": "exists",
+                "variables": [
+                  {
+                    "name": "i",
+                    "sort": "time"
+                  }
+                ],
+                "body": {
+                  "kind": "and",
+                  "operands": [
+                    {
+                      "kind": "action",
+                      "fact": {
+                        "name": "Event_AliceRunning",
+                        "arguments": [
+                          "'alice_id'",
+                          "'bob_id'",
+                          "challenge",
+                          "auth_transcript"
+                        ],
+                        "persistent": false
+                      },
+                      "timepoint": "#i"
+                    },
+                    {
+                      "kind": "order",
+                      "left": "#i",
+                      "right": "#j",
+                      "operator": "<"
+                    },
+                    {
+                      "kind": "not",
+                      "operand": {
+                        "kind": "quantifier",
+                        "quantifier": "exists",
+                        "variables": [
+                          {
+                            "name": "i2",
+                            "sort": "time"
+                          }
+                        ],
+                        "body": {
+                          "kind": "and",
+                          "operands": [
+                            {
+                              "kind": "action",
+                              "fact": {
+                                "name": "Event_BobCommit",
+                                "arguments": [
+                                  "'alice_id'",
+                                  "'bob_id'",
+                                  "challenge",
+                                  "auth_transcript"
+                                ],
+                                "persistent": false
+                              },
+                              "timepoint": "#i2"
+                            },
+                            {
+                              "kind": "not",
+                              "operand": {
+                                "kind": "equality",
+                                "left": "#j",
+                                "right": "#i2",
+                                "operator": "="
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "declared_value": {
+        "id": "auth_transcript",
+        "type": {
+          "kind": "Transcript"
+        },
+        "creator": null,
+        "public": false,
+        "source": "derived"
+      },
+      "declared_recipe": [
+        "alice_id",
+        "bob_id",
+        "challenge"
+      ]
+    }
+  },
+  "initial_value_instances": {
+    "canonical_environment": "passed",
+    "compilation": "passed",
+    "finite_source_gate": {
+      "status": "unsupported",
+      "code": "profile.construct",
+      "message": "initial knowledge/state, persistent state, or extended crypto/goal requires a separate profile"
+    },
+    "units": [
+      {
+        "kind": "rule",
+        "name": "SetupInitial_initial_seed",
+        "let_bindings": [],
+        "premises": [
+          {
+            "name": "Fr",
+            "arguments": [
+              "~initial_initial_seed"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [],
+        "conclusions": [
+          {
+            "name": "Initial_initial_seed",
+            "arguments": [
+              "'Alice'",
+              "~initial_initial_seed"
+            ],
+            "persistent": true
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "SetupLtk_alice_sk",
+        "let_bindings": [],
+        "premises": [
+          {
+            "name": "Fr",
+            "arguments": [
+              "~ltk_alice_sk"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Registered_alice_sk",
+            "arguments": [
+              "'Alice'"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Ltk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "~ltk_alice_sk"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "Pk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "pk(~ltk_alice_sk)"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "Out",
+            "arguments": [
+              "pk(~ltk_alice_sk)"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "Step_BobChallenge",
+        "let_bindings": [],
+        "premises": [
+          {
+            "name": "Fr",
+            "arguments": [
+              "~challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_HostStepReached_BobChallenge",
+            "arguments": [
+              "~challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Out",
+            "arguments": [
+              "~challenge"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "State_PendingChallenge",
+            "arguments": [
+              "'Bob'",
+              "~challenge"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "Step_AliceResponse",
+        "let_bindings": [
+          {
+            "name": "auth_transcript",
+            "term": "<'alice_id', 'bob_id', challenge>"
+          },
+          {
+            "name": "alice_signature",
+            "term": "sign(auth_transcript, ltk_alice_sk)"
+          }
+        ],
+        "premises": [
+          {
+            "name": "Initial_initial_seed",
+            "arguments": [
+              "'Alice'",
+              "initial_seed"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "Ltk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "ltk_alice_sk"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "In",
+            "arguments": [
+              "challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_AliceRunning",
+            "arguments": [
+              "'alice_id'",
+              "'bob_id'",
+              "challenge",
+              "auth_transcript"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Event_HostStepReached_AliceResponse",
+            "arguments": [
+              "alice_signature",
+              "challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Out",
+            "arguments": [
+              "alice_signature"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "Step_BobAccept",
+        "let_bindings": [
+          {
+            "name": "auth_transcript",
+            "term": "<'alice_id', 'bob_id', challenge>"
+          },
+          {
+            "name": "verified_auth",
+            "term": "verify(alice_signature, auth_transcript, pk_alice_sk)"
+          }
+        ],
+        "premises": [
+          {
+            "name": "Pk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "pk_alice_sk"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "State_PendingChallenge",
+            "arguments": [
+              "'Bob'",
+              "challenge"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "In",
+            "arguments": [
+              "alice_signature"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_BobCommit",
+            "arguments": [
+              "'alice_id'",
+              "'bob_id'",
+              "challenge",
+              "auth_transcript"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Event_HostStepReached_BobAccept",
+            "arguments": [
+              "alice_signature",
+              "challenge"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Eq",
+            "arguments": [
+              "verified_auth",
+              "true"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": []
+      },
+      {
+        "kind": "rule",
+        "name": "Step_SeedOne",
+        "let_bindings": [],
+        "premises": [
+          {
+            "name": "Initial_initial_seed",
+            "arguments": [
+              "'Alice'",
+              "initial_seed"
+            ],
+            "persistent": true
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_HostStepReached_SeedOne",
+            "arguments": [
+              "initial_seed"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Out",
+            "arguments": [
+              "initial_seed"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "Step_SeedTwo",
+        "let_bindings": [],
+        "premises": [
+          {
+            "name": "Initial_initial_seed",
+            "arguments": [
+              "'Alice'",
+              "initial_seed"
+            ],
+            "persistent": true
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_HostStepReached_SeedTwo",
+            "arguments": [
+              "initial_seed"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Out",
+            "arguments": [
+              "initial_seed"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "restriction",
+        "name": "Equality",
+        "formula": {
+          "kind": "quantifier",
+          "quantifier": "all",
+          "variables": [
+            {
+              "name": "x",
+              "sort": "message"
+            },
+            {
+              "name": "y",
+              "sort": "message"
+            },
+            {
+              "name": "i",
+              "sort": "time"
+            }
+          ],
+          "body": {
+            "kind": "implies",
+            "left": {
+              "kind": "action",
+              "fact": {
+                "name": "Eq",
+                "arguments": [
+                  "x",
+                  "y"
+                ],
+                "persistent": false
+              },
+              "timepoint": "#i"
+            },
+            "right": {
+              "kind": "equality",
+              "left": "x",
+              "right": "y",
+              "operator": "="
+            }
+          }
+        }
+      },
+      {
+        "kind": "lemma",
+        "name": "HostDerivedExecutability",
+        "trace_quantifier": "exists-trace",
+        "attributes": [],
+        "formula": {
+          "kind": "quantifier",
+          "quantifier": "exists",
+          "variables": [
+            {
+              "name": "challenge",
+              "sort": "message"
+            },
+            {
+              "name": "alice_signature",
+              "sort": "message"
+            },
+            {
+              "name": "initial_seed",
+              "sort": "message"
+            },
+            {
+              "name": "i",
+              "sort": "time"
+            },
+            {
+              "name": "j",
+              "sort": "time"
+            },
+            {
+              "name": "k",
+              "sort": "time"
+            },
+            {
+              "name": "l",
+              "sort": "time"
+            },
+            {
+              "name": "m",
+              "sort": "time"
+            }
+          ],
+          "body": {
+            "kind": "and",
+            "operands": [
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_BobChallenge",
+                  "arguments": [
+                    "challenge"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#i"
+              },
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_AliceResponse",
+                  "arguments": [
+                    "alice_signature",
+                    "challenge"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#j"
+              },
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_BobAccept",
+                  "arguments": [
+                    "alice_signature",
+                    "challenge"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#k"
+              },
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_SeedOne",
+                  "arguments": [
+                    "initial_seed"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#l"
+              },
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_SeedTwo",
+                  "arguments": [
+                    "initial_seed"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#m"
+              },
+              {
+                "kind": "order",
+                "left": "#i",
+                "right": "#j",
+                "operator": "<"
+              },
+              {
+                "kind": "order",
+                "left": "#j",
+                "right": "#k",
+                "operator": "<"
+              },
+              {
+                "kind": "order",
+                "left": "#k",
+                "right": "#l",
+                "operator": "<"
+              },
+              {
+                "kind": "order",
+                "left": "#l",
+                "right": "#m",
+                "operator": "<"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "lemma",
+        "name": "InjectiveAgreement",
+        "trace_quantifier": "all-traces",
+        "attributes": [],
+        "formula": {
+          "kind": "quantifier",
+          "quantifier": "all",
+          "variables": [
+            {
+              "name": "challenge",
+              "sort": "message"
+            },
+            {
+              "name": "auth_transcript",
+              "sort": "message"
+            },
+            {
+              "name": "j",
+              "sort": "time"
+            }
+          ],
+          "body": {
+            "kind": "implies",
+            "left": {
+              "kind": "action",
+              "fact": {
+                "name": "Event_BobCommit",
+                "arguments": [
+                  "'alice_id'",
+                  "'bob_id'",
+                  "challenge",
+                  "auth_transcript"
+                ],
+                "persistent": false
+              },
+              "timepoint": "#j"
+            },
+            "right": {
+              "kind": "quantifier",
+              "quantifier": "exists",
+              "variables": [
+                {
+                  "name": "i",
+                  "sort": "time"
+                }
+              ],
+              "body": {
+                "kind": "and",
+                "operands": [
+                  {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Event_AliceRunning",
+                      "arguments": [
+                        "'alice_id'",
+                        "'bob_id'",
+                        "challenge",
+                        "auth_transcript"
+                      ],
+                      "persistent": false
+                    },
+                    "timepoint": "#i"
+                  },
+                  {
+                    "kind": "order",
+                    "left": "#i",
+                    "right": "#j",
+                    "operator": "<"
+                  },
+                  {
+                    "kind": "not",
+                    "operand": {
+                      "kind": "quantifier",
+                      "quantifier": "exists",
+                      "variables": [
+                        {
+                          "name": "i2",
+                          "sort": "time"
+                        }
+                      ],
+                      "body": {
+                        "kind": "and",
+                        "operands": [
+                          {
+                            "kind": "action",
+                            "fact": {
+                              "name": "Event_BobCommit",
+                              "arguments": [
+                                "'alice_id'",
+                                "'bob_id'",
+                                "challenge",
+                                "auth_transcript"
+                              ],
+                              "persistent": false
+                            },
+                            "timepoint": "#i2"
+                          },
+                          {
+                            "kind": "not",
+                            "operand": {
+                              "kind": "equality",
+                              "left": "#j",
+                              "right": "#i2",
+                              "operator": "="
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "declared_value": {
+      "id": "initial_seed",
+      "type": {
+        "kind": "Nonce"
+      },
+      "creator": "Alice",
+      "public": false,
+      "source": "initial"
+    },
+    "init_policy_fields_present": false
+  },
+  "cross_role_initial": {
+    "canonical_environment": "passed",
+    "compilation": "passed",
+    "finite_source_gate": {
+      "status": "unsupported",
+      "code": "profile.construct",
+      "message": "initial knowledge/state, persistent state, or extended crypto/goal requires a separate profile"
+    },
+    "units": [
+      {
+        "kind": "rule",
+        "name": "SetupInitial_challenge",
+        "let_bindings": [],
+        "premises": [
+          {
+            "name": "Fr",
+            "arguments": [
+              "~initial_challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [],
+        "conclusions": [
+          {
+            "name": "Initial_challenge",
+            "arguments": [
+              "'Alice'",
+              "~initial_challenge"
+            ],
+            "persistent": true
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "SetupLtk_alice_sk",
+        "let_bindings": [],
+        "premises": [
+          {
+            "name": "Fr",
+            "arguments": [
+              "~ltk_alice_sk"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Registered_alice_sk",
+            "arguments": [
+              "'Alice'"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Ltk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "~ltk_alice_sk"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "Pk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "pk(~ltk_alice_sk)"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "Out",
+            "arguments": [
+              "pk(~ltk_alice_sk)"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "Step_BobChallenge",
+        "let_bindings": [],
+        "premises": [
+          {
+            "name": "Fr",
+            "arguments": [
+              "~challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_HostStepReached_BobChallenge",
+            "arguments": [
+              "~challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Out",
+            "arguments": [
+              "~challenge"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "State_PendingChallenge",
+            "arguments": [
+              "'Bob'",
+              "~challenge"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "Step_AliceResponse",
+        "let_bindings": [
+          {
+            "name": "auth_transcript",
+            "term": "<'alice_id', 'bob_id', challenge>"
+          },
+          {
+            "name": "alice_signature",
+            "term": "sign(auth_transcript, ltk_alice_sk)"
+          }
+        ],
+        "premises": [
+          {
+            "name": "Initial_challenge",
+            "arguments": [
+              "'Alice'",
+              "challenge"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "Ltk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "ltk_alice_sk"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "In",
+            "arguments": [
+              "challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_AliceRunning",
+            "arguments": [
+              "'alice_id'",
+              "'bob_id'",
+              "challenge",
+              "auth_transcript"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Event_HostStepReached_AliceResponse",
+            "arguments": [
+              "alice_signature",
+              "challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Out",
+            "arguments": [
+              "alice_signature"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "Step_BobAccept",
+        "let_bindings": [
+          {
+            "name": "auth_transcript",
+            "term": "<'alice_id', 'bob_id', challenge>"
+          },
+          {
+            "name": "verified_auth",
+            "term": "verify(alice_signature, auth_transcript, pk_alice_sk)"
+          }
+        ],
+        "premises": [
+          {
+            "name": "Pk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "pk_alice_sk"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "State_PendingChallenge",
+            "arguments": [
+              "'Bob'",
+              "challenge"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "In",
+            "arguments": [
+              "alice_signature"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_BobCommit",
+            "arguments": [
+              "'alice_id'",
+              "'bob_id'",
+              "challenge",
+              "auth_transcript"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Event_HostStepReached_BobAccept",
+            "arguments": [
+              "alice_signature",
+              "challenge"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Eq",
+            "arguments": [
+              "verified_auth",
+              "true"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": []
+      },
+      {
+        "kind": "restriction",
+        "name": "Equality",
+        "formula": {
+          "kind": "quantifier",
+          "quantifier": "all",
+          "variables": [
+            {
+              "name": "x",
+              "sort": "message"
+            },
+            {
+              "name": "y",
+              "sort": "message"
+            },
+            {
+              "name": "i",
+              "sort": "time"
+            }
+          ],
+          "body": {
+            "kind": "implies",
+            "left": {
+              "kind": "action",
+              "fact": {
+                "name": "Eq",
+                "arguments": [
+                  "x",
+                  "y"
+                ],
+                "persistent": false
+              },
+              "timepoint": "#i"
+            },
+            "right": {
+              "kind": "equality",
+              "left": "x",
+              "right": "y",
+              "operator": "="
+            }
+          }
+        }
+      },
+      {
+        "kind": "lemma",
+        "name": "HostDerivedExecutability",
+        "trace_quantifier": "exists-trace",
+        "attributes": [],
+        "formula": {
+          "kind": "quantifier",
+          "quantifier": "exists",
+          "variables": [
+            {
+              "name": "challenge",
+              "sort": "message"
+            },
+            {
+              "name": "alice_signature",
+              "sort": "message"
+            },
+            {
+              "name": "i",
+              "sort": "time"
+            },
+            {
+              "name": "j",
+              "sort": "time"
+            },
+            {
+              "name": "k",
+              "sort": "time"
+            }
+          ],
+          "body": {
+            "kind": "and",
+            "operands": [
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_BobChallenge",
+                  "arguments": [
+                    "challenge"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#i"
+              },
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_AliceResponse",
+                  "arguments": [
+                    "alice_signature",
+                    "challenge"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#j"
+              },
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_BobAccept",
+                  "arguments": [
+                    "alice_signature",
+                    "challenge"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#k"
+              },
+              {
+                "kind": "order",
+                "left": "#i",
+                "right": "#j",
+                "operator": "<"
+              },
+              {
+                "kind": "order",
+                "left": "#j",
+                "right": "#k",
+                "operator": "<"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "lemma",
+        "name": "InjectiveAgreement",
+        "trace_quantifier": "all-traces",
+        "attributes": [],
+        "formula": {
+          "kind": "quantifier",
+          "quantifier": "all",
+          "variables": [
+            {
+              "name": "challenge",
+              "sort": "message"
+            },
+            {
+              "name": "auth_transcript",
+              "sort": "message"
+            },
+            {
+              "name": "j",
+              "sort": "time"
+            }
+          ],
+          "body": {
+            "kind": "implies",
+            "left": {
+              "kind": "action",
+              "fact": {
+                "name": "Event_BobCommit",
+                "arguments": [
+                  "'alice_id'",
+                  "'bob_id'",
+                  "challenge",
+                  "auth_transcript"
+                ],
+                "persistent": false
+              },
+              "timepoint": "#j"
+            },
+            "right": {
+              "kind": "quantifier",
+              "quantifier": "exists",
+              "variables": [
+                {
+                  "name": "i",
+                  "sort": "time"
+                }
+              ],
+              "body": {
+                "kind": "and",
+                "operands": [
+                  {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Event_AliceRunning",
+                      "arguments": [
+                        "'alice_id'",
+                        "'bob_id'",
+                        "challenge",
+                        "auth_transcript"
+                      ],
+                      "persistent": false
+                    },
+                    "timepoint": "#i"
+                  },
+                  {
+                    "kind": "order",
+                    "left": "#i",
+                    "right": "#j",
+                    "operator": "<"
+                  },
+                  {
+                    "kind": "not",
+                    "operand": {
+                      "kind": "quantifier",
+                      "quantifier": "exists",
+                      "variables": [
+                        {
+                          "name": "i2",
+                          "sort": "time"
+                        }
+                      ],
+                      "body": {
+                        "kind": "and",
+                        "operands": [
+                          {
+                            "kind": "action",
+                            "fact": {
+                              "name": "Event_BobCommit",
+                              "arguments": [
+                                "'alice_id'",
+                                "'bob_id'",
+                                "challenge",
+                                "auth_transcript"
+                              ],
+                              "persistent": false
+                            },
+                            "timepoint": "#i2"
+                          },
+                          {
+                            "kind": "not",
+                            "operand": {
+                              "kind": "equality",
+                              "left": "#j",
+                              "right": "#i2",
+                              "operator": "="
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "declared_value": {
+      "id": "challenge",
+      "type": {
+        "kind": "Challenge"
+      },
+      "creator": "Bob",
+      "public": false,
+      "source": "fresh"
+    },
+    "actual_initial_roles": [
+      "Alice"
+    ]
+  },
+  "session_id_profile": {
+    "canonical_environment": "passed",
+    "compilation": "passed",
+    "finite_source_gate": {
+      "status": "rejected",
+      "code": "source.fresh",
+      "message": "fresh owner/type/scope differs"
+    },
+    "units": [
+      {
+        "kind": "rule",
+        "name": "SetupLtk_alice_sk",
+        "let_bindings": [],
+        "premises": [
+          {
+            "name": "Fr",
+            "arguments": [
+              "~ltk_alice_sk"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Registered_alice_sk",
+            "arguments": [
+              "'Alice'"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Ltk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "~ltk_alice_sk"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "Pk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "pk(~ltk_alice_sk)"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "Out",
+            "arguments": [
+              "pk(~ltk_alice_sk)"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "Step_BobChallenge",
+        "let_bindings": [],
+        "premises": [
+          {
+            "name": "Fr",
+            "arguments": [
+              "~challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_HostStepReached_BobChallenge",
+            "arguments": [
+              "~challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Out",
+            "arguments": [
+              "~challenge"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "State_PendingChallenge",
+            "arguments": [
+              "'Bob'",
+              "~challenge"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "Step_AliceResponse",
+        "let_bindings": [
+          {
+            "name": "auth_transcript",
+            "term": "<'alice_id', 'bob_id', challenge>"
+          },
+          {
+            "name": "alice_signature",
+            "term": "sign(auth_transcript, ltk_alice_sk)"
+          }
+        ],
+        "premises": [
+          {
+            "name": "Ltk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "ltk_alice_sk"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "In",
+            "arguments": [
+              "challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_AliceRunning",
+            "arguments": [
+              "'alice_id'",
+              "'bob_id'",
+              "challenge",
+              "auth_transcript"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Event_HostStepReached_AliceResponse",
+            "arguments": [
+              "alice_signature",
+              "challenge"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "Out",
+            "arguments": [
+              "alice_signature"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "name": "Step_BobAccept",
+        "let_bindings": [
+          {
+            "name": "auth_transcript",
+            "term": "<'alice_id', 'bob_id', challenge>"
+          },
+          {
+            "name": "verified_auth",
+            "term": "verify(alice_signature, auth_transcript, pk_alice_sk)"
+          }
+        ],
+        "premises": [
+          {
+            "name": "Pk_alice_sk",
+            "arguments": [
+              "'Alice'",
+              "pk_alice_sk"
+            ],
+            "persistent": true
+          },
+          {
+            "name": "State_PendingChallenge",
+            "arguments": [
+              "'Bob'",
+              "challenge"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "In",
+            "arguments": [
+              "alice_signature"
+            ],
+            "persistent": false
+          }
+        ],
+        "actions": [
+          {
+            "name": "Event_BobCommit",
+            "arguments": [
+              "'alice_id'",
+              "'bob_id'",
+              "challenge",
+              "auth_transcript"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Event_HostStepReached_BobAccept",
+            "arguments": [
+              "alice_signature",
+              "challenge"
+            ],
+            "persistent": false
+          },
+          {
+            "name": "Eq",
+            "arguments": [
+              "verified_auth",
+              "true"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": []
+      },
+      {
+        "kind": "restriction",
+        "name": "Equality",
+        "formula": {
+          "kind": "quantifier",
+          "quantifier": "all",
+          "variables": [
+            {
+              "name": "x",
+              "sort": "message"
+            },
+            {
+              "name": "y",
+              "sort": "message"
+            },
+            {
+              "name": "i",
+              "sort": "time"
+            }
+          ],
+          "body": {
+            "kind": "implies",
+            "left": {
+              "kind": "action",
+              "fact": {
+                "name": "Eq",
+                "arguments": [
+                  "x",
+                  "y"
+                ],
+                "persistent": false
+              },
+              "timepoint": "#i"
+            },
+            "right": {
+              "kind": "equality",
+              "left": "x",
+              "right": "y",
+              "operator": "="
+            }
+          }
+        }
+      },
+      {
+        "kind": "lemma",
+        "name": "HostDerivedExecutability",
+        "trace_quantifier": "exists-trace",
+        "attributes": [],
+        "formula": {
+          "kind": "quantifier",
+          "quantifier": "exists",
+          "variables": [
+            {
+              "name": "challenge",
+              "sort": "message"
+            },
+            {
+              "name": "alice_signature",
+              "sort": "message"
+            },
+            {
+              "name": "i",
+              "sort": "time"
+            },
+            {
+              "name": "j",
+              "sort": "time"
+            },
+            {
+              "name": "k",
+              "sort": "time"
+            }
+          ],
+          "body": {
+            "kind": "and",
+            "operands": [
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_BobChallenge",
+                  "arguments": [
+                    "challenge"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#i"
+              },
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_AliceResponse",
+                  "arguments": [
+                    "alice_signature",
+                    "challenge"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#j"
+              },
+              {
+                "kind": "action",
+                "fact": {
+                  "name": "Event_HostStepReached_BobAccept",
+                  "arguments": [
+                    "alice_signature",
+                    "challenge"
+                  ],
+                  "persistent": false
+                },
+                "timepoint": "#k"
+              },
+              {
+                "kind": "order",
+                "left": "#i",
+                "right": "#j",
+                "operator": "<"
+              },
+              {
+                "kind": "order",
+                "left": "#j",
+                "right": "#k",
+                "operator": "<"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "kind": "lemma",
+        "name": "InjectiveAgreement",
+        "trace_quantifier": "all-traces",
+        "attributes": [],
+        "formula": {
+          "kind": "quantifier",
+          "quantifier": "all",
+          "variables": [
+            {
+              "name": "challenge",
+              "sort": "message"
+            },
+            {
+              "name": "auth_transcript",
+              "sort": "message"
+            },
+            {
+              "name": "j",
+              "sort": "time"
+            }
+          ],
+          "body": {
+            "kind": "implies",
+            "left": {
+              "kind": "action",
+              "fact": {
+                "name": "Event_BobCommit",
+                "arguments": [
+                  "'alice_id'",
+                  "'bob_id'",
+                  "challenge",
+                  "auth_transcript"
+                ],
+                "persistent": false
+              },
+              "timepoint": "#j"
+            },
+            "right": {
+              "kind": "quantifier",
+              "quantifier": "exists",
+              "variables": [
+                {
+                  "name": "i",
+                  "sort": "time"
+                }
+              ],
+              "body": {
+                "kind": "and",
+                "operands": [
+                  {
+                    "kind": "action",
+                    "fact": {
+                      "name": "Event_AliceRunning",
+                      "arguments": [
+                        "'alice_id'",
+                        "'bob_id'",
+                        "challenge",
+                        "auth_transcript"
+                      ],
+                      "persistent": false
+                    },
+                    "timepoint": "#i"
+                  },
+                  {
+                    "kind": "order",
+                    "left": "#i",
+                    "right": "#j",
+                    "operator": "<"
+                  },
+                  {
+                    "kind": "not",
+                    "operand": {
+                      "kind": "quantifier",
+                      "quantifier": "exists",
+                      "variables": [
+                        {
+                          "name": "i2",
+                          "sort": "time"
+                        }
+                      ],
+                      "body": {
+                        "kind": "and",
+                        "operands": [
+                          {
+                            "kind": "action",
+                            "fact": {
+                              "name": "Event_BobCommit",
+                              "arguments": [
+                                "'alice_id'",
+                                "'bob_id'",
+                                "challenge",
+                                "auth_transcript"
+                              ],
+                              "persistent": false
+                            },
+                            "timepoint": "#i2"
+                          },
+                          {
+                            "kind": "not",
+                            "operand": {
+                              "kind": "equality",
+                              "left": "#j",
+                              "right": "#i2",
+                              "operator": "="
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    ],
+    "same_target_bytes_as_challenge": true
+  },
+  "production_edits": 0,
+  "security_proof_calls": 0,
+  "source_sha256": {
+    "requirements/requirement_semantic_plan.py": "e0b50fa43a7383bb6d1e88609a006af6a26e0f61f5c921d7ba87e53b6f34039b",
+    "requirements/semantic_action_environment.py": "dc18768450e5de0122a7ab98d11d785cbeec371fc04b25adae713bfa804bb941",
+    "requirements/source_semantics.py": "330d05395de00ad5d8769d8c051aacca029b7da2f414746c6f1574713a695e86",
+    "compiler/protocol_dsl.py": "ef1e86ab9317fbb33dc4e20c9b9aa838204d45333992fb72b3ff53a3aaeabc0b",
+    "compiler/semantic_action_elaboration.py": "ab2b68e3ccd1b4cceae32418ff7e6371aecf3a229cc4780347e9cd1403597093",
+    "verification/canonical_source_obligations.py": "9dc04fb103a03795668145b56287ffdb66561f55f4c620f490d438aedd3fe5e8"
+  }
+}

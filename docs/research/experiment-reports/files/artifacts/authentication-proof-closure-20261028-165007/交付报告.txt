@@ -1,0 +1,78 @@
+实际协议认证证明与语义连接专项交付
+时间：2026-10-28T18:44:29.815714+08:00
+
+结论
+已完成完整公开 SignedChallenge 在项目自定义执行核心中的实际单射认证公式证明，
+并经既有源模拟和公式对应转移到源事务核心；同一实例另有非空执行证明。
+完整协议语义证明链仍未闭合：JSON 完整转换、官方 Tamarin 连接、真实目标验证、
+用户确认和独立保真仍缺失。没有删除 typed-key blocker，严格接受仍为 false。
+
+为什么从签名挑战开始
+该片段同时覆盖角色身份、可重复密钥登记、fresh、消息顺序、签名验签、线性状态和
+Running/Commit，且已有真实主链输入。它是首个可完整审查的核心认证实例，不能
+代表 DH、加密、泄露或任意协议。没有新增单会话、唯一登记、固定调度或restriction。
+
+1. 当前依据和文件
+HEAD 311a60cabcee12de9cde1d55c8c3cdd07d4550f5；基线未提交记录 913 项，最终 930 项。
+本轮 27 个新增/修改文件；详细路径、前后内容和差异见
+final-v2.json、final-v2/、final-v2.diff。所有旧成果保留，未提交/上传/改历史数据。
+基线摘要 bfaa668e52f8be7fdec53002e53e1f8dbe2f85b5e2bfc6b4dc6dce0f9f3e3d6d
+最终摘要 dd477d8b714ef2a6e9f4f894555e1639b1937f223095faf49961e85c27a41a87
+冻结结束检查 final-drift.json 无漂移。第一次冻结的差异生成脚本编码别名错误，
+partial final/与记录保留；改正脚本后新建final-v2，不覆盖前一份。
+
+2. 定理与实际行为
+AuthenticationOriginV6：从登记私钥不可推导、完整输出与Commit检查，证明参数完整
+且严格更早的Running；包括攻击者构造/重发和诚实输出，认证不是前提。
+ChallengeUniquenessV6：从fresh账本和线性state一次消费证明不同Commit时间不能复用
+相同认证参数。检查轮廓限二元owner/challenge线性state、每规则至多一次该类生产/消费。
+AuthenticationFormulaV6：两结论合成实际解析公式，不换弱目标。
+AuthenticationInputV6：实际命名/编号有序字段与tuple求值对应；Python选择和完整翻译仍受信。
+GuardRestrictionV6：两向守卫/Eq清单检查下，核心带守卫运行与去守卫+Eq轨迹有效性等价。
+以上不是官方Tamarin语义或程序实现验证。
+新增 48 条泛型命名定理、85 个有限规格见证，
+另有5条测试辅助定理；这些数量只描述工件，不作为研究效果指标。
+
+3. 实际候选链
+原始公开请求摘要 b76cc99ebe95c0337787a22bb4b48dad0d0ef2af7d91db5725670a54b6fd7810
+实际模型摘要 efe0348c44a20f8863dda569258e35622f8de0f48c119ca14947b62de70528dd
+闭合实例摘要 261ee6f727999eda13b345bcc7c0f9ea171ef5fe361ccbcf32bfa031c33f0ffa
+完整输入、模型、映射、请求、实例：actual-final/。内核及CLI独立重建均通过，
+每次核验 92 条实际候选声明的公理输出。
+要求的核心声明：actualAuthentication0、actualUniqueCommit0、actualInjectiveAgreement0、
+actualSourceInjectiveAgreement0；另核验actualOperationalExecutability及存在轨迹公式。
+证据图见evidence-chain.mmd，逐义务前后状态见proof-obligations-final.json。
+
+4. 工程修改与兼容
+完整输入字段证书和认证候选位置进入现有V6清单；所有记录仍无证明授权。
+复核器从实际候选重建、比较完整字节和依赖，真实Lean编译后才记录scoped成功。
+新--require-authentication拒绝范围不全或缺失声明；不会静默略过后宣布完成。
+旧signature-only夹具没有新定理要求的显式比较，初始新proposal误标适用，产生2项
+回归失败。修复为逐规则充分条件预检，明确不支持新定理，但保留旧局部证明；
+未更改两项原测试断言，最终均通过。根因/前后日志见origin-work/profile-compatibility-result.json。
+HTTP仍进入现有workflow：固定输入零模型调用，真实canonical内核通过但等待保真，
+伪造清单即使重算hash并提供有效host receipt，仍被严格入口独立重建拒绝。
+
+5. 本轮测试（不是历史通过数）
+141 passed in 231.31s (0:03:51)
+Core: 4773 passed, 62 subtests passed in 1412.90s (0:23:32)
+API: 1087 passed, 1 skipped, 2 subtests passed in 964.79s (0:16:04)
+Search: 171 passed, 12 subtests passed in 4.57s
+API中既有受隔离真实prover测试由SYLPH_THREE_FIX_REAL显式启用；本轮没有授权真实
+Tamarin实验，因此保持原有opt-in跳过，不新增skip/xfail，不把此项列为验证通过。
+正式formal构建和全部7个审计入口通过；逐声明公理仅标准propext、Quot.sound，
+部分既有组合/转移使用Classical.choice；未使用sorry、admit或新增公理。
+新Lean规格已登记V6正式审计，Python测试已登记Core/API。用例具体层次见negative-case-matrix.json。
+失败开发日志全部保留；原始命令/参数/输出摘要见*.command.json和复现命令.txt。
+没有前端修改，未执行前端检查。没有把测试替身当真实协议攻击或Tamarin安全结果。
+
+6. 未执行、资源缺项与可信边界
+真实Tamarin协议实验0次、模型调用0次、训练0次、下载0次、服务器操作0次。
+本机发行版仍WSL1；64MiB硬RLIMIT_AS下128MiB分配成功，门控正确阻断。
+工具是带未提交修改的Tamarin 1.12.0本机构建及Maude3.2.1，不冒称原始官方二进制。
+待执行计划已固定同一模型：执行性+InjectiveAgreement各1次，单次120秒、4GiB、
+1线程、零重试。须先满足硬资源限制，再获得本轮授权；本次未绕过或迁移系统。
+JSON原始字节到完整语义、Python提取/渲染、工具与OS、源码/摘要检查仍属TCB。
+官方语义五项义务、保真与用户确认继续open，详见proof-obligations-final.json及
+docs/development/authentication-proof-closure.md。下一步应补这些连接，而不是将当前
+custom_core_authentication_proved误用为生产接受。

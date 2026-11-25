@@ -1,0 +1,28 @@
+本轮新增完整原协议候选0；新增合格训练行0；新增原协议配额0。辅助控制候选1。
+当前指针探索行9710，不等于12,000条完整原协议合格样本。逐族实际数量与500缺口见family-board.json；该表是重新核对现有资格字段，不是重新验证全部历史数据。
+
+实际缺口与实现
+完整Signed-DH源定义公开extract/1及verify/2；普通signing/verify3无法保持该消息恢复代数。新增闭合signature_algebra合同，版本sylph-tr.signature-extract-verify2/1.0、profile free_sign_pk_extract_verify2，只支持明确五个函数和两条原始方程，不接收任意方程。
+extract_signature_message操作只恢复该签名关系的精确Transcript，记录当前输入绑定依赖，不产生Verified。消息只传签名，实际验签使用所持公钥实例，执行verify(sig,key)=true及extract(sig)=expected_message两项检查。允许的比较来源只从显式代数、实际签名关系及当前接收发生位置派生；名字、类型或旧包记录不能替代来源。
+新比较来源分析携带的是数据来源，不是验签成功或运行时会话身份；跨状态仍使用已有字段绑定规则。重绑定在现有接收保护处拒绝；新must-origin pass另有独立针对性检查。
+高层和DSL均需显式候选开关；禁止混入verify3、revealing-signing或非对称加密builtin，避免改变代数与pk重名冲突。未声明该合同的旧入口保持原语义。
+
+独立证据
+独立检查器从实际源操作与目标规则核对注册、密钥实例、状态字段、收发、fresh、提取、验签、比较、事件、限制及两个控制目标。先独立核对实际完整代数头，再将未修改的规则/公式正文送入既有封闭正文解析器；这是解析复用，不是把目标替换成普通signing模型，也不是证明两个代数等价。禁止调用生成器的替身测试保留。
+preparation-final-v2/finite-scenarios.json保存6个有限场景：同名主体后注册另一密钥仍沿用所持实例的6步非空执行；一次线性消费后的重放拒绝；攻击者公钥签名拒绝；另一挑战的合法签名拒绝；同主体不同物理密钥拒绝；公开提取可获得消息而不能获得签名私钥。所有失败资源更新均回滚。这是Python有限MSR/DY执行，不能充作官方Tamarin或完整轨迹定理。
+实际8条atomic RAG经原生产提示链、14隔离身份核对；现有Qwen tokenizer计数4912输入+822完整答案=5734 token，输出预留4096、上下文16384，未删需求、计划、引用或代码。只加载tokenizer，未加载模型权重。
+
+测试
+targeted-final-v2：41通过；affected-final-v2：409通过、1失败、3通过子测试，无skip/xfail。
+失败仍是父573运行时已有的source-trace嵌套events与旧全局禁止events断言；parent-existing-failure已用全部来自父快照的模块重新复现，原断言未删除/弱化。parent-gap证明父快照不接受本合同。初版测试的错误诊断代码预期、比较来源前置保护以及代码调试失败的原始输出均保留，不记为协议攻击结果。
+
+边界与原协议
+原始Signed-DH全文已重新无损清点，仍12规则7目标。源签名子代数与此闭合合同一致；辅助控制的tuple消息不冒充源format5。透明format2/format5与全部投影、peer-secret见证映射、任意DH输入、12规则含4传输循环、7目标及Corrupt例外、完整独立对应、真实工具与Lean资格仍未完成。
+signature_extract_verify2.concrete_refinement_unproved保持，内核在profile.signature_extract_verify2明确unsupported。既有用户确认、独立保真审核、攻击者、目标及严格接受门槛未变。未运行官方Tamarin、Lean、模型、训练、服务器、上传或下载；英文否定误判亦未在本轮修复。
+
+身份与复现
+父快照095522/runtime573；子快照574文件，修改14个已有模块、新增1个模块。公共451源及Adapter+11份loss摘要重新一致，未写全局指针。runtime-source-delta.json、runtime-changes.diff、patch-reconstruction-final-v2是最终字节重建依据；安装/补丁脚本是过程记录，不是独立完整安装包。公共Core/API/Search、前端、真实Lean没有本轮重新验收资格。
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-101236/run_tests.py --group targeted --output artifacts/signature-recovery-targeted-NEW
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-101236/run_tests.py --group affected --output artifacts/signature-recovery-affected-NEW
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-101236/receive_delivery.py --output artifacts/signature-recovery-receive-NEW
+受影响组仍返回1并保留既有失败。接收脚本在外部新目录重编译、重取RAG、重计token、重跑6有限场景并重新检查unsupported；不得在封存目录内运行写入型准备脚本。

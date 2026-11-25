@@ -1,0 +1,2 @@
+Recipient checkpoint for 24 actual exploratory asymmetric-nonce rows. Native/formal qualification0, human_reviewed=false.
+Private545 runtime and original pinned source/target leaf are repository dependencies. The actual receipt log and receiver-checks.json specify whether compile/token were repeated here or retained from sealed peer execution. Independent closed source/target comparisons were actually run here. Full original NSL equivalence and protocol security remain incomplete.

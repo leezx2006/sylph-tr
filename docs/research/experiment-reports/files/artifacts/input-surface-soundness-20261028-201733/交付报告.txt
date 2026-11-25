@@ -1,0 +1,85 @@
+输入前端与实际目标解析保真专项 — 最终交付
+
+结论：新增实际规则原文到独立受限语法、构造项组合解释的 Lean 保证；完整输入/官方语义链仍未闭合，严格验收继续阻断。
+
+1. 基线与保护
+HEAD: 311a60cabcee12de9cde1d55c8c3cdd07d4550f5
+起始未提交记录 940 项；最终 945 项。本轮修改/新增 17 个源码/测试/文档文件。
+最终源码清单摘要: 16cce501a648aa9b9ee13f176411d98c8e18e297f4d076b75ef9346e6a476f15
+baseline/ 保存任务起始源码；final/ 和 final.diff 保存最终源码及本轮差异；final-drift.json 零漂移。所有变化均属于本轮，未发现需覆盖的其他写入。
+原需求、动作计划、IR/编译投影及模型保持原身份；见 candidate-invariance.json。没有继承上一轮测试或工具成功数。
+
+2. 实际新增保证
+formal/SylphTRFormal/SurfaceSyntaxV8.lean 定义独立的 TermParses、FactParses、BindingsParse、RuleParses、LexesFrom 和组合项含义 Meaning。
+checked_rule_syntax：执行证书接受 → 原文字符完全由受限词法序列消费，且该序列有归纳规则语法树。
+checked_term_meaning：执行证书接受 → 原文项有归纳解析及组合解释；对所有显式变量赋值和公共原子映射成立，三元组为右结合配对。
+该命题并未假定“解析正确”，也不把 Python AST 定义成官方 AST。rawString_chars 证明原文拼接的字符解释关系；decide +kernel 由内核检查，没有 native_decide、#eval 成功替代证明或新增公理。
+实际实例覆盖 4 条规则、43 个根项，新增 94 个闭合声明；总计 198 项实际声明审计（其余为已有认证/执行/合同成果）。实际模型 efe0348c44a20f8863dda569258e35622f8de0f48c119ca14947b62de70528dd。
+没有修改主动 DY、无泄露、重复登记、并发、多会话、线性状态、消息、认证参数、目标或 restriction。
+
+3. 证据连接与工程变化
+surface_syntax_certificate.py 从完整消费库存的原始跨度重新读取规则/项；独立 Reader 不调用生成器/lowering，不共用旧项解析器，核对旧有限解析树的全部规则字段。
+source_stateful_v6 导出原始片段、空白/token、树和实例；source_proof_bundle 新增 require_surface_syntax/CLI --require-surface-syntax，要求完整范围和必需声明，不能静默省略。
+库存及源码身份纳入新模块；重建与旧证据失效规则保持。生产库存没有 Lean 权限；HTTP 验收拒绝重算摘要后的伪造语法权限。
+版本升级使旧 bundle 必须从原输入重建。旧调用未强制取得新语法资格，超出新语法片段显式 unsupported。
+
+4. 精确边界
+证明起点：由受信 Python 从实际文件选取并输出的原文字符串字面量。
+已证明终点：手工定义的受限归纳规则语法及构造项含义。
+仍受信：UTF-8/JSON 解析、需求静态解释、完整声明清单、跨度选择、命名/数值编码、Lean 字面量生成、工具与系统。有限身份重建不能替代这些转换正确性。
+未证明：whole theory/密码声明与公式解析、let 展开、变量/排序解析、到官方语法的包含、官方等式商/攻击者、官方运行覆盖、restriction/公式满足关系。
+官方语法依据为 Tamarin 1.12.0 commit 82780bbaf3328a45f624ddb41e51bf75425f851c，来源/摘要见 official-references/。参考手册不是验证 Tamarin 实现。
+input-field-coverage.json 枚举 454 个实际标量/空容器位置，分别记录检查与形式投影；自然语言、建模抽象和静态行为约束仍有未证提取/保真义务，不能因在 declaration_inventory 中就声称已证明。
+
+5. 测试与原始结果（均本轮）
+定向：117 passed in 158.15s (0:02:38)
+Core：4876 passed, 62 subtests passed in 1792.08s (0:29:52)
+API：1101 passed, 1 skipped, 2 subtests passed in 977.55s (0:16:17)
+Search：171 passed, 12 subtests passed in 7.90s
+完整 Lean 构建及七个公理审计入口通过，共 509 项声明记录；不表示新增这么多定理。
+实际正例：kernel_checked_scoped_instance，33.59 秒，198 项声明，accepted=false。
+实际负例：仅把原文仍为 !Ltk 的提出树改为线性，Lean 在 actualSurfaceCheck0/ruleCertificateB 拒绝；不是超时/unknown，也不是协议攻击实验。
+标准逻辑基础：propext（命题外延）、Quot.sound（商类型）、Classical.choice（已有经典基础）。成功编译及审计中没有 sorryAx 或新增未解释公理。
+新增 25 项 Python 回归登记 Core；沿用 API 模块并加入 surface_syntax 提权负例，保留既有全部断言与 skip 策略。HTTP 中 Tamarin 生命周期替身明确不授予真实协议结果。
+没有前端改动，不运行无关前端构建。
+
+6. 开发失败与成本
+语法原型编译错误、首次定向超时及整份模型切片等式的递归/时间限制失败全部保留在 *.command.json 和 *.log。
+整份模型切片正确性没有完成；最终转为明确的原文片段起点，并保留 Python 选片 TCB。不是将原型失败算成功，也没有关闭对应 blocker。
+cost-evidence.json 记录输入规模及实际耗时。早期原型和最终命题不同，不能据其耗时宣称提速；未测峰值内存。
+失败编译时 Lean 错误恢复可能在打印中出现 sorryAx；这些失败日志不构成证明资格，成功链的公理审计独立检查。
+
+7. 未执行与资源缺项
+未进行真实模型推理、训练、付费调用、大型下载、服务器操作、系统迁移、真实 Tamarin parse/性质实验或部署上传。
+本轮只补取固定官方语法小文本与标签元信息。read-only 环境检查确认仍为 WSL1，Tamarin/Maude 哈希与前次一致；Tamarin 为此前识别的修改构建，不能叫未经修改的官方发行版。
+硬内存限制探针本轮未重跑，前次失败不能绕过。pending-tamarin-validation.json 固定模型、工具摘要、最多3次请求、超时/单线程/4 GiB进程树目标预算；当前不可执行，须先通过资源门控再申请新授权。
+用户确认与独立自然语言保真均未取得。公开草案没有自动转为已确认。
+
+8. 下一步最小待证命题
+先证明完整受限文本/词法跨度到语法树的对应，以及命名变量与 let 的正确解释；补充 whole theory 和公式（量词作用域、==>、<=>、括号）的语法关系。
+之后证明该定义到固定官方语法/语义的包含与性质解释，而不是重新证明当前规则树与自身序列化相同。
+五项官方连接、JSON/static requirement 提取、实际目标验证、用户确认及独立保真仍 open；typed_signature_key_identity.concrete_refinement_unproved 保留，详见 proof-obligations-final.json。
+
+9. 文件与复现
+修改文件：
+  README.md
+  REPRODUCING.md
+  docs/development/actual-surface-connection.md
+  docs/development/input-surface-soundness.md
+  docs/research/claims.md
+  formal/RefinementV6Audit.lean
+  formal/SylphTRFormal/SurfaceSyntaxV8.lean
+  formal/SylphTRFormal/SurfaceSyntaxV8Tests.lean
+  formal/TRUST_MODEL.md
+  src/sylph_tr/verification/source_proof_bundle.py
+  src/sylph_tr/verification/source_stateful_v6.py
+  src/sylph_tr/verification/surface_syntax_certificate.py
+  src/sylph_tr/verification/v6_evidence_inventory.py
+  tests/integration/test_input_semantics_pipeline.py
+  tests/unit/test_surface_syntax_certificate.py
+  tools/evaluation/check_source_proof_bundle.py
+  tools/testing/test-groups.json
+
+精确命令及原环境覆盖见 command-index.json 和各 *.command.json；可读复现见 复现命令.txt。
+完整关系图为 evidence-chain.mmd；正负检查层次见 negative-case-matrix.json；所有交付摘要见 delivery-manifest.json。
+最终结论：本轮取得实际原文片段的受限语法/项解释保证，完整语义链未闭合，未授予严格接受或完整协议安全结论。

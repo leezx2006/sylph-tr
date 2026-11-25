@@ -1,0 +1,27 @@
+当前 IKEv2 协议族离线批次收尾报告
+
+实际新增完整候选：1。新增训练入库：0。新增正式资格：0。统一探索库仍10015条，登记族标签13/24有行、11族仍为零；不能把本次待验证整例提前计入已入库覆盖。用户已要求当前族收尾后停止，本方不再扩其他族，不启动训练。
+
+范围：固定作者 Minimal IKEv2 running-neq-completed 模型 bf05b33d…，保留全部9条源规则和11个原始公式，不宣称完整RFC7296。实际目标10条规则（原单个DH泄露规则按两种带身份资源分成两条），原11目标外增加1条完整六步Host存在性义务。保留原agreement_r的responder字面值等原公式，即使看起来可疑也未擅自修正。
+
+本轮实际支持改动只在 frozen-runtime 私有分支：
+1. 公钥线缆数据显式导出为Payload，不能转回验签权限。私钥选择与公开密钥选择保持独立；实际本地注册查找和原消息匹配条件保留。
+2. 显式 existing_data 配对字段观察模式。接收投影获得新局部令牌，类型完全一致也不赋予fresh来源或验证权限；默认重复定义仍拒绝。
+3. 固定源协议观察和11目标合同，精确映射RevLtk和两种RevDH资源事件；保留源中未被诚实规则使用的非对称加密内建构造，不能缩小攻击者项代数。
+4. 完整英文需求、v3需求、全部六个协议动作步骤、IR和实际模型均保存。compiler_reference如实标明，不是LoRA输出。
+
+自动核对：独立检查器读取实际源与实际模型，不调用生成器或目标模板。构造匹配展开为必须存在的实际比较、密文图像、MAC及验签条件，核对全部规则、字段和公式。首次负例回归暴露检查器的身份重命名碰撞，已修复；错误披露owner不再被错误归并。保留早期失败记录。
+有限证据：两次完整会话，源/目标各18个实际规则执行、10条实际输出逐条对应，事件参数和顺序对应；9组配对负例覆盖实际披露后错误签名、同owner不同公私钥选择、跨会话错包、重复状态消费和完成后重放。不是无界模拟或协议安全证明。
+
+RAG及预算：只使用现有真实原子辅助检索，原始8条允许引用经整条删除后保留1条。14项隔离来源的身份过滤核对保留。真实本地Qwen tokenizer计算输入10585、答案5495、总计16080，输出预留5632，在原16384窗口内；完整需求、动作计划与答案未截断。未加载模型权重、未下载、未推理。候选材料为candidate-material.json，不生成正式train.jsonl。
+
+回归：targeted-v3 12 passed、31 subtests；affected-v1 569 passed、1 failed、147 subtests。失败为继承的test_requirement_plan_contract_excludes_host_owned_representations：文本层禁止合法嵌套events字段。保留断言和日志，未skip/xfail；不能称全库全绿。公共451个源码和12项Adapter/loss工件摘要不变。本轮是私有候选分支测试，不是公共生产Core/API/Search统一验收。
+
+明确未执行：实际目标Tamarin解析/良构性/逐性质验证、实际Lean编译、模型调用、服务器或上传、新训练。内核绑定已独立复核，状态仍unsupported，具体blocker为动态状态绑定签名缺少checked protocol trace theorem。新公钥数据观察、DH资源投影和完整源目标轨迹性质未证明。候选eligible_for_training=false、strict_qualified=false；不继承原源解析回执或历史实验的资格。
+
+精确回归命令（D:\sylph-tr；输出必须换为未存在的目录）：
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-130831/run_tests.py --group targeted --output artifacts/ike-replay-<新时间>/targeted
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-130831/run_tests.py --group affected --output artifacts/ike-replay-<新时间>/affected
+确切pytest命令、耗时、exit code、JUnit、stdout/stderr和测试前后输入摘要见各分组目录。单次写入的probe_full.py、materialize_ike.py及finalize_ike.py的原始输入/输出均保存；不要在已封存目录重跑写入脚本。
+
+结果文件：complete-ike-offline-v1/ 包含完整整例及真实RAG/token/kernel记录；final-evidence/ 为重新编译一致性、规则公式、实际有限执行、RAG隔离和内核绑定核对；source-provenance/ 保留原源、作者许可和说明，未向第三方材料重新授予许可。source-target-mapping.json说明局部映射和数学边界。

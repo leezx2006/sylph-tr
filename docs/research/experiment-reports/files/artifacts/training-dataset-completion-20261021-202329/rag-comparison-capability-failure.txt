@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "<stdin>", line 7, in <module>
+  File "D:\sylph-tr\artifacts\training-dataset-completion-20261021-202329\private-union-v1\src\sylph_tr\generation\search\retrieval_search.py", line 117, in prepare_retrieval_search_context
+    dependencies = dependency_context(analysis_input, plan=plan,
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\sylph-tr\artifacts\training-dataset-completion-20261021-202329\private-union-v1\src\sylph_tr\generation\planning\semantic_action_context.py", line 190, in dependency_context
+    env = environment if isinstance(environment, RequirementEnvironment) else validate_requirement_environment(environment)
+                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\sylph-tr\artifacts\training-dataset-completion-20261021-202329\private-union-v1\src\sylph_tr\requirements\semantic_action_environment.py", line 407, in validate_requirement_environment
+    comparisons = _event_comparisons(row,value.get('source_semantics'),f'events[{index}]')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\sylph-tr\artifacts\training-dataset-completion-20261021-202329\private-union-v1\src\sylph_tr\requirements\comparison_acceptance.py", line 98, in event_comparisons
+    fail('event_guard', path, 'comparison-only commits require an explicit source capability; no mixed or manufactured Verified evidence')
+  File "D:\sylph-tr\artifacts\training-dataset-completion-20261021-202329\private-union-v1\src\sylph_tr\requirements\comparison_acceptance.py", line 18, in fail
+    raise SemanticActionError('comparison_acceptance.' + code, path, message)
+sylph_tr.domain.semantic_types.SemanticActionError: comparison_acceptance.event_guard at events[1]: comparison-only commits require an explicit source capability; no mixed or manufactured Verified evidence

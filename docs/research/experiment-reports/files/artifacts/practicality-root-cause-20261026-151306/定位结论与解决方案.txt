@@ -1,0 +1,113 @@
+实用性问题定位与技术改造方案
+日期：2026-10-26；项目：D:\sylph-tr
+
+本轮结论
+目前的主要问题跨越表达合同、诊断、修复接口、检查范围和评测可信度。扩大模型或训练数据不能单独解决这些问题。建议的路线是：原文事实有来源，未知项用类型化约束表示，候选与修复携带可独立核验的证据，实验通过真实入口并核对是否到达目标检查。
+本轮实际完成只读源码审计、四组最小复现及88项现有定向回归，提出实施方案；没有修改生产代码，没有调用模型、Lean、Tamarin或停租服务器，没有系统迁移。以下“方案”不是已实现能力。
+
+核实依据
+HEAD仍为311a60cabcee12de9cde1d55c8c3cdd07d4550f5；核对上一轮登记的1311文件，摘要无变化。原有未提交修改保留。新探针、模型变体、日志与结果都在本目录。四组探针为 requirements、evaluation、semantic/surface、semantic/repair-diagnostic。
+需求审计现有定向回归88项通过，13.86秒。不是全库回归，也不继承上一轮全库通过数。
+
+必须修正之前的两项解释
+一，Example原文的新鲜对称密钥k，不是简单漏填一个现有kind。当前类型合同没有这个直接表示；填payload会触发invalid_fresh_kind，填symmetric_key也被拒。把它改成nonce会改写类型含义，不能用这种方式跑通。
+二，上一轮591条阻断来自直接调用analyze，未经过生产build_review的已有规范化。当前同源码经过build_review为584条阻断、758条总诊断；18份草案仍全部阻断。7条差异来自已有宿主命名处理，不是本轮修复，也不是模型进步。两种入口的结果均保留，不改旧报告。
+
+确认问题1：评测会把没有到达目标的失败算成命中
+位置：src/sylph_tr/evaluation/compiler_v4_experiment.py:210–212；tests/unit/test_compiler_v4_experiment.py:25–34。
+输入：当前SignedReceipt覆盖案例。
+观察：compile阶段报requirement_plan.source_semantics_unknown，正式coverage仍输出matches_expectation=true。真正的at_most_once控制则在lower阶段报profile.initialization。
+根因：异常类加expected_profile_supported=false替代了检查阶段、诊断码和目标断言；测试只断言抛ValueError。
+方案：把每个实验预期定义为(stage, diagnostic_code, reached_obligation, witness_predicate)。记录输入合同检查、目标检查到达情况、实际输出。前置错误为inconclusive_precondition_failure；工具异常为execution_failure，不许计作预期拒绝。
+验收：每个负例配三个输入——正常控制、只违反目标约束的最小变体、提前结构错误的变体；只有第二个可以算目标拒绝成功。改变诊断码、制造KeyError/timeout时必须失败或未完成。
+优先级：P0。先修这个，才能可信地评估后续改进。
+
+确认问题2：有限重放将“两边都异常”当作一致
+位置：src/sylph_tr/evaluation/compiler_v4_semantics.py:425–430；structure_utility.py:61–72。
+最小输入：[{"kind":"action","step_id":"DoesNotExist"}]。
+观察：源执行器KeyError，目标执行器ExecutionRejected，compare_schedule却matched=true；replay_oracle进一步报告no_divergence_observed、errors=[]。
+根因：只比较异常发生的数量，没有区分无效实验输入、程序错误与合法语义拒绝。
+方案：先校验调度schema和声明引用；执行返回显式联合类型enabled / rejected / invalid_schedule / harness_error。合法语义拒绝必须有结构化原因、失败操作、输入实例和未提交的前后状态；不同表示上的拒绝原因需有明确对应关系，不能只比较文字。KeyError等实现异常单独保存。正例必须完成至少一条合法非空执行，拒绝例不能替代正例执行性。
+验收：未知step、缺字段、损坏状态、源单边错误、双方不同异常、合法双方guard拒绝、真实行为偏离分别产生正确类别。属性测试随机扰动调度，任何无效调度不得增加有效样本数。
+边界：该复现没有证明昨日固定调度全部无效；它证明扩展实验前必须修复oracle的错误分类。此前有限重放结果也不能宣传为独立、穷尽的安全证明。
+优先级：P0。
+
+确认问题3：角色引用词法匹配及澄清范围有偏差
+位置：requirements/review_source_evidence.py:44–54、131–135；structured_requirement_review.py:720；review_choice_policy.py:175–197。
+输入与观察：角色S能匹配packet's的s；原文client C的后续the client没有作为C别名处理。对base_values/k整行提出类型问题，又会把已经明确的source=fresh和source_role=C投影为两项unresolved_choice。仅将问题目标改为/kind，计划完全不变，二者消失，原类型问题仍阻断。
+方案：协议符号用区分大小写的标识符词法处理，自然语言另行分词；从原文显式绑定提取角色别名，保存原文位置、唯一性和依赖摘要。别名不猜测新角色，多候选时保留歧义。给问题增加结构化affected_fields、question_kind、premises和parent_issue_id，已有已知字段不得因为整行问题自动转为未知。保留全量诊断，UI按根问题及影响展开，不隐藏无关错误。
+更强的增量：在已有类型化依赖图上建立“尚可能的字段值集合”，使用类型、引用、来源证据进行约束传播。矛盾时给出最小冲突子集；多解时选择能区分候选且成本低的问题。没有实证概率时不能假装计算精确的信息增益。唯一候选仍需要来源依据，类型一致不等于原文蕴含，也不替代确认。
+验收：client C/the client、多个client、S/packet's、否定/条件引用、同名不同角色、字段级/整行问题成对测试；统计真正的问题工作项与用户编辑次数，不能拿诊断数充当人工负担。
+优先级：P0词法及作用范围；P1约束传播与提问排序。
+
+确认问题4：实际输入存在表达能力缺口，不能靠澄清填出来
+位置：requirements/requirement_semantic_plan.py:31–42、435–436；source_semantics.py:56–58、214–219、305–315、390–400；evaluation/compiler_v4_cases.py:116–142。
+两个具体场景：新鲜并通过消息运输的对称密钥；没有会话状态的接受事件。前者不能安全映射为payload/nonce；后者当前多层合同强制状态，SignedReceipt设置null就提前失败。
+方案分两步。先在完整展开前返回精确的能力缺口，保留原文已知事实，阻止模型在不可能的枚举中反复修复。随后按独立功能扩展版本化合同：新鲜密钥需要分配、所有权、消息运输、接收者知识、泄露与后续密码操作语义；接受条件需要stateful/stateless联合类型及相应目标/事件/因果规则。修改类型、动作、IR、独立检查、编码和证明必须同步，旧来源和证据失效规则保留。
+不把stateless解释为随意取消线性状态；不为使协议通过而虚构状态。不因为新语法能编译就移除refinement blocker。
+验收：本来不需状态的协议、必需线性消费的协议、密钥冒充nonce、错归属、消息未传递却可用、重复接受、泄露前后条件各有独立正负例。
+优先级：P0准确支持诊断；P1选一个真实任务需要的功能完成全链扩展，避免同时扩大全部密码原语。
+
+确认问题5：canonical格式限制与语义错误混在一起
+位置：verification/canonical_formula_surface.py:101–105；event_compilation.py:61–69、204–222；canonical_source_obligations.py:401–404。
+复现：重新编译的原模型通过。增加header空行、改theory显示名、改rule显示名、无捕获重命名challenge四类变化被拒。探针未运行官方解析或安全证明；这是当前有限canonical准入边界，不能自动标成四个协议漏洞。
+方案：保留实际字节身份，增加有限token/AST解析及可核验正规化。先支持空白/注释，再支持sort与作用域明确的binder双射、规则显示名到操作身份的显式映射。正规化输出见证，由独立检查器核对，不能把原模型偷偷替换为编译器答案。共享标准类型可以，独立检查器不能问生成器“预期代码是什么”。
+绝不在正规化中改变字段顺序、事实重数、持久性、公开常量、事件参数、restriction、密码等式或状态消费。暂不支持的等义变化单独记canonical_format_unsupported，不统一计semantics_violation。
+验收：等义表面控制与对应真正语义偏离成对运行；记录原字节、AST、正规化结果和映射。直接生成对照同时报告官方语法、canonical可处理性、独立语义和工具结果，不能用canonical命名一致率替代自由Tamarin模型正确率。
+参考技术路线为逐候选translation validation。Alive2说明这种方法能独立验证具体转换，但其有界结果有明确限制；不能把LLVM的结论直接移植成协议保证。
+优先级：P1。
+
+确认问题6：修复选择依赖展示文案
+位置：generation/repair/semantic_repair_contract.py:105–123，尤其110行json.loads(message)['requirements']。
+复现：相同code/path和同一JSON语义，在message前加说明后，原可选PendingChallenge恢复操作变成None。没有发现绕过授权；这是可用性和演进风险。
+方案：诊断加入版本化evidence/witness字段，展示message完全独立。读集、写集、冻结需求、父候选、缺失绑定与许可编辑都采用稳定类型与身份。兼容旧记录仅按其版本读取，不从任意文案赋予新的修复权限。语言切换、解释文字变化不得影响选择。
+在现有三个模板、多步驱动及影响图上，增加小范围CEGIS：提出预算内编辑组合，独立delta检查、编译和义务检查产生反例，再约束下一轮。可用SMT/MaxSAT选择最小编辑作为候选提议器，独立检查及Lean仍决定资格。代价函数只排序，不能证明安全。协议重新设计必须走需求修订。
+这类建模纠错要证明子候选符合冻结合同，不要求错误父候选与修复后具有相同轨迹。
+验收：诊断中英文/前后解释变化不改修复选择；多缺陷组合、错误引用、共享依赖、无效旧证据和无解模板均按类型失败。与相同父候选的无修复、通用反馈做公平对照；没有实际数据不宣称更快。
+优先级：P0诊断解耦，P1有限组合搜索。
+
+准确边界7：已有证书，但canonical剪枝仍晚于完整候选
+位置：generation/search/certificate_search.py:51–78。
+现有路径先生成完整projection，再拆draft/sealed前缀检查；不是没有证书搜索，direct-Tamarin也已有前缀引擎。
+方案：为canonical部分动作计划定义不可变的已封闭原子块与开放义务；只有证明“保持已封闭内容的所有补全都失败”才剪枝。未来producer还没出现、比较还可补全均为开放，不得推断不可能。先证明该部分计划的补全关系能保持证书，再接入现有引擎。
+验收：同一个未绑定引用在draft可继续、在sealed且具证书时可拒绝；合法分支必须存活。对照同时统计完整编译数、候选数、证书检查数、Lean开销和总耗时，允许结果显示前移不划算。
+优先级：P2，先解决输入和测量错误再优化。
+
+研究义务8：V6证明已经存在，缺的是完整候选接入与工具语义边界
+位置：formal/SylphTRFormal/SourceStatefulV6.lean:351、SourceReflectionV6.lean:113、FormulaSemanticsV6.lean:145、KeySecrecyV6.lean:144；verification/source_stateful_v6.py:72、374–377、492–510；canonical_kernel_bridge.py:37；acceptance/refinement_policy.py:59–65；strict_verdict.py:171–178。
+不要重建已有simulation/reflection/formula/key-secrecy证明。当前V6仍是单独实例导出路径，非空执行提议器要求完整四块且单registration/state；范围外找不到见证不能称为不可执行。有限checker profile已扩展MAC/shared registration，V6对shared key仍不支持，必须分别报告。
+方案：完善JSON→命名AST→索引AST的完整覆盖映射，核对全部实际规则、参数与性质；把已验证V6证据通过统一候选清单接回生产，核对精确前提、语义版本和工具身份。非空执行可由有限搜索/SMT提议、Lean检查，不信任求解器自报通过。
+核心性质方向：为将目标安全转移到源协议，需覆盖所有源行为的源到目标模拟及对应性质；反向反射有助于排除目标多出的行为与伪反例。内部步骤、事件顺序、角色/密钥/参数必须在映射中明确。
+官方Tamarin parser、等式理论、MSR执行连接仍需工作。固定版本AST/小步差分、真实攻击重放可发现偏差，但不是官方实现形式证明。可在适用片段参考SAPIC+的过程到MSR语义作为独立对照设计；不新增平行生产主链，也不自动继承其证明。
+现有typed_signature_key_identity.concrete_refinement_unproved及其他义务继续阻断，直到具体候选的全部前提有证据。
+优先级：P1完成实际样例接入；P2逐项缩小可信计算基。
+
+研究问题9：目前局部实验不能衡量用户收益
+已有56个受控错误、16个合法控制仍属同一已暴露家族，有限重放共享部分parser。模型生成A组和通用修复C组未执行，人工作业耗时没有测量。数字0不能代替not_measured。
+方案：先修评测分类和oracle，再选2–3个来源、目标和攻击者完整的公开任务，按祖先隔离建立开发和后续评测集合；手写、模型输出、编译参考各自标识。通过真实build_review/workflow/API走同一任务，逐阶段记录需求可表达性、待澄清工作项、规划、独立检查、执行性、安全结果、最终验收。
+要验证真实收益，配对比较相同需求、模型、RAG与预算下的直接生成/动作计划，及同一父候选的无修复/通用修复/合同修复。先注册指标、排除规则、重复次数，再执行；不支持、错误拒绝、超时和工具错误保留分母。后续人工研究记录实际编辑和用时，不能由助手代填。
+本机能继续离线和已有Lean检查；当前WSL1受限Tamarin预检未通过。WSL2或本地虚拟机是需明确授权的系统变更，本轮未实施；改变环境后仍需重新测量硬资源限制。该问题不能归因于显卡。
+
+建议落地顺序
+第一批：评测到达判据、重放结果类型、结构化诊断、角色词法与问题作用范围。改动小而直接影响结论可信度。
+第二批：精确支持报告；选一个真正需要的新鲜密钥或无状态接受功能贯穿扩展；有限AST/α正规化；通过实际API验证入口。
+第三批：现有模板上的有限组合搜索、部分计划证书前移、V6实例证据接入。每项单独对照，不捆绑宣称总体提升。
+第四批：资源就绪后开展真实模型/Tamarin对照及人工任务实验。只有这些结果能回答实际任务是否更准确、更省时。
+
+技术来源（方法参考，不是本项目已实现或原创性证明）
+Alive2, PLDI 2021，逐转换有界验证：
+https://web.ist.utl.pt/nuno.lopes/pubs/alive2-pldi21.pdf
+Solar-Lezama，Program Synthesis课程，CEGIS及规格驱动搜索：
+https://people.csail.mit.edu/asolar/SynthesisCourse2020/Lecture10.htm
+Le等，Interactive Program Synthesis，分步交互与意图消歧：
+https://arxiv.org/abs/1703.03539
+Tamarin官方，exists-trace与空洞证明：
+https://tamarin-prover.com/manual/master/book/010_modeling-issues.html
+Tamarin官方，SAPIC+过程语义与MSR转换：
+https://tamarin-prover.com/manual/master/book/006_protocol-specification-processes.html
+
+本轮结果与逐项命令
+requirements/findings.json、probe-results.json、targeted-tests.log；
+evaluation/minimal-reproduction.json、findings-and-plan.txt；
+semantic/surface-boundary-results.json、repair-diagnostic-coupling-results.json、语义检查与修复定位.txt。
+探针只支持上述具体触发条件。它们不是全库漏洞穷举，也不是正式协议安全实验。

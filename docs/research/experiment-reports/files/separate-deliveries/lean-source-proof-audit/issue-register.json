@@ -1,0 +1,51 @@
+[
+  {
+    "item": "主库定理统计",
+    "trigger": "同一行的 @[simp] theorem 被初次简单计数遗漏",
+    "cause": "初次清单正则只接受 theorem 行首",
+    "action": "新清单及复核器支持同行属性，保留首轮元数据及日志",
+    "before": "初次清单 378 条主库声明",
+    "after": "395 条；与完整声明和补充审计集合一致",
+    "scope": "清单工具修正；原 Lean 源码未改"
+  },
+  {
+    "item": "审计短名匹配",
+    "trigger": "CanonicalV3Audit 使用 open 后的短名，Lean 输出全限定名",
+    "cause": "初次脚本用文本全等比较请求名和输出名",
+    "action": "要求输出唯一匹配全名或短名后缀；完整复核",
+    "before": "实际 Lean 退出 0，但统计器报告不匹配",
+    "after": "48 项逐项对应；最终无审计失败",
+    "scope": "没有改变 Lean 判定或放宽公理集合"
+  },
+  {
+    "item": "原主库公理审计漏项",
+    "trigger": "395 条命名声明与原七入口的 394 条并集比较",
+    "cause": "现有入口未列入 mac_does_not_disclose_key",
+    "action": "导出脚本生成 SupplementalAudit，实际运行 #print axioms",
+    "before": "1 条声明未列入既有入口",
+    "after": "补充 1 项；395/395，依赖仅 propext 与 Quot.sound",
+    "scope": "导出补充审计；没有修改原入口或新证研究性质"
+  },
+  {
+    "item": "旧工件范围",
+    "trigger": "原 README 与脚本固定 151 条，TRUST_MODEL 称不需要 Classical.choice",
+    "cause": "旧材料只覆盖早期工件",
+    "action": "保留原字节，在报告和新 README 中注明适用范围",
+    "after": "新脚本覆盖全部当前主库和实验公开定理",
+    "scope": "不追改历史证据"
+  },
+  {
+    "item": "报告排版核验",
+    "trigger": "标准 render_docx.py 因未安装 LibreOffice 失败",
+    "action": "使用已安装 WPS 只读导出实际 DOCX，再调用同一技能的 PNG 栅格化函数",
+    "after": "6 页均已逐页打开检查，未见裁切、重叠或缺字",
+    "scope": "无新安装或下载；排版中间 PDF/PNG 仅存工作证据目录"
+  },
+  {
+    "item": "其他写入与快照重绑",
+    "trigger": "收尾原项目摘要不同，副本全部摘要相同",
+    "action": "通知用户，保留复制时字节，将结果重新绑定到独立副本，保存差异及摘要",
+    "after": "Lean 文件仍匹配；后续 Python 改动不继承验证",
+    "scope": "verification/rebinding.json；不覆盖其他写入"
+  }
+]

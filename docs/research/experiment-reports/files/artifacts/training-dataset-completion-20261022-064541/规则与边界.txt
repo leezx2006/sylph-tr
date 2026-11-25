@@ -1,0 +1,33 @@
+新增能力：延迟的线性观察声明。它是建模能力，不是证明或安全性结论。
+
+源合同为deferred_trace_claims/1.0。resources声明资源、事件和有序参数；productions逐项声明产生角色及实际值引用。defer_trace_claim动作只能选择已声明production_id，不能自行提供替代参数。
+
+操作—环境更新：
+1. 需求展开：校验封闭字段、版本、唯一ID、参数位置及类型；保留完整合同到环境和source_semantics。导入恢复再次核对两处合同，不能仅删除其中一份。
+2. 动作执行检查：所有实参必须在该规则当前局部作用域可获得；不会因相同变量名、类型、角色或另一步曾经构造而获得值。记录绑定快照；后续覆盖需要单独的值版本降级，当前明确阻断。既有跨状态证据歧义检查保留。
+3. 资源产生：以当前实参产生一个非持久多重集事实。不会增加网络知识、验证能力、角色权限或控制状态，也不会自动消费。两个相同三元组仍为两个资源。
+4. 独立消费：前提只有一个完整线性资源；消耗一份，发出相同有序参数的事件，后继为空。无网络输出、额外owner标签、会话ID、fresh、密钥前提或公平性约束。
+5. 未消费：合法轨迹可以任意延后或不执行消费规则；不存在强制最终完成或至多一次的全局restriction。资源次数来自实际多重集，而非唯一事件集合。
+6. 证据失效：需求、动作计划、目标、解释器、检查器、解析依赖变化后重新绑定和重执行。保存的布尔值或重算摘要不能替代实际执行；原生工具和证明资格不由此产生。
+
+本批实际目标包括四个输出及一个消费规则：
+InitiatorFinish: SecretClaims(alice_id,bob_id,nr_seen)与SecretClaims(alice_id,bob_id,ni)。
+ResponderFinish: SecretClaims(bob_id,alice_id,nr)与SecretClaims(bob_id,alice_id,ni_seen)。
+DeferredClaimConsume: SecretClaims(A,B,m) -> Event_Secret(A,B,m)。
+它们均来自实际v3→typed IR→DSL→canonical规则降级路径。独立检查器从源声明、实际动作和实际目标重新解释构造项及完整规则，不调用生成器获得答案。
+
+原始NSPK3及NSLPK3的I_2/R_2四个Secret输出与Secrecy_claim已在这一局部范围连接，保持位置和多重性。公开tag置换下的两步首飞前缀也重新核对。
+端点完整规则、原Running/Commit参数及四公式尚未全部连接；现有源六个开发目标原样保留在unemitted义务中，没有被原四公式替代或冒充完成。当前7规则组件没有安全lemma，不是完整原NSL候选或可用SFT标签。
+
+未关闭义务：
+- 原始端点的完整操作/条件/观察对应，包含开发控制中额外的期望对端比较与原模型的区别。
+- types[sources]的KU、IN/OUT及时间逻辑。
+- nonce_secrecy针对实际actor/peer任意时间RevLtk的例外。
+- injective_agree的Running先于Commit、角色标识与ni/nr参数、跨任意actor/peer的唯一性和泄露例外。
+- session_key_setup_possible的独立消费事件及无泄露条件。
+- 源全行为覆盖、官方Tamarin语义、真实工具验证及Lean连接。
+public_key_registry、arbitrary_public_name_choice、deferred_trace_claims等具体refinement blocker继续保留。完整compile_semantic_action_plan仍阻断，不因删除输出状态字段而获得资格。
+
+自定义有限解释器仅用于实际选定轨迹与负变体，具有64步等显式资源边界；没有把源无界协议改成有界保证。有限拒绝不是官方Tamarin攻击结果；成功执行也不是全轨迹安全证明。
+
+本批没有公共src采用、统一运行时升级、前端修改、真实模型、训练、服务器、下载或原生Tamarin/Lean调用。人工审核不是本轮探索筛选前提，但不改变完整源配对、工具或严格验收边界。

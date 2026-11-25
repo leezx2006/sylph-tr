@@ -1,0 +1,78 @@
+{
+  "counts": {
+    "examined": 2336,
+    "selected": 2302,
+    "duplicates": 34
+  },
+  "by_family": {
+    "iso9798-2-4-aead-challenge": 500,
+    "iso9798-3-4-signature-challenge": 84,
+    "iso9798-4-4-mac-challenge": 84,
+    "signed-challenge-two-flight-authored": 20,
+    "signed-one-pass-authentication": 81,
+    "signed-challenge-development": 533,
+    "wpa2-four-way-handshake": 500,
+    "signed-diffie-hellman": 500
+  },
+  "rag_conditions": {
+    "normal": 1617,
+    "controlled_redundancy": 456,
+    "controlled_empty": 229
+  },
+  "cohorts": [
+    {
+      "parent": "artifacts/training-dataset-completion-20261021-132544/curated-v3",
+      "dataset_subdirectory": ".",
+      "input_rows": 303
+    },
+    {
+      "parent": "artifacts/training-curated-aux-20261021/dataset-v1",
+      "dataset_subdirectory": ".",
+      "input_rows": 533
+    },
+    {
+      "parent": "artifacts/training-dataset-completion-20261021-141243",
+      "dataset_subdirectory": "curated-aead-500",
+      "input_rows": 500
+    },
+    {
+      "parent": "artifacts/rag-codegen-wpa2-20261021-140821/dataset-500",
+      "dataset_subdirectory": ".",
+      "input_rows": 500
+    },
+    {
+      "parent": "artifacts/training-dataset-completion-20261021-140026",
+      "dataset_subdirectory": "curated-signed-dh-500",
+      "input_rows": 500
+    }
+  ],
+  "lengths": {
+    "input_tokens": {
+      "min": 1402,
+      "median": 11975,
+      "p95": 12223,
+      "max": 12288
+    },
+    "answer_tokens": {
+      "min": 647,
+      "median": 2079,
+      "p95": 4725,
+      "max": 4981
+    },
+    "total_tokens": {
+      "min": 2171,
+      "median": 13692,
+      "p95": 14389,
+      "max": 15674
+    },
+    "rag_incremental_tokens": "recorded in parent-cohort tokenization; not recomputed in merge"
+  },
+  "strict_verified": 0,
+  "registered_full_protocol_family_quota": 0,
+  "model_calls": 0,
+  "training_runs": 0,
+  "new_lean_calls": 0,
+  "new_tamarin_calls": 0,
+  "retrieval_policy": "parent-cohort policies preserved and frozen; not a claim of one identical retrieval configuration",
+  "remaining": "24 family x 500 expansion, unified retrieval rerun and genuinely independent evaluation sources remain unfinished"
+}

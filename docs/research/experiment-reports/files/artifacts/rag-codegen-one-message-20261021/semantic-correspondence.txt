@@ -1,0 +1,21 @@
+本批：发送方发起的单条签名消息，来源对应与适用边界
+
+来源是 Cas Cremers 的 Scyther 公开仓库 gui/Protocols/ISO-9798/isoiec-9798-3-1.spdl，固定提交 c7af6b64a0133b2380852a2f573164128bdd4e87。原文件作者标注 Cas Cremers, Dec. 2010，且明确 one-pass/unilateral。原模型有一个 send_1 和一个 recv_1，没有接收方先行挑战。文件 SHA-256、Git blob、固定 URL 在 sources/one-message-source.json；原文件保留。
+
+仓库中观测到 GNU GPL v2 许可文件，保存在 sources/GNU-General-Public-License.txt。该 SPDL 文件本身没有独立 SPDX 行；保留仓库许可及作者声明，不推断额外再许可权。此处公开模型作为协议结构参考，20 份计划由本轮脚本明确编写，Tamarin 标签由当前编译器生成。没有复制原模型作为训练答案，也没有继承 Scyther 或论文中的安全结论。论文 PDF 下载遇到证书过期，失败如实记录，未绕过证书检查。
+
+原模型：A 发送 Cert(A), TNA, B, Text2, {TNA,B,Text1}sk(A)。TNA 为新鲜 Nonce，Text1/Text2 为新鲜 Ticket；Text1 受签名保护，Text2 在签名外。A/B 的 Running/Commit 涉及对端、TNA 和 Text1。
+
+当前合同对应：A/B 映射 Sender/Receiver；TNA 映射 message_nonce；Text1/Text2 按显式作者规格映射 signed_text/unsigned_text；sk(A) 映射发送方私有签名密钥；Cert(A) 抽象为受信注册的验证密钥。签名对象与接收方重建值分别显式表达，并通过签名验证与内容一致性条件接受。
+
+范围限制：固定的两个公开角色身份，未建立任意身份拓扑安全性；Ticket 收窄为当前 schema 的 nonce 值；显式公开消息载荷及重建字段；接收队列、线性转交、发送审计或接受后关闭均是作者明确加入的局部实现步骤。没有时间戳、时钟、反重放缓存或计划之外限制。不能称为完整 ISO 标准符合性检查。
+
+author_cases.py 的 SPECS 是 20 个逐项写明理由的实验，不是笛卡尔积配额生成器。差异包括保护/不保护应用字段，显式过度声明未签字段的一致性，省略 nonce 或接收者签名绑定，签名应用域与发送者，嵌套受保护记录，任意时刻密钥泄露，以及必需的局部状态步骤。只有标识符、格式、RAG 条件不同不产生新样本。所有计划先于编译生成。
+
+保留两项作者声明的目标：noninjective_agreement 与 injective_agreement。原单程消息结构可重放，不能为使注入一致性通过而加缓存、删目标、增加攻击者限制。安全目标是否成立由本轮实际 Tamarin 结果记录；不安全但忠实实现计划的样本可用于代码生成训练。
+
+18 条线性状态方案通过独立检查、真实 Lean、有界 Tamarin、覆盖所有要求步骤的可执行性及全部目标检查。2 条持久接收队列方案在 comparison_binding 检查处失败：重复读实例需要保留正确接收来源与字段绑定；当前尚未证明其映射，保持 pending。没有将持久状态偷偷改成线性状态以增加合格数。
+
+首次服务器包来自预检文件，使用 CRLF；正式标签使用 LF。虽然规范化换行后内容相同，证据导入仍拒绝不同字节摘要。随后使用正式 dataset/cases 原始字节重新打包、重新执行所有 18 条，只有 server-batch-18-lf 的证据进入 qualified-pilot-lf 和 combined。首轮及失败导入保留为历史记录，不能计为第二批数据。
+
+family_correspondence.jsonl 是机器执行的范围与来源映射记录，不是人工签字。human_reviewed 始终 false，按用户授权豁免人工审核准入前置条件，其余自动门槛未豁免。全体新样本与已经调试的签名来源同组进入 train/development，不充当新独立测试族。

@@ -1,0 +1,9 @@
+本批新增320份完整NSPK/NSL派生候选；新增合格训练行0，原协议配额0。
+每份完整保留7条源规则和4个原始目标；派生差异是显式接收比较策略与已有状态生命周期，均属同一协议祖先，不是320个独立协议。
+320份均经过实际canonical编译、全角色schema、独立完整源/目标规则及公式检查、6条有限成对执行，以及接收错误值和重复状态使用的行为分离探针。实际原子RAG及14隔离来源身份经核对；使用固定Qwen tokenizer计数，未运行模型。
+独立回归拒绝目标被删/改、额外泄露、额外restriction、状态字段错序、需求与目标比较条件不一致等最小错误变体。
+原生Tamarin解析/良构、官方执行性和四项目标的实际验证未执行。所有canonical kernel报告仍unsupported，Lean调用0，全轨迹refinement未证明，保持candidate_only，不进入正式训练或原族500配额。
+没有修改公共451个Python文件、旧Adapter或11份loss；没有服务器操作、模型调用、训练、下载、上传或全局数据指针修改。
+候选实际输出：~\.codex\artifacts\sylph-tr-new-datasets-20261022\classic-receive-policy-20261022-105841
+复现命令及环境见output/reproduction.json；必须使用全新输出目录。原始日志在output/build-host，逐案例需求/计划/来源/目标/检查/RAG/token在output/cases。
+当前目标24族各500仍未完成，逐族缺口见output/family-board.json。此次仅交收集核验，不提前交接训练。

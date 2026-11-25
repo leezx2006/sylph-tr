@@ -1,0 +1,61 @@
+签名挑战 V7 专项续训结果
+
+已完成一次隔离探索训练：483 条训练，50 条同家族开发验证，1 epoch，31 次实际参数更新。
+用户明确要求“不用人工审核，直接做吧”；本轮使用未取得正式标签资格的候选进行探索，未伪造 human_reviewed、未改生产准入、未替换历史 V7。
+
+实际结果
+- 开发集 token 加权 loss：0.070992284 -> 0.000944739。
+- 固定原始生成：训练前解析 0/2，训练后解析 2/2。
+- 有限独立源/目标预检：训练前 0/2，训练后 2/2。
+- 两个训练后原始输出与各自冻结开发标签逐字节一致；比较在生成后进行，没有用标签替换输出。仅支持这两个同家族开发输入，不代表独立泛化。
+- 完整训练进程用时 46.52 分钟（包括加载、前后验证和4次生成）。
+- 训练峰值 allocated 21.716 GiB，reserved 27.211 GiB；进程树峰值 RSS 18.375 GiB。
+- 训练输入共 5,654,663 token，监督答案共 712,380 token；未截断计划、引用或代码。
+
+loss 保存位置
+- server-results/exploration/training.jsonl：每次优化器更新的 token 加权 loss、学习率、梯度范数、耗时和显存。
+- server-results/exploration/training-samples.jsonl：483 个样本逐条原始 loss。
+- server-results/exploration/monitor.jsonl、monitor-samples.jsonl：固定50条开发样本前后各一轮。
+- server-results/loss-data-final/：原始JSONL、UTF-8 CSV、PNG和SVG曲线及摘要。
+- loss-checkpoint-01/、checkpoint-02-server/ 与 checkpoint-03-server/：训练期间备份，保留未完成标记。
+- 曲线未平滑。开发验证只测了训练前后两个时点，没有编造中间曲线。
+
+模型与数据
+- 基座 Qwen2.5-Coder-7B-Instruct，当前固定 revision c03e6d358207e414f1eca0bb1891e29f1db0e242；全部服务器文件摘要重新核对。
+- 从历史 V7 generation_best 续训，旧 Adapter SHA256 1394519edb4cd44cc48732f562881be0c1b5190d503a610978c5a19bc244c4a5；历史训练时的基座 revision 仍未知。
+- 新 Adapter：D:\sylph-tr\.local\lora\signed-challenge-20261021-043451\adapter_final。服务器原件在本轮 experiments/signature-finetuning-20261021-043451/exploration/adapter_final。
+- 4-bit NF4 double quantization，BF16，rank 16/alpha 32沿用V7，batch 1，梯度累积16，最高学习率5e-5，seed42。
+- 英文 v3 requirement_semantic_plan + semantic_action_plan + rag_context -> 完整Tamarin代码。
+- 训练集433条非空RAG、50条受控空RAG；开发集47条非空RAG、3条空RAG。
+- 两个自由生成探针均为受控空RAG输入；这四次调用不支持“RAG有效”的结论。完整开发loss包含原样RAG输入。
+- 所有533条均为同一个SignedChallenge祖先的开发变体；按结构组划分483/50，不能称为跨协议家族盲测。
+- 原正式train/validation/test仍为空，正式标签资格没有因本次训练而增加。
+
+实际检查与边界
+- 本轮533个真实标签解析全部通过；8个代表标签通过 --quit-on-warning 良构检查。
+- 二进制为 Tamarin 1.12.0，版本自报 with uncommited changes，Maude 3.1；不是未经修改的官方发行版。
+- 四个模型输出均以原始字节解析，不剥离代码围栏、不修复、不替换成编译器答案。
+- 原始533条Lean记录仅核对了工件身份，本轮没有重跑Lean。没有运行Tamarin执行性/安全性质证明，也没有关闭refinement blocker。
+- 不把低loss、解析成功、有限预检或参数更新当作协议安全、自然语言保真或最终严格接受。最终接受数为0。
+- 8项现有训练输入/准入回归通过；仅改实验工件，未改公共源码或前端，未运行全库Core/API/Search。
+
+显存问题与修复证据
+- 原全序列词表损失在28 GiB进程显存预算、15,137 token样本上OOM，原始失败日志保留于 server-preparation/fit/。
+- 改为只生成最终assistant答案位置的预测logits，整段输入仍通过Transformer；shift对应 p-1预测p。
+- 微型真实Qwen2 CPU模型完成4组loss/梯度对照和4个非法边界检查；这是工程回归，不是形式化定理。
+- 相同最长样本完成前向/反向，reserved峰值23.709 GiB，无优化器更新、未保存权重，证据在server-preparation/fit-selected/。
+- 依据官方Qwen2 logits_to_keep接口与本机4.57.6实现核对：https://huggingface.co/docs/transformers/model_doc/qwen2
+- 量化接口说明：https://huggingface.co/docs/peft/developer_guides/quantization
+
+复核命令（D盘仓库根目录）
+.\.venv\Scripts\python.exe -X utf8 artifacts/signature-finetuning-20261021-043451/verify_run.py --final
+.\.venv\Scripts\python.exe -X utf8 artifacts/signature-finetuning-20261021-043451/check_generations.py
+
+本轮服务器原始训练命令
+cd /root/autodl-tmp/tamarin_project/experiments/signature-finetuning-20261021-043451
+/root/autodl-tmp/tamarin_project/.venv_gpu/bin/python train_exploration.py dry-run
+/root/autodl-tmp/tamarin_project/.venv_gpu/bin/python train_exploration.py run
+已存在的输出目录会拒绝再次训练；再次消耗算力需新目录及对应授权，不能复用本轮许可自动批跑。
+
+准备期工具问题也保留：检查器快照初次漏带lakefile/宿主包装器及release配置，补齐后两个编译器参考控制通过；未把这些缺文件错误计为模型失败。一次loss备份读取早于SCP结束，等待传输完成并核对SHA256后重做。
+当前原输入漂移 0 项，检查器源码漂移 5 项；本轮始终使用冻结副本，细项见source-drift-final.json。

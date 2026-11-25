@@ -1,0 +1,175 @@
+{
+  "scope": "local compiler/source audit, no model, Tamarin or Lean execution; no final-acceptance bypass demonstrated",
+  "source_sha256": {
+    "requirements/requirement_semantic_plan.py": "3214471c0f86b23c516679d422ff557bb5ed7a9917f32245245868f43af42a0a",
+    "requirements/semantic_action_environment.py": "fb47c7ca529251deb86dc0d5bf0ffefec3d67c5457e21a1168cdba4b0f821c65",
+    "requirements/source_semantics.py": "956bf7ce4d2a472f58fdd7dbb12d68d1afcf904dbc77d442525ac304d8f0f0ba",
+    "compiler/semantic_action_elaboration.py": "36c439b02f6c79617e166a16d20c6da0e0b81f4f40674df71fb46cba534b8e6b",
+    "compiler/protocol_dsl.py": "75cb5b109102802d99cf12e0efe07d2b8c41ca6c6ec53b9cb338eb5386ee9545",
+    "verification/canonical_source_obligations.py": "534a7efc26fa4fe1cc088fecddcbeb369139bda2a8e7f11f43eff3d6b91521e3"
+  },
+  "results": {
+    "secrecy_observer_drift": {
+      "both_variants_compile": true,
+      "source_events": [
+        {
+          "id": "SecrecySecret",
+          "kind": "secret",
+          "arguments": [
+            "secret"
+          ],
+          "guard_verified": [],
+          "emitter_roles": [
+            "Alice",
+            "Bob"
+          ]
+        }
+      ],
+      "variants": {
+        "Alice": {
+          "emission": [
+            [
+              "Step_SendSecret",
+              [
+                "~secret"
+              ]
+            ]
+          ],
+          "source_profile": {
+            "status": "blocked",
+            "diagnostic": "nonempty extended semantic relations need a separate checked profile",
+            "strict_acceptance_proved": false
+          }
+        },
+        "Bob": {
+          "emission": [
+            [
+              "Step_RecoverSecret",
+              [
+                "secret"
+              ]
+            ]
+          ],
+          "source_profile": {
+            "status": "blocked",
+            "diagnostic": "nonempty extended semantic relations need a separate checked profile",
+            "strict_acceptance_proved": false
+          }
+        }
+      }
+    },
+    "omitted_plaintext_leak": {
+      "declared_messages": [
+        "Delivery",
+        "PlaintextLeak"
+      ],
+      "both_variants_compile": true,
+      "variants": {
+        "True": {
+          "network_outputs": [
+            [
+              "secret"
+            ]
+          ],
+          "source_behavior": {
+            "mode": "explicit_source_constraints",
+            "checked": [],
+            "proof_authority": "none"
+          },
+          "source_profile": {
+            "status": "blocked",
+            "diagnostic": "nonempty extended semantic relations need a separate checked profile",
+            "strict_acceptance_proved": false
+          }
+        },
+        "False": {
+          "network_outputs": [],
+          "source_behavior": {
+            "mode": "explicit_source_constraints",
+            "checked": [],
+            "proof_authority": "none"
+          },
+          "source_profile": {
+            "status": "blocked",
+            "diagnostic": "nonempty extended semantic relations need a separate checked profile",
+            "strict_acceptance_proved": false
+          }
+        }
+      }
+    },
+    "omitted_message_supported_source_profile": {
+      "declared_messages": [
+        "ChallengeMessage",
+        "AuthenticationMessage",
+        "ExtraSourceDelivery"
+      ],
+      "actual_sent_messages": [
+        "ChallengeMessage",
+        "AuthenticationMessage"
+      ],
+      "source_profile": {
+        "status": "passed_finite_source_checks",
+        "strict_acceptance_proved": false
+      },
+      "source_behavior": {
+        "mode": "explicit_source_constraints",
+        "checked": [
+          "BobAcceptance"
+        ],
+        "proof_authority": "none"
+      }
+    },
+    "initial_linear_state_replenishment": {
+      "static_lifecycle": {
+        "PendingChallenge": {
+          "persistent": false,
+          "initial": true,
+          "create_count": 0,
+          "consume_count": 1,
+          "available_at_end": false
+        }
+      },
+      "actual_setup_rule": {
+        "kind": "rule",
+        "name": "SetupState_PendingChallenge",
+        "let_bindings": [],
+        "premises": [],
+        "actions": [
+          {
+            "name": "Initialized_PendingChallenge",
+            "arguments": [
+              "'Bob'"
+            ],
+            "persistent": false
+          }
+        ],
+        "conclusions": [
+          {
+            "name": "State_PendingChallenge",
+            "arguments": [
+              "'Bob'",
+              "'challenge'"
+            ],
+            "persistent": false
+          }
+        ]
+      },
+      "ground_trace_rule_names": [
+        "Step_BobChallenge",
+        "Step_AliceResponse",
+        "SetupState_PendingChallenge",
+        "Step_BobAccept",
+        "SetupState_PendingChallenge",
+        "Step_BobAccept"
+      ],
+      "running_count": 1,
+      "commit_count": 2,
+      "ground_replayer_scope": "exact emitted string terms, built-in signing verification equation, equality, persistent/linear facts and replay of an observed network output; not full Tamarin",
+      "source_profile": {
+        "status": "blocked",
+        "diagnostic": "initial knowledge/state, persistent state, or extended crypto/goal requires a separate profile",
+        "strict_acceptance_proved": false
+      }
+    }
+  }
+}

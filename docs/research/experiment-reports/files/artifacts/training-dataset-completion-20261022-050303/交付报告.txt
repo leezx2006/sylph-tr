@@ -1,0 +1,25 @@
+本轮动态公钥注册接入交付
+
+新增完整训练配对0、合格0、原协议配额新增0。统一探索数据仍9131、strict0，24族各500条目标尚未完成。本批不是可训练的完整NSL样本，不能重复计数或提前交接训练。
+
+实际代码变更
+从未修改的runtime561固定副本扩展为private564；新增requirements/public_key_registries.py、compiler/public_key_registry_initialization.py、verification/public_key_registry_obligations.py；修改需求schema/展开、环境导入、动作elaboration、严格refinement策略和独立source桥共5个已有文件。未改变公开src。
+需求声明和环境序列化能保留任意公开主体注册库身份；已有句柄只作静态操作别名。canonical渲染器实际生成2条注册/泄露规则，独立检查器核对实际文本。对实际原始NSPK3/NSLPK3的注册和泄露规则做保持变量排序及共享关系的局部alpha对应，2/7条已连接，剩余5条和全部4目标完整保留为未连接。
+完整动作绑定尚未实现，3个真实动作入口明确拒绝固定主体回退；旧候选不能给新注册库提供source证明。没有关闭原研究blocker，也没有把初始化组件描述成完整canonical主链跑通。
+
+前后证据与检查
+probe-final完整经过当前v3需求展开、环境导入、canonical组件渲染、实际目标独立检查、动作阻断及严格source/policy入口。旧固定主体样例真实重新编译，目标SHA仍c2d7bb2da68a18954926c506ef25788b5dd859c24af83181d1f45fbe2095a597，逐字节未变。
+首次独立检查器对插入中间end/begin的实际错误模型误接受；保留输入/源码/日志后补唯一theory边界检查，并增加3份相应回归。发布私钥、错owner、错pk、线性化关系、删Fr、额外行为/限制、错泄露与缺规则等实际错误文本均拒绝。
+当前定向69项通过（3.64秒）。受影响分组276通过、1失败（7.42秒），明确不是全部通过。失败为test_requirement_plan_contract_excludes_host_owned_representations：旧断言全局禁止events字段，而原有trace_observations.events已存在。在未修改runtime561中实际运行同一未修改测试仍失败；移除本轮唯一新增schema属性后，整个source contract与父快照完全相同。没有删除断言、移除已有观察语义、加skip/xfail或把失败当通过。该测试/合同冲突保留为未完成项，不伪造全组绿色结果。
+独立复核禁止生成器后重算两个实际源码连接、当前组件报告和原型错误拒绝；根/嵌套清单均按完整membership及摘要核对。实际报告状态为component_replay_passed_with_preserved_baseline_test_failure。
+
+资格与剩余工作
+当前只证明工程层的闭合字段/局部规则形状符合声明，没有官方Tamarin执行、Lean内核定理或完整源覆盖。原模型无限主体、重复注册、无自有键发起前缀、收到身份选公钥、延期线性Secret及完整4性质都仍是下一阶段必须保留的要求，不能为完成配额而简化。
+public_key_registries源/环境已实现；完整typed动作/lookup/state与目标公式连接未实现；既有测试冲突未修复；真实工具/安全验证未执行。source bridge和具体refinement义务均继续阻断。
+公共src451、父87工件、原runtime561、原始模型、现有Adapter及11个loss文件摘要未变。没有公共生产源采用，未宣称公共Core/API/Search统一验收；没有前端变更。模型0、训练0、Tamarin0、Lean0、服务器0、上传0、下载0。
+
+复现（D:\sylph-tr）
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-050303/verify_sealed.py
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-050303/verify_delivery.py
+& artifacts/training-dataset-completion-20261022-050303/run_private_regression.ps1 -OutputDirectory D:\sylph-tr\.local\regression-runs\NEW-REGISTRY
+最后一条当前会诚实返回1（276通过、1个已在父快照复现的失败），不是预期成功退出。定向运行test_registry_component.py当前69通过。原始失败日志、正常日志、源/输出、身份和未关闭义务均在本目录；封存后写入型脚本不可原地重跑。

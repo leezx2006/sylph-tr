@@ -1,0 +1,70 @@
+实际规则解析树到执行核心：本轮交付
+
+结论：新增已解码实际规则的顺序 let/项/全部事实解释保证，并核对到原认证证明使用的实际核心分量。完整官方语义链仍未闭合，严格接受仍为 false。
+
+1. 目标与基线
+目标提示词：目标提示词.txt。HEAD 311a60cabcee12de9cde1d55c8c3cdd07d4550f5。
+基线摘要 16cce501a648aa9b9ee13f176411d98c8e18e297f4d076b75ef9346e6a476f15；最终摘要 2547f86c3aaf7f92bbcd35d95f3c5afff2fadbcfc17f7e13f574c1659827a2a2。
+起始 Git 未提交/未跟踪条目 949，最终 954；本轮修改/新增 18 个源/测试/文档文件。
+未覆盖用户修改、未改 Git 历史、未上传。baseline/ 与 final/ 保留精确字节，最终漂移为零。上轮通过数没有计入本轮。
+
+2. 新增真实保证
+RuleCoreV9 的 Eval/LetEval/FactEval 独立定义动态含义；compileTerm_sound、compileBindings_sound、compileImage_sound 证明展开与任意运行时赋值相容。
+checked_rule_meaning 覆盖整条规则的所有 let、前提、事件和结论，保留参数次序、事实重数、kind 与持久性。
+checked_core_components 对应到实际 probeV4Target 解码后的核心，任意项变换均保持组件多重集关系。不是仅比较摘要，也不是单条正常路径。
+本轮没有新增完整规则运行模拟定理；核心的批次规范排序与原文列表次序不被混同。fresh/网络/持久及 Eq 分类受检查，但官方含义仍未证明。
+实际四条规则新增 12 个闭合声明；本实例共审计 210 项声明。已有认证/单射性/源合同/语法/非空执行均在同一候选重新编译，不登记为新增研究贡献。
+
+3. 工程连接
+rule_core_certificate.py 独立读取实际规则树与目标事实/映射，不导入生成器/lowering。Python 只提出并预检查；只有 Lean 接受且重建身份一致才产生 scoped 核验记录。
+--require-rule-core 要求四条实际规则的全部声明；缺失、部分范围、伪造或旧工件失败。V6导出1.5、复核1.4、库存1.5，旧bundle必须重建，原调用参数兼容。
+HTTP 中 rule_core 仍为 proof_authority=none 的重建库存，不能以 passed 或重算哈希取得接受。
+
+4. 原候选保持
+原始需求、展开环境、计划、IR/模型与原有形式语义字段逐项保持。实际模型 SHA-256 efe0348c44a20f8863dda569258e35622f8de0f48c119ca14947b62de70528dd。
+active DY、无泄露、重复登记、多会话/并发、fresh challenge、线性状态、原消息和 InjectiveAgreement/执行性目标均未改变。
+
+5. 本轮测试
+定向：175 passed in 269.41s (0:04:29)
+Core：4896 passed, 62 subtests passed in 1963.32s (0:32:43)
+API：1101 passed, 1 skipped, 2 subtests passed in 1011.73s (0:16:51)
+Search：171 passed, 12 subtests passed in 4.10s
+完整 Lean 构建与七审计入口：通过；544 项审计记录（不是这么多新增定理）。
+实际正例：kernel_checked_scoped_instance，36.39 秒。负例：expected_predicate_rejection，36.06 秒。
+公理基础仅 propext/Quot.sound/Classical.choice；成功证据无 sorryAx。未增加 skip/xfail，API 现有真实证明 opt-in 跳过仍按原策略报告。
+
+6. 开发失败与修复
+Lean 初稿的命名/列表关系/归纳证明错误、实际导出的索引表达式括号错误、负例对非零编译退出状态的错误期望均保留原日志。
+首轮定向19通过1失败：工具将非零编译退出标为 abnormal_exit；修复为核对具体 Lean 谓词错误、正常终止回执及零残留进程，不把工具故障算作正确负例。
+最终全部结论取本轮终态日志；开发失败不是成功证据。没有进行等工作量性能对照，不宣称提速，未测峰值内存。
+
+7. 仍受信/未证明/未执行
+受信：原始UTF-8/JSON、静态需求解释、原文跨度、理论/公式清点、名字/编号映射提取、Lean字面量生成、Python与工具运行环境。
+未证明：完整原文/官方语法、官方let与sort、等式与DY充分对应、官方运行覆盖、restriction与公式满足关系、真实目标验证、独立保真及用户确认。
+typed_signature_key_identity.concrete_refinement_unproved 保留。公开输入仍未确认，原始JSON正确性与官方refinement均false。
+动态公开变量、别名遮蔽/重复/前向引用、额外密码理论与不能逐项关联的规范化命名不在本轮候选证明范围。未删行为使其通过。
+未执行真实Tamarin、模型、训练、服务器、下载、迁移、部署或上传；无前端改动。已有WSL1硬内存门控问题没有绕过；若要做真实Tamarin仍须先满足门控和单独授权。
+
+8. 下一步
+连接完整文本的跨度/声明/公式与已证明的树，随后证明其与固定官方语义的关系。核心分量排列不能替代缺失的运行/公式对应。
+本轮完成到：解码规则及显式映射 → 全赋值局部语义 → 实际核心分量。不能表述为完整协议语义链闭合。
+
+修改文件：
+  README.md
+  REPRODUCING.md
+  docs/development/actual-surface-connection.md
+  docs/development/input-surface-soundness.md
+  docs/development/rule-core-connection.md
+  docs/research/claims.md
+  formal/RefinementV6Audit.lean
+  formal/SylphTRFormal/RuleCoreV9.lean
+  formal/SylphTRFormal/RuleCoreV9Tests.lean
+  formal/TRUST_MODEL.md
+  src/sylph_tr/verification/rule_core_certificate.py
+  src/sylph_tr/verification/source_proof_bundle.py
+  src/sylph_tr/verification/source_stateful_v6.py
+  src/sylph_tr/verification/v6_evidence_inventory.py
+  tests/integration/test_input_semantics_pipeline.py
+  tests/unit/test_rule_core_certificate.py
+  tools/evaluation/check_source_proof_bundle.py
+  tools/testing/test-groups.json

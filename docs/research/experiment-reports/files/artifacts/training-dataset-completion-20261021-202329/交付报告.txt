@@ -1,0 +1,46 @@
+本轮实际新增：500 条完整的探索 SFT 配对（先交24条，再交476条）。
+输入均为英文当前 v3 需求 + 动作计划 + 实际过滤后的 RAG，输出为完整 canonical 编译器参考代码。不是模型生成结果。本轮推理0、训练0；不产生新 Adapter 或 loss。
+
+数据：
+1. curated-asymmetric-nonce-24-v2：24条；17正常RAG、5受控冗余、2受控空上下文；最长12492本地Qwen token。
+2. curated-asymmetric-nonce-expansion-476：476条；333正常RAG、95受控冗余、48受控空上下文；最长12786 token。
+合计RAG350/100/50。需求、动作计划和目标代码没有截断。
+
+实际变化：
+三条加密消息、双fresh nonce、身份字段/比较、末航回传nonce或常量、两侧线性/持久pending状态、两侧repeatable/at_most_once密钥注册，以及injective/noninjective认证目标。
+所有变体先冻结自身源需求。512个明确配置包含已存在24条，固定预选476个新增、另12个因500条上限未选；不按检查结果挑选。强归一去重覆盖alpha改名、let展开、pair语法糖。该去重不是语义等价证明，也不是独立协议家族计数。
+
+来源与资格：
+这是与Needham-Schroeder公钥协议有关的、作者构建的固定双公开主体开发片段。不是完整动态主体NSL，不抵扣完整原协议族500条目标，不构成500个独立协议。完整NSL仍缺动态public principal/按主体索引注册、原组合性质、sources invariant及延迟秘密声明规则的完整支持。
+按用户最新授权，以助手判断有用准入探索训练：assistant_curated=true、human_reviewed=false。未伪造人工审核或真实工具结果。生产严格接受、全协议refinement及独立验证/测试资格均未授予。
+
+阻塞与最小修复：
+1. 原需求/环境的比较型接受需要明确版本和源比较守卫；旧记录不得靠同名变量复活。private-next-v2新增独立局部比较记录，与现有EvidenceScope绑定版本核对；未制造Verified证据。
+2. 明确按encryption_id声明owned私钥披露，并逐项匹配所有权、注册策略、源事件和目标Reveal替代。不能对未声明披露推断例外。
+3. 密钥/目标校验在构建和导入早期需要实际source_semantics能力视图，后续完整校验仍执行。
+4. RAG删除私有source_semantics后，把不可执行的goal-free投影送进完整校验器，首次24条全失败。保留失败叶curated-asymmetric-nonce-24。新private-union-v2仅对显式比较能力输出public声明型advisory上下文；不恢复私有目标、不授予IR/证明资格、不放松完整环境或Commit守卫。
+
+源码：
+HEAD 311a60cabcee12de9cde1d55c8c3cdd07d4550f5。源工作区原有未提交修改全部保留。
+公共539文件与本轮初始快照逐项摘要一致，未改public src。此次可执行支持仅在冻结私有副本中；private-union-v2共545文件，manifest SHA b38248e2b91733bd44d97cca6c34f0242ef5268b85cc780c29d0ef5f50a195ac。
+根比较分支543 + 对方CSR541按共同父540三方合并为544，随后RAG两个文件变化形成545。旧副本、失败日志和旧24依赖全部保留。
+
+实际核验：
+79项私有定向pytest通过；失败attempt1的fixture错误和原日志保留。新原型未登记为公共生产模块，不继承原Core/API/Search/Lean资格。
+500条实际编译、真实宿主RAG、真实本地tokenizer和闭合独立源/目标检查完成。独立检查比较8规则、所有局部项、状态/消息/事件参数以及完整公式和显式restriction。
+禁止5个生成/展开入口后，500个正例检查与6000个实际错误目标拒绝完成；这不是6000个独立实验协议。
+476条扩容preflight 51.219秒、实际RAG/token收集176.171秒。另有4条独立全处理链重建，输出messages一致，11.109秒；该smoke不冒充全476第二次重建。对方24条接收复现单独由lora记录。
+没有原生Tamarin解析/协议证明、真实Lean编译或全源轨迹refinement；相关状态如实not_run/unsupported，不作为安全结论。
+
+复现（仓库根PowerShell，所有输出必须新目录）：
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261021-202329\reproduce_nonce_expansion.py --output artifacts\NEW-NONCE-REPRO --limit 4
+去掉--limit可重建476条全部实际编译/RAG/token消息；当前已执行的是4条smoke。
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261021-202329\audit_nonce_delivery.py
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261021-202329\audit_nonce_expansion.py
+$env:SYLPH_PRIVATE_SOURCE=(Resolve-Path artifacts\training-dataset-completion-20261021-202329\private-union-v2\src).Path
+.venv\Scripts\python.exe -X utf8 -m pytest artifacts\training-dataset-completion-20261021-202329\test_public_comparison_rag.py artifacts\training-dataset-completion-20261021-202329\test_comparison_integration.py artifacts\training-dataset-completion-20261021-202329\test_asymmetric_nonce_profile.py -q
+注意：audit脚本默认向本已冻结根写审计文件；重新执行时请在完整复制的新工作目录运行，避免改变本轮封存日志。create-only收集器不应原地重跑覆盖历史叶。
+
+双方协作：
+lora维护global/latest，本chat不改全局指针。交付时v19实际6841条，包含对方新CDV460和本方首24。新增476已交lora核对；只有对方实际完成合并后，才能报告v20=7317。实时数量以artifacts/training-coordination-20261021/latest-exploratory-dataset.json为准。
+12,000条目标仍未完成；不能把探索数据总量、辅助片段或某族超额数量当作24族各500条已完成。旧权重、检查点和loss保留，不启动新微调。

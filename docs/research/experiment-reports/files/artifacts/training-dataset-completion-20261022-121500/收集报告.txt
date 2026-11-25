@@ -1,0 +1,29 @@
+本轮新增完整当前v3候选0、训练行0、原协议族训练覆盖增量0。
+
+工作对象为作者固定commit的两个完整Minimal IKEv2模型，各9个实际规则；不是完整RFC实现。
+新增私有源解析器支持实际跨行let和senc{payload}key写法，保留全规则与原始公式文件。
+4份条件有限源执行（两原文件×两种显式hash语法解释），共72步，每份18步：重复同owner注册、两次完整会话、ChildSA确认、长期私钥及DH私有指数披露；持久DH披露可以重复。
+每个条件解释均核对两次会话的原IKeys/RConfirm参数、先后顺序、不同child key和完成事件先后；这只是有限存在性见证，不是逐安全目标证明。
+
+修复了一个本轮最小测试暴露的实际校验缺口：最早的错密钥探针更改了密文内的pk字段，因此先在In模式处失败，未到验签。
+现从原源规则实际披露DH指数及同owner旧私钥，在可构造条件下重算密文/完整性并仅更换实际签名密钥，保持声明公钥与其他字段正确；失败现在必须明确来自Eq验签。
+删除验签的源码最小变体会被探针抓到。未注入known/passed，不把这些测试替身当作实际协议攻击结论。
+为该探针补充了有限DH构造推导：已知g^y及x可计算(g^y)^x；只有两个公开share时不能抽出指数或获得shared key。
+只是精确自由方程/有限构造规则，不包含全DH逆元/推导/交错穷举，也不宣称官方Tamarin等价。
+
+默认源解释器不猜测原h(a,b)相对hashing h/1的语法归约，明确返回hash_application_arity_requires_official_syntax_check。
+这表示我们解释器尚缺官方语法对应证据，不表示原作者模型非法。raw_nary与unary_tuple_hypothesis均为条件解释，不能签发资格。
+已协调lora在其现有授权且空闲的本地槽位中最多做两次只读parse-only，不prove、不改源；其确认排队，当前316对既有任务仍运行。不把排队意向当已执行。
+
+实际v3最小复现确认：父111956合法控制可编译；插入DH披露注册动作后plan.unsupported_operation；增加显式DH披露合同后requirement_plan.fields。
+拟议操作/字段名称仅用来确认当前缺口，不能声称已补齐。具体下一步合同/源码到状态要求见next-required-contract.json。
+
+最终私有定向回归9passed，27subtests passed。先前2个负例断言失败日志保留；没有改为skip/xfail或删关键断言。
+正式私有入口private-test-entrypoints.json登记，实际命令：
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-121500/run_regressions.py --group source --output regression-final-v1
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-121500/ike_source_execution.py --output source-finite-witnesses-v2.json
+原始stdout/stderr、JUnit、命令、模块来源和输入前后摘要已保存。未跑公开Core/API/Search；公开451个Python源未变，不能继承历史测试结果。
+
+当前尚无此族完整v3动作计划/真实canonical目标/完整RAG训练输入，未授予任何训练或全族覆盖资格。
+实际模型/训练/Lean/Tamarin调用均0；未上传、未服务器操作、未下载。Adapter及11份loss摘要未变。
+本轮目标遵从用户最新明确答复：24族全部有真实覆盖，合计10000，不再每族500；不能仅靠旧13族扩至一万完成。

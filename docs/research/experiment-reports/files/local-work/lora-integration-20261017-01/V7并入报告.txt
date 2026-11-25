@@ -1,0 +1,78 @@
+﻿V7 QLoRA 并入交付记录 2026-10-17
+
+已完成原始工件、历史结果、候选接口及离线验证的集成。当前全库回归未通过，生产模型提供方未切换。
+
+一 实际内容与来源
+Release: https://github.com/leezx2006/sylph-tr/releases/tag/v7-qlora-experiment-20261012
+发布于北京时间 2026-10-15 21:44:57；备份日期 2026-10-12；Git 标签仍指向 311a60c。
+整个 635,718,804 字节归档、原始 manifest、全部 1,585 个成员身份已校验。
+SHA256: 71987c31ff83038453102c99b6e189cdc552b9fa29e532ea0c4dfde37a210d1d
+1,038 个实验和元数据文件在 D:\sylph-tr\.local\lora\v7。旧源码和 Tamarin 二进制未合并或运行。
+生成和修复两个 Adapter 各有 best/final 检查点，共四份权重，每份 392 个 LoRA 张量，rank 16。
+修复 best 与 final 的原始权重哈希相同；这是已发布工件的身份，不是四个不同训练模型。
+原始配置：Qwen2.5-Coder-7B-Instruct、4-bit QLoRA、rank 16、alpha 32、seed 42、lr 0.0001、3 轮。
+原 1.5B/rank-32 配置继续作为独立旧规划保存，未把两次配置混为一项实验。
+
+二 接入当前工程
+configs/training/v7-release.json 固定 Release、四份 Adapter 及证据文件身份。
+benchmarks/lora-v7/evidence 原字节保存 21 份日志、配置、数据/结果摘要和回退决策，并用 -text 防止 Git 换行改写。
+training/release_artifacts.py 在输出创建前验证归档、路径、链接、重复成员和清单。导入回执不能替代重新核对字节。
+training/v7.py 汇总历史记录，明确编译器归因，并把真实候选交给当前独立源/目标和可选真实 Lean 检查。
+training/local_candidate.py 与 local_lora_worker.py 提供显式本地 CUDA 候选推理，禁用下载和远程模型代码，保留取消/超时。
+GET /api/lora/v7 和 POST /api/lora/v7/prepare 共用当前鉴权、来源、限流和大小限制；均不初始化神经模型。
+新例 examples/lora-v7/request.json 明确声明当前 v2 目标主体、会话和行为，不改动旧冻结公开样例。
+历史 v1 计划必须重新审核，不能绕过 validate_canonical_requirement_environment。旧训练对新 schema 的表现没有实测。
+所有候选保持 accepted=false，保留严格验收、来源绑定、独立保真和未完成 refinement 阻断。
+
+三 历史结果归因
+Base 解析 0/6；V7 原始生成解析 3/6、严格检查 1/6；学习式修复未增加通过数。
+原 1/6 的可执行性公式覆盖不足；后续补全并证明 7 条性质是另一个开发探针，不改写原始成功率。
+编译器回退六例全部通过、31 项性质 verified；六例均由编译器接管，不能称为 LoRA 独立 100%。
+历史生成 352 次更新、修复 114 次更新；这些是导入记录，不是本机重新训练。
+六例是合成且相关家族，现已公开并检查，不能重新标为独立隐藏测试；原数据和参考代码不进入 RAG/提示。
+
+四 实际离线验证
+固定源码快照：457e2692e247d13fe36457eecd0ba6e8b6be864c9013662d5ec0f51394433bc2，1998 个文件。
+固定副本中 79 项通过，包含 LoRA 回归、真实 Lean 候选检查、HTTP 鉴权、默认后端健康和发布检查。
+固定副本真实 Lean 构建和四个公理入口通过，共 211 项；无 sorryAx 或额外项目公理。
+四份真实权重的原 SHA256、配置、成对 A/B 张量、数据范围和 rank 已验证，不是仅验证文件名。
+新 wheel 构建通过，362 个 Python 文件与固定源码逐字节一致。完整系统还需仓库的形式、schema 与数据。
+正例离线候选使用宿主编译器夹具，明确标记不是 LoRA 实测输出；错误状态候选进入同一检查后拒绝。
+本轮没有执行真实 LoRA 推理、重新训练或真实 Tamarin 实验。
+
+五 全库状态与并行修改
+core: 122 failed, 3167 passed, 62 subtests passed in 728.45s (0:12:08)；状态 failed；源码起点 bb336a4398a715d245d4a0a4cafa33c3bb75b4a66ae0b1c10174ca252d446b71。
+api: 64 failed, 865 passed, 1 skipped, 2 subtests passed in 913.77s (0:15:13)；状态 failed；源码起点 bb336a4398a715d245d4a0a4cafa33c3bb75b4a66ae0b1c10174ca252d446b71。
+search: 8 failed, 163 passed, 12 subtests passed in 4.52s；状态 failed；源码起点 bb336a4398a715d245d4a0a4cafa33c3bb75b4a66ae0b1c10174ca252d446b71。
+唯一 skip 是显式 opt-in 的真实 Tamarin 测试。没有删除或放宽现有断言，没有把失败、unknown 或 timeout 算成功。
+主目录的“解译模块”和“rag模块”任务同期修改了语言、RAG、前端及测试文件。主目录运行不是全程不变的源码快照。
+失败堆栈集中在新 source_semantics 合同与旧夹具、恢复/重试、认证、修复和 trace 检查之间；没有 V7 新增测试失败。
+这不是完整因果隔离实验，不能据此宣称所有失败与集成绝对无关。完整失败列表与消息见 full-suite-failures.json。
+未覆盖这些并行成果，也未替其他任务修改夹具。全库回归与生产部署继续阻断。
+
+六 源码副本与本机资源
+固定集成源码副本：D:\sylph-tr\.local\releases\sylph-tr-v7-integration-20261017
+该目录不含权重、虚拟环境、缓存或日志；传输清单明确标记 full_core_api_search 未通过。
+该副本是当前 LoRA 集成的可审查快照，尚未获得全库验收；主目录之后的并行变更不自动进入此副本。
+旧 upload-ready 目录保留原轮次内容，不应当作含 V7 的最新版本。没有 Git add、commit、push 或新许可证授权。
+实际权重与原脚本：D:\sylph-tr\.local\lora\v7\experiment\runs 和 experiment\scripts。
+原始完整归档及本轮全部记录在本报告目录。
+
+七 仍需的资源与步骤
+1. 完整本地 Qwen2.5-Coder-7B-Instruct safetensors 基座；配置、分词器、分片索引须与归档元数据匹配。
+2. 显式 revision 与逐文件基座快照绑定。历史基座 revision 未记录，不能假造、反填或声称逐位复现。
+3. 独立受验证的 CUDA/BF16 环境和足够显存；当前核心环境未安装 torch、transformers、PEFT、accelerate、bitsandbytes。
+4. 待并行语义与 RAG 改造完成后，修复全部兼容回归并重新运行全库，不能用本轮历史分数替代。
+5. 对当前 v2 输入做新的真实 LoRA/修复和真实工具实验，分别记录模型、人工处理和编译器回退。
+6. 启用生产提供方前完成确认、独立保真、工具与证明资源校验；本轮未重启共享开发服务或自动切换模型。
+
+八 常用复现命令
+python tools/training/manage_v7_release.py results
+python tools/training/manage_v7_release.py verify --root .local/lora/v7
+python tools/training/manage_v7_release.py prepare --request examples/lora-v7/request.json --output .local/v7/prepare-01
+python tools/training/manage_v7_release.py audit --request examples/lora-v7/request.json --candidate ACTUAL_CANDIDATE.spthy --lean --output .local/v7/audit-01
+python tools/training/run_v7_adapter.py environment
+python -m pytest -q tests/unit/test_v7_release.py tests/integration/test_v7_release_http.py tests/integration/test_training_pipeline.py
+python tools/testing/run_test_group.py check
+完整导入、基座绑定、真实生成和全库命令见 docs/development/lora-v7-integration.md 与 REPRODUCING.md。
+新 HTTP 路由在开发服务重启后可见；当前共享服务未由本轮自动重启。

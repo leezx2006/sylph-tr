@@ -1,0 +1,120 @@
+﻿source_unit,type,target,explanation
+nspk-U003,requires,nspk-U002,当前第二步沿用第一步的 Na，并在消息列表中位于第一步之后。
+nspk-U004,uses,nspk-U003,Nb 来自第二条消息；该绑定需由原文的后续解释进一步确认。
+nspk-U011,refers_to,nspk-U002,正文展开第一条消息。
+nspk-U011,refers_to,nspk-U008,随机数 Na 对应前面的 nonce 声明。
+nspk-U012,refers_to,nspk-U011,This message 的先行项是上句发送身份与随机数的消息。
+nspk-U014,refers_to,nspk-U012,密文对应前文加密消息。
+nspk-U015,uses,nspk-U013,his private key 指与 pub(B) 对应的私钥。
+nspk-U015,uses,nspk-U014,the message 指刚接收的密文。
+nspk-U016,uses,nspk-U015,received nonce Na 来自第一条消息解密。
+nspk-U016,refers_to,nspk-U003,正文细化第二条消息。
+nspk-U017,refers_to,nspk-U016,接收对应 Bob 的回复；不将其表面来源视为认证。
+nspk-U018,uses,nspk-U017,the message 指回复密文。
+nspk-U018,requires,nspk-U011,previously generated and sent 将检查值关联到 Alice 原先生成的 Na。
+nspk-U019,uses,nspk-U016,Nb 的生成者与来源来自 Bob 回复。
+nspk-U019,requires,nspk-U018,文本顺序为先检查 Na 后发送；没有明确失败分支。
+nspk-U020,uses,nspk-U019,this message 指第三条消息。
+nspk-U020,requires,nspk-U009,previously generated 对应 Bob 的 Nb，而非任意新鲜值。
+nssk-U012,refers_to,nssk-U011,对步骤一的功能解释。
+nssk-U014,refers_to,nssk-U009,明确生成者 S。
+nssk-U014,refers_to,nssk-U013,解释嵌套加密副本分发。
+nssk-U015,uses,nssk-U011,nonce 指请求携带的 Na。
+nssk-U015,uses,nssk-U013,nonce 与 Bob 名称均位于服务器回复中。
+nssk-U016,uses,nssk-U013,转发服务器为 B 提供的内层票据。
+nssk-U017,uses,nssk-U007,Kbs 来源是 B/S 预共享密钥。
+nssk-U017,uses,nssk-U016,it 指票据。
+nssk-U019,refers_to,nssk-U018,解释第四步的目的。
+nssk-U021,refers_to,nssk-U020,该句解释第五步。
+nssk-U021,uses,nssk-U018,the nonce 指 Bob 挑战 Nb。
+otway_rees-U003,refers_to,otway_rees-U002,This key 指 kab。
+otway_rees-U008,refers_to,otway_rees-U007,these 指 Kas 和 Kbs，分别配对 A/S、B/S。
+otway_rees-U009,requires,otway_rees-U008,服务器密钥分发依赖预共享密钥。
+otway_rees-U012,refers_to,otway_rees-U011,按第一步字段解释会话号和双方身份。
+otway_rees-U014,uses,otway_rees-U011,A’s message 指第一步完整消息。
+otway_rees-U014,refers_to,otway_rees-U013,解释第二步。
+otway_rees-U017,contradicts,otway_rees-U015,同一第三步在公式为 A、在正文为 B。
+otway_rees-U019,uses,otway_rees-U017,此解释依赖第三步按正文送给 B。
+otway_rees-U019,refers_to,otway_rees-U018,对应第四步转发。
+otway_rees-U020,uses,otway_rees-U018,"last part of message 4 指 {Na,kab}Kas。"
+yahalom-U012,refers_to,yahalom-U011,自然语言解释第一步。
+yahalom-U014,refers_to,yahalom-U013,更详细字段范围以紧邻协议公式为证据。
+yahalom-U016,refers_to,yahalom-U015,the generated session key 与 message to be forwarded 对应两个加密副本。
+yahalom-U018,uses,yahalom-U009,Na 指 Alice 生成的 nonce。
+yahalom-U018,uses,yahalom-U015,检查值来自服务器的第一份密文。
+yahalom-U019,uses,yahalom-U009,Nb 指 Bob 的初始 nonce。
+yahalom-U019,uses,yahalom-U017,the message 指第四步包含票据和挑战响应的消息。
+neuman_stubblebine-U014,refers_to,neuman_stubblebine-U013,解释第一步。
+neuman_stubblebine-U016,refers_to,neuman_stubblebine-U015,this 指含 Tb/Nb 的第二条消息，Tb 加密而 Nb 明文。
+neuman_stubblebine-U018,refers_to,neuman_stubblebine-U017,待转发消息对应第二个密文。
+neuman_stubblebine-U020,uses,neuman_stubblebine-U010,earlier 指本轮 Alice 生成的 Na。
+neuman_stubblebine-U020,uses,neuman_stubblebine-U017,待核对的 Na 来自服务器的第一份密文。
+neuman_stubblebine-U021,uses,neuman_stubblebine-U016,生成者 Bob 的 Tb/Nb 为比较基准。
+neuman_stubblebine-U021,uses,neuman_stubblebine-U019,票据保护 Tb、响应保护 Nb。
+neuman_stubblebine-U025,uses,neuman_stubblebine-U017,the message ... previously 指服务器票据。
+neuman_stubblebine-U025,refers_to,neuman_stubblebine-U024,解释重复认证首步。
+neuman_stubblebine-U027,refers_to,neuman_stubblebine-U026,说明 Nb′ 和 Na′ 的新鲜性及 Kab 的复用来源。
+neuman_stubblebine-U027,uses,neuman_stubblebine-U025,Kab 从旧票据恢复。
+neuman_stubblebine-U029,uses,neuman_stubblebine-U026,Bob’s nonce 是重复认证阶段的 Nb′。
+neuman_stubblebine-U029,refers_to,neuman_stubblebine-U028,解释最后响应。
+denning_sacco-U004,refers_to,denning_sacco-U003,but 限制初始共享关系，不能误读为永远不得共享会话密钥。
+denning_sacco-U010,refers_to,denning_sacco-U006,对请求字段含义的说明。
+denning_sacco-U013,refers_to,denning_sacco-U007,对应服务器回复的内层密文。
+denning_sacco-U014,uses,denning_sacco-U013,this ticket 指内层密文。
+denning_sacco-U014,refers_to,denning_sacco-U008,第三步的自然语言解释。
+denning_sacco-U015,uses,denning_sacco-U014,it 指被转发票据。
+example-U003,uses,example-U002,it 指刚生成的 k。
+example-U004,uses,example-U003,the key 指密文所携带的 k；back to client 对应 C。
+edhoc-U007,refers_to,edhoc-U009,ID_CRED_R 在后句定义为密钥标识。
+edhoc-U008,refers_to,edhoc-U009,ID_CRED_I 在后句定义。
+edhoc-U040,contradicts,edhoc-U036,失败动作主语与响应方处理段落的执行者不一致，作为待裁决歧义。
+edhoc-U051,binds,edhoc-U044,TH_2 绑定消息 1 和 data_2。
+edhoc-U051,binds,edhoc-U019,TH_2 包含 message_1 的有序字段。
+edhoc-U059,uses,edhoc-U051,K_2m KDF 使用 TH_2。
+edhoc-U060,uses,edhoc-U051,IV_2m KDF 使用 TH_2，标签不同。
+edhoc-U063,refers_to,edhoc-U053,MAC_2 指前述内层 AEAD 的 ciphertext。
+edhoc-U064,uses,edhoc-U063,静态 DH 分支选用 MAC_2。
+edhoc-U065,binds,edhoc-U063,签名 payload 包含前述 MAC_2。
+edhoc-U073,uses,edhoc-U070,K_2e 输出长度由此明文的长度决定。
+edhoc-U077,uses,edhoc-U034,用先前保存的 C_I 恢复状态。
+edhoc-U082,contradicts,edhoc-U075,失败动作主语与发起方处理段落的执行者不一致。
+edhoc-U087,uses,edhoc-U051,TH_3 以先前 TH_2 和 ciphertext_2 为输入。
+edhoc-U095,uses,edhoc-U087,K_3m 绑定 TH_3。
+edhoc-U099,refers_to,edhoc-U089,MAC_3 是该内层 COSE_Encrypt0 的输出。
+edhoc-U121,requires,edhoc-U122,持久保存应等待显式确认；后句给出 OSCORE 例子。
+edhoc-U125,uses,edhoc-U050,使用此前保存的 C_R 关联状态。
+ssh-U011,uses,ssh-U006,计算使用定义段给出的身份、预交换消息与主机公钥。
+ssh-U016,binds,ssh-U011,客户端重建与服务器相同的 H。
+ssh-U019,refers_to,ssh-U018,It 指首次交换的 H 所定义的 session identifier。
+ssh-U020,requires,ssh-U018,首次建立的 session identifier 在 rekey 后保持不变。
+ssh-U023,binds,ssh-U018,派生输入包含首次会话标识。
+ssh-U030,requires,ssh-U029,扩展和截取共同满足所需长度。
+kemtls-U006,refers_to,kemtls-U004,HRR 重新触发 ClientHello，而非下一固定阶段。
+kemtls-U014,uses,kemtls-U009,AHS 明确依赖第一阶段保存的 dHS。
+kemtls-U015,uses,kemtls-U014,MS 从 dAHS 派生。
+kemtls-U016,uses,kemtls-U015,finished/application secrets 的先行词为 MS。
+kemtls-U017,uses,kemtls-U016,ClientFinished 使用 fkc。
+kemtls-U020,uses,kemtls-U016,ServerFinished 使用 fks。
+kemtls-U022,requires,kemtls-U020,显式认证在 ServerFinished 验证成功后成立。
+naxos-U008,refers_to,naxos-U006,similar value 回指 hash 混合长期/临时私钥再求 DH 指数。
+naxos-U009,refers_to,naxos-U008,who 指收到响应方消息的 initiator。
+naxos-U010,uses,naxos-U002,会话密钥计算提及双方长期私钥，但未给出公式。
+x509-U007,refers_to,x509-U005,重复的签名定义。
+x509-U009,refers_to,x509-U006,重复的认证路径定义。
+x509-U024,refers_to,x509-U023,同一摘录中可选序列机制被后续说明强化；不能无声统一。
+kao_chow-U006,requires,kao_chow-U004,S 的生成与凭据内容依赖所收到的请求。
+kao_chow-U010,contradicts,kao_chow-U009,同一步消息的加密键分别写作 Kb 与 Kab。
+kao_chow-U014,requires,kao_chow-U011,成功匹配须与前面的凭据/nonce 检查对应，不能仅理解为存在值。
+woo_lam-U014,refers_to,woo_lam-U007,正式消息格式写 A 在前；散文描述不足以唯一决定序列化顺序。
+woo_lam-U017,requires,woo_lam-U016,接受/认证结论依赖同一保存 nonce 的比较。
+woo_lam-U017,refers_to,woo_lam-U004,所认证身份指向首步网络身份；P 的预配置替代须显式说明。
+sigfox-U011,contradicts,sigfox-U006,同一基准文件的两段给出不同明文字段；没有声明两版本等价。
+splice-U009,refers_to,splice-U004,id 也出现在此前的公钥请求。
+splice-U009,refers_to,splice-U007,id 同时出现在 authenticator 内。
+splice-U014,requires,splice-U013,同一身份比较控制该信任结论。
+lak06-U015,contradicts,lak06-U013,R 转发的是自己保存的 s 加 T 响应，不是 T 的三字段响应。
+lak06-U016,requires,lak06-U014,唯一命中是搜索结果上的条件。
+lak06-U022,contradicts,lak06-U010,图示不相等更新，正文相等更新；不可静默择一作为原文唯一语义。
+lak06-U022,requires,lak06-U021,依赖前述比较，但变量区分在正文损坏。
+toy-U008,requires,toy-U007,ACK 明确在安装后，不能由一般消息顺序忽略安装事件。
+toy-U009,uses,toy-U005,KDF 的输入来自 Blake 当前局部状态中保存的两个 nonce。

@@ -1,0 +1,205 @@
+{
+  "guard_arms": [
+    {
+      "arm": "syntax_only",
+      "registered": 72,
+      "observed": 72,
+      "semantic_faults": 52,
+      "false_accepts": 52,
+      "controls": 16,
+      "false_rejects": 0,
+      "execution_errors": 0
+    },
+    {
+      "arm": "source_semantics",
+      "registered": 72,
+      "observed": 72,
+      "semantic_faults": 52,
+      "false_accepts": 0,
+      "controls": 16,
+      "false_rejects": 0,
+      "execution_errors": 0
+    },
+    {
+      "arm": "full_kernel",
+      "registered": 72,
+      "observed": 72,
+      "semantic_faults": 52,
+      "false_accepts": 0,
+      "controls": 16,
+      "false_rejects": 0,
+      "execution_errors": 0
+    }
+  ],
+  "repair_pairs": [
+    {
+      "case_id": "challenge-base",
+      "mutation": "clean",
+      "off_restored": true,
+      "on_restored": true,
+      "same_input": true
+    },
+    {
+      "case_id": "challenge-base",
+      "mutation": "missing_component",
+      "off_restored": false,
+      "on_restored": true,
+      "same_input": true
+    },
+    {
+      "case_id": "challenge-base",
+      "mutation": "swapped_components",
+      "off_restored": false,
+      "on_restored": true,
+      "same_input": true
+    },
+    {
+      "case_id": "challenge-base",
+      "mutation": "missing_verification",
+      "off_restored": false,
+      "on_restored": false,
+      "same_input": true
+    },
+    {
+      "case_id": "nested-transcript",
+      "mutation": "clean",
+      "off_restored": true,
+      "on_restored": true,
+      "same_input": true
+    },
+    {
+      "case_id": "nested-transcript",
+      "mutation": "missing_component",
+      "off_restored": false,
+      "on_restored": true,
+      "same_input": true
+    },
+    {
+      "case_id": "nested-transcript",
+      "mutation": "swapped_components",
+      "off_restored": false,
+      "on_restored": true,
+      "same_input": true
+    },
+    {
+      "case_id": "nested-transcript",
+      "mutation": "missing_verification",
+      "off_restored": false,
+      "on_restored": false,
+      "same_input": true
+    },
+    {
+      "case_id": "two-registered-keys",
+      "mutation": "clean",
+      "off_restored": true,
+      "on_restored": true,
+      "same_input": true
+    },
+    {
+      "case_id": "two-registered-keys",
+      "mutation": "missing_component",
+      "off_restored": false,
+      "on_restored": true,
+      "same_input": true
+    },
+    {
+      "case_id": "two-registered-keys",
+      "mutation": "swapped_components",
+      "off_restored": false,
+      "on_restored": true,
+      "same_input": true
+    },
+    {
+      "case_id": "two-registered-keys",
+      "mutation": "missing_verification",
+      "off_restored": false,
+      "on_restored": false,
+      "same_input": true
+    },
+    {
+      "case_id": "state-width-16",
+      "mutation": "clean",
+      "off_restored": true,
+      "on_restored": true,
+      "same_input": true
+    },
+    {
+      "case_id": "state-width-16",
+      "mutation": "missing_component",
+      "off_restored": false,
+      "on_restored": true,
+      "same_input": true
+    },
+    {
+      "case_id": "state-width-16",
+      "mutation": "swapped_components",
+      "off_restored": false,
+      "on_restored": true,
+      "same_input": true
+    },
+    {
+      "case_id": "state-width-16",
+      "mutation": "missing_verification",
+      "off_restored": false,
+      "on_restored": false,
+      "same_input": true
+    }
+  ],
+  "model_arms": [
+    {
+      "representation": "direct_spthy",
+      "repair": false,
+      "registered": 4,
+      "responses": 4,
+      "evaluated": 4,
+      "kernel_passed": 0,
+      "concrete_match": 0,
+      "sample_is_reused": false
+    },
+    {
+      "representation": "action_plan",
+      "repair": false,
+      "registered": 4,
+      "responses": 4,
+      "evaluated": 4,
+      "kernel_passed": 1,
+      "concrete_match": 1,
+      "sample_is_reused": false
+    },
+    {
+      "representation": "action_plan",
+      "repair": true,
+      "registered": 4,
+      "responses": 4,
+      "evaluated": 4,
+      "kernel_passed": 1,
+      "concrete_match": 1,
+      "sample_is_reused": true
+    }
+  ],
+  "dynamic_witnesses": {
+    "observed": 44,
+    "registered": 44
+  },
+  "source_snapshot_unchanged": true,
+  "execution_budget": {
+    "name": "compiler-v4",
+    "elapsed_seconds": 422.06200000000536,
+    "max_wall_seconds": 1800,
+    "host_model_calls": 8,
+    "max_host_model_calls": 8,
+    "tamarin_calls": 0,
+    "max_tamarin_calls": 0,
+    "observed_provider_tokens": 101356,
+    "max_observed_provider_tokens": 160000,
+    "usage_missing_host_calls": 0,
+    "invocation_host_model_calls": 8,
+    "invocation_tamarin_calls": 0,
+    "invocation_observed_provider_tokens": 101356,
+    "invocation_usage_missing_host_calls": 0,
+    "invocation_elapsed_seconds": 422.06200000000536,
+    "exact_token_usage_available": true,
+    "provider_internal_retries_hard_bounded": false,
+    "token_accounting": "provider_observed_when_available; estimates_are_not_exact_or_a_billing_cap"
+  }
+}

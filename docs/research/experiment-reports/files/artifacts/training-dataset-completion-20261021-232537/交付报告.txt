@@ -1,0 +1,46 @@
+本轮交付：训练集补全与 handover 前置缺口核验
+
+实际样本产出
+架构本轮新增完整训练候选 0，新增合格训练样本 0，新增探索 SFT 0。
+lora 同期新增 OpenID 探索 SFT 20；联合 v25 实读 7877 行，行数和整个 train 文件 SHA-256 已核对。
+现有探索数据均未取得完整原协议家族配额；12,000 条目标未完成，不宣称训练就绪。
+人工审核不是本轮阻断理由，所有控制材料保留 human_reviewed=false。
+
+逐族实际缺口（架构负责的 12 族）
+5g-aka: 探索配对 500；完整协议合格 0；距 500 缺 500
+5g-handover-key-update: 探索配对 0；完整协议合格 0；距 500 缺 500
+bluetooth-secure-connections-passkey: 探索配对 0；完整协议合格 0；距 500 缺 500
+ikev2: 探索配对 0；完整协议合格 0；距 500 缺 500
+iso9798-2-4-aead-challenge: 探索配对 730；完整协议合格 0；距 500 缺 500
+mls-group-rekey: 探索配对 0；完整协议合格 0；距 500 缺 500
+needham-schroeder-lowe: 探索配对 500；完整协议合格 0；距 500 缺 500
+pq-ikev2-intermediate: 探索配对 0；完整协议合格 0；距 500 缺 500
+sigma-i: 探索配对 1024；完整协议合格 0；距 500 缺 500
+signed-diffie-hellman: 探索配对 709；完整协议合格 0；距 500 缺 500
+tls13-certificate-handshake: 探索配对 768；完整协议合格 0；距 500 缺 500
+wireguard-noise-ik: 探索配对 0；完整协议合格 0；距 500 缺 500
+
+本轮实际完成
+1. 收束上一轮 KDF/2 私有实现，并扩展显式 derived SharedKey 的多持有者声明。普通初始共享键和 DH SessionKey 的两方限制保留；同名键不能授予来源或可获得性。
+2. 修复初始状态字段读取路径，使派生键经过初始状态或局部别名后仍要求启用派生 AEAD。五个实际 DSL 正反回归覆盖默认拒绝和显式启用；启用后的目标字节与原结果相同。
+3. 重跑旧的三持有者输入，现可实际编译。旧 initial_kdf 输入仍因“初始状态再次创建”而被拒绝，这是正确的线性资源检查；合法初始化作为单独控制例保存。
+4. 旧 derived_reveal 输入仍返回 threat_unsupported：需要局部/session-state 的真实泄露能力，不能替换成持久预共享键泄露。完整 handover 35 个规则的整体转换仍未实现。详情以 handover-support-status.json 的实际计数和原文件为准。
+5. 核验 72 份历史 label_checks、8,218 条记录；938 份有完整原生性质回执的记录去重后为 80 个目标。每个与当前实际目标文件字节相符，逐目标的证明命令、原始 stdout、工具身份、执行性及每项目标结果已经检查；计划/Lean checker 的重绑定由 lora 继续负责。没有把历史复本或资格状态更新计为新样本。
+
+源码与验证范围
+HEAD: 311a60cabcee12de9cde1d55c8c3cdd07d4550f5
+私有 runtime: frozen-runtime；548 文件；manifest SHA-256 c8d83828f484329b08346ffd8fec998940fcba1d2fca9a8b1ef39dd1ceba1f72。
+对原私有父快照的 10 处差异见 runtime-source-delta.json。公共 src 前后 SHA-256 完全相同，用户未提交修改保留。
+161 项私有回归通过（6.26 秒），实际导入位置审计未发现混用其他源码。
+保留前次失败原始日志：初始化来源遗漏 2 失败；三持有者准入改前 5 失败。后续日志记录修复结果，没有删除断言或增加 skip/xfail。
+正式公共 Core/API/Search 与真实 Lean 本轮未执行：本轮没有向公共入口采用该私有 runtime，不继承它们的旧通过资格。私有入口登记在 private-test-entrypoints.json。
+未执行真实模型调用、Tamarin 协议实验、训练、服务器操作或下载。
+
+复现（仓库根目录 PowerShell）
+& 'artifacts/training-dataset-completion-20261021-232537/run_private_regression.ps1'
+脚本读取固定入口，使用本地 .venv，新的导入审计写入 .local/regression-runs 下的新目录，不改封存内容。
+样本恢复检查实现：recover_target_receipts.py；原始输入位置、行号和文件摘要保留在 native-receipt-audit.jsonl。
+
+下一步
+继续完整 handover 的状态条件泄露表达，随后处理计数器和受信信道。密钥可由三方持有不等于三方已获得该密钥，不能据此删除传输或泄露规则。两份新控制输入不属于训练样本，不抵扣家族配额。
+当前仍不能给出完整 12,000 条的可靠工期。它取决于剩余源语义覆盖和候选绑定的真实工具结果；本轮工程收尾已经完成。

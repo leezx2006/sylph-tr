@@ -1,0 +1,20 @@
+本轮完成实际离线组件改造，不是完整 IKEv2 训练样本或家族覆盖。
+
+已完成：
+1. 同一 free mac/2 同时用于有序二元派生与完整性检查。新增显式 MAC2/版本和 direct-DSL opt-in；旧 KDF2 默认行为保留。五条实际生成规则、两条原保密目标、限制和实际验 MAC 均由独立检查器核对。有限执行覆盖全部五条规则；伪造与跨目标 MAC 在真实 Eq 处拒绝；原控制允许重放，保持原行为。
+2. 新 registry v2 在实际注册规则中记录实际发布的新鲜公钥；不泄露私钥，不把事件转为密钥权限。对照原 IKE generate_static 组件，同名 owner 多物理密钥及原私钥泄露路径保留。v1 默认无事件行为不变。
+3. 新扩展的 source_semantics 镜像阻断导入时把 MAC2 降级 KDF2、把 registry v2 降级 v1 或改动输入/源事件。修复前后探针与组合回归均保留。
+4. 消费协作方已授权完成的两次实际 Tamarin parse-only 回执，绑定二进制、原始输入、16文件清单。h 多参表示实际为 h/1 右结合元组语法；全部18条原始规则体与真实解析展开一致。两份原始九规则模型各有18步自定义有限执行。没有将解析结果称为安全证明，也没有声称工具构建是未经修改的官方发行版。
+
+回归：targeted-final-v3 39 passed +33 subtests；affected-final-v2 557 passed、1 failed +116 subtests。失败为父快照已有的 schema 文本测试：笼统禁止嵌套合法 source events 字段。原断言、失败日志保留，未 skip/xfail，未声称全绿。测试入口、确切命令、JUnit、来源模块和测试前后输入摘要见对应目录；这是私有冻结分支回归，不是当前公共 Core/API/Search 全量通过。
+
+生产和数据边界：公共451个Python源码未修改；12项Adapter/loss工件摘要不变。新改动只在本目录私有分支，相对122330父快照9个源码文件变化。完整语义内核报告均 unsupported 且候选绑定核对通过；没有发起新的 Lean/Tamarin、模型或训练调用。新增训练行0，新增家族覆盖0，不授予最终验收。
+
+未完成：完整 IKEv2 九规则计划与11个目标、RevDH例外和源目标事件/公钥数据映射、整例RAG/token适配、目标真实验证及轨迹refinement。两局部组件不能替代这些工作；其余空族也须完成各自真实输入配对。
+
+总目标按用户最新纠正为“24族都覆盖、总量10000”，不再要求每族500。当前v47实际索引10015行，13个登记族标签有样本，11个仍零；另含2038辅助样本，不能宣称13个原协议已完整等价。早期扩容偏向已经打通的族，造成总量和覆盖脱节。本轮后停止给已覆盖族扩量，优先补11空族。
+
+复现（D:\sylph-tr）：
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-124058/run_tests.py --group targeted --output artifacts/ike-component-replay-<新时间>/targeted
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-124058/run_tests.py --group affected --output artifacts/ike-component-replay-<新时间>/affected
+新输出必须在已封存目录外，使用未存在的路径。finalize_components.py 是保留原结果的单次冻结脚本；其输入、输出和精确命令已保存，不覆盖原工件。当前工作没有进行新的模型训练、上传或服务器操作。

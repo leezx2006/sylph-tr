@@ -1,0 +1,54 @@
+受限目标语法的官方对应与签名等式语义连接专项
+
+本轮取得完整实际文本到独立转录参考语法的实质嵌入证明，以及限定签名/配对项范围的等式双向对应、替换与解释连接。完整官方语义链仍未闭合，严格接受为 false。
+
+HEAD: 311a60cabcee12de9cde1d55c8c3cdd07d4550f5
+源码冻结: 6638b67d9509221772a7817dd883418906e9732bf12f846276b22eb472bff1bd
+源码副本: candidate-v2/；最终漂移检查为空。原有未提交修改保留，历史证据不改写。
+补充打包变更: .gitattributes 单独绑定于 packaging-binding.json；不在 candidate-v2 的源文件范围内，未改动已验证的运行时、证明、测试或官方文件。
+当前 SignedChallenge 输入、动作计划/IR及模型与上一轮逐字节相同。模型 SHA: efe0348c44a20f8863dda569258e35622f8de0f48c119ca14947b62de70528dd
+
+新增实质证明
+1. ReferenceSyntaxV11.checked_reference：V10完整文本证书和可执行语法侧条件，推出同一文本在独立参考语法中的对应解析。覆盖所有声明/规则/公式、顺序、元数和字符，不是手工选四段规则。
+2. SigningReferenceV11.interpretation_commutes：参考项解释与实际V8项到核心编码交换。
+3. SigningReferenceV11.equality_iff/source_equality_iff：在SigningOnly两端项范围内，签名/配对参考等式与归一化相等双向对应。
+4. substitution_closed/substitution_bridge：在明确替换范围内闭包及编码交换。此项范围不是新协议攻击者假设，原攻击者未改变。
+既有认证、有限运行对应和非空执行重新核验，不计作新增贡献。
+
+语法差异修复
+旧项目语法接受 not not T、diff 名称，以及缺少特殊事实约束的结构；新桥接拒绝不符合参考语法/结构保持条件者，合法相邻变体继续有效。追加复核发现公式前导 notable 可被官方源码的 not 前缀分支不同解释，已增加精确上下文门控，并保留等式右侧及事实参数中的合法同名使用。原候选不变。完整源和语义检查不关闭。
+官方文件/manifest有固定摘要；仅重算保存证书或来源manifest不能取得新资格。源码和版本改变必须重建。
+Windows Git 隔离复现发现 core.autocrlf=true 会改变 11 个固定文件中的 10 个；新增指定目录 -text 规则后 11 个文件均保持原字节。此项仅影响打包，单独记录验证，未在真实仓库暂存文件。
+
+实际实例
+actual-final-v2/bundle/ActualSourceStatefulV6.lean 可重编译；actual-final-v2/check/ 保存真实输出、工具身份和逐声明公理审计。
+本轮实例耗时 41.515 秒，审计 240 个声明。
+实际逻辑依赖: Classical.choice, Quot.sound, propext。无 sorry/admit/新不明公理。
+negative-reference-final-v2 保存伪造complete提议器到达actualReferenceCheck被内核拒绝的原始日志；negative-raw-final-v2 保存额外规则未被原证书消费的拒绝。非零编译退出与工具异常有明确区分和进程回收核对。
+
+正式验证（仅属于本轮冻结源码）
+  core-final-v2: 4966 passed, 62 subtests passed in 2254.83s (0:37:34)
+  api-final-v2: 1101 passed, 1 skipped, 2 subtests passed in 992.33s (0:16:32)
+  search-final-v2: 171 passed, 12 subtests passed in 4.01s
+  formal-final-v2: exit 0
+  instance-final-v2: exit 0
+  negative-raw-final-v2: exit 0
+  negative-reference-final-v2: exit 0
+API历史opt-in真实Tamarin项仍未执行；existing-optin-skip.json记录它未进入测试体，不算协议验证成功。没有新增skip/xfail。
+开发中的Lean类型错误及一次回执状态名称断言错误保留原日志；最终固定快照重新验证。
+
+复现
+所有精确argv、cwd、环境覆盖、时间与日志摘要在 *.command.json。
+.venv/Scripts/python.exe tools/testing/run_test_group.py core
+.venv/Scripts/python.exe tools/testing/run_test_group.py api
+.venv/Scripts/python.exe tools/testing/run_test_group.py search
+.venv/Scripts/python.exe tools/reproducibility/reproduce.py formal --lake D:\sylph-tr\tools\environment\lake-wsl.cmd --output <新目录>
+.venv/Scripts/python.exe artifacts/official-syntax-equations-20261029-212047/run_logged.py <新日志名> .venv/Scripts/python.exe artifacts/official-syntax-equations-20261029-212047/prepare_actual.py <新实例名>
+
+边界与下一步
+官方资料到参考定义的转录、现有字符词法关系与官方解析器的对应仍属未验证边界；并未验证Tamarin程序。等式进展不是官方攻击者推导或运行覆盖。JSON/静态需求解释、名称编号和字面量生成仍有TCB。
+官方let/排序、DY闭包、MSR运行覆盖、restriction、公式满足关系、实际Tamarin目标验证、用户确认和独立自然语言保真仍未完成。typed_signature_key_identity.concrete_refinement_unproved 未删除，discharged_blockers=[]。
+本轮未进行模型/训练/服务器/Tamarin协议调用，未部署或上传；仅补齐小规模固定官方文本与许可。无前端修改，未运行无关前端构建。
+下一最小待证项：固定签名参考攻击者规则及带排序替换对SigningOnly项域的闭包和推导对应；再把官方let替换及单步MSR连接到现有核心。真实实验待本机硬内存门控恢复与新授权，具体资源/预算见future-validation-plan.json。
+
+完整清单：change-summary.json、reference-production-map-v2.json、syntax-differences-v2.json、proof-obligations-final.json、negative-case-matrix.json、scope-and-trust.json、validation-summary.json、candidate-invariance.json、cost-evidence.json。

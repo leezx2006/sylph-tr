@@ -1,0 +1,26 @@
+本轮为320条完整NSPK/NSL接收条件变体，属于一个已有祖先家族。不能将其称作320个新协议族。
+
+当前统一数据版本以此指针为准：
+D:/sylph-tr/artifacts/training-coordination-20261021/latest-exploratory-dataset.json
+
+本轮实际产物：
+~/.codex/artifacts/sylph-tr-new-datasets-20261022/classic-receive320-native-20261022-v1
+
+最终准入要求：源和目标Tamarin解析/良构通过、目标四个要求的接受步骤完整可执行、四个原始性质双方均得到明确verified/falsified且结果一致。超时、未知、工具失败、性质差异进入pending，不增加正式合格数。内核unsupported、Lean未执行、全轨迹精化未证明，所以即使探索准入通过也不属于正式合格数据。
+
+可重复重建（必须使用一个尚不存在的绝对输出目录）：
+D:/sylph-tr/.venv/Scripts/python.exe -X utf8 D:/sylph-tr/artifacts/rag-codegen-classic-receive320-native-20261022-v1/reproduce.py --output D:/sylph-tr/artifacts/my-fresh-rebuild
+默认选择4条有跨度的现有样本，实际重编译、检索、分词、全角色schema、独立静态检查、成对有限执行和内核支持检查。加 --all 可重建320条。它核对消息、目标和预算与原记录完全一致，不新增样本，不重跑Tamarin，不修改统一指针。
+
+候选的完整原始构建入口、冻结runtime及来源绑定见：
+~/.codex/artifacts/sylph-tr-new-datasets-20261022/classic-receive-policy-20261022-105841/reproduction.json
+生产方build_all会主动拒绝与当前训练库重复的数据，因此合并后重现现有样本应使用上面的reproduce.py。不能靠关闭全局去重来再次计数。
+
+配对评测：evaluation-v1/inputs.jsonl含640份有/无RAG输入。compiler-reference-predictions.jsonl只含编译器参考结果，真实模型输出为0。对实际模型预测执行：
+D:/sylph-tr/.venv/Scripts/python.exe -X utf8 D:/sylph-tr/artifacts/rag-codegen-classic-receive320-native-20261022-v1/evaluate_candidates.py --predictions <实际预测JSONL绝对路径> --output <尚不存在的报告JSON绝对路径>
+每行需要id、condition(with_rag/without_rag)、messages_sha256、candidate_origin(model)、model_id、generation_config、generation_receipt和candidate。相同模型/配置/样本必须同时提供两个RAG条件。完整代码、计划一致性、四目标覆盖与完整接受可执行性分别记录；只有目标代码摘要完全匹配已核验原生证据时复用结果，其他预测的原生状态仍是not_run。未知和未执行不当作通过或失败计入可执行率分母。编译器与模型分组报告。
+
+训练准备：已有合并集长度上限15674 tokens；不能按8k直接截断。4090待实测起点为4bit QLoRA、bf16、micro_batch=1、gradient_checkpointing、rank16、max_seq_length=16384、先1轮；显存和速度没有实测，不保证可容纳或在比赛期限内完成。此前9711条合计118939609 tokens，训练耗时必须依据实际测速。此目录没有加载模型权重或启动训练。
+
+24族覆盖仍未完成。根方5空族的当前来源、能力复核及具体缺口：
+D:/sylph-tr/artifacts/rag-codegen-empty-family-priority-20261022-v2/缺口说明.txt

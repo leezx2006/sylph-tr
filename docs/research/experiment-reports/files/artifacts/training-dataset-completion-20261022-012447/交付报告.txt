@@ -1,0 +1,41 @@
+信道语义训练扩容交付
+
+本轮实际新增4条完整探索训练样本，正式工具合格和完整原协议家族配额新增0。
+文件：curated-binding-channels-v1/exploratory-candidates.jsonl。
+人工审核不是前置条件，human_reviewed=false。仍未完成12族各500和双方12000目标；本轮不训练。
+v30冻结合并数据仍为9035；上批DH6和本批channel4分别交LoRA接收，不把等待合并等同已合并。
+
+具体新增：两轮派生密钥更新中的第一轮信道、第二轮信道、两轮共享CID、两轮不同CID四个实际差异。
+每条包含完整英文描述、v3需求、全部动作、真实RAG、完整代码、输入与源码身份及独立检查。
+保留原四个无条件密钥保密目标和执行性目标，没有把真实协议攻击结果、模型输出或安全证明写入提示。
+
+修改与边界：
+- 私有消息合同新增sylph-tr.binding-channel/1.0，只支持显式initial SessionId、私有fresh初始化、两端准确持有、全局初始化策略。
+- 信道发送/接收进入SndS/RcvS，普通消息继续Out/In。保留原模型全部四条send_secure/receive_secure/compromised_in/compromised_out规则。
+- 注入必须有In(<cid,A,B,x>)，记录Rev(A,secureChannel)及Injected；拦截消费Sec并公开<cid,m>且记录Rev(B,secureChannel)。没有删除攻击者规则或额外限制它们。
+- 作用域、可获得性及HostDerivedExecutability参数包含CID，避免不同CID的发送/接收拼成同一次见证。
+- 固定英文攻击者句只在有效结构化channel存在时识别；额外能力、否定和范围声明仍受既有fail-closed筛查。不是一般自然语言蕴含判断。
+- default direct DSL仍需显式实验开关；profile.binding_channel继续阻断未证明的refinement。
+- 私有运行时551文件；公共src的451份Python、父快照及既有权重/loss均未修改。不与LoRA的另一私有SSM551快照混用。
+
+前后证据：
+before/四例全部被旧消息合同拒绝。
+after-v1/记录源攻击者描述不被旧文本桥识别；加入与实际channel合同绑定的有限句式后，after-v2/记录执行性marker未含CID的问题；修复source projection和独立DSL witness检查后after-v3/四例实际编译成功。
+independent-attempt1.json：完整源动作、目标规则、项、全部公式均通过。
+original-channel-rule-check.json：四例各自四条规则与原始公开模型逐事实/项对比一致，原-->仅在检查文本中规范为空动作箭头。没有运行Tamarin，也未证明原注释声称的重放/顺序保护。
+targeted-attempt1.log的5个失败是测试误读诊断字段issues，改为实际violations后25项通过；未删除负例断言。
+affected-regression-attempt1.log：本轮重新执行父263+新25，共288通过，耗时17.67秒；导入身份均在本私有运行时。
+84份实际错误目标（缺失信道规则、泄露/注入改变、持久化/重复消费、CID/端点错绑、公开网络替换、KDF/目标弱化、增加restriction）全部拒绝。
+禁止调用生成器的独立回放通过；32份源/目标工件及8个有无RAG评测提示摘要一致。
+四次实际允许检索正常完成，真实本地tokenizer最大总长13543，收集耗时42.0秒；未截断需求、计划或代码，未加载模型权重。
+
+未完成：原5G动态主体和信道建立、多角色初始化、NCC多重集及反复切换、原Rev条件目标映射、实际工具执行性/安全性、完整源到目标轨迹与性质定理。四例是完整开发练习，不是完整5G原协议，不抵扣原协议500配额。
+本轮model/train/Lean/Tamarin/server调用均0。没有公开运行时统一兼容或科研安全结果声明。
+
+只读复核（仓库根目录）：
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-012447/verify_sealed.py
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-012447/verify_delivery.py
+受影响回归（输出新目录，原始冻结目录不覆写）：
+& artifacts/training-dataset-completion-20261022-012447/run_private_regression.ps1 -OutputDirectory D:\sylph-tr\.local\regression-runs\NEW-CHANNEL-RUN
+重新收集：collect_channels.py --output artifacts/NEW-CHANNEL-COLLECTION；输入和私有运行时先核验摘要。
+所有失败和成功日志、实际输入输出以及逐族差额见本目录，不继承历史测试或正式工具资格。

@@ -1,0 +1,21 @@
+本轮实际新增 1,231 条完整英文 v3/RAG/完整 Tamarin 代码探索训练配对。
+Sigma 524、证书握手 268、签名 DH 209、AEAD 230。它们来自既有未入选的源计划池，不是改名、复制旧行或新增独立协议家族。
+用户已允许助手判断有用即可进入探索训练，不等待人工审核；全部 human_reviewed=false。
+
+交付时统一集实际 6317 条：artifacts/training-curated-merged-20261021-v15。
+该数已逐行核对模型消息、实际需求/动作计划、目标摘要及实体目标文件；v11 的4,586条原JSONL前缀保持不变。LoRA chat 的新增500另计其贡献，没有算入本chat新增1,231。
+12,000目标仍未完成。新增条数、协议家族标签、500条封顶进度、完整标准资格和独立测试资格不能混算；逐族实际数量见逐族进度.json。
+
+每条新样本都保存实际英文需求、结构化计划、动作、模型、宿主RAG、真实Qwen tokenizer预算、来源与检查记录。当前539文件冻结源码c6648a…实际展开/编译与原池目标逐字节一致。
+Sigma/证书792条完成闭合rule/local-term/formula独立对应复验；DH/AEAD439条只完成有限观察，完整独立源目标对应仍unsupported，不把它们写成passed。助手按其完整性、既有编译器参考和所覆盖操作判断可用于探索训练。
+全部1,231条重新绑定实际RAG/消息及token，未截断需求、计划或答案；禁用5个生成器入口进行独立复验，禁止3种神经模型类加载。RAG继续排除14个隔离来源及其文档/家族/路径。
+
+另外整理原版NSPK和Lowe修正版的2条完整原生MSR辅助训练配对，保留原7规则/4性质/泄露/无界及无类型接收语义。其输入不是当前typed-v3，独立存于native-nsl-auxiliary-pair-v2，不计入统一集或NSL的v3配额。两正例及60实际输入/代码变更检查通过，不能称为Tamarin或轨迹证明。
+nonce接受缺口已用实际展开最小成对复现；28项私有比较绑定原型测试通过，但尚未接入生产RSP/编译/独立验收，未赋予实体身份或DH同伴认证，不挡已有数据交付。
+
+本轮没有修改生产src、前端或正式测试门槛，没有重复Core/API/Search或原生Lean长回归。生产行为未改的证据见源码身份前后核对；历史正式测试数不继承为本轮结果。
+未运行真实模型推理、训练、原生Tamarin/Lean协议验证、服务器操作、下载、迁移或上传。旧Adapter及loss保留，摘要见protected-adapter-and-loss.json。
+所有安全、执行性及refinement未执行或未关闭状态继续如实保留；探索训练可用不代表协议安全或生产最终接受。
+
+运行原始日志：remaining-*-preparation.log、remaining-*-build.log、verify-*-remaining.log。
+精确复现与文件入口：复现命令.txt、delivery-summary.json、各leaf-receipt及各artifact_manifest.json。

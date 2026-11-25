@@ -1,0 +1,286 @@
+{
+  "head": "311a60cabcee12de9cde1d55c8c3cdd07d4550f5",
+  "groups": {
+    "core": {
+      "group": "core",
+      "cwd": "D:\\sylph-tr\\artifacts\\research-workpackages-20261105-151048\\verified-repository",
+      "started_utc": "2026-11-05T09:31:02.805318+00:00",
+      "completed_utc": "2026-11-05T10:11:19.646657+00:00",
+      "exit_code": 0,
+      "seconds": 2416.843999999999,
+      "log": "verified-core.log",
+      "source_snapshot": "verified-repository/release-snapshot.json",
+      "additional_pytest_options": "-ra",
+      "summary": "5037 passed, 62 subtests passed in 2415.10s (0:40:15)",
+      "counts": {
+        "passed": 5037,
+        "failed": 0,
+        "skipped": 0,
+        "deselected": 0,
+        "errors": 0,
+        "subtests_passed": 62
+      },
+      "skip_reasons": [],
+      "status": "passed"
+    },
+    "api": {
+      "group": "api",
+      "cwd": "D:\\sylph-tr\\artifacts\\research-workpackages-20261105-151048\\verified-repository",
+      "started_utc": "2026-11-05T09:30:16.529974+00:00",
+      "completed_utc": "2026-11-05T09:47:07.656545+00:00",
+      "exit_code": 0,
+      "seconds": 1011.125,
+      "log": "verified-api.log",
+      "source_snapshot": "verified-repository/release-snapshot.json",
+      "additional_pytest_options": "-ra",
+      "summary": "1110 passed, 1 skipped, 2 subtests passed in 1009.95s (0:16:49)",
+      "counts": {
+        "passed": 1110,
+        "failed": 0,
+        "skipped": 1,
+        "deselected": 0,
+        "errors": 0,
+        "subtests_passed": 2
+      },
+      "skip_reasons": [
+        "SKIPPED [1] tests\\integration\\test_existing_review_handoff.py:216: opt-in isolated real prover run"
+      ],
+      "status": "passed_with_recorded_skip"
+    },
+    "search": {
+      "group": "search",
+      "cwd": "D:\\sylph-tr\\artifacts\\research-workpackages-20261105-151048\\verified-repository",
+      "started_utc": "2026-11-05T09:30:16.526314+00:00",
+      "completed_utc": "2026-11-05T09:30:29.563677+00:00",
+      "exit_code": 0,
+      "seconds": 13.031000000000859,
+      "log": "verified-search.log",
+      "source_snapshot": "verified-repository/release-snapshot.json",
+      "additional_pytest_options": "-ra",
+      "summary": "171 passed, 12 subtests passed in 11.98s",
+      "counts": {
+        "passed": 171,
+        "failed": 0,
+        "skipped": 0,
+        "deselected": 0,
+        "errors": 0,
+        "subtests_passed": 12
+      },
+      "skip_reasons": [],
+      "status": "passed"
+    }
+  },
+  "study_counts": [
+    {
+      "arm": "finite_surface_parser",
+      "registered": 11,
+      "passed": 10,
+      "false_allow": 6,
+      "false_reject": 0,
+      "valid_controls": 4,
+      "valid_retained": 4,
+      "unresolved": 0,
+      "seconds": 0.015107500001249718,
+      "unsupported": 0,
+      "rejected": 1,
+      "parse_rejections": 1,
+      "structural_rejections": 0,
+      "semantic_rejections": 0,
+      "not_executed": 0
+    },
+    {
+      "arm": "metadata_structure",
+      "registered": 11,
+      "passed": 10,
+      "false_allow": 6,
+      "false_reject": 0,
+      "valid_controls": 4,
+      "valid_retained": 4,
+      "unresolved": 0,
+      "seconds": 0.012964499999725376,
+      "unsupported": 0,
+      "rejected": 1,
+      "parse_rejections": 0,
+      "structural_rejections": 1,
+      "semantic_rejections": 0,
+      "not_executed": 0
+    },
+    {
+      "arm": "independent_source",
+      "registered": 11,
+      "passed": 4,
+      "false_allow": 0,
+      "false_reject": 0,
+      "valid_controls": 4,
+      "valid_retained": 4,
+      "unresolved": 0,
+      "seconds": 0.1289316000038525,
+      "unsupported": 1,
+      "rejected": 6,
+      "parse_rejections": 0,
+      "structural_rejections": 0,
+      "semantic_rejections": 6,
+      "not_executed": 0
+    },
+    {
+      "arm": "canonical_kernel",
+      "registered": 11,
+      "passed": 4,
+      "false_allow": 0,
+      "false_reject": 0,
+      "valid_controls": 4,
+      "valid_retained": 4,
+      "unresolved": 0,
+      "seconds": 38.923655400001735,
+      "unsupported": 1,
+      "rejected": 6,
+      "parse_rejections": 0,
+      "structural_rejections": 0,
+      "semantic_rejections": 6,
+      "not_executed": 0
+    }
+  ],
+  "repair_results": [
+    {
+      "variant": "clean",
+      "arm": "no_repair",
+      "status": "passed",
+      "would_allow": true,
+      "seconds": 0.004383299999972223,
+      "accepted": false
+    },
+    {
+      "variant": "clean",
+      "arm": "generic_feedback",
+      "status": "not_executed",
+      "would_allow": null,
+      "accepted": false
+    },
+    {
+      "variant": "clean",
+      "arm": "contract_repair",
+      "status": "unchanged_valid_control",
+      "would_allow": true,
+      "accepted": false
+    },
+    {
+      "variant": "missing_transcript_component",
+      "arm": "no_repair",
+      "status": "rejected",
+      "would_allow": false,
+      "diagnostic": "requirement.transcript_component_mismatch",
+      "detail": "requirement.transcript_component_mismatch at steps[1].operations[1]: {\"authority\": \"host_requirement_semantic_relation\", \"observed_components\": [\"alice_id\", \"bob_id\"], \"output_ref\": \"auth_transcript\", \"required_components\": [\"alice_id\", \"bob_id\", \"challenge\"]}",
+      "seconds": 0.0020683000002463814,
+      "accepted": false
+    },
+    {
+      "variant": "missing_transcript_component",
+      "arm": "generic_feedback",
+      "status": "not_executed",
+      "would_allow": null,
+      "accepted": false
+    },
+    {
+      "variant": "missing_transcript_component",
+      "arm": "contract_repair",
+      "status": "passed",
+      "would_allow": true,
+      "seconds": 0.011752200000046287,
+      "accepted": false,
+      "repair_seconds": 0.15389829999912763,
+      "parent_sha256": "9ecc50d164159e3f726e6f8553cc4e73c10f05e22d71547803bd493de7303209",
+      "child_sha256": "85742dd5372f71bc40611f3911dd449dce69dc8084876321982329d767fc8edd"
+    },
+    {
+      "variant": "missing_declared_comparison",
+      "arm": "no_repair",
+      "status": "rejected",
+      "would_allow": false,
+      "diagnostic": "requirement_plan.comparison_not_on_acceptance_path",
+      "detail": "requirement_plan.comparison_not_on_acceptance_path at behavior_constraints/CompareExpectedPayload: acceptance lacks its declared comparison on the same input instances through an actual value-carrying continuation; required role=Bob, operands=auth_transcriptLocalAtBob,auth_transcript, input=AuthenticationMessage, acceptance=BobAcceptance",
+      "seconds": 0.0017528999997011852,
+      "accepted": false
+    },
+    {
+      "variant": "missing_declared_comparison",
+      "arm": "generic_feedback",
+      "status": "not_executed",
+      "would_allow": null,
+      "accepted": false
+    },
+    {
+      "variant": "missing_declared_comparison",
+      "arm": "contract_repair",
+      "status": "passed",
+      "would_allow": true,
+      "seconds": 0.011538799999470939,
+      "accepted": false,
+      "repair_seconds": 8.392504100000224,
+      "parent_sha256": "67a05941996071f2a376bd080790500671c76d8aab89d27a8832b41d51bb0350",
+      "child_sha256": "c22ce70b8da1dba12cf675d6350c0aac4fb781bd33e238b5c242b64dab9b53fa"
+    },
+    {
+      "variant": "missing_verification",
+      "arm": "no_repair",
+      "status": "rejected",
+      "would_allow": false,
+      "diagnostic": "event.commit_before_verification",
+      "detail": "event.commit_before_verification at steps[2].operations[4]: ['verified_auth']",
+      "seconds": 0.0006102000006649178,
+      "accepted": false
+    },
+    {
+      "variant": "missing_verification",
+      "arm": "generic_feedback",
+      "status": "not_executed",
+      "would_allow": null,
+      "accepted": false
+    },
+    {
+      "variant": "missing_verification",
+      "arm": "contract_repair",
+      "status": "unsupported_template",
+      "would_allow": null,
+      "accepted": false
+    },
+    {
+      "variant": "missing_transcript_and_comparison",
+      "arm": "no_repair",
+      "status": "rejected",
+      "would_allow": false,
+      "diagnostic": "requirement.transcript_component_mismatch",
+      "detail": "requirement.transcript_component_mismatch at steps[1].operations[1]: {\"authority\": \"host_requirement_semantic_relation\", \"observed_components\": [\"alice_id\", \"bob_id\"], \"output_ref\": \"auth_transcript\", \"required_components\": [\"alice_id\", \"bob_id\", \"challenge\"]}",
+      "seconds": 0.0014860999999655178,
+      "accepted": false
+    },
+    {
+      "variant": "missing_transcript_and_comparison",
+      "arm": "generic_feedback",
+      "status": "not_executed",
+      "would_allow": null,
+      "accepted": false
+    },
+    {
+      "variant": "missing_transcript_and_comparison",
+      "arm": "contract_repair",
+      "status": "passed",
+      "would_allow": true,
+      "seconds": 0.011747800001103315,
+      "accepted": false,
+      "repair_seconds": 8.35269900000094,
+      "parent_sha256": "6c5c66eb7116e3de60b02c9c2499d4c55a142da0452b8afd9bd24a2cc105face",
+      "child_sha256": "c22ce70b8da1dba12cf675d6350c0aac4fb781bd33e238b5c242b64dab9b53fa"
+    }
+  ],
+  "production_blockers_discharged": [],
+  "pending": [
+    "general whole-contract checker soundness",
+    "general whole-execution repair composition",
+    "independent protocol-family experiments",
+    "real generic-feedback/model comparison",
+    "independent user study",
+    "raw JSON and official Tamarin semantic adequacy",
+    "actual target Tamarin verification",
+    "user confirmation and independent natural-language fidelity"
+  ]
+}

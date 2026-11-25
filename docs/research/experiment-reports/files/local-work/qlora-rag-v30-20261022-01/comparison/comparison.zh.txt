@@ -1,0 +1,23 @@
+本轮真实模型输出对照报告
+状态：未完成；缺失项目不计为通过
+计划输出 24 份，已生成 0 份，已有正式评估 0 份。
+范围：6 条开发留出，仍与训练集有来源家族关联，不能外推独立协议泛化。
+真实 Tamarin 证明/反例与有限范围对应检查分别报告；没有自然语言保真或 Lean 证明认证。
+参考协议被证伪时，忠实保留可发现的攻击属于正确建模；单纯增加 verified 数量不能证明改进。
+
+参考答案（此处不是模型成绩）：
+7827 5g-aka；有限检查=passed；HostDerivedExecutability=verified, SupiConfidentiality=falsified
+8639 adversary-key-resource-development；有限检查=passed；HostDerivedExecutability=verified, UEKeySecret1=falsified, RANKeySecret1=falsified, UEKeySecret2=falsified, RANKeySecret2=falsified, UEKeySecret3=falsified, RANKeySecret3=falsified
+6744 cryptographic-domain-validation；有限检查=passed；HostDerivedExecutability=verified, DomainValidation=verified, OneShotValidation=falsified
+3559 derived-aead-development-control；有限检查=unsupported；HostDerivedExecutability=verified, ABInjective=verified, ABAgreement=verified, BAInjective=verified, BAAgreement=verified
+8213 derived-key-multiround-update-development；有限检查=passed；HostDerivedExecutability=verified, UEKeySecret1=falsified, RANKeySecret1=falsified, UEKeySecret2=falsified, RANKeySecret2=falsified, UEKeySecret3=falsified, RANKeySecret3=falsified
+6121 iso9798-2-4-aead-challenge；有限检查=partial；HostDerivedExecutability=verified, ABInjective=falsified, ABAgreement=falsified, BAInjective=falsified, BAAgreement=falsified
+
+模型分组结果（分母均为6；尚未完成时仅供进度查看）：
+base/with_rag：生成0，评估0，完整0，语法0，良构0，完整有限检查0，全部目标工具结论与参考一致0。
+base/without_rag：生成0，评估0，完整0，语法0，良构0，完整有限检查0，全部目标工具结论与参考一致0。
+adapter/with_rag：生成0，评估0，完整0，语法0，良构0，完整有限检查0，全部目标工具结论与参考一致0。
+adapter/without_rag：生成0，评估0，完整0，语法0，良构0，完整有限检查0，全部目标工具结论与参考一致0。
+
+已观察到的模型失败（原始输出及工具诊断保留在各案例目录）：
+尚无已归类的失败记录；评估未完成时不代表没有失败。
