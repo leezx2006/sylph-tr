@@ -1,0 +1,48 @@
+加速批次：实际新增 20 条完整探索训练配对；严格工具合格 0；完整原协议配额抵扣 0。
+2026-10-22 用户明确要求“加速加速，可以适当放宽标准”。本批不等待完整原协议复现、Lean/Tamarin 证明或人工审核；保留真实状态、来源隔离、输入输出完整性、基本语义核对、结构去重和 tokenizer 容量。
+没有放宽生产验收，没有把开发片段重新命名成完整标准协议，没有开始真实推理、训练或服务器操作。
+
+实际交付
+curated-key-updates-v1/exploratory-candidates.jsonl：20 行，英文 v3 requirement_semantic_plan＋semantic_action_plan＋实际 rag_context→完整 Tamarin 代码。
+来源类别是 authored multiround key-update exercise / canonical_compiler_reference；human_reviewed=false。
+family_id=derived-key-multiround-update-development，related_registered_family=5g-handover-key-update。
+两轮/三轮更新、前一轮派生密钥/独立私有种子作为 KDF 基底、不同轮次绑定公开 cell 身份、旧/当前密钥状态泄露、线性/持久资源，均为预先登记的真实操作差异。
+20 项命名设计在 author_key_updates.py 与 preflight-v2/frozen-designs.json；不是改名、空白或复制旧样例凑数。
+按保守 alpha/let/配对结构去重，与 v26 的 8,091 条和上一批 8 条均不同。这不是自动语义等价证明，也不是 20 个独立家族。
+目标不包含完整 5G 身份/信道/计数器/循环切换语义，安全及执行性结果未假定。
+
+检查范围
+20 例实际 requirement schema、完整 action schema、UE/RAN 局部 action schema 均通过。
+20 例使用修复后的冻结运行时真实展开/编译，目标与先前实际编译逐字节一致。
+独立检查器不调用生成器，核对源操作、KDF 实际输入、密钥来源、状态 owner/持久性、消息、秘密事件、所有规则及公式。
+60 个错误动作计划被 JSON schema 拒绝；144 个实际错误目标被独立检查拒绝，原始变体和摘要都保存。
+20 例实际 RAG 检索/隔离与本地 tokenizer，全部正常检索条件；生成 40 份有/无 RAG 开发评测输入。
+序列长度 12,518–14,101，总容量 16,384，输出预留 4,096；不截断需求、动作计划或答案。实测材料生成阶段 45.344 秒，不包含此前编写脚本时间，不据此宣称总体速度提升。
+神经模型加载入口设禁止调用替身，未加载大模型。真实 Lean/Tamarin/推理/训练调用均为 0。
+所有结论仅限本批明确的有限代码对应，不是官方 Tamarin 轨迹定理、自然语言蕴含或完整协议安全。
+
+版本和修复依赖
+HEAD 311a60cabcee12de9cde1d55c8c3cdd07d4550f5。公开 src 的 451 个 Python 文件与前批身份一致；全部代码改造/样例都在新 artifacts 中。
+本批复用 lora 已修正的私有 child：artifacts/rag-codegen-state-disclosure-receiver-20261022-v1/frozen-v1。
+549 文件 manifest SHA-256：956029854a1dea16647d43b00f497269fb60e95980e5458e9ddf37de3d1db992。
+其父为 artifacts/training-dataset-completion-20261021-234544/frozen-runtime，manifest edbc916ddb4255a8502a889576200180a742215fcb397d58dea5ed2bdab3ae58。
+唯一 child 源码差异为 semantic_action_schema.py：按经过验证的 hash_bindings 生成精确输入/输出对象，修复派生 SharedKey 输出未进入动作 schema 的缺口，不开放任意密钥输出。
+前批 8 条仅编译通过、缺 action schema 正向覆盖的问题现已由 lora 独立修复和接收；原封存记录不改写。新 20 条没有沿用这项漏检。
+本批未改公共准入、生产编译器或前端，不重复全库 Core/API/Search 和旧 212 项私有回归；只核对实际新增候选及受影响 schema。历史测试数不算本批通过数。
+
+保留的失败/限制
+preflight.log 保存初稿 modeling_abstractions 中 “not the complete ...” 被现有威胁文本分析要求澄清的结果。随后用已知可识别的精确 KDF/私有种子说明，完整协议限制继续保留在英文 source_text 和审计侧；结构化攻击者、操作与目标没有削弱。
+原始两个轮数都显式有界；本批不是无界 handover 保证。实际执行性、安全性、原生 Tamarin 语法解析及完整 refinement 未执行/未证明。
+新样例源生成代码和输入在本批冻结，生产入口尚未采用该私有版本。不同来源 epoch 的资格不自动迁移。
+完整 12,000 原协议训练目标仍未完成；探索材料与完整原协议配额分别统计。
+
+复现（仓库根目录）
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-001421/collect_updates.py --output artifacts/NEW-KEY-UPDATE-REPLAY
+只读取固定本地运行时、v26/前批材料和受信 RAG/本地 tokenizer；拒绝已有输出目录。原始日志 collection-attempt1.log。
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-001421/verify_sealed.py
+封存后只用 verify_sealed.py 做只读摘要复核。verify_batch.py/preflight.py/derive_collector.py 是构建过程记录，不重跑以覆盖本批。
+自动检查登记在 checks-entrypoints.json。实际逐例结果见 schema-and-binding-checks.json、action-schema-negative-checks.json、delivery-verification.json。
+
+交接
+本批 20 条提交 lora 独立接收后由其维护全局合并与指针。本报告不把未合并材料计入 v26 的 8,091 条。
+下一步继续优先补可用候选，减少外围工程；显式保留未验证项，不让完整证明成为探索材料整理的等待条件。

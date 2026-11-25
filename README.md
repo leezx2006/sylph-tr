@@ -26,6 +26,8 @@ Sylph-TR（展示名 **sylphtr**）将文字协议需求整理为可审核的动
 
 18 个协议的四组首稿消融与检索库分类已公开。[解译与大库 RAG 消融报告](docs/research/results/autosm18-module-ablation-20261125/README.md) · [2,658 个模型的三类构造清单](docs/research/results/autosm18-module-ablation-20261125/rag-classification/README.md)
 
+完整的[实验报告索引](docs/research/results/README.md)收录开发集、新协议族与历次复核。补充实验提供[逐案证据和离线复算](docs/research/results/supplement-20261125/REPRODUCE.md)。
+
 整套实验图和报告可从[实验报告与结果图总目录](docs/research/results/2026-11-research-archive/README.md)浏览，包含 8 个新协议族的补充实验、消息遗漏对照、LoRA 样本审计，以及中英文论文图与逐项数据。
 
 从早期 RAG、训练和返修实验到 11 月的协议复现，可按主题浏览[全部实验报告与遗漏核查](docs/research/experiment-reports/README.md)。

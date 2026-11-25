@@ -1,0 +1,176 @@
+theory MSCHAPv2
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: challenge_response/2, encode_s/1, first8/1, fst/1, md4/1,
+           pair/2, sha1/1, snd/1
+equations: fst(<x.1, x.2>) = x.1, snd(<x.1, x.2>) = x.2
+
+function: md4 (Any) : Any 
+
+function: sha1 (Any) : Any 
+
+function: first8 (Any) : Any 
+
+function: challenge_response (Any, Any) : Any 
+
+function: encode_s (Any) : Any 
+
+macros: challenge8( pc, ac, u ) =  first8(sha1(<pc, ac, u>)),
+        success_string( ph, nt, c ) =  encode_s(sha1(<
+                                                      sha1(<md4(ph), nt, 'Magic1'>), c, 'Magic2'>))
+
+rule (modulo E) Provision_Account:
+   [ Fr( ~pw ) ]
+  --[ Provisioned( $a, $u ) ]->
+   [
+   !PeerAccount( $a, $u, $u, ~pw ),
+   !PeerAccount( $a, $u, <'domain-qualified', $domain, $u>, ~pw ),
+   !Verifier( $a, $u, $u, md4(~pw) ),
+   !Verifier( $a, $u, <'domain-qualified', $domain, $u>, md4(~pw) )
+   ]
+
+restriction One_Provisioning_Per_Account:
+  "∀ a u #i.1 #j.1.
+    ((Provisioned( a, u ) @ #i.1) ∧ (Provisioned( a, u ) @ #j.1)) ⇒ (i = j)"
+
+rule (modulo E) Authenticator_Send_Challenge:
+   [ Fr( ~ac ) ]
+  --[ ChallengeSent( $a, $id, ~ac ) ]->
+   [
+   AwaitResponse( $a, $id, ~ac ),
+   Out( <'challenge', $id, ~ac, 'empty-name'> )
+   ]
+
+rule (modulo E) Peer_Send_Response:
+   [
+   !PeerAccount( a, u, wire_name, pw ),
+   In( <'challenge', id, ac, 'empty-name'> ), Fr( ~pc )
+   ]
+  --[
+  PeerResponded( u, a, id, ac, ~pc,
+                 challenge_response(challenge8(~pc, ac, u), md4(pw))
+  )
+  ]->
+   [
+   Out( <'response', id, 
+         <~pc, 'zero8', challenge_response(challenge8(~pc, ac, u), md4(pw)), 
+          'zero1'>, 
+         wire_name>
+   ),
+   AwaitSuccess( u, a, id, ac, ~pc,
+                 challenge_response(challenge8(~pc, ac, u), md4(pw)),
+                 success_string(md4(pw),
+                                challenge_response(challenge8(~pc, ac, u), md4(pw)),
+                                challenge8(~pc, ac, u))
+   )
+   ]
+
+rule (modulo E) Authenticator_Verify_Response_Send_Success:
+   [
+   AwaitResponse( a, id, ac ), !Verifier( a, u, wire_name, ph ),
+   In( <'response', id, 
+        <pc, 'zero8', challenge_response(challenge8(pc, ac, u), ph), 'zero1'>, 
+        wire_name>
+   )
+   ]
+  --[
+  AuthenticatorCompleted( a, u, id, ac, pc,
+                          challenge_response(challenge8(pc, ac, u), ph),
+                          success_string(ph, challenge_response(challenge8(pc, ac, u), ph),
+                                         challenge8(pc, ac, u))
+  )
+  ]->
+   [
+   Out( <'success', id, 
+         success_string(ph, challenge_response(challenge8(pc, ac, u), ph),
+                        challenge8(pc, ac, u)), 
+         $printable_message>
+   )
+   ]
+
+rule (modulo E) Peer_Receive_Success:
+   [
+   AwaitSuccess( u, a, id, ac, pc, nt, expected ),
+   In( <'success', id, received, message> )
+   ]
+  -->
+   [ CheckSuccess( u, a, id, ac, pc, nt, expected, received ) ]
+
+rule (modulo E) Peer_Verify_Success_Continue_Call:
+   [ CheckSuccess( u, a, id, ac, pc, nt, s, s ) ]
+  --[ PeerCompleted( u, a, id, ac, pc, nt, s ) ]->
+   [ ]
+
+rule (modulo E) Peer_Reject_Success_End_Session:
+   [ CheckSuccess( u, a, id, ac, pc, nt, expected, received ) ]
+  --[
+  Unequal( expected, received ),
+  PeerEndedSession( u, a, id, ac, pc, nt, received )
+  ]->
+   [ ]
+
+restriction Unequal_Values:
+  "∀ x #i. (Unequal( x, x ) @ #i) ⇒ (⊥)"
+  // safety formula
+
+lemma honest_complete:
+  exists-trace
+  "∃ a u id ac pc nt s #i #j #k #l.
+    ((((((ChallengeSent( a, id, ac ) @ #i) ∧
+         (PeerResponded( u, a, id, ac, pc, nt ) @ #j)) ∧
+        (AuthenticatorCompleted( a, u, id, ac, pc, nt, s ) @ #k)) ∧
+       (PeerCompleted( u, a, id, ac, pc, nt, s ) @ #l)) ∧
+      (#i < #j)) ∧
+     (#j < #k)) ∧
+    (#k < #l)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ a u id ac pc nt s #i #j #k #l.
+  (ChallengeSent( a, id, ac ) @ #i) ∧
+  (PeerResponded( u, a, id, ac, pc, nt ) @ #j) ∧
+  (AuthenticatorCompleted( a, u, id, ac, pc, nt, s ) @ #k) ∧
+  (PeerCompleted( u, a, id, ac, pc, nt, s ) @ #l)
+ ∧
+  (#i < #j) ∧ (#j < #k) ∧ (#k < #l)"
+*/
+by sorry
+
+lemma authenticator_authenticates_peer:
+  all-traces
+  "∀ a u id ac pc nt s #i.
+    (AuthenticatorCompleted( a, u, id, ac, pc, nt, s ) @ #i) ⇒
+    (∃ peer_id #j.
+      (PeerResponded( u, a, peer_id, ac, pc, nt ) @ #j) ∧ (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a u id ac pc nt s #i.
+  (AuthenticatorCompleted( a, u, id, ac, pc, nt, s ) @ #i)
+ ∧
+  ∀ peer_id #j.
+   (PeerResponded( u, a, peer_id, ac, pc, nt ) @ #j) ⇒ ¬(#j < #i)"
+*/
+by sorry
+
+lemma peer_authenticates_authenticator:
+  all-traces
+  "∀ u a id ac pc nt s #i.
+    (PeerCompleted( u, a, id, ac, pc, nt, s ) @ #i) ⇒
+    (∃ auth_id #j.
+      (AuthenticatorCompleted( a, u, auth_id, ac, pc, nt, s ) @ #j) ∧
+      (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ u a id ac pc nt s #i.
+  (PeerCompleted( u, a, id, ac, pc, nt, s ) @ #i)
+ ∧
+  ∀ auth_id #j.
+   (AuthenticatorCompleted( a, u, auth_id, ac, pc, nt, s ) @ #j)
+  ⇒
+   ¬(#j < #i)"
+*/
+by sorry
+
+end

@@ -1,0 +1,70 @@
+需求保持检查与受限修复：本轮交付报告
+
+本轮已完成可离线复核的工程与局部形式化增强；六个工作包并非全部研究完成。
+最终严格接受仍为 false，未删除或关闭生产 refinement blocker。
+
+冻结依据
+HEAD：311a60cabcee12de9cde1d55c8c3cdd07d4550f5
+终验副本：D:\sylph-tr\artifacts\research-workpackages-20261105-151048\verified-repository
+完整源码清单 SHA-256：dd2887ce2966e6e3693a1e7f7fd7ca55b9c83730a1d1d9755bf06e504f3ceb47
+生产/形式化/指定输入 SHA-256：ebbf11c1f3ce04b28816021d1b79e7a4ec3bae93aba6825c976eb40d8c3e88f9
+主目录并行改动已保留；历史通过数不计入本轮。现场可展示离线工件，但不得冒充实时模型结果。
+
+六个工作包的实际状态
+1. 范围：完成一个公开开发祖先的范围、义务、预设变体和固定输入；输入仍未确认。
+2. 检查：修复合法改名对照的过时规则名依赖；检查器原有能力重新核验。
+   4 种合法表示保留，6 种建模偏差拒绝，1 种语法不支持；仅对这批受控案例成立。
+3. 修复：两个既有模板及两错组合经过主链重验；旧诊断、旧候选、干扰修改及预算均有负例。
+   5 个注册案例中，干净控制不改，3 个有支持模板的错误案例修复后通过局部检查，缺少验签不支持自动修复。
+4. 证明：新增 8 条一般局部语义定理和 8 个 Lean 控制；为实际 build 操作导出 10 项必需声明。
+   完整检查器可靠性及任意修复组合的全执行保持定理仍未完成。
+5. 实验：执行固定受控对照及真实本机 Lean；通用模型修复、独立家族和人类使用实验仅完成准备。
+6. 复现：交付固定源码、输入、脚本、日志、身份与结果；主目录后续变化不自动继承此结果。
+
+新增定理边界
+起点是已有 V6 局部操作解释器。要求当前引用可读取、按声明顺序构造成功，
+相邻比较的另一引用不被覆盖且当前已绑定。结论涉及实际求值、局部绑定、旧验签失效、
+资源/观察不变和新比较守卫。不是 JSON 提取、整个修复算法或官方 Tamarin 的证明。
+闭合 build 实例使用实际导出的符号赋值和块内前缀；不另行声称任意运行上的修复正确性。
+显式计划的已有认证与非空执行已重新检查；自动原子计划的认证 profile 仍不支持。
+
+正式验证
+CORE：5037 passed, 62 subtests passed in 2415.10s (0:40:15)；日志 verified-core.log
+API：1110 passed, 1 skipped, 2 subtests passed in 1009.95s (0:16:49)；日志 verified-api.log
+SEARCH：171 passed, 12 subtests passed in 11.98s；日志 verified-search.log
+定向：59 passed, 1 deselected；真实 Lean 用例随后纳入完整 Core。
+Lean：完整构建及 7 个公理审计入口通过；按入口累计 704 项声明（含既有声明，不是新增定理数）。
+实际显式候选：277 项声明审计；accepted=false。
+采用的标准逻辑依赖：Classical.choice, Quot.sound, propext；未引入 sorry/admit 或新项目公理。
+
+失败与恢复
+开发期失败和旧快照的失败日志全部保留，见问题处理清单-final.json。
+旧 Core 被中断后另跑完整终验，不能记为通过；旧 API 的 TypeScript 依赖缺项已修复。
+并行任务的需求预算修复由该任务完成，本轮没有把它算作本轮原创改动。
+第一次完整 Core 为 5036 passed / 1 failed；需求层从运行时层导入取消异常违反架构约束。
+改用同一基础执行层异常后，保留原断言；23 项定向检查通过，随后重跑全组并重新生成 Lean 工件。
+旧 final-repository 及其全部日志保留；最终证据仅绑定 verified-repository。
+
+交付时完整发布文件清单和生产源码均无冻结后漂移，HEAD 未变。
+git diff --check 返回 2：apps/benchmark-web/README.md:193、docs/README.md:35 有原有末尾空行。
+两份非本轮修改的文档已原样保留；这项格式检查不能记为通过，不影响上述测试实际结果。
+
+取消导入修复前后的原请求、实际模型和形式输入保持不变，44 次受控检查的模型摘要一致。
+见 verified-candidate-invariance.json；证明资格仍重新检查，不由模型摘要相同自动继承。
+
+真实正负编译工件：verified-real-negative-regression，保留 21 次 Lean 执行及 9 次明确假命题拒绝。
+这些拒绝不是 Tamarin 反例；原始工具状态、输入和输出均保留。
+
+未执行与未证明
+没有真实模型调用、Tamarin 协议实验、训练、下载、服务器访问或上传。
+未完备的原始输入/官方语义、安全验证、独立保真与用户确认继续阻断。
+不能根据单一开发协议、测试数量或局部证明宣称顶会成果已完成。
+
+入口
+可执行零调用/Lean 重现：verified-repository/artifacts/research-workpackages-20261105-151048/reproduce_local.py
+精确已执行命令：commands-final.json；全部结果：validation-summary.json。
+成本记录：verified-cost-accounting.json；未完整计量的内部调用、峰值内存与 CPU 时间明确留空。
+源码改动：change-summary.json；证据图：evidence-chain.mmd；边界：proof-obligations-final.json。
+后续具体任务与预算：阶段成果与后续实验.txt。
+协议工件：verified-local/prepared、verified-local/lean-study、verified-local/explicit-candidate。
+可复用完整证据只对应 verified-repository；其余副本用于保留并行修改和失败经过。

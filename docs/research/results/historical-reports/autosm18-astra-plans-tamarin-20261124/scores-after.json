@@ -1,0 +1,1091 @@
+{
+  "rows": [
+    {
+      "protocol": "Example",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\cases\\Example\\candidate.spthy",
+      "sha256": "b7759f72c1394ba99f2eb3375c44ff51ef86bd8f6a8b09215be920b2040c4ba9",
+      "used_revision": false,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "ok",
+      "prove_status": "ok",
+      "warning": false,
+      "label": "SAFE",
+      "reference": "SAFE",
+      "scheme_agreement": true,
+      "reference_goals": [
+        {
+          "name": "Client_session_key_secrecy",
+          "kind": "all-traces",
+          "formula": "not(\n      Ex S k #i #j.\n         \n        SessKeyC(S, k) @ #i\n         \n      & K(k) @ #j\n         \n      & not(Ex #r. LtkReveal(S) @ r)\n    )",
+          "reference": "verified"
+        },
+        {
+          "name": "Client_auth",
+          "kind": "all-traces",
+          "formula": "( All S k #i.  SessKeyC(S, k) @ #i\n       ==>\n          \n       ( (Ex #a. AnswerRequest(S, k) @ a)\n          \n       | (Ex #r. LtkReveal(S) @ r & r < i)\n       )\n    )",
+          "reference": "verified"
+        },
+        {
+          "name": "Client_auth_injective",
+          "kind": "all-traces",
+          "formula": "( All S k #i.  SessKeyC(S, k) @ #i\n       ==>\n          \n       ( (Ex #a. AnswerRequest(S, k) @ a\n            \n           & (All #j. SessKeyC(S, k) @ #j ==> #i = #j)\n       )\n          \n       | (Ex #r. LtkReveal(S) @ r & r < i)\n       )\n    )",
+          "reference": "verified"
+        },
+        {
+          "name": "Client_session_key_honest_setup",
+          "kind": "exists-trace",
+          "formula": "Ex S k #i.\n        SessKeyC(S, k) @ #i\n      & not(Ex #r. LtkReveal(S) @ r)",
+          "reference": "verified"
+        }
+      ],
+      "candidate_goals": {
+        "honest_complete_run": {
+          "kind": "exists-trace",
+          "verdict": "verified"
+        },
+        "client_key_secrecy": {
+          "kind": "all-traces",
+          "verdict": "verified"
+        }
+      },
+      "diagnostic": "",
+      "supplementary": {}
+    },
+    {
+      "protocol": "Toy",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\cases\\Toy\\candidate.spthy",
+      "sha256": "82a4285dfc5df1333cbea447636af003cfb24505852be9807c97c83ef6549a6b",
+      "used_revision": false,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "ok",
+      "prove_status": "ok",
+      "warning": false,
+      "label": "UNSAFE",
+      "reference": "UNSAFE",
+      "scheme_agreement": true,
+      "reference_goals": [
+        {
+          "name": "successful_run",
+          "kind": "exists-trace",
+          "formula": "Ex bID aID ANonce BNonce SK #i #j.\n        AInstallsKey(bID, ANonce, BNonce, SK) @ i &\n        BInstallsKey(aID, ANonce, BNonce, SK) @ j",
+          "reference": "verified"
+        },
+        {
+          "name": "sk_secret_a",
+          "kind": "all-traces",
+          "formula": "All aID ANonce BNonce SK #i. \n        AInstallsKey(aID, ANonce, BNonce, SK) @ i \n        ==> not(Ex #j. K(SK) @ j)",
+          "reference": "falsified"
+        },
+        {
+          "name": "sk_secret_b",
+          "kind": "all-traces",
+          "formula": "All bID ANonce BNonce SK #i. \n      BInstallsKey(bID, ANonce, BNonce, SK)@i \n      ==> not(Ex #j. K(SK) @ j)",
+          "reference": "falsified"
+        }
+      ],
+      "candidate_goals": {
+        "both_reach_done": {
+          "kind": "exists-trace",
+          "verdict": "verified"
+        },
+        "blake_done_key_secrecy": {
+          "kind": "all-traces",
+          "verdict": "falsified"
+        }
+      },
+      "diagnostic": "",
+      "supplementary": {}
+    },
+    {
+      "protocol": "NSPK",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\cases\\NSPK\\candidate.spthy",
+      "sha256": "47e215b231507d2ca9154757950ef875ea9af46a6fd3d950066b56051aeefcdd",
+      "used_revision": false,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "ok",
+      "prove_status": "resource_limit",
+      "warning": false,
+      "label": null,
+      "reference": "UNSAFE",
+      "scheme_agreement": null,
+      "reference_goals": [
+        {
+          "name": "nonce_secrecy",
+          "kind": "all-traces",
+          "formula": "not(\n        Ex A B s #i.\n           \n          Secret(A, B, s) @ i\n           \n        & (Ex #j. K(s) @ j)\n           \n        & not (Ex #r. RevLtk(A) @ r)\n        & not (Ex #r. RevLtk(B) @ r)\n       )",
+          "reference": "falsified"
+        },
+        {
+          "name": "injective_agree",
+          "kind": "all-traces",
+          "formula": "All actor peer params #i.\n        Commit(actor, peer, params) @ i\n      ==>\n         \n          (Ex #j. Running(actor, peer, params) @ j & j < i\n             \n            & not(Ex actor2 peer2 #i2.\n                    Commit(actor2, peer2, params) @ i2 & not(#i = #i2)\n                 )\n          )\n         \n        | (Ex #r. RevLtk(actor) @ r)\n        | (Ex #r. RevLtk(peer)  @ r)",
+          "reference": "falsified"
+        },
+        {
+          "name": "session_key_setup_possible",
+          "kind": "exists-trace",
+          "formula": "Ex A B s #i.\n       \n      Secret(A, B, s) @ i\n       \n    & not (Ex #r. RevLtk(A) @ r)\n    & not (Ex #r. RevLtk(B) @ r)",
+          "reference": "verified"
+        }
+      ],
+      "candidate_goals": {},
+      "diagnostic": "",
+      "supplementary": {
+        "probe-execution": {
+          "query": "honest_complete_run",
+          "value": "verified",
+          "status": "ok"
+        },
+        "probe-security": {
+          "query": "final_message_origin",
+          "value": null,
+          "status": "timeout"
+        }
+      }
+    },
+    {
+      "protocol": "NSSK",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\cases\\NSSK\\candidate.spthy",
+      "sha256": "438e8c5aff40ebde373273d525a577c1512f552d4df012a2065beb853a9d7210",
+      "used_revision": false,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "ok",
+      "prove_status": "resource_limit",
+      "warning": false,
+      "label": null,
+      "reference": "SAFE",
+      "scheme_agreement": null,
+      "reference_goals": [
+        {
+          "name": "executability",
+          "kind": "exists-trace",
+          "formula": "Ex A B nb kab #i #j #k.\n      Commit_B(A,B,<'A', 'B', dec(nb),kab>)@#i\n      & Commit_A(A,B,<'A', 'B', nb,kab>)@#j & #j<#i\n      & Running_A(A,B,<'A', 'B', dec(nb),kab>)@#j\n      & Running_B(A,B,<'A', 'B', nb,kab>)@#k & #k<#j\n      & not(Ex #r1. Reveal(A)@#r1)\n      & not(Ex #r2. Reveal(B)@#r2)",
+          "reference": "verified"
+        },
+        {
+          "name": "Secrecy",
+          "kind": "all-traces",
+          "formula": "not(\n    Ex A B m #i .\n      Secret(A, B, m)@ #i\n      & (Ex #r. K(m) @ #r)\n      & not(Ex #r. Reveal(B) @ #r)\n      & not(Ex #r. Reveal(A) @ #r))",
+          "reference": "verified"
+        },
+        {
+          "name": "injectiveagreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      Commit_B(A,B,t) @i\n      ==> (Ex #j. Running_A(A,B,t) @j & j < i\n        & not (Ex A2 B2 #i2. Commit_B(A2,B2,t) @i2\n                           & not (#i2 = #i)))\n      | (Ex #r. Reveal(A)@r)\n      | (Ex #r. Reveal(B)@r)",
+          "reference": "verified"
+        },
+        {
+          "name": "agreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      Commit_B(A,B,t) @i\n      ==> (Ex #j. Running_A(A,B,t) @j  & j < i)\n      | (Ex #r. Reveal(A)@r)\n      | (Ex #r. Reveal(B)@r)",
+          "reference": "verified"
+        },
+        {
+          "name": "injectiveagreement_A",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      Commit_A(A,B,t) @i\n      ==> (Ex #j. Running_B(A,B,t) @j & j < i\n          & not (Ex A2 B2 #i2. Commit_A(A2,B2,t) @i2\n                           & not (#i2 = #i)))\n      | (Ex #r. Reveal(A)@r)\n      | (Ex #r. Reveal(B)@r)",
+          "reference": "verified"
+        },
+        {
+          "name": "agreement_A",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      Commit_A(A,B,t) @i\n      ==> (Ex #j. Running_B(A,B,t) @j  & j < i)\n      | (Ex #r. Reveal(A)@r)\n      | (Ex #r. Reveal(B)@r)",
+          "reference": "verified"
+        }
+      ],
+      "candidate_goals": {},
+      "diagnostic": "",
+      "supplementary": {
+        "probe-execution": {
+          "query": "honest_complete_run",
+          "value": "verified",
+          "status": "ok"
+        },
+        "probe-security": {
+          "query": "reply_to_current_enquiry",
+          "value": null,
+          "status": "timeout"
+        }
+      }
+    },
+    {
+      "protocol": "sigfox",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\cases\\sigfox\\candidate.spthy",
+      "sha256": "e4ce33c4c56a3394fb89092dd7acbc321ea5c181a9824a5cc8d603b845296641",
+      "used_revision": false,
+      "v8_paired": false,
+      "parsed": true,
+      "strict_load": "ok",
+      "prove_status": "ok",
+      "warning": false,
+      "label": "SAFE",
+      "reference": "UNSAFE",
+      "scheme_agreement": false,
+      "reference_goals": [
+        {
+          "name": "executable",
+          "kind": "exists-trace",
+          "formula": "Ex A B m #i #j.\n        Send(A,m)@i & Recv(B,m) @j",
+          "reference": "verified"
+        },
+        {
+          "name": "secret_A",
+          "kind": "all-traces",
+          "formula": "All n #i. \n      Secret(n) @i & Role('A') @i \n      ==> (not (Ex #j. K(n)@j)) \n      | (Ex B #j. Reveal(B)@j & Honest(B)@i)",
+          "reference": "verified"
+        },
+        {
+          "name": "secret_B",
+          "kind": "all-traces",
+          "formula": "All n #i.\n      Secret(n) @i & Role('B') @i \n      ==> (not (Ex #j. K(n)@j)) \n      | (Ex B #j. Reveal(B)@j & Honest(B)@i)",
+          "reference": "verified"
+        },
+        {
+          "name": "secrecy_PFS_A",
+          "kind": "all-traces",
+          "formula": "All x #i. Secret(x) @i & Role('A') @i \n      ==> not (Ex #j. K(x)@j) \n      | (Ex B #r. Reveal(B)@r & Honest(B) @i & (r < i))",
+          "reference": "falsified"
+        }
+      ],
+      "candidate_goals": {
+        "honest_complete_run": {
+          "kind": "exists-trace",
+          "verdict": "verified"
+        },
+        "packet_integrity": {
+          "kind": "all-traces",
+          "verdict": "verified"
+        }
+      },
+      "diagnostic": "",
+      "supplementary": {}
+    },
+    {
+      "protocol": "LAK06",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\repair2-candidates\\LAK06\\candidate.spthy",
+      "sha256": "77ca986916eadbe2678a9ffa84f5f8200967a40ac5b2b982c11fbec513423fba",
+      "used_revision": true,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "timeout",
+      "prove_status": "timeout",
+      "warning": false,
+      "label": null,
+      "reference": "UNSAFE",
+      "scheme_agreement": null,
+      "reference_goals": [
+        {
+          "name": "executable",
+          "kind": "exists-trace",
+          "formula": "(Ex #i. FinTag()@i)\n  \t&(All x #i1 #i2. OnlyOnce(x)@i1 & OnlyOnce(x)@i2 ==> #i1 = #i2)",
+          "reference": "verified"
+        },
+        {
+          "name": "helpingSecrecy",
+          "kind": "all-traces",
+          "formula": "All k #i. \n  \tCreate(k)@i ==> not(Ex #j. K(k)@j)",
+          "reference": "verified"
+        },
+        {
+          "name": "noninjectiveagreementTAG",
+          "kind": "all-traces",
+          "formula": "All t #i. \n    Commit(<'T','R',t>) @i\n    ==> (Ex #j. Running(<'T','R',t>) @j)",
+          "reference": "verified"
+        },
+        {
+          "name": "noninjectiveagreementREADER",
+          "kind": "all-traces",
+          "formula": "All t #i. \n    Commit(<'R','T',t>) @i\n    ==> (Ex #j. Running(<'R','T',t>) @j)",
+          "reference": "falsified"
+        }
+      ],
+      "candidate_goals": {},
+      "diagnostic": "",
+      "supplementary": {}
+    },
+    {
+      "protocol": "Naxos",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\cases\\Naxos\\candidate.spthy",
+      "sha256": "9f11635295d8a0e33a31dce532bdd724f803c94175eacc9d3689f2cf3bdec4c0",
+      "used_revision": false,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "timeout",
+      "prove_status": "timeout",
+      "warning": false,
+      "label": null,
+      "reference": null,
+      "scheme_agreement": null,
+      "reference_goals": [],
+      "candidate_goals": {},
+      "diagnostic": "",
+      "supplementary": {
+        "probe-execution": {
+          "query": "honest_complete_run",
+          "value": null,
+          "status": "timeout"
+        },
+        "probe-security": {
+          "query": "initiator_key_secrecy",
+          "value": null,
+          "status": "timeout"
+        }
+      }
+    },
+    {
+      "protocol": "CCITT_X509_1",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\repair-candidates\\CCITT_X509_1\\candidate.spthy",
+      "sha256": "b267144279888781481bfa82250ccbcf6fb3980a87f25ef4cfd112ec162f57f7",
+      "used_revision": true,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "ok",
+      "prove_status": "resource_limit",
+      "warning": false,
+      "label": null,
+      "reference": "UNSAFE",
+      "scheme_agreement": null,
+      "reference_goals": [
+        {
+          "name": "Secrecy",
+          "kind": "all-traces",
+          "formula": "not(Ex A B m #i .\n      Secret(A, B, m)@ #i\n      & (Ex #r. K(m) @ #r)\n      & not(Ex #r. Reveal(B) @ #r)\n      & not(Ex #r. Reveal(A) @ #r))",
+          "reference": "verified"
+        },
+        {
+          "name": "injectiveagreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      Commit_B(A,B,t) @i\n      ==> (Ex #j. Running_A(A,B,t)@j & j < i\n        & not (Ex A2 B2 #i2. Commit_B(A2,B2,t) @i2\n          & not (#i2 = #i)))\n      | (Ex #r. Reveal(A)@r)\n      | (Ex #r. Reveal(B)@r)",
+          "reference": "falsified"
+        },
+        {
+          "name": "agreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      Commit_B(A,B,t) @i\n      ==> (Ex #j. Running_A(A,B,t) @j  & j < i)\n      | (Ex #r. Reveal(A)@r)\n      | (Ex #r. Reveal(B)@r)",
+          "reference": "verified"
+        },
+        {
+          "name": "Session_key_honest_setup",
+          "kind": "exists-trace",
+          "formula": "Ex A B t #i #j.\n        Running_A(A, B, t) @ #i\n        & Commit_B(A, B, t)@ #j\n        & not(Ex #r. Reveal(B) @ r)\n        & not(Ex #s. Reveal(A) @ s)",
+          "reference": "verified"
+        }
+      ],
+      "candidate_goals": {},
+      "diagnostic": "",
+      "supplementary": {}
+    },
+    {
+      "protocol": "SSH",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\repair-candidates\\SSH\\candidate.spthy",
+      "sha256": "70ecabd785312169d3251ddde806d0225a456952ff3e3e2e1d05e4796f634d07",
+      "used_revision": true,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "wellformed_error",
+      "prove_status": "resource_limit",
+      "warning": false,
+      "label": null,
+      "reference": "SAFE",
+      "scheme_agreement": null,
+      "reference_goals": [
+        {
+          "name": "secretP",
+          "kind": "all-traces",
+          "formula": "(not (Ex k #i #j. (KeyP(k)@i & KU(k)@j)))",
+          "reference": "verified"
+        },
+        {
+          "name": "injPS",
+          "kind": "all-traces",
+          "formula": "All a b skS skP #i. AcceptP(a,b,skS,skP)@i ==>\n    (Ex skP2 #j. #j<#i & AcceptS(a,b,skS,skP2)@j)",
+          "reference": "verified"
+        },
+        {
+          "name": "injSP",
+          "kind": "all-traces",
+          "formula": "All a b skS skP #i. AcceptS2(a,b,skS,skP)@i ==>\n    (Ex #j. j<i & (AcceptP2(a,b,skS,skP)@j))",
+          "reference": "verified"
+        },
+        {
+          "name": "secretS",
+          "kind": "all-traces",
+          "formula": "(not (Ex k #i #j. (KeyS2(k)@i & KU(k)@j)))",
+          "reference": "verified"
+        },
+        {
+          "name": "executableS2",
+          "kind": "exists-trace",
+          "formula": "(Ex skS skP k h #i. AcceptS2(k,h,skS,skP)@i)",
+          "reference": "verified"
+        }
+      ],
+      "candidate_goals": {},
+      "diagnostic": "",
+      "supplementary": {}
+    },
+    {
+      "protocol": "EDHOC",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\repair2-candidates\\EDHOC\\candidate.spthy",
+      "sha256": "6bb8133bcf3da72b98706a47b7c74b81897b3c6ba33a53b9b6df763a3127fd65",
+      "used_revision": true,
+      "v8_paired": false,
+      "parsed": true,
+      "strict_load": "timeout",
+      "prove_status": "timeout",
+      "warning": false,
+      "label": null,
+      "reference": "UNSAFE",
+      "scheme_agreement": null,
+      "reference_goals": [
+        {
+          "name": "secretR",
+          "kind": "all-traces",
+          "formula": "(not (Ex pkI pkR k4 #i #j #l. (AcceptR(pkI,pkR,k4)@i & KU(k4)@j & Honnest(pkI, 'Init')@l ) ))",
+          "reference": "verified"
+        },
+        {
+          "name": "secretI",
+          "kind": "all-traces",
+          "formula": "(not (Ex pkI pkR k3 k4 #i #j #l. (AcceptI(pkI,pkR,k3,k4)@i & KU(k4)@j & Honnest(pkR, 'Resp')@l ) ))",
+          "reference": "verified"
+        },
+        {
+          "name": "executableR",
+          "kind": "exists-trace",
+          "formula": "Ex pkI pkR k3 #i. AcceptR(pkI,pkR,k3)@i",
+          "reference": "verified"
+        },
+        {
+          "name": "executableI",
+          "kind": "exists-trace",
+          "formula": "Ex pkI pkR k3 k4 #i. AcceptI(pkI,pkR,k3,k4)@i",
+          "reference": "verified"
+        },
+        {
+          "name": "executableIhonnest",
+          "kind": "exists-trace",
+          "formula": "Ex pkI pkR k3 k4 #i #l. (AcceptI(pkI,pkR,k3,k4)@i & Honnest(pkR, 'Resp')@l)",
+          "reference": "verified"
+        },
+        {
+          "name": "executableRhonnest",
+          "kind": "exists-trace",
+          "formula": "Ex pkI pkR k4 #i #l. (AcceptR(pkI,pkR,k4)@i & Honnest(pkI, 'Init')@l )",
+          "reference": "verified"
+        },
+        {
+          "name": "false_dishonnestnoauthRI",
+          "kind": "all-traces",
+          "formula": "All pkI pkR k4 #i. AcceptR(pkI,pkR,k4)@i ==>\n    (Ex #j k3. j<i & (AcceptI(pkI,pkR,k3,k4)@j))",
+          "reference": "falsified"
+        },
+        {
+          "name": "false_dishonnestnoauthIR",
+          "kind": "all-traces",
+          "formula": "All pkI pkR k3 k4 #i. AcceptI(pkI,pkR,k3,k4)@i ==>\n    (Ex #j. j<i & (DerivedR(pkR,k3)@j))",
+          "reference": "falsified"
+        },
+        {
+          "name": "honnestauthRI",
+          "kind": "all-traces",
+          "formula": "All pkI pkR k4 #i #l. AcceptR(pkI,pkR,k4)@i & Honnest(pkI, 'Init')@l ==>\n    (Ex #j k3. j<i & (AcceptI(pkI,pkR,k3,k4)@j))",
+          "reference": "verified"
+        },
+        {
+          "name": "honnestauthIR",
+          "kind": "all-traces",
+          "formula": "All pkI pkR k3 k4 #i #l. AcceptI(pkI,pkR,k3,k4)@i & Honnest(pkR, 'Resp')@l ==>\n    (Ex #j. j<i & (DerivedR(pkR,k3)@j))",
+          "reference": "verified"
+        }
+      ],
+      "candidate_goals": {},
+      "diagnostic": "",
+      "supplementary": {}
+    },
+    {
+      "protocol": "KEMTLS",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\repair-candidates\\KEMTLS\\candidate.spthy",
+      "sha256": "be668df0f4ac143e4d5feee3065d3b82007366e916ceebaa4726c4e2516652ce",
+      "used_revision": true,
+      "v8_paired": false,
+      "parsed": true,
+      "strict_load": "wellformed_error",
+      "prove_status": "timeout",
+      "warning": false,
+      "label": null,
+      "reference": "UNSAFE",
+      "scheme_agreement": null,
+      "reference_goals": [
+        {
+          "name": "exec",
+          "kind": "exists-trace",
+          "formula": "Ex #t. AcceptP()@t",
+          "reference": "verified"
+        },
+        {
+          "name": "execbis",
+          "kind": "exists-trace",
+          "formula": "Ex #t. AcceptS()@t",
+          "reference": "verified"
+        },
+        {
+          "name": "false_secserv",
+          "kind": "all-traces",
+          "formula": "not(Ex #t1 #t2 sk. ServerKey(sk)@t1 & KU(sk)@t2 )",
+          "reference": "falsified"
+        },
+        {
+          "name": "auth",
+          "kind": "all-traces",
+          "formula": "All #t. AcceptP()@t ==> (Ex #s. AcceptS()@s & s<t) | (Ex #s2. Compromise()@s2)",
+          "reference": "verified"
+        },
+        {
+          "name": "PFS_client",
+          "kind": "all-traces",
+          "formula": "All #t1 #t2 sk. ClientKey(sk)@t1 & KU(sk)@t2 ==> Ex #t3. Compromise()@t3 & t3<t1",
+          "reference": "verified"
+        }
+      ],
+      "candidate_goals": {},
+      "diagnostic": "",
+      "supplementary": {}
+    },
+    {
+      "protocol": "Yahalom",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\cases\\Yahalom\\candidate.spthy",
+      "sha256": "03cb696e45c2c6d3ecd09b41b8f50a9b00059b2234b6efd1c08fcc06e6fcd1c4",
+      "used_revision": false,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "ok",
+      "prove_status": "resource_limit",
+      "warning": false,
+      "label": null,
+      "reference": "SAFE",
+      "scheme_agreement": null,
+      "reference_goals": [
+        {
+          "name": "executability",
+          "kind": "exists-trace",
+          "formula": "Ex A B kab na nb #i #j #k.\n      CommitB(B,A,<kab,na,nb>)@i \n      & CommitA(A,B,<na,nb>)@j & #j<#i\n      & Serveur(A,B,<kab,na,nb>)@k & #k < #j\n      & not(Ex #r1. Compromise(A)@#r1) \n      & not(Ex #r2. Compromise(B)@#r2)",
+          "reference": "verified"
+        },
+        {
+          "name": "secrecy",
+          "kind": "all-traces",
+          "formula": "All A B k #i. \n      Secret(A,B,k)@i \n      ==> not (Ex #j. K(k)@j ) \n      |  (Ex #j. Compromise(B)@j)  \n      |  (Ex #j. Compromise(A)@j)",
+          "reference": "verified"
+        },
+        {
+          "name": "noninjectiveagreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      CommitB(B, A, t) @i\n      ==> ((Ex #j. RunningA(A,B, t) @j\n          & j < i)\n      | (Ex #r. Compromise(A)@r) \n      | (Ex #r. Compromise(B)@r))",
+          "reference": "verified"
+        },
+        {
+          "name": "noninjectiveagreement_A",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      CommitA(A, B, t) @i\n      ==> ((Ex #j. RunningB(B,A,t) @j\n          & j < i)\n      | (Ex #r. Compromise(A)@r) \n      | (Ex #r. Compromise(B)@r))",
+          "reference": "verified"
+        },
+        {
+          "name": "injectiveagreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i. CommitB(B,A,t) @i\n      ==> ((Ex #j. RunningA(A,B,t) @j & j < i\n          & not (Ex A2 B2 #i2. CommitB(B2,A2,t) @i2\n                            & not (#i2 = #i)))\n          | (Ex #r. Compromise(A)@r) \n          | (Ex #r. Compromise(B)@r))",
+          "reference": "verified"
+        },
+        {
+          "name": "injectiveagreement_A",
+          "kind": "all-traces",
+          "formula": "All A B t #i. CommitA(A,B,t)@i\n      ==> ((Ex #j. RunningB(B,A,t) @j & j < i\n          & not (Ex A2 B2 #i2. CommitA(A2,B2,t) @i2\n                            & not (#i2 = #i)))\n      | (Ex #r. Compromise(A)@r) \n      | (Ex #r. Compromise(B)@r))",
+          "reference": "verified"
+        }
+      ],
+      "candidate_goals": {},
+      "diagnostic": "",
+      "supplementary": {
+        "probe-execution": {
+          "query": "honest_complete_run",
+          "value": null,
+          "status": "timeout"
+        },
+        "probe-security": {
+          "query": "session_key_secrecy",
+          "value": null,
+          "status": "timeout"
+        }
+      }
+    },
+    {
+      "protocol": "Kao_Chow_v1",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\cases\\Kao_Chow_v1\\candidate.spthy",
+      "sha256": "ecde2a71968634653a80fb4011d7953b1d1a118c0beefa4a01ea4f00ef05585a",
+      "used_revision": false,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "ok",
+      "prove_status": "resource_limit",
+      "warning": false,
+      "label": null,
+      "reference": "UNSAFE",
+      "scheme_agreement": null,
+      "reference_goals": [
+        {
+          "name": "executability",
+          "kind": "exists-trace",
+          "formula": "Ex A B kab na nb #i #j.\n      CommitB(B, A, <na, nb, kab>)@i \n      & CommitA(A, B,<na, nb, kab>)@j & #j<#i\n      & not(Ex #r1. Compromise(A)@#r1) \n      & not(Ex #r2. Compromise(B)@#r2)",
+          "reference": "verified"
+        },
+        {
+          "name": "secrecy",
+          "kind": "all-traces",
+          "formula": "All A B k #i. \n      Secret(A,B,k)@i \n      ==> not (Ex #j. K(k)@j ) \n      |  (Ex #j. Compromise(B)@j)  \n      |  (Ex #j. Compromise(A)@j)",
+          "reference": "verified"
+        },
+        {
+          "name": "noninjectiveagreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      CommitB(B, A, t) @i\n      ==> ((Ex #j. RunningA(A,B, t) @j\n          & j < i)\n      | (Ex #r. Compromise(A)@r) \n      | (Ex #r. Compromise(B)@r))",
+          "reference": "verified"
+        },
+        {
+          "name": "noninjectiveagreement_A",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      CommitA(A, B, t) @i\n      ==> ((Ex #j. RunningB(B,A,t) @j\n          & j < i)\n      | (Ex #r. Compromise(A)@r) \n      | (Ex #r. Compromise(B)@r))",
+          "reference": "falsified"
+        },
+        {
+          "name": "injectiveagreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i. CommitB(B,A,t) @i\n      ==> ((Ex #j. RunningA(A,B,t) @j & j < i\n          & not (Ex A2 B2 #i2. CommitB(B2,A2,t) @i2\n                            & not (#i2 = #i)))\n          | (Ex #r. Compromise(A)@r) \n          | (Ex #r. Compromise(B)@r))",
+          "reference": "verified"
+        },
+        {
+          "name": "injectiveagreement_A",
+          "kind": "all-traces",
+          "formula": "All A B t #i. CommitA(A,B,t)@i\n      ==> ((Ex #j. RunningB(B,A,t) @j & j < i\n          & not (Ex A2 B2 #i2. CommitA(A2,B2,t) @i2\n                            & not (#i2 = #i)))\n      | (Ex #r. Compromise(A)@r) \n      | (Ex #r. Compromise(B)@r))",
+          "reference": "falsified"
+        }
+      ],
+      "candidate_goals": {},
+      "diagnostic": "",
+      "supplementary": {
+        "probe-execution": {
+          "query": "honest_complete_run",
+          "value": null,
+          "status": "timeout"
+        },
+        "probe-security": {
+          "query": "A_authenticates_B",
+          "value": "falsified",
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "protocol": "SPLICE",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\cases\\SPLICE\\candidate.spthy",
+      "sha256": "b9d422d21fa959cb142e70e42dace9c23e2eb95343bb0919c305a2ef1f9fc055",
+      "used_revision": false,
+      "v8_paired": false,
+      "parsed": true,
+      "strict_load": "ok",
+      "prove_status": "resource_limit",
+      "warning": false,
+      "label": null,
+      "reference": "UNSAFE",
+      "scheme_agreement": null,
+      "reference_goals": [
+        {
+          "name": "executability",
+          "kind": "exists-trace",
+          "formula": "(All A A2 B B2 t t2 #i #j.\n      Running_A(A,B,t) @ #i\n      & Running_A(A2,B2,t2) @ #j\n      ==> #i = #j)\n  & (All A A2 B B2 t t2 #i #j.\n      Running_B(A,B,t) @ #i\n      & Running_B(A2,B2,t2) @ #j\n      ==> #i = #j)\n  & (All A A2 B B2 t t2 #i #j.\n      Commit_A(A,B,t) @ #i\n      & Commit_A(A2,B2,t2) @ #j\n      ==> #i = #j)\n  & (All A A2 B B2 t t2 #i #j.\n      Commit_B(A,B,t) @ #i\n      & Commit_B(A2,B2,t2) @ #j\n      ==> #i = #j)\n  & (Ex A B t #i #j #k.\n      Running_A(A,B,t)@#i\n      & Running_B(A,B,t)@#j & #i<#j\n      & Commit_B(A,B,t)@#j\n      & Commit_A(A,B,t)@#k & #j<#k\n      & not(Ex #r1. Reveal(A)@#r1)\n      & not(Ex #r2. Reveal(B)@#r2)\n      & not(Ex #r3. Reveal('AS')@#r3)\n      & not(A = B))",
+          "reference": "verified"
+        },
+        {
+          "name": "Secrecy",
+          "kind": "all-traces",
+          "formula": "not(\n      Ex A B m #i .\n        Secret(A, B, m)@ #i\n        & (Ex #r. K(m) @ #r)\n        & not(Ex #r. Reveal(B) @ #r)\n        & not(Ex #r. Reveal(A) @ #r)\n        & not(Ex #r. Reveal('AS') @ #r))",
+          "reference": "falsified"
+        },
+        {
+          "name": "injectiveagreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      Commit_B(A,B,t) @i\n      ==> (Ex #j. Running_A(A,B,t) @j & j < i\n         & not (Ex A2 B2 #i2. Commit_B(A2,B2,t) @i2 & not (#i2 = #i)))\n      | (Ex #r. Reveal(A)@r)\n      | (Ex #r. Reveal(B)@r)\n      | (Ex #r. Reveal('AS')@r)",
+          "reference": "falsified"
+        },
+        {
+          "name": "agreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      Commit_B(A,B,t) @i\n      ==> (Ex #j. Running_A(A,B,t) @j  & j < i)\n      | (Ex #r. Reveal(A)@r)\n      | (Ex #r. Reveal(B)@r)\n      | (Ex #r. Reveal('AS')@r)",
+          "reference": "falsified"
+        },
+        {
+          "name": "injectiveagreement_A",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      Commit_A(A,B,t) @i\n      ==> (Ex #j. Running_B(A,B,t) @j & j < i\n         & not (Ex A2 B2 #i2. Commit_A(A2,B2,t) @i2 & not (#i2 = #i)))\n      | (Ex #r. Reveal(A)@r)\n      | (Ex #r. Reveal(B)@r)\n      | (Ex #r. Reveal('AS')@r)",
+          "reference": "falsified"
+        },
+        {
+          "name": "agreement_A",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      Commit_A(A,B,t) @i\n      ==> (Ex #j. Running_B(A,B,t) @j  & j < i)\n      | (Ex #r. Reveal(A)@r)\n      | (Ex #r. Reveal(B)@r)\n      | (Ex #r. Reveal('AS')@r)",
+          "reference": "falsified"
+        }
+      ],
+      "candidate_goals": {},
+      "diagnostic": "",
+      "supplementary": {
+        "probe-execution": {
+          "query": "honest_complete_run",
+          "value": "verified",
+          "status": "ok"
+        },
+        "probe-security": {
+          "query": "secrecy_of_n2",
+          "value": null,
+          "status": "timeout"
+        }
+      }
+    },
+    {
+      "protocol": "Otway_Rees",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\cases\\Otway_Rees\\candidate.spthy",
+      "sha256": "4b8a9e9fb3457087349f8dc94110f8c4560f9aca10db855dd5c0592c9b97ca9e",
+      "used_revision": false,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "ok",
+      "prove_status": "ok",
+      "warning": false,
+      "label": "UNSAFE",
+      "reference": "UNSAFE",
+      "scheme_agreement": true,
+      "reference_goals": [
+        {
+          "name": "Secrecy",
+          "kind": "all-traces",
+          "formula": "not(\n      Ex A B m #i .\n        Secret(A, B, m)@ #i\n        & (Ex #r. K(m) @ #r)\n        & not(Ex #r. Reveal(B) @ #r)\n        & not(Ex #r. Reveal(A) @ #r)\n    )",
+          "reference": "verified"
+        },
+        {
+          "name": "injectiveagreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n     Commit_B(A,B,t) @i\n     ==> (Ex #j. Running_S(A,B,t) @j\n         & j < i\n         & not (Ex A2 B2 #i2. Commit_B(A2,B2,t) @i2\n                            & not (#i2 = #i)))\n               | (Ex #r. Reveal(A)@r)\n               | (Ex #r. Reveal(B)@r)",
+          "reference": "verified"
+        },
+        {
+          "name": "agreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n    Commit_B(A,B,t) @i\n    ==> (Ex #j. Running_S(A,B,t) @j  & j < i)\n              | (Ex #r. Reveal(A)@r)\n              | (Ex #r. Reveal(B)@r)",
+          "reference": "verified"
+        },
+        {
+          "name": "injectiveagreement_A",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n     Commit_A(A,B,t) @i\n     ==> (Ex #j. Running_S(A,B,t) @j\n         & j < i\n         & not (Ex A2 B2 #i2. Commit_A(A2,B2,t) @i2\n                            & not (#i2 = #i)))\n               | (Ex #r. Reveal(A)@r)\n               | (Ex #r. Reveal(B)@r)",
+          "reference": "verified"
+        },
+        {
+          "name": "agreement_A",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n    Commit_A(A,B,t) @i\n    ==> (Ex #j. Running_S(A,B,t) @j  & j < i)\n              | (Ex #r. Reveal(A)@r)\n              | (Ex #r. Reveal(B)@r)",
+          "reference": "verified"
+        },
+        {
+          "name": "injectiveagreement_S",
+          "kind": "all-traces",
+          "formula": "(All A B t #i.\n     Commit_S_A(A,B,t) @i\n     ==> (Ex #j. Running_A(A,B,t) @j\n         & j < i\n         & not (Ex A2 B2 #i2. Commit_S_A(A2,B2,t) @i2\n                            & not (#i2 = #i)))\n               | (Ex #r. Reveal(A)@r)\n               | (Ex #r. Reveal(B)@r))\n  & (All A B t #i.\n     Commit_S_B(A,B,t) @i\n     ==> (Ex #j. Running_B(A,B,t) @j\n         & j < i\n         & not (Ex A2 B2 #i2. Commit_S_B(A2,B2,t) @i2\n                            & not (#i2 = #i)))\n               | (Ex #r. Reveal(A)@r)\n               | (Ex #r. Reveal(B)@r))",
+          "reference": "falsified"
+        },
+        {
+          "name": "agreement_S",
+          "kind": "all-traces",
+          "formula": "(All A B t #i.\n    Commit_S_A(A,B,t) @i\n    ==> (Ex #j. Running_A(A,B,t) @j  & j < i)\n              | (Ex #r. Reveal(A)@r)\n              | (Ex #r. Reveal(B)@r))\n  & (All A B t #i.\n    Commit_S_B(A,B,t) @i\n    ==> (Ex #j. Running_B(A,B,t) @j  & j < i)\n              | (Ex #r. Reveal(A)@r)\n              | (Ex #r. Reveal(B)@r))",
+          "reference": "verified"
+        },
+        {
+          "name": "executability",
+          "kind": "exists-trace",
+          "formula": "(All A A2 B B2 t t2 #i #j.(\n    Running_A(A, B, t) @ #i & Running_A(A2, B2, t2) @ #j ==> #i = #j))\n  &(All A A2 B B2 t t2 #i #j.(\n    Running_B(A, B, t) @ #i & Running_B(A2, B2, t2) @ #j ==> #i = #j))\n  &(All A A2 B B2 t t2 #i #j.(\n    Running_S(A, B, t) @ #i & Running_S(A2, B2, t2) @ #j ==> #i = #j))\n  &(All A A2 B B2 t t2 #i #j.(\n    Commit_A(A, B, t) @ #i & Commit_A(A2, B2, t2) @ #j ==> #i = #j))\n  &(All A A2 B B2 t t2 #i #j.(\n    Commit_B(A, B, t) @ #i & Commit_B(A2, B2, t2) @ #j ==> #i = #j))\n  &(Ex A B t t2 t3 #i #j #k #l #m.\n    Running_A(A,B,t)@#i\n    & Running_B(A,B,t2)@#j & #i<#j\n    & Running_S(A,B,t3)@#k & #j<#k\n    & Commit_B(A,B,t3)@#l & #k<#l\n    & Commit_A(A,B,t3)@#m & #l<#m\n    & not(Ex #r1. Reveal(A)@#r1)\n    & not(Ex #r2. Reveal(B)@#r2))",
+          "reference": "verified"
+        }
+      ],
+      "candidate_goals": {
+        "honest_complete_run": {
+          "kind": "exists-trace",
+          "verdict": "verified"
+        },
+        "second_party_authenticates_first_party": {
+          "kind": "all-traces",
+          "verdict": "falsified"
+        },
+        "first_party_authenticates_second_party": {
+          "kind": "all-traces",
+          "verdict": "falsified"
+        }
+      },
+      "diagnostic": "",
+      "supplementary": {}
+    },
+    {
+      "protocol": "Woo_Lam",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\repair4-candidates\\Woo_Lam\\candidate.spthy",
+      "sha256": "7c6defab3ebac0cb9971dcb62100885a98cf70994343b92eaa31faef4091b6e1",
+      "used_revision": true,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "ok",
+      "prove_status": "ok",
+      "warning": false,
+      "label": "UNSAFE",
+      "reference": "UNSAFE",
+      "scheme_agreement": true,
+      "reference_goals": [
+        {
+          "name": "executability",
+          "kind": "exists-trace",
+          "formula": "Ex A B t #i #j #k.\n      Commit_B(A,B,t)@#i\n      & Running_A(A,B,t)@#j & #j<#i\n      & Running_B(A,B,t)@#k & #k<#j\n      & not(Ex #r1. Reveal(A)@#r1)\n      & not(Ex #r2. Reveal(B)@#r2)",
+          "reference": "verified"
+        },
+        {
+          "name": "Secrecy",
+          "kind": "all-traces",
+          "formula": "not(Ex A B m #i .\n        Secret(A, B, m)@ #i\n        & (Ex #r. K(m) @ #r)\n        & not(Ex #r. Reveal(B)@r)\n        & not(Ex #r. Reveal(A)@r))",
+          "reference": "verified"
+        },
+        {
+          "name": "injectiveagreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      Commit_B(A,B,t) @i\n      ==> (Ex #j. Running_A(A,B,t)@j & j < i \n            & not (Ex A2 B2 #i2. Commit_B(A2,B2,t)@i2 \n            & not (#i2 = #i)))\n      | (Ex #r. Reveal(A)@r)\n      | (Ex #r. Reveal(B)@r)",
+          "reference": "falsified"
+        },
+        {
+          "name": "agreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      Commit_B(A,B,t) @i \n      ==> (Ex #j. Running_A(A,B,t) @j \n        & j < i)\n      | (Ex #r. Reveal(A)@r)\n      | (Ex #r. Reveal(B)@r)",
+          "reference": "falsified"
+        }
+      ],
+      "candidate_goals": {
+        "honest_complete_run": {
+          "kind": "exists-trace",
+          "verdict": "verified"
+        },
+        "authenticate_claimed_initiator": {
+          "kind": "all-traces",
+          "verdict": "falsified"
+        }
+      },
+      "diagnostic": "",
+      "supplementary": {}
+    },
+    {
+      "protocol": "Denning_Sacco",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\repair-candidates\\Denning_Sacco\\candidate.spthy",
+      "sha256": "793fc345a9d0b927d3ba215b950b136188c0119b70c7e4a77160618ead491d22",
+      "used_revision": true,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "ok",
+      "prove_status": "resource_limit",
+      "warning": false,
+      "label": null,
+      "reference": "UNSAFE",
+      "scheme_agreement": null,
+      "reference_goals": [
+        {
+          "name": "executability",
+          "kind": "exists-trace",
+          "formula": "Ex A B t #i #j.\n      CommitB(B,A,t)@#i\n      & CommitA(A,B,t)@#j & #j<#i\n      & not(Ex #r1. Compromise(A)@#r1) \n      & not(Ex #r2. Compromise(B)@#r2)",
+          "reference": "verified"
+        },
+        {
+          "name": "secrecy",
+          "kind": "all-traces",
+          "formula": "All A B k #i. \n      Secret(A,B,k)@i \n      ==> not (Ex #j. K(k)@j ) \n      | (Ex #j. Compromise(B)@j) \n      | (Ex #j. Compromise(A)@j)",
+          "reference": "verified"
+        },
+        {
+          "name": "noninjectiveagreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      CommitB(B, A, t) @i\n      ==> ((Ex #j. RunningA(A,B,t) @j & j < i)\n      | (Ex #r. Compromise(A)@r) \n      | (Ex #r. Compromise(B)@r))",
+          "reference": "verified"
+        },
+        {
+          "name": "injectiveagreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i. CommitB(B,A,t) @i\n      ==> ((Ex #j. RunningA(A,B,t) @j & j < i\n            & not (Ex B2 A2 #i2. CommitB(B2,A2,t) @i2\n                         & not (#i2 = #i)))\n      | (Ex #r. Compromise(A)@r) \n      | (Ex #r. Compromise(B)@r))",
+          "reference": "falsified"
+        }
+      ],
+      "candidate_goals": {},
+      "diagnostic": "",
+      "supplementary": {}
+    },
+    {
+      "protocol": "Neuman_Stubblebine",
+      "stage": "after",
+      "model_path": "D:\\sylph-tr\\artifacts\\autosm18-astra-plans-tamarin-20261124\\repair-candidates\\Neuman_Stubblebine\\candidate.spthy",
+      "sha256": "0feaba07733401f445a01ebfdf25fef7e5e7948250a6c871a6bbf4a09eda5b74",
+      "used_revision": true,
+      "v8_paired": true,
+      "parsed": true,
+      "strict_load": "ok",
+      "prove_status": "resource_limit",
+      "warning": false,
+      "label": null,
+      "reference": "UNSAFE",
+      "scheme_agreement": null,
+      "reference_goals": [
+        {
+          "name": "executability",
+          "kind": "exists-trace",
+          "formula": "Ex A B kab na nb tb#i #j #k.\n      CommitB(B,A,<kab,na,nb>)@i \n      & CommitA(A,B,<na,nb,tb>)@j & #j<#i\n      & Server(A,B,<kab,na,nb>)@k & #k < #j\n      & not(Ex #r1. Compromise(A)@#r1) \n      & not(Ex #r2. Compromise(B)@#r2)\n      & (All A B t1 t2 #i #j. RunningB(A, B, t1)@i & RunningB(A, B, t2)@j ==> t1 = t2)\n      & (All A B t1 t2 #i #j. Server(A, B, t1)@i & Server(A, B, t2)@j ==> t1 = t2)",
+          "reference": "verified"
+        },
+        {
+          "name": "secrecy",
+          "kind": "all-traces",
+          "formula": "All A B k #i. \n      Secret(A,B,k)@i \n      ==> not (Ex #j. K(k)@j ) \n      |  (Ex #j. Compromise(B)@j)  \n      |  (Ex #j. Compromise(A)@j)",
+          "reference": "verified"
+        },
+        {
+          "name": "noninjectiveagreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      CommitB(B, A, t) @i\n      ==> ((Ex #j. RunningA(A,B, t) @j\n          & j < i)\n      | (Ex #r. Compromise(A)@r) \n      | (Ex #r. Compromise(B)@r))",
+          "reference": "verified"
+        },
+        {
+          "name": "noninjectiveagreement_A",
+          "kind": "all-traces",
+          "formula": "All A B t #i.\n      CommitA(A, B, t) @i\n      ==> ((Ex #j. RunningB(B,A,t) @j\n          & j < i)\n      | (Ex #r. Compromise(A)@r) \n      | (Ex #r. Compromise(B)@r))",
+          "reference": "falsified"
+        },
+        {
+          "name": "injectiveagreement_B",
+          "kind": "all-traces",
+          "formula": "All A B t #i. CommitB(B,A,t) @i\n      ==> ((Ex #j. RunningA(A,B,t) @j & j < i\n          & not (Ex A2 B2 #i2. CommitB(B2,A2,t) @i2\n                            & not (#i2 = #i)))\n      | (Ex #r. Compromise(A)@r) \n      | (Ex #r. Compromise(B)@r))",
+          "reference": "verified"
+        },
+        {
+          "name": "injectiveagreement_A",
+          "kind": "all-traces",
+          "formula": "All A B t #i. CommitA(A,B,t)@i\n      ==> ((Ex #j. RunningB(B,A,t) @j & j < i\n          & not (Ex A2 B2 #i2. CommitA(A2,B2,t) @i2\n                            & not (#i2 = #i)))\n      | (Ex #r. Compromise(A)@r) \n      | (Ex #r. Compromise(B)@r))",
+          "reference": "falsified"
+        }
+      ],
+      "candidate_goals": {},
+      "diagnostic": "",
+      "supplementary": {}
+    }
+  ],
+  "all": {
+    "total": 18,
+    "parsed": 18,
+    "strict_load": 13,
+    "file_judgements": 5,
+    "scorable_judgements": 5,
+    "agree": 4,
+    "no_reference": [
+      "Naxos"
+    ],
+    "unlabelled_analysed": [],
+    "metrics": {
+      "TP": 3,
+      "TN": 1,
+      "FP": 0,
+      "FN": 1,
+      "a": 0.2777777777777778,
+      "ACC_A": 0.8,
+      "F1_A": 0.8571428571428571,
+      "score": 41.59441013551805,
+      "binary_mean": 22.22222222222222
+    },
+    "score_range": [
+      41.59441013551805,
+      41.59441013551805
+    ]
+  },
+  "strict": {
+    "total": 18,
+    "parsed": 18,
+    "strict_load": 13,
+    "file_judgements": 5,
+    "scorable_judgements": 5,
+    "agree": 4,
+    "no_reference": [
+      "Naxos"
+    ],
+    "unlabelled_analysed": [],
+    "metrics": {
+      "TP": 3,
+      "TN": 1,
+      "FP": 0,
+      "FN": 1,
+      "a": 0.2777777777777778,
+      "ACC_A": 0.8,
+      "F1_A": 0.8571428571428571,
+      "score": 41.59441013551805,
+      "binary_mean": 22.22222222222222
+    },
+    "score_range": [
+      41.59441013551805,
+      41.59441013551805
+    ]
+  },
+  "paired14": {
+    "total": 14,
+    "parsed": 14,
+    "strict_load": 11,
+    "file_judgements": 4,
+    "scorable_judgements": 4,
+    "agree": 4,
+    "no_reference": [
+      "Naxos"
+    ],
+    "unlabelled_analysed": [],
+    "metrics": {
+      "TP": 3,
+      "TN": 1,
+      "FP": 0,
+      "FN": 0,
+      "a": 0.2857142857142857,
+      "ACC_A": 1.0,
+      "F1_A": 1.0,
+      "score": 44.44440493828944,
+      "binary_mean": 28.571428571428573
+    },
+    "score_range": [
+      44.44440493828944,
+      44.44440493828944
+    ]
+  },
+  "official": {
+    "release_verdicts_unknown": 18,
+    "placeholder_generation": 0.0
+  }
+}

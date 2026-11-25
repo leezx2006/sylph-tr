@@ -1,0 +1,37 @@
+本轮实际交付：7条完整开发探索候选，待lora接收合并
+
+一、实际新增与范围
+候选位置：curated-iso-observations-v1/exploratory-candidates.jsonl；索引curation_index.jsonl；7个cases各有英文源、v3需求、动作计划、环境、实际编译产物、完整Tamarin代码、独立检查、实际RAG、token预算和来源绑定。
+1条完整开发基线，6条真实nonce策略变体：Alice/Bob分别公开供应值、一次两份线性副本、一次永久记录。未进行排列组合扩张。相同协议祖先、同一开发家族，不能计为7个独立协议。完整原协议配额新增0，formal/strict新增0；不因这些未证明资格而否定其探索训练用途。
+收集时统一索引实际为9061条，全部code_sugar_alpha摘要参与去重，7条均不重复。统一指针由lora维护，本轮未改；只有接收成功后才计入合并总数。人工审核false，用户需求确认false，候选为独立编写的开发规格，不替用户确认真实需求。
+
+二、实现与真实证据
+私有root-observations557，manifest 2a9bbfa28fca3390ccc3210d15d5265bef9649c9cc3f7de17fa22a12fdf73ab1。与peer的SSM555/后续分支独立；文件数量不代表相同运行时。
+新增显式源观察与独立参数存在性目标，实际主链包含9个观察事件，重复IdB槽保留，实际角色/源值/生产步骤重新检查。观察不授予Verified、密钥来源、session身份或网络披露权限。
+功能性目标保持两个独立数据元组、两个独立时间点、重复身份参数、4个负向身份泄露事件查询；没有强加时间顺序、相同身份/密钥、额外restriction或更弱攻击者。无泄露子句属于待验证的存在性性质，实际全时泄露规则仍在。
+10个基线规则及7个声明（Equality、额外Host执行性、原5项目标）全部由独立源操作解释器核对。6个资源策略变体逐个核对实际新增供应规则、状态持久性、输出和一次性restriction，以及全部公式。5个原目标在明确事件映射下alpha表达相同；这一表达核对不是原始MSR到目标的轨迹refinement。
+53份实际错误目标全部拒绝，含父36项主体/唯一性错误、9项观察遗漏、8项功能性目标错误。禁用compiler/expander后7份正例及全部负例独立回放通过。
+trace_observations.concrete_refinement_unproved和其他原有义务保留，独立canonical桥接明确profile.trace_observations阻断，不能取得生产严格接受。
+
+三、实际RAG和预算
+7例各执行一次实际宿主检索，均为atomic_only，每例8个原子参考。受信公开目录未配置，不加载旧库或外部协议答案；未读取隐藏答案。
+实际本地Qwen tokenizer，不加载权重。最长完整序列13223，答案4314，context上限16384。完整基线答案4199，4096输出预算确实失败（actual-rag-attempt1.log），本批显式使用5120，未截断需求、计划、目标或删事件。微调接收端必须保留这个预算并检查训练max-length，不能沿用4096截断。
+
+四、本轮验证及失败记录
+58项新增定向回归通过，正式私有分组526通过，57.51秒；全部Sylph模块来源绑定当前557。没有继承历史通过数。
+定向首轮48通过、9失败：作者辅助函数复用了全局参数列表，负例污染后续新请求；已复制列表并加入请求隔离回归。另一个错误测试把可合法重新声明的源观察参数顺序当作通用编译错误；现在通用编译允许新规格、固定ISO独立核对拒绝，原安全断言保留。
+两次初始编译因modeling_abstractions中的未解析指代表述被既有威胁桥接拒绝；改成明确规格主语，保留实际攻击者结构及能力，未修改威胁检查器。
+只读交付复核首轮因Python元组与JSON数组直接比较失败；最终比较完整JSON表示，不删除任何证据字段，已通过。所有失败日志保留。
+公共src451文件、父封存工件、已有Adapter和11个loss文件摘要均未改变。公共Core/API/Search未重跑，因为本轮只改训练私有快照；不能宣称公共源已采用本能力。前端未修改。
+
+五、未执行与下一步
+模型推理0、训练0、真实Tamarin0、Lean0、服务器操作0、上传0、大型下载0。
+完整原协议资格仍待原始MSR与实际guarded-destructor模型的独立对应、fresh/data sort不变式、事件别名的轨迹连接和所需真实工具结果，见pending_messages.json。不能以公式相同授予原协议500配额。
+目标仍为24族各500，共12000，尚未完成。先向lora交接这7条探索候选做独立接收，再继续原目标；不自动开始微调。
+
+复现命令（D:\sylph-tr）：
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-025938/verify_delivery.py
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-025938/verify_sealed.py
+& artifacts/training-dataset-completion-20261022-025938/run_private_regression.ps1 -OutputDirectory D:\sylph-tr\.local\regression-runs\NEW-OBSERVATIONS
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-025938/minimal_repro.py --source artifacts/training-dataset-completion-20261022-024347/frozen-runtime/src --expect-rejected
+写入型重放：collect_observations.py --output NEW_ABSOLUTE_DIRECTORY；check_current.py --output NEW_DIRECTORY；probe_observations.py --output NEW_DIRECTORY。不要向封存目录写入。

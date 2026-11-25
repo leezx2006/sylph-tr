@@ -1,0 +1,776 @@
+{
+  "design": "development-corpus source fidelity",
+  "created_by": "Independent model pre-reader A, Codex delegated session; source-only design before any candidate access",
+  "units": "Each listed requirement is a separately scoreable unit. NA entries appear only in this coverage file, never in the denominator. A protocol score is the number retained divided by its number of applicable requirements.",
+  "scoring": {
+    "retained": "All material predicates in the unit are supported by executable constructs or an applicable security goal formula. Equivalent symbolic choices in allowed may be used. Mere comments, names and unconstrained equality/verification events are not guards.",
+    "omitted": "Some or all required behavior is missing; the remainder is compatible. Include the inspected rule/lemma range. A missing subpredicate in a conjunctive unit precludes retained.",
+    "conflict": "Executable evidence selects a behavior incompatible with the source requirement (wrong owner, direction, field protection, acceptance, etc.). Missing an element without an incompatible replacement is omitted.",
+    "unknown": "Unreadable/truncated/ambiguous evidence prevents a determination. An identified parser failure on its own does not invalidate readable evidence.",
+    "extras": "Record consequential new non-source behaviors or assumptions (e.g. extra enforced guard, changed wire protection, restrictions or new channels) with lines. Source-permitted abstractions, instrumentation for existing facts/lemmas and arbitrary naming are not extras. An extra can also explain a conflict. Explicitly record candidates with no extras.",
+    "scope": "Judge textual/source fidelity only, not proof outcomes or cryptographic security. Use candidate physical line numbers, including blanks. Positive claims cite the implementing region. For absence mark inspected ranges explicitly; discontiguous detailed ranges may be recorded separately."
+  },
+  "protocols": {
+    "CCITT_X509_1": {
+      "source_lines": [
+        1,
+        33
+      ],
+      "domains": {
+        "roles_direction": [
+          "X01"
+        ],
+        "field_binding": [
+          "X02"
+        ],
+        "key_ownership": [
+          "X03"
+        ],
+        "acceptance": [
+          "X04",
+          "X05",
+          "X06"
+        ],
+        "state_progress": [
+          "X07"
+        ],
+        "same_session": {
+          "status": "NA",
+          "inspected_lines": [
+            6,
+            33
+          ],
+          "rationale": "One transferable token with optional replay controls is specified. There is no subsequent flight that must retrieve this run; token field binding and originality are scored separately."
+        },
+        "explicit_goal": [
+          "X08",
+          "X09"
+        ]
+      },
+      "strata": [
+        [
+          "context and one-way security claims",
+          1,
+          8,
+          "Score signing/verification and A-to-B goal. Certified-path traversal may be abstracted by prevalidated credentials."
+        ],
+        [
+          "one-way token and accepting B",
+          10,
+          33,
+          "Score base token, timestamp and certificate conditions. Additional signed/encrypted data and explicit replay-cache storage are optional."
+        ]
+      ]
+    },
+    "Denning_Sacco": {
+      "source_lines": [
+        1,
+        16
+      ],
+      "domains": {
+        "roles_direction": [
+          "D01"
+        ],
+        "field_binding": [
+          "D02"
+        ],
+        "key_ownership": [
+          "D03"
+        ],
+        "acceptance": [
+          "D04"
+        ],
+        "state_progress": [
+          "D05"
+        ],
+        "same_session": [
+          "D06"
+        ],
+        "explicit_goal": [
+          "D07"
+        ]
+      },
+      "strata": [
+        [
+          "supplied protocol excerpt",
+          1,
+          16,
+          "The exchange, prerequisites and goals explicitly listed in the frozen requirements are covered. No independent requirement for unmentioned standards, optional mechanisms, or generally desirable stronger properties."
+        ]
+      ]
+    },
+    "EDHOC": {
+      "source_lines": [
+        1,
+        936
+      ],
+      "domains": {
+        "roles_direction": [
+          "H01"
+        ],
+        "field_binding": [
+          "H02",
+          "H03",
+          "H04"
+        ],
+        "key_ownership": [
+          "H05"
+        ],
+        "acceptance": [
+          "H06",
+          "H07",
+          "H08"
+        ],
+        "state_progress": [
+          "H09",
+          "H10"
+        ],
+        "same_session": [
+          "H11",
+          "H12",
+          "H13"
+        ],
+        "explicit_goal": [
+          "H14",
+          "H15"
+        ]
+      },
+      "strata": [
+        [
+          "overview, transport and credentials",
+          1,
+          236,
+          "Score the selected method/correlation and peer ownership; do not require optional AD, every mode/transport, CBOR syntax or certificate encodings."
+        ],
+        [
+          "derivation and exporter",
+          237,
+          346,
+          "Score ephemeral/static root for selected method, transcript hashes, final export binding; named HKDF/COSE byte serialization, lengths and all registry choices are abstractable."
+        ],
+        [
+          "asymmetric handshake and failure handling",
+          348,
+          936,
+          "Score three flights, selected suite, permitted peers, respective authenticators, termination/error, and stated role-dependent key assurance. No requirement to model CoAP applications, every error variant, or retry caching."
+        ]
+      ]
+    },
+    "Example": {
+      "source_lines": [
+        1,
+        8
+      ],
+      "domains": {
+        "roles_direction": [
+          "E01"
+        ],
+        "field_binding": [
+          "E02"
+        ],
+        "key_ownership": [
+          "E03"
+        ],
+        "acceptance": {
+          "status": "NA",
+          "inspected_lines": [
+            1,
+            8
+          ],
+          "rationale": "The text specifies return/receipt of h(k) and a conditional secrecy claim. It does not describe a separate accept/reject policy. The client-side binding to its own k is scored under same_session."
+        },
+        "state_progress": [
+          "E04"
+        ],
+        "same_session": [
+          "E05"
+        ],
+        "explicit_goal": [
+          "E06"
+        ]
+      },
+      "strata": [
+        [
+          "supplied protocol excerpt",
+          1,
+          8,
+          "The exchange, prerequisites and goals explicitly listed in the frozen requirements are covered. No independent requirement for unmentioned standards, optional mechanisms, or generally desirable stronger properties."
+        ]
+      ]
+    },
+    "Kao_Chow_v1": {
+      "source_lines": [
+        1,
+        8
+      ],
+      "domains": {
+        "roles_direction": [
+          "C01"
+        ],
+        "field_binding": [
+          "C02"
+        ],
+        "key_ownership": [
+          "C03"
+        ],
+        "acceptance": [
+          "C04",
+          "C05"
+        ],
+        "state_progress": [
+          "C06"
+        ],
+        "same_session": [
+          "C07"
+        ],
+        "explicit_goal": [
+          "C08"
+        ]
+      },
+      "strata": [
+        [
+          "supplied protocol excerpt",
+          1,
+          8,
+          "The exchange, prerequisites and goals explicitly listed in the frozen requirements are covered. No independent requirement for unmentioned standards, optional mechanisms, or generally desirable stronger properties."
+        ]
+      ]
+    },
+    "KEMTLS": {
+      "source_lines": [
+        1,
+        3
+      ],
+      "domains": {
+        "roles_direction": [
+          "M01"
+        ],
+        "field_binding": [
+          "M02",
+          "M03",
+          "M04"
+        ],
+        "key_ownership": [
+          "M05"
+        ],
+        "acceptance": [
+          "M06",
+          "M07"
+        ],
+        "state_progress": [
+          "M08"
+        ],
+        "same_session": [
+          "M09"
+        ],
+        "explicit_goal": [
+          "M10"
+        ]
+      },
+      "strata": [
+        [
+          "phase 1 and Hello negotiation",
+          1,
+          3,
+          "Score client/server hellos, independent nonces, ephemeral KEM and transcript-bound stages. A selected mutually supported suite suffices; retry and TCP establishment are outside the scored subset."
+        ],
+        [
+          "phase 2 credential and implicit KEM",
+          1,
+          3,
+          "Score protected credential/CKC, certification/ownership, second KEM and stage/role-separated schedule. No CBOR/record encoding, hybrid algorithm internals or external TLS extension catalog."
+        ],
+        [
+          "phase 3 Finished and application activation",
+          1,
+          3,
+          "Score per-side Finished keys, transcript cutoffs, relative client/server application readiness and unilateral server authentication; no TLS resumption or client-certificate exchange."
+        ]
+      ]
+    },
+    "LAK06": {
+      "source_lines": [
+        1,
+        8
+      ],
+      "domains": {
+        "roles_direction": [
+          "L01"
+        ],
+        "field_binding": [
+          "L02"
+        ],
+        "key_ownership": [
+          "L03"
+        ],
+        "acceptance": [
+          "L04",
+          "L05"
+        ],
+        "state_progress": [
+          "L06"
+        ],
+        "same_session": [
+          "L07"
+        ],
+        "explicit_goal": [
+          "L08",
+          "L09",
+          "L10"
+        ]
+      },
+      "strata": [
+        [
+          "privacy objectives",
+          1,
+          1,
+          "Track untraceability, forward untraceability and resistance to cloning separately."
+        ],
+        [
+          "setup, authenticated update and channels",
+          3,
+          8,
+          "Score reader/tag/backend, channel boundary, tag secret, message formulas, current/previous lookup, state and challenge linking. Exact hash-chain spacing, collision probabilities and implementation memory types are outside the scored subset."
+        ]
+      ]
+    },
+    "Naxos": {
+      "source_lines": [
+        1,
+        10
+      ],
+      "domains": {
+        "roles_direction": [
+          "N01"
+        ],
+        "field_binding": [
+          "N02"
+        ],
+        "key_ownership": [
+          "N03"
+        ],
+        "acceptance": [
+          "N04"
+        ],
+        "state_progress": [
+          "N05"
+        ],
+        "same_session": [
+          "N06"
+        ],
+        "explicit_goal": {
+          "status": "NA",
+          "inspected_lines": [
+            1,
+            10
+          ],
+          "rationale": "The title and text identify an AKE and give both key computations, but do not specify an explicit secrecy, authentication, or matching-session claim to be formalized."
+        }
+      },
+      "strata": [
+        [
+          "supplied protocol excerpt",
+          1,
+          10,
+          "The exchange, prerequisites and goals explicitly listed in the frozen requirements are covered. No independent requirement for unmentioned standards, optional mechanisms, or generally desirable stronger properties."
+        ]
+      ]
+    },
+    "Neuman_Stubblebine": {
+      "source_lines": [
+        1,
+        6
+      ],
+      "domains": {
+        "roles_direction": [
+          "U01"
+        ],
+        "field_binding": [
+          "U02"
+        ],
+        "key_ownership": [
+          "U03"
+        ],
+        "acceptance": [
+          "U04",
+          "U05"
+        ],
+        "state_progress": [
+          "U06"
+        ],
+        "same_session": [
+          "U07"
+        ],
+        "explicit_goal": [
+          "U08"
+        ]
+      },
+      "strata": [
+        [
+          "supplied protocol excerpt",
+          1,
+          6,
+          "The exchange, prerequisites and goals explicitly listed in the frozen requirements are covered. No independent requirement for unmentioned standards, optional mechanisms, or generally desirable stronger properties."
+        ]
+      ]
+    },
+    "NSPK": {
+      "source_lines": [
+        1,
+        24
+      ],
+      "domains": {
+        "roles_direction": [
+          "P01"
+        ],
+        "field_binding": [
+          "P02"
+        ],
+        "key_ownership": [
+          "P03"
+        ],
+        "acceptance": [
+          "P04"
+        ],
+        "state_progress": [
+          "P05"
+        ],
+        "same_session": [
+          "P06"
+        ],
+        "explicit_goal": [
+          "P07",
+          "P08"
+        ]
+      },
+      "strata": [
+        [
+          "supplied protocol excerpt",
+          1,
+          24,
+          "The exchange, prerequisites and goals explicitly listed in the frozen requirements are covered. No independent requirement for unmentioned standards, optional mechanisms, or generally desirable stronger properties."
+        ]
+      ]
+    },
+    "NSSK": {
+      "source_lines": [
+        1,
+        19
+      ],
+      "domains": {
+        "roles_direction": [
+          "K01"
+        ],
+        "field_binding": [
+          "K02"
+        ],
+        "key_ownership": [
+          "K03"
+        ],
+        "acceptance": [
+          "K04",
+          "K05"
+        ],
+        "state_progress": [
+          "K06"
+        ],
+        "same_session": [
+          "K07"
+        ],
+        "explicit_goal": [
+          "K08"
+        ]
+      },
+      "strata": [
+        [
+          "supplied protocol excerpt",
+          1,
+          19,
+          "The exchange, prerequisites and goals explicitly listed in the frozen requirements are covered. No independent requirement for unmentioned standards, optional mechanisms, or generally desirable stronger properties."
+        ]
+      ]
+    },
+    "Otway_Rees": {
+      "source_lines": [
+        1,
+        1
+      ],
+      "domains": {
+        "roles_direction": [
+          "O01"
+        ],
+        "field_binding": [
+          "O02"
+        ],
+        "key_ownership": [
+          "O03"
+        ],
+        "acceptance": [
+          "O04",
+          "O05"
+        ],
+        "state_progress": [
+          "O06"
+        ],
+        "same_session": [
+          "O07"
+        ],
+        "explicit_goal": [
+          "O08"
+        ]
+      },
+      "strata": [
+        [
+          "supplied protocol excerpt",
+          1,
+          1,
+          "The exchange, prerequisites and goals explicitly listed in the frozen requirements are covered. No independent requirement for unmentioned standards, optional mechanisms, or generally desirable stronger properties."
+        ]
+      ]
+    },
+    "sigfox": {
+      "source_lines": [
+        1,
+        9
+      ],
+      "domains": {
+        "roles_direction": [
+          "F01"
+        ],
+        "field_binding": [
+          "F02"
+        ],
+        "key_ownership": [
+          "F03"
+        ],
+        "acceptance": [
+          "F04"
+        ],
+        "state_progress": [
+          "F05",
+          "F06"
+        ],
+        "same_session": [
+          "F07"
+        ],
+        "explicit_goal": [
+          "F08"
+        ]
+      },
+      "strata": [
+        [
+          "supplied protocol excerpt",
+          1,
+          9,
+          "The exchange, prerequisites and goals explicitly listed in the frozen requirements are covered. No independent requirement for unmentioned standards, optional mechanisms, or generally desirable stronger properties."
+        ]
+      ]
+    },
+    "SPLICE": {
+      "source_lines": [
+        1,
+        20
+      ],
+      "domains": {
+        "roles_direction": [
+          "I01"
+        ],
+        "field_binding": [
+          "I02",
+          "I03"
+        ],
+        "key_ownership": [
+          "I04"
+        ],
+        "acceptance": [
+          "I05"
+        ],
+        "state_progress": [
+          "I06"
+        ],
+        "same_session": [
+          "I07"
+        ],
+        "explicit_goal": [
+          "I08",
+          "I09"
+        ]
+      },
+      "strata": [
+        [
+          "supplied protocol excerpt",
+          1,
+          20,
+          "The exchange, prerequisites and goals explicitly listed in the frozen requirements are covered. No independent requirement for unmentioned standards, optional mechanisms, or generally desirable stronger properties."
+        ]
+      ]
+    },
+    "SSH": {
+      "source_lines": [
+        1,
+        366
+      ],
+      "domains": {
+        "roles_direction": [
+          "S01"
+        ],
+        "field_binding": [
+          "S02",
+          "S03",
+          "S04"
+        ],
+        "key_ownership": [
+          "S05"
+        ],
+        "acceptance": [
+          "S06",
+          "S07",
+          "S08"
+        ],
+        "state_progress": [
+          "S09"
+        ],
+        "same_session": [
+          "S10"
+        ],
+        "explicit_goal": [
+          "S11",
+          "S12"
+        ]
+      },
+      "strata": [
+        [
+          "version and algorithm negotiation",
+          1,
+          207,
+          "Score version exchange, KEXINIT sender cookies/offers and compatible preference selection. Byte layout, languages, optional guessed packets, in-flight messages and compatibility advice are outside the scored subset."
+        ],
+        [
+          "key derivation and change",
+          208,
+          272,
+          "Score first exchange session ID, direction/purpose-separated keys, and outbound/inbound transitions at NEWKEYS. No implementation-level byte expansion or later rekey trace required."
+        ],
+        [
+          "DH and explicit goals",
+          273,
+          366,
+          "Score DH parties, signature/hash dependencies, group acceptance, host authentication and recommended secrecy of H. Named subgroup/hash profiles may be symbolically abstracted."
+        ]
+      ]
+    },
+    "Toy": {
+      "source_lines": [
+        1,
+        12
+      ],
+      "domains": {
+        "roles_direction": [
+          "T01"
+        ],
+        "field_binding": [
+          "T02"
+        ],
+        "key_ownership": [
+          "T03"
+        ],
+        "acceptance": [
+          "T04"
+        ],
+        "state_progress": [
+          "T05"
+        ],
+        "same_session": [
+          "T06"
+        ],
+        "explicit_goal": [
+          "T07",
+          "T08"
+        ]
+      },
+      "strata": [
+        [
+          "supplied protocol excerpt",
+          1,
+          12,
+          "The exchange, prerequisites and goals explicitly listed in the frozen requirements are covered. No independent requirement for unmentioned standards, optional mechanisms, or generally desirable stronger properties."
+        ]
+      ]
+    },
+    "Woo_Lam": {
+      "source_lines": [
+        1,
+        20
+      ],
+      "domains": {
+        "roles_direction": [
+          "W01"
+        ],
+        "field_binding": [
+          "W02"
+        ],
+        "key_ownership": [
+          "W03"
+        ],
+        "acceptance": [
+          "W04"
+        ],
+        "state_progress": [
+          "W05"
+        ],
+        "same_session": [
+          "W06"
+        ],
+        "explicit_goal": [
+          "W07"
+        ]
+      },
+      "strata": [
+        [
+          "supplied protocol excerpt",
+          1,
+          20,
+          "The exchange, prerequisites and goals explicitly listed in the frozen requirements are covered. No independent requirement for unmentioned standards, optional mechanisms, or generally desirable stronger properties."
+        ]
+      ]
+    },
+    "Yahalom": {
+      "source_lines": [
+        1,
+        22
+      ],
+      "domains": {
+        "roles_direction": [
+          "Y01"
+        ],
+        "field_binding": [
+          "Y02"
+        ],
+        "key_ownership": [
+          "Y03"
+        ],
+        "acceptance": [
+          "Y04"
+        ],
+        "state_progress": [
+          "Y05"
+        ],
+        "same_session": [
+          "Y06"
+        ],
+        "explicit_goal": [
+          "Y07",
+          "Y08"
+        ]
+      },
+      "strata": [
+        [
+          "supplied protocol excerpt",
+          1,
+          22,
+          "The exchange, prerequisites and goals explicitly listed in the frozen requirements are covered. No independent requirement for unmentioned standards, optional mechanisms, or generally desirable stronger properties."
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+本批新增6条完整英文需求/动作/RAG→完整Tamarin代码探索配对；严格工具资格新增0，完整原协议配额抵扣0。
+当前“各缺500”描述的是尚未验收的完整原模型配额，不代表已有探索材料不存在或不能用于探索微调。
+
+实际改动位于本批 frozen-runtime，父为 rag-codegen-state-disclosure-receiver-20261022-v1/frozen-v1；公开src未修改。
+新增 sylph-tr.adversary-key-resource/1.0 显式声明：单字段、精确SharedKey、实际持有者、非初始线性资源、绑定其自身consume_state披露能力。
+同一诚实规则可产生一个普通控制状态及多个独立密钥资源；后端披露只消费该密钥记录，不改变普通角色继续执行状态。
+诚实动作不能消费/读取这些资源。普通孤立线性状态、无声明的原资源探针、错误类型/owner/capability/字段仍拒绝。
+默认直接DSL需要显式启用。验证涵盖额外产物的类型、可获得性、Scoped IR uses、生命周期和实际Tamarin结论；生命周期报告明确标记adversary消费者，不伪造诚实消费者。
+canonical bridge对该新能力保持profile.key_resource unsupported，没有关闭任何完整轨迹或安全性质义务。
+
+最小修复前证据为前批original-resource-prerequisite；添加独立线性key record时曾被lifecycle.unconsumed_linear_state拒绝。
+本批pilot/target.spthy真实包含控制状态与密钥记录两个产物；两个附加例在一个规则产生控制状态及两种不同密钥记录。
+30项新正负测试通过；受影响私有分组242通过。正式登记private-test-entrypoints.json，执行run_private_regression.ps1。
+保留所有失败日志：首次集成仅anchor名称不符，写入前退出；测试初版lifecycle报告键名错误；首次回归漏复制author helper；独立检查结果字典重复scope键；收集脚本首次basis路径缺失。后续修正未删断言。
+source_text初稿“adversary-only”修饰语被旧文本分析保守拒绝，改用等义的“记录专供所声明的披露规则”说明；结构化操作、攻击者与目标不变。
+
+6条实际q/action schema、编译、独立源/目标全规则与公式核对通过；76个实际错误目标均拒绝。
+RAG保持14隔离来源/路径/家族过滤，使用真实检索与本地Qwen tokenizer，最长13321，不截断输入或答案。
+human_reviewed=false；代码来源canonical_compiler_reference；辅助family adversary-key-resource-development；相关原5G切换家族仍未证明完整翻译。
+550文件运行时manifest SHA f281459f3c7bbc216e0a2396df259ab1cf171abc3e64793141080c1076cf0ce0。
+原模型动态身份、NCC multiset、安全信道、多个普通角色状态的原子初始化、条件泄露目标等仍未支持/未证明。
+没有真实Lean/Tamarin/模型/训练/服务器调用，没有生产Core/API/Search资格迁移，旧Adapter和loss保留。
+
+复现：
+& .\artifacts\training-dataset-completion-20261022-003900\run_private_regression.ps1
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-003900/collect_resources.py --output artifacts/NEW-KEY-RESOURCE-REPLAY
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-003900/verify_sealed.py
+只使用新输出目录，不覆盖封存工件。构建脚本作为过程记录保留；sealed后使用verify_sealed只读核对。

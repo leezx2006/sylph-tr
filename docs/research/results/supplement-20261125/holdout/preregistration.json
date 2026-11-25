@@ -1,0 +1,77 @@
+{
+  "frozen_at": "2026-11-25T15:09:20.617441+00:00",
+  "git": "5201e4d977674cbc479b17111025cacf38ab5676",
+  "development": "all 18 AutoSM protocols; excluded",
+  "holdout": [
+    "MSCHAPv2",
+    "DHCP-Auth",
+    "TSIG",
+    "SRP",
+    "LIPKEY",
+    "RADIUS",
+    "SKEY",
+    "HIP"
+  ],
+  "eligibility": {
+    "archive_search": "85d1f5b940d9519f6b7d73c921fdc2273225f2f29ca293ea1adfc9bbd1762552",
+    "CRAM-MD5": "excluded; actual protocol in archived LDAP example",
+    "APOP": "reserve excluded; close to developed CRAM application, avoid interpreting it as independent",
+    "TSIG": "tSig is a local signature variable in indexed examples",
+    "RADIUS": "lowercase radius is a context window, interval or CSS property",
+    "other_names": "no protocol-family hit in decisive archived paths; no certification of unknown pretraining or unrecorded prompts"
+  },
+  "source_hash": "b2b67771c9f29280857240571799f6e0ec2551b75d2347636027d7147eef1225",
+  "registry_hash": "483be55fcb55183a28049b2bc455bf0e729f0aee27974fb5749541bc76550bbd",
+  "cells_hash": "75b1c0e76ac33a4814feb88bd65e4a40e2e81500f3fa97a49da46572fc1a8543",
+  "generator_template": "Produce a standalone Tamarin 1.12 theory for the indicated protocol scope. Model the honest roles, messages, local tests, key ownership, state transitions and source-supported security properties. Include a positive exists-trace lemma named honest_complete requiring both endpoints' completion events from the same exchange in source order. Provide relevant security lemmas separately; name the observed data in nearby comments. Where helpful, use descriptive action names, with participants and relevant data as explicit arguments. The English text is authoritative. Any automatic interpretation is an unconfirmed aid; any retrieved rules are examples of syntax. Briefly document abstractions. Output exactly one SPTHY code block. Do not use tools or external files. Do not include attack procedures, attack witnesses, proof scripts, external heuristics, or attack walkthroughs.\n\nInput packet for {protocol}:\n",
+  "arms": {
+    "O": [
+      false,
+      null
+    ],
+    "I": [
+      true,
+      null
+    ],
+    "R": [
+      false,
+      "C"
+    ],
+    "IC": [
+      true,
+      "C"
+    ],
+    "IB": [
+      true,
+      "B"
+    ],
+    "ID": [
+      true,
+      "D"
+    ]
+  },
+  "replications": 3,
+  "model": "gpt-6.2-astra",
+  "effort": "high",
+  "budget": {
+    "first_drafts": 144,
+    "shared_independent_automatic_plans": 24,
+    "per_generation_seconds": 1200,
+    "plan_seconds": 900,
+    "verifier_seconds": {
+      "parse": 90,
+      "strict": 120,
+      "honest": 90,
+      "goal": 90,
+      "goal_trigger": 90
+    },
+    "RTS": "-N1 -M1536m",
+    "token_budget": "single model response under CLI context/output defaults; CLI has no verified per-job billed-token cap. No retries after a billable response. All observed usage incl cache plus wall time logged."
+  },
+  "submissions": "one CLI turn per draft. Tool-disabled ephemeral empty working directory. Plan: native six-view extraction one turn each round; no human or repair. All four I arms share unmodified semantic plan and diagnostics including incomplete fields; if no six-view output, dependent drafts missing. Scope is the interpretation, no synthetic supplementary action plan. Identical originals across arms. No human review available.",
+  "retrieval": "source only. Reuse historical FTS BM25+tier and rule-selection logic for C. Historical 57 cards with native BM25/RRF for B. D sampled with a seeded PRNG uniformly within eligible type/length matches without relevance scores. Three whole rules only; same removal of test-family peers/source/duplicates. Match rule kind and net token budget; preferred within 10%, absolute limit 20%; exact counts, no padding. If three cannot be matched, affected arm missing. C and B rank before selecting feasible triples. Fixed per-protocol B/C, random D independently per round. A=I, C=IC strict byte reuse.",
+  "reference": "Separate private/ tests. Generator receives English excerpt, broad exchange scope, optional native automatic plan, and optional rule text only. No gold target/expected outcome/rubric. Only predeclared goal per family. Require an equivalent stated candidate lemma, matching rule/roles and data, correct polarity and quantifiers, comparable assumptions. Stronger/mismatched goals are separately reported. Map trigger from positive antecedent action. Append independent exists-trace trigger query to audit copy, never change original rules; do not count vacuous proofs. Missing/key mismatch/ambiguous => unalignable. Count verified with counterpart/completion reachability separately.",
+  "endpoints": "Report file load, ordered & linked honest_complete with both endpoints, exact goal coverage, adjudicable nonvacuous verdict agreement and unconditional success as separate measures. Timeout, missing, irreconcilable abstraction retained; no inferred completion from parse. Conditional percentage always show n/N.",
+  "estimation": "Per protocol equal mean of three registered attempts, then macro mean. Binary operational success uses all slots (missing has no observed success); separately report availability and complete-pair sensitivity. Primary transfer contrast I vs O averaged with IC vs R on strict load and reachable honest run. R vs O and IC vs I also; primary RAG C-D and C-B, also B-A,C-A,D-A. Paired protocol percentile bootstrap 20,000 resamples seed 20261125; count improved/equal/worse. Scope is selected families, no universal population claims.",
+  "failures": "Keep first answers even if unparseable; no semantic repairs. Transport-only non-billable errors archived; at most one identical transport repeat after recovery, never replace an existing candidate or billable first completion. If provider-wide quota explicitly rejects calls, pause attempts, record full remaining schedule and resume on restored account. Mark missing independent of quality; no substitutions after freeze."
+}

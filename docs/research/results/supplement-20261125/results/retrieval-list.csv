@@ -1,0 +1,2492 @@
+﻿protocol,round,condition,display_order,seed,source_input,pool_sha256,id,group,collection,source,source_sha256,url,kind,tokens,text,norm,model
+MSCHAPv2,1,B,1,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+MSCHAPv2,1,B,2,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+MSCHAPv2,1,B,3,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:156766d4a71845ae77f76c9c:0:220,nonce_misuse_models_iso9798_4_4_979844_reuse_always_0,nonce_misuse_models,knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-4-4/979844_reuse_always_0.spthy,02f60c104a1da0eeafd7e22e119a47385829913a0c24137775412859f16a94ec,https://github.com/ANSSI-FR/tamarin-parser,rule,121,"rule RoleB_1:
+	[
+		StartB($IdA, $IdB, ~kAB),
+		!Random0(~RB),
+		Fr(~Text1)
+	]
+	--[
+		BSendElt($IdA, $IdB, ~kAB, ~Text1, ~RB),
+		BStarted($IdA, $IdB, ~RB)
+	]->
+	[
+		Out(< ~RB, ~Text1 >),
+		Step1B($IdA, $IdB, ~kAB, ~RB)
+	]",8b799510a6d81eaa8c5ee09b12faaf23dbb2f5d7c6680f0da109979ce6dd4001,
+MSCHAPv2,1,C,1,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,687836a2f463781d68c03d6a,tamarin_prover_anonymity_responder_peer_revealed_psk_revealed_passive_trusted_pki_nx,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/noise/anonymity_Responder_peer_revealed_psk_revealed_passive_trusted_pki_NX.spthy,8c2ab2c106adcc0b9ab00bf137858c23b80f5b464d1de1a6f00ee2ab5ec54c5f,https://github.com/tamarin-prover/tamarin-prover,rule,19,"rule channel_send:
+[ Send(m) ] --> [ Receivable(m), Out(m) ]",f80eb05fab6d5c142741271ea89995b6eacb435880521d930cdfe1f81c7cec99,tm_8c2ab2c106adcc0b9ab00bf1
+MSCHAPv2,1,C,2,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,85d015cc32465fecea1a5b97,tamarin_prover_ch07,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/CH07.spthy,c3bf804acda2abb85837cccb8614c5c55a5c4c55e4b34807de23f2884d656494,https://github.com/tamarin-prover/tamarin-prover,rule,133,"rule tag1:
+   let hash = h((r1⊕~r2⊕~k)) in 
+   [ In( r1 )
+   , Fr( ~r2 )
+   , !Tag( ~k, ~id ) ]
+ --[ Response( ~k, 'Tag' )
+   , Challenge(~r2, 'Tag') 
+   , Running(<'R','T',<~k XOR r1 XOR ~r2>>)
+
+   ]->
+   [ Out( <~r2,lh(rot(~id,hash) XOR hash)>)
+   , TagState(~k, r1, ~r2, hash)
+   ]",c438caa21410ebd94bcf298308f6adad4b0195bc77a406f68b3537da27d983e7,tm_c3bf804acda2abb85837cccb
+MSCHAPv2,1,C,3,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,7c1032ef18d2d32087a809f1,tamarin_prover_kcl07,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/KCL07.spthy,4ec5959b8ae295b9fb217d631b6185268c588feace0a6941a8ae85b56dfbeef7,https://github.com/tamarin-prover/tamarin-prover,rule,72,"rule tag1:
+   [ In( r1 )
+   , Fr( ~r2 )
+   , !Tag( ~k, ~id ) ]
+ --[ Response( ~k, 'Tag' )
+   ]->
+   [ Out( <~id XOR ~r2, h(<r1,~k>) XOR ~r2>)
+   ]",b5ecd23554b5f868c90edfce01e90732b2831cf2f71eb66bf6c3282d219e23d6,tm_4ec5959b8ae295b9fb217d63
+MSCHAPv2,1,D,1,62082865315843805,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,70bc90ccd066a7c487ae5ae3,tamarin_prover_whodunit_fixed,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/sapic/deprecated/accountability-old/WhoDunit_Fixed.spthy,8933a500599a3c6952506d95b652b5e118463ac109a6044524ab868f3d5a27e0,https://github.com/tamarin-prover/tamarin-prover,rule,87,"rule out_c_SJ_111211111111: 
+ [State_111211111111($x, c_AJ, c_SA, c_SJ)] --[]-> [State_1112111111111($x, c_AJ, c_SA, c_SJ), Out(c_SJ)]",eb1148ddbd3b3a3706dc2fac7ad7ae6f17f628b26f52d32023f0c4ef5a764568,tm_8933a500599a3c6952506d95
+MSCHAPv2,1,D,2,62082865315843805,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,e24d2c02d614a6de69f57412,tamarin_prover_pattern_matching_and_destructors,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/experiments/Pattern_matching_and_destructors.spthy,045c2113677d99a41b768115a771a7895eb09d1e9b11d773c568758484aeb460,https://github.com/tamarin-prover/tamarin-prover,rule,27,"rule Setup_Key:
+  [ Fr(~k) ] --[ IsKey(~k) ]-> [ !Key(~k) ]",5e82056d03f02e5ae9c7817516b164a8f4ecbbec450e6aad3751fc29769d9125,tm_045c2113677d99a41b768115
+MSCHAPv2,1,D,3,62082865315843805,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f073abc2b2d2f91fe81f7de5,tamarin_prover_keyless_ssl_modified,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf17/keylessssl-modified.spthy,68198afa47797d108451a45835f52968b9024a265b33f9029e2a1dd7bed39578,https://github.com/tamarin-prover/tamarin-prover,rule,123,"rule C_0:
+    let m1 = <'1',pk(~ltkA), pkB,~nc> in
+    [ St_C(~id, ~ltkA, pkB, 'm0', cc)
+    , Fr(~nc)
+    ]--[
+      Gen(~nc)
+    , Injectivity(~id,cc,~nc)
+
+    , Invariant_C(~id,~ltkA,pkB)
+    ]->
+    [ St_C(~id, ~ltkA, pkB, <'m2', ~nc>, cc)
+    , Out(m1)
+    ]",ee41997dd1430246b2e1ca979efb38aeee253c7a21b4d534b4263f8dd7776bd8,tm_68198afa47797d108451a458
+MSCHAPv2,2,B,1,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+MSCHAPv2,2,B,2,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+MSCHAPv2,2,B,3,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:156766d4a71845ae77f76c9c:0:220,nonce_misuse_models_iso9798_4_4_979844_reuse_always_0,nonce_misuse_models,knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-4-4/979844_reuse_always_0.spthy,02f60c104a1da0eeafd7e22e119a47385829913a0c24137775412859f16a94ec,https://github.com/ANSSI-FR/tamarin-parser,rule,121,"rule RoleB_1:
+	[
+		StartB($IdA, $IdB, ~kAB),
+		!Random0(~RB),
+		Fr(~Text1)
+	]
+	--[
+		BSendElt($IdA, $IdB, ~kAB, ~Text1, ~RB),
+		BStarted($IdA, $IdB, ~RB)
+	]->
+	[
+		Out(< ~RB, ~Text1 >),
+		Step1B($IdA, $IdB, ~kAB, ~RB)
+	]",8b799510a6d81eaa8c5ee09b12faaf23dbb2f5d7c6680f0da109979ce6dd4001,
+MSCHAPv2,2,C,1,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,687836a2f463781d68c03d6a,tamarin_prover_anonymity_responder_peer_revealed_psk_revealed_passive_trusted_pki_nx,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/noise/anonymity_Responder_peer_revealed_psk_revealed_passive_trusted_pki_NX.spthy,8c2ab2c106adcc0b9ab00bf137858c23b80f5b464d1de1a6f00ee2ab5ec54c5f,https://github.com/tamarin-prover/tamarin-prover,rule,19,"rule channel_send:
+[ Send(m) ] --> [ Receivable(m), Out(m) ]",f80eb05fab6d5c142741271ea89995b6eacb435880521d930cdfe1f81c7cec99,tm_8c2ab2c106adcc0b9ab00bf1
+MSCHAPv2,2,C,2,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,85d015cc32465fecea1a5b97,tamarin_prover_ch07,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/CH07.spthy,c3bf804acda2abb85837cccb8614c5c55a5c4c55e4b34807de23f2884d656494,https://github.com/tamarin-prover/tamarin-prover,rule,133,"rule tag1:
+   let hash = h((r1⊕~r2⊕~k)) in 
+   [ In( r1 )
+   , Fr( ~r2 )
+   , !Tag( ~k, ~id ) ]
+ --[ Response( ~k, 'Tag' )
+   , Challenge(~r2, 'Tag') 
+   , Running(<'R','T',<~k XOR r1 XOR ~r2>>)
+
+   ]->
+   [ Out( <~r2,lh(rot(~id,hash) XOR hash)>)
+   , TagState(~k, r1, ~r2, hash)
+   ]",c438caa21410ebd94bcf298308f6adad4b0195bc77a406f68b3537da27d983e7,tm_c3bf804acda2abb85837cccb
+MSCHAPv2,2,C,3,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,7c1032ef18d2d32087a809f1,tamarin_prover_kcl07,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/KCL07.spthy,4ec5959b8ae295b9fb217d631b6185268c588feace0a6941a8ae85b56dfbeef7,https://github.com/tamarin-prover/tamarin-prover,rule,72,"rule tag1:
+   [ In( r1 )
+   , Fr( ~r2 )
+   , !Tag( ~k, ~id ) ]
+ --[ Response( ~k, 'Tag' )
+   ]->
+   [ Out( <~id XOR ~r2, h(<r1,~k>) XOR ~r2>)
+   ]",b5ecd23554b5f868c90edfce01e90732b2831cf2f71eb66bf6c3282d219e23d6,tm_4ec5959b8ae295b9fb217d63
+MSCHAPv2,2,D,1,67221886562523878,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,cf56ff646cbafb8c6de9d674,tamarin_prover_ch07,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/CH07.spthy,c3bf804acda2abb85837cccb8614c5c55a5c4c55e4b34807de23f2884d656494,https://github.com/tamarin-prover/tamarin-prover,rule,87,"rule tag2:
+   [ In( rh(rot(~id,hash) XOR hash) )
+   , !Tag( ~k, ~id) 
+   , TagState(~k, r1, ~r2, hash)
+   ]
+ --[ Alive( ~k, 'Reader' )
+   , Commit(<'T','R',<~k XOR r1 XOR ~r2>>)
+
+   ]->
+   [ ]",13740f29a1dc6328349283cf3501e39167e8b48c304aaca3b4264d67cdb2d229,tm_c3bf804acda2abb85837cccb
+MSCHAPv2,2,D,2,67221886562523878,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,6b4197b02c1997e047782f5e,tamarin_prover_okamoto_receipt_freeness,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/post17/okamoto_receipt_freeness.spthy,0750f10b0cbc090119ea7c93dba72b5126730f024740ee4447cf42b9e7704249,https://github.com/tamarin-prover/tamarin-prover,rule,112,"rule V_3:    
+  let y = sign(tdcommit($vote,~r,~td),~ltkA)
+      x = tdcommit($vote,~r,~td)
+  in
+    [ St_V_3( V, pk(~ltkA), $vote, ~r, ~td ), !AdminPk(A, pk(~ltkA)) ]
+  --[ V_3( ) ]->     
+    [ Out( <x,y> ), P_Ch_Timeliness( $vote, ~r, x ) ]",8df781899010ba79b09add3d02969728413531f67405224101720be4352fecb6,tm_0750f10b0cbc090119ea7c93
+MSCHAPv2,2,D,3,67221886562523878,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f133f6b6616fecb6cb1e7b9a,nonce_misuse_models_wpa3_wpa3_leak_always_4,nonce_misuse_models,knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/wpa3/wpa3_leak_always_4.spthy,e2a1313e80a0c030baaa502c127a2f92bc0b5eb200649d8967f291de77226eaa,https://github.com/ANSSI-FR/tamarin-parser,rule,39,"rule GenRandom4:
+	[
+		Fr(~ANonce4)
+	]
+	-->
+	[
+		Out(~ANonce4),
+		Random4(~ANonce4)
+	]",97fe9f219384ba0a0c7d879be40dc13ea1f0951ca971be56e5409e28d775de3e,tm_e2a1313e80a0c030baaa502c
+MSCHAPv2,3,B,1,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+MSCHAPv2,3,B,2,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+MSCHAPv2,3,B,3,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:156766d4a71845ae77f76c9c:0:220,nonce_misuse_models_iso9798_4_4_979844_reuse_always_0,nonce_misuse_models,knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-4-4/979844_reuse_always_0.spthy,02f60c104a1da0eeafd7e22e119a47385829913a0c24137775412859f16a94ec,https://github.com/ANSSI-FR/tamarin-parser,rule,121,"rule RoleB_1:
+	[
+		StartB($IdA, $IdB, ~kAB),
+		!Random0(~RB),
+		Fr(~Text1)
+	]
+	--[
+		BSendElt($IdA, $IdB, ~kAB, ~Text1, ~RB),
+		BStarted($IdA, $IdB, ~RB)
+	]->
+	[
+		Out(< ~RB, ~Text1 >),
+		Step1B($IdA, $IdB, ~kAB, ~RB)
+	]",8b799510a6d81eaa8c5ee09b12faaf23dbb2f5d7c6680f0da109979ce6dd4001,
+MSCHAPv2,3,C,1,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,687836a2f463781d68c03d6a,tamarin_prover_anonymity_responder_peer_revealed_psk_revealed_passive_trusted_pki_nx,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/noise/anonymity_Responder_peer_revealed_psk_revealed_passive_trusted_pki_NX.spthy,8c2ab2c106adcc0b9ab00bf137858c23b80f5b464d1de1a6f00ee2ab5ec54c5f,https://github.com/tamarin-prover/tamarin-prover,rule,19,"rule channel_send:
+[ Send(m) ] --> [ Receivable(m), Out(m) ]",f80eb05fab6d5c142741271ea89995b6eacb435880521d930cdfe1f81c7cec99,tm_8c2ab2c106adcc0b9ab00bf1
+MSCHAPv2,3,C,2,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,85d015cc32465fecea1a5b97,tamarin_prover_ch07,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/CH07.spthy,c3bf804acda2abb85837cccb8614c5c55a5c4c55e4b34807de23f2884d656494,https://github.com/tamarin-prover/tamarin-prover,rule,133,"rule tag1:
+   let hash = h((r1⊕~r2⊕~k)) in 
+   [ In( r1 )
+   , Fr( ~r2 )
+   , !Tag( ~k, ~id ) ]
+ --[ Response( ~k, 'Tag' )
+   , Challenge(~r2, 'Tag') 
+   , Running(<'R','T',<~k XOR r1 XOR ~r2>>)
+
+   ]->
+   [ Out( <~r2,lh(rot(~id,hash) XOR hash)>)
+   , TagState(~k, r1, ~r2, hash)
+   ]",c438caa21410ebd94bcf298308f6adad4b0195bc77a406f68b3537da27d983e7,tm_c3bf804acda2abb85837cccb
+MSCHAPv2,3,C,3,,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,7c1032ef18d2d32087a809f1,tamarin_prover_kcl07,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/KCL07.spthy,4ec5959b8ae295b9fb217d631b6185268c588feace0a6941a8ae85b56dfbeef7,https://github.com/tamarin-prover/tamarin-prover,rule,72,"rule tag1:
+   [ In( r1 )
+   , Fr( ~r2 )
+   , !Tag( ~k, ~id ) ]
+ --[ Response( ~k, 'Tag' )
+   ]->
+   [ Out( <~id XOR ~r2, h(<r1,~k>) XOR ~r2>)
+   ]",b5ecd23554b5f868c90edfce01e90732b2831cf2f71eb66bf6c3282d219e23d6,tm_4ec5959b8ae295b9fb217d63
+MSCHAPv2,3,D,1,39157254370691817,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,77b2cc0ef10326a1c41eabd1,tamarin_prover_channelexample_conf,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/ChannelExample_conf.spthy,5a09a7fabfbd6819db40dc80bfdf649f3ea10c9c563adb83c9f006cdacb10b5e,https://github.com/tamarin-prover/tamarin-prover,rule,43,"rule ChanIn_C:
+        [ !Conf($B,x), In($A) ]
+      --[ ChanIn_C($A,$B,x) ]->
+        [ In_C($A,$B,x) ]",1be1ea8852801b6cbcd659bce47f9a251a1a7720ea99bb4640a82f003147722b,tm_5a09a7fabfbd6819db40dc80
+MSCHAPv2,3,D,2,39157254370691817,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3b3535dad5440e910a76adc6,wireguard_verified_um_eck,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/csf12/UM_eCK.spthy,012d52fe594e7f195826e1ec814fa7c623350d47f510af49f83e5d31aea706ae,https://github.com/SoundVerification/wireguard,rule,147,"rule Resp_1:
+   [ In( X ), Fr( ~ekR ), !Ltk($R, ~lkR), !Pk($I, 'g'^~lkI) ]
+   --[ SidR_1( ~ekR, $I, $R, X, 'g'^~ekR ,
+       h( <X^~ekR, ('g'^~lkI)^~lkR > ) ) ]->
+   [ Out( 'g'^~ekR ),
+     !Ephk(~ekR),
+     !Sessk( ~ekR, 
+       h( <X^~ekR, ('g'^~lkI)^~lkR > ) ) ]",72b1b7300164b6ea108773c399d17bf3e403e57ccc09cfb120d60c524b2a71fb,tm_012d52fe594e7f195826e1ec
+MSCHAPv2,3,D,3,39157254370691817,7650e7287ef89a5d97566bcd970d9138442bf70e381ed2b42d2a589cdacf690b,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,14884e587a4a93dd25a67581,tamarin_prover_ch07_uk2,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/diff-models/CH07-UK2.spthy,656b6ca9f92c51164c2d65241ed7cab4057983a5d4154a7d7881453d029d4cfd,https://github.com/tamarin-prover/tamarin-prover,rule,36,"rule initiatereader:
+  [ Reader(d1 + d2, phase), Fr(~r0)]
+--[ Phase(phase)]->
+  [ ReaderRun(d1, phase)]",31610f974356946a3aa7324b3d74e5a54dd9c9ced0094d2cee354769a9909954,tm_656b6ca9f92c51164c2d6524
+DHCP-Auth,1,B,1,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+DHCP-Auth,1,B,2,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:a9fd6ca1c3be7f492316dd46:0:592,wireguard_verified_um_one_pass_fix,vpn_secure_channel,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/dh/UM_one_pass_fix.spthy,0403cc8f335e0c5b6bcfd4d54d36831ad990b95def5346898c6aa0d916ef1f5e,https://github.com/SoundVerification/wireguard,rule,129,"rule R_Complete:
+  let pA  = 'g'^~ea                      
+                                         
+      sid = <$B, $A, X>                  
+                                         
+      k   = h(X^~eb, pA^~eb, $A, $B )
+  in
+  [ In( X )
+  , !Ltk( $B, ~eb )
+  , !Pk( $A, pA ) ]
+  --[ Activate(sid), Complete( sid, 'R', k ) ]-> 
+  [ R_Comp( sid )
+  , !SessionKey( sid, $B, k )
+  ]",d55be98ffa7193f8c3ad0557e41c2f9e4f3cc043c41b589956d7025f09ccc729,
+DHCP-Auth,1,B,3,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+DHCP-Auth,1,C,1,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,350a6684b6bb821d35a29ef7,tamarin_prover_include4,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/testParser/include/include/include/include4.spthy,7fa3840d547727cca07327979ac35a26849f9eaf45583cd3f57b3b65414462b4,https://github.com/tamarin-prover/tamarin-prover,rule,24,"rule test:
+ [In(<x,y>)]--[Equal(f1(x),f2(y)), Test()]->[]",2ebd66de026759aea92a5c6bc2e89804a95ca8fb6b55d8562aebde8b4d81b1a4,tm_7fa3840d547727cca0732797
+DHCP-Auth,1,C,2,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,33bfa76abb20c9b90c634acb,wireguard_verified_sts_mac,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/csf12/STS_MAC.spthy,1c375a9a4cefe4501f091ddcda547b0e4984c9eec2d8fb0347529511d46e86ae,https://github.com/SoundVerification/wireguard,rule,190,"rule Init_2:
+  let epkI = 'g'^~ekI
+      sigI = sign{ epkI, Y }~ltkI
+      sigR = sign{ Y, epkI }~ltkR
+      keymat = Y^~ekI
+      key = KDF(keymat)
+  in
+    [ Init_1( $I, $R, ~ltkI, ~ekI )
+    , !Pk($R, pk(~ltkR))
+    , In( <$R, $I, Y, sigR, mac( keymat, sigR)
+      > ) ]
+  --[ AcceptedI(~ekI,$I,$R,epkI,Y, key) ]->
+    [ Out( <$I, $R, sigI, mac( keymat, sigI) > ),
+      !SessionKey(~ekI,$I,$R, key)
+    ]",cd55a1d57021382c53fe2022504d9afbd13c0fda1780f8da0b322b319c0ae450,tm_1c375a9a4cefe4501f091ddc
+DHCP-Auth,1,C,3,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,4ed7606d7f254c59ca6a7966,tamarin_prover_minimal_create_use_destroy,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Minimal_Create_Use_Destroy.spthy,e4f074f1689d89ab78998e9c66970cf4a5f126f5b47744ad5e4bb0f5238b44d9,https://github.com/tamarin-prover/tamarin-prover,rule,23,"rule Create:
+    [ Fr(x) ]
+  --[ Create(x) ]->
+    [ Object(x) ]",e06f48f9855839a58b7ea81386ce9f59589ad1ca087852887ae8df2d6ffaa3b3,tm_e4f074f1689d89ab78998e9c
+DHCP-Auth,1,D,1,35628213989755826,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,d733b98140dc9cc882c02e2f,tamarin_prover_djb,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/experiments/DJB.spthy,fc059d1abaf103b8ee16b8ede07bcddd7c067b8f4f4d3b7acc17444d1a9277f1,https://github.com/tamarin-prover/tamarin-prover,rule,52,"rule Register_pk:
+  let pkA = 'g'^~ltk
+  in
+  [ Fr(~ltk) ] 
+  -->
+  [ !Ltk($A, ~ltk), !Pk($A, pkA), Out(pkA) ]",e8163c61d760e6a4b94b3f5f25550c9fa10167019c1e1590b101d8b6ea6eeda2,tm_fc059d1abaf103b8ee16b8ed
+DHCP-Auth,1,D,2,35628213989755826,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,a2f7ce69ac50888f4f00886d,tamarin_prover_macroexemple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/macros/MacroExample.spthy,2fc2fec456edd13de39ea01bc7bbee02836e65f61973650a78a4f2cec0e94640,https://github.com/tamarin-prover/tamarin-prover,rule,47,"rule Client_1:
+  [Fr(~k)
+  , !Pk($S, pkS) ]
+-->
+  [ Client_1($S, ~k)
+  , Out(encrypt(~k, pkS)) ]",9213ae94b3edb0d06ca97dddaf424febe14ac54611d706590bb56b090dc81976,tm_2fc2fec456edd13de39ea01b
+DHCP-Auth,1,D,3,35628213989755826,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,232b53b189a264111a8645bb,tamarin_prover_ryy,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/ake/bilinear/RYY.spthy,1438834b4c3278a2cd4cd4453080827129d0a8875a33aec1e0ac629c49f1893c,https://github.com/tamarin-prover/tamarin-prover,rule,127,"rule Resp_1:
+  let Y = 'g'^~ey
+      sessKey = kdf(X^~ey, em(skB, hp($A)), $A, $B, X, Y)
+  in
+  [ Fr( ~ey )
+  , !LTK( $B, skB )
+  , In( X )
+  ]
+  --[ Accept( ~ey, sessKey )
+    , Sid(    ~ey, <$B,$A,Y,X,'Resp'> )
+    ]->
+  [ Out( Y )
+  , !Sessk( ~ey, sessKey )
+  ]",4e8490b4e261c0ab207db333fbf2f3cef66d386c7f6d69186c2e23b536caf222,tm_1438834b4c3278a2cd4cd445
+DHCP-Auth,2,B,1,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+DHCP-Auth,2,B,2,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:a9fd6ca1c3be7f492316dd46:0:592,wireguard_verified_um_one_pass_fix,vpn_secure_channel,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/dh/UM_one_pass_fix.spthy,0403cc8f335e0c5b6bcfd4d54d36831ad990b95def5346898c6aa0d916ef1f5e,https://github.com/SoundVerification/wireguard,rule,129,"rule R_Complete:
+  let pA  = 'g'^~ea                      
+                                         
+      sid = <$B, $A, X>                  
+                                         
+      k   = h(X^~eb, pA^~eb, $A, $B )
+  in
+  [ In( X )
+  , !Ltk( $B, ~eb )
+  , !Pk( $A, pA ) ]
+  --[ Activate(sid), Complete( sid, 'R', k ) ]-> 
+  [ R_Comp( sid )
+  , !SessionKey( sid, $B, k )
+  ]",d55be98ffa7193f8c3ad0557e41c2f9e4f3cc043c41b589956d7025f09ccc729,
+DHCP-Auth,2,B,3,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+DHCP-Auth,2,C,1,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,350a6684b6bb821d35a29ef7,tamarin_prover_include4,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/testParser/include/include/include/include4.spthy,7fa3840d547727cca07327979ac35a26849f9eaf45583cd3f57b3b65414462b4,https://github.com/tamarin-prover/tamarin-prover,rule,24,"rule test:
+ [In(<x,y>)]--[Equal(f1(x),f2(y)), Test()]->[]",2ebd66de026759aea92a5c6bc2e89804a95ca8fb6b55d8562aebde8b4d81b1a4,tm_7fa3840d547727cca0732797
+DHCP-Auth,2,C,2,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,33bfa76abb20c9b90c634acb,wireguard_verified_sts_mac,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/csf12/STS_MAC.spthy,1c375a9a4cefe4501f091ddcda547b0e4984c9eec2d8fb0347529511d46e86ae,https://github.com/SoundVerification/wireguard,rule,190,"rule Init_2:
+  let epkI = 'g'^~ekI
+      sigI = sign{ epkI, Y }~ltkI
+      sigR = sign{ Y, epkI }~ltkR
+      keymat = Y^~ekI
+      key = KDF(keymat)
+  in
+    [ Init_1( $I, $R, ~ltkI, ~ekI )
+    , !Pk($R, pk(~ltkR))
+    , In( <$R, $I, Y, sigR, mac( keymat, sigR)
+      > ) ]
+  --[ AcceptedI(~ekI,$I,$R,epkI,Y, key) ]->
+    [ Out( <$I, $R, sigI, mac( keymat, sigI) > ),
+      !SessionKey(~ekI,$I,$R, key)
+    ]",cd55a1d57021382c53fe2022504d9afbd13c0fda1780f8da0b322b319c0ae450,tm_1c375a9a4cefe4501f091ddc
+DHCP-Auth,2,C,3,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,4ed7606d7f254c59ca6a7966,tamarin_prover_minimal_create_use_destroy,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Minimal_Create_Use_Destroy.spthy,e4f074f1689d89ab78998e9c66970cf4a5f126f5b47744ad5e4bb0f5238b44d9,https://github.com/tamarin-prover/tamarin-prover,rule,23,"rule Create:
+    [ Fr(x) ]
+  --[ Create(x) ]->
+    [ Object(x) ]",e06f48f9855839a58b7ea81386ce9f59589ad1ca087852887ae8df2d6ffaa3b3,tm_e4f074f1689d89ab78998e9c
+DHCP-Auth,2,D,1,16818931391786590,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,59f355270c230c1ee50c0e3e,tamarin_prover_test_variants,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/xor/diff-models/test-variants.spthy,f2b44b4d22f2d2afc4e0f248678b70bb8372a3c289cb0dc490c7937a85c8aece,https://github.com/tamarin-prover/tamarin-prover,rule,92,"rule xorPub:
+  let m1 = senc{m}~ka
+      m2 = senc{m ⊕ $A}~kb
+  in
+    [ St1(~ka)
+    , In( m1 )
+    , Fr(~kb)
+    , !Const($A)
+    ]
+  --[ IN1(m1)
+    ]->
+    [ Out( m2 )
+    , St2(~kb)
+    ]",6bdd6c55dc9a596af8f0383031a6ecfaad97d48d82ca5c9f6285a8bde95aea2b,tm_f2b44b4d22f2d2afc4e0f248
+DHCP-Auth,2,D,2,16818931391786590,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,c106baf40081bd2067da58bb,tamarin_prover_kcl07_uk2,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/diff-models/KCL07-UK2.spthy,ab48c5f97aa6558012bfcbfade9092dae6a3d87aea0aeb385655f686287d5199,https://github.com/tamarin-prover/tamarin-prover,rule,76,"rule tag1:
+   [ In( r1 )
+   , Fr( ~r2 )
+   , TagRun( <~k, ~id> ) 
+   ]
+ --[ Response( ~k, 'Tag' )
+   ]->
+   [ Out( <~id XOR ~r2, h(<r1,~k>) XOR ~r2>)
+   ]",13edeecf28a27711c9c4168b48ccc0cf0db731ee899ab3d7b800887bb19f2acf,tm_ab48c5f97aa6558012bfcbfa
+DHCP-Auth,2,D,3,16818931391786590,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,17b2975fa9e09b6019aa8699,tamarin_prover_whodunit_fixed,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/sapic/deprecated/accountability-old/WhoDunit_Fixed.spthy,8933a500599a3c6952506d95b652b5e118463ac109a6044524ab868f3d5a27e0,https://github.com/tamarin-prover/tamarin-prover,rule,82,"rule out_c_SA_11121111121: 
+ [State_11121111121($x, c_AJ, c_SA, c_SJ)] --[]-> [State_111211111211($x, c_AJ, c_SA, c_SJ), Out(c_SA)]",079854ea0d60f0eba2b1e771497021e12076fb358c17bbf69f5a8ffac8236f3a,tm_8933a500599a3c6952506d95
+DHCP-Auth,3,B,1,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+DHCP-Auth,3,B,2,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:a9fd6ca1c3be7f492316dd46:0:592,wireguard_verified_um_one_pass_fix,vpn_secure_channel,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/dh/UM_one_pass_fix.spthy,0403cc8f335e0c5b6bcfd4d54d36831ad990b95def5346898c6aa0d916ef1f5e,https://github.com/SoundVerification/wireguard,rule,129,"rule R_Complete:
+  let pA  = 'g'^~ea                      
+                                         
+      sid = <$B, $A, X>                  
+                                         
+      k   = h(X^~eb, pA^~eb, $A, $B )
+  in
+  [ In( X )
+  , !Ltk( $B, ~eb )
+  , !Pk( $A, pA ) ]
+  --[ Activate(sid), Complete( sid, 'R', k ) ]-> 
+  [ R_Comp( sid )
+  , !SessionKey( sid, $B, k )
+  ]",d55be98ffa7193f8c3ad0557e41c2f9e4f3cc043c41b589956d7025f09ccc729,
+DHCP-Auth,3,B,3,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+DHCP-Auth,3,C,1,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,350a6684b6bb821d35a29ef7,tamarin_prover_include4,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/testParser/include/include/include/include4.spthy,7fa3840d547727cca07327979ac35a26849f9eaf45583cd3f57b3b65414462b4,https://github.com/tamarin-prover/tamarin-prover,rule,24,"rule test:
+ [In(<x,y>)]--[Equal(f1(x),f2(y)), Test()]->[]",2ebd66de026759aea92a5c6bc2e89804a95ca8fb6b55d8562aebde8b4d81b1a4,tm_7fa3840d547727cca0732797
+DHCP-Auth,3,C,2,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,33bfa76abb20c9b90c634acb,wireguard_verified_sts_mac,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/csf12/STS_MAC.spthy,1c375a9a4cefe4501f091ddcda547b0e4984c9eec2d8fb0347529511d46e86ae,https://github.com/SoundVerification/wireguard,rule,190,"rule Init_2:
+  let epkI = 'g'^~ekI
+      sigI = sign{ epkI, Y }~ltkI
+      sigR = sign{ Y, epkI }~ltkR
+      keymat = Y^~ekI
+      key = KDF(keymat)
+  in
+    [ Init_1( $I, $R, ~ltkI, ~ekI )
+    , !Pk($R, pk(~ltkR))
+    , In( <$R, $I, Y, sigR, mac( keymat, sigR)
+      > ) ]
+  --[ AcceptedI(~ekI,$I,$R,epkI,Y, key) ]->
+    [ Out( <$I, $R, sigI, mac( keymat, sigI) > ),
+      !SessionKey(~ekI,$I,$R, key)
+    ]",cd55a1d57021382c53fe2022504d9afbd13c0fda1780f8da0b322b319c0ae450,tm_1c375a9a4cefe4501f091ddc
+DHCP-Auth,3,C,3,,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,4ed7606d7f254c59ca6a7966,tamarin_prover_minimal_create_use_destroy,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Minimal_Create_Use_Destroy.spthy,e4f074f1689d89ab78998e9c66970cf4a5f126f5b47744ad5e4bb0f5238b44d9,https://github.com/tamarin-prover/tamarin-prover,rule,23,"rule Create:
+    [ Fr(x) ]
+  --[ Create(x) ]->
+    [ Object(x) ]",e06f48f9855839a58b7ea81386ce9f59589ad1ca087852887ae8df2d6ffaa3b3,tm_e4f074f1689d89ab78998e9c
+DHCP-Auth,3,D,1,56306331709991509,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,8e4a88955a00b8902cf1d025,wireguard_verified_scott,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/bilinear/Scott.spthy,13e39c5386a8a7be91eaee3cd3d3955ddb0d3b011e032d52f9bebcc29e162b76,https://github.com/SoundVerification/wireguard,rule,88,"rule Init_1:
+  let skA = pmult( ~s, hp($A) )
+      X   = em( skA, hp($B) )^~ex
+  in 
+  [ Fr( ~ex )
+  , !LTK( $A, skA )
+  ]
+  -->
+  [ Init( ~ex, $A, $B, X )
+  , Out( X )
+  ]",ff22bfae94f76efc6995dcb3b0059e1c792be7343f8d95b13e3dc3d93a68a6ff,tm_13e39c5386a8a7be91eaee3c
+DHCP-Auth,3,D,2,56306331709991509,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,c9a4c339a1418bc9cabc6fad,tamarin_prover_counter,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/multiset/counter.spthy,421176650840445c3475408f028d7e674d697b5d68bb4eb6c4e529c2ac7594e2,https://github.com/tamarin-prover/tamarin-prover,rule,28,"rule Create:
+  [ Fr(~s) ]
+  --[ Start(~s) ]->
+  [ Counter(~s, '1')]",4ceadf0156df19f84ded0066d391b63a0624f802ab76ef1c6e89e79caa20211f,tm_421176650840445c3475408f
+DHCP-Auth,3,D,3,56306331709991509,e4c3d16e6362ca909ac6155c99fdba5eb20b9fd4fda86ef112b3e9d7484346c0,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,e7a9c92b8168faef8a9920a0,diodon_refinement_dh,diodon_refinement,knowledge_base/protocol_census/sources/diodon-artifact/dh/model/protocol-model.spthy,6b02e853a0e736296cbc897cd6b06d49363b253374432a04caa54cf05325e04a,https://github.com/viperproject/diodon-artifact,rule,125,"rule Bob_sendMsg:
+  let
+    key = kdf2(X^~y)
+    mOut = format2('2', senc(msgIn, key))
+  in
+     [ St_Bob_2(ridB, B, A, skB, skA, ~y, X),
+       In(msgIn) ]
+      --[ BobSendLoop(X^~y),
+          BobSendTransMsg(msgIn, key) ]->
+     [ St_Bob_2(ridB, B, A, skB, skA, ~y, X),
+       Out(mOut) ]",1931d5f15b62e5236ceb241416697f3080ba2ac6c160fa8206259676a575e7bc,tm_6b02e853a0e736296cbc897c
+TSIG,1,B,1,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1fd6db7cbecc1086c2e56cde:0:1186,v2x_self_revocation_github_revocationdistributedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/distributed-time/theory.spthy,d969466648ee83a454921d0b198c4c8a5e44a41a67e2ead097db17799c970701,https://github.com/EricssonResearch/v2x-self-revocation,rule,180,"rule TC_process_heartbeat_revoke:
+    let HB = <prl, t_hb>
+    in
+        [   
+            !Time(t)
+          , !Parameters(tv)
+          , !Timeout(tout)
+          , !Pk('RA', pkRA)
+          , In(<HB, signature>)
+        ]
+        --[ 
+            
+            IsNotRevoked()
+          , IsLatestTimeout(tout)
+          , IsLatestTime(t)
+            
+          , HasTimeoutNotExpired(t, tout)
+            
+          , Eq(verify(signature, HB, pkRA), true)
+            
+          , GreaterEqualThan(t_hb + tv, t)
+            
+          , ShouldRevoke(prl)
+            
+          , HeartbeatProcessed(HB, t)
+          , NewTimeout(t_hb + tv)
+          , Revoked(t)
+        ]->
+        [
+            !Timeout(t_hb + tv)
+        ]",fb095089818f03f97f7a2239f0d1d6554b26ffa793588b8d4e1ce3475472d90b,
+TSIG,1,B,2,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+TSIG,1,B,3,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:4d133bfc1ca1e51664d9c4cb:0:972,wireguard_verified_um_three_pass_combined,vpn_secure_channel,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/dh/UM_three_pass_combined.spthy,03173c005a9e8c2083680ed42d56a24c8b2d64422f5b715133ff122194e634e1,https://github.com/SoundVerification/wireguard,rule,173,"rule UM1_I_Complete:
+  let X  = 'g'^~ex                         
+      sid = <$A, $B, X>                    
+      pB = 'g'^~eb                         
+                                           
+      k  = h(pB^~ex, pB^~ea, $A, $B, X, pB)
+  in
+  [ UM1_I_Act( ~ex, $A, $B )                   
+  , !Ltk( $A, ~ea )                        
+  , !Pk( $B, pB ) ]                        
+  --[ UM1_Complete( sid, 'I', k ) ]->          
+  [ UM1_I_Comp( sid )                          
+  , Out( <$B, $A, X> )                     
+  , !SessionKey( sid, $A, k ) ]",72f23b74689e2fb8c73c9c0e3cedd044a9cdfc2de52ae3b8e1b44f6b264afc2f,
+TSIG,1,C,1,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,afe902b27dba01aa01249244,tamarin_prover_sts_mac,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf12/STS_MAC.spthy,92030ecb54da201f87056ae2b1211d485d4767fe7f384bdf62b3a78e07df1e49,https://github.com/tamarin-prover/tamarin-prover,rule,158,"rule Resp_1:
+  let epkR = 'g'^~ekR
+      sigI = sign{ X, epkR }~ltkI
+      sigR = sign{ epkR, X }~ltkR
+      keymat = X^~ekR
+      key = KDF(keymat)
+  in
+    [ !Ltk($R, ~ltkR)
+    , Fr(~ekR)
+    , In( <$I, $R, X > ) ]
+  -->
+    [ Resp_1( $I, $R, ~ltkR, ~ekR, X )
+    , Out(< $R, $I, epkR, sigR, mac( keymat, sigR ) >) 
+    ]",e002d1ad01b007e8ff02639708ff06e6ba9e7e479d83010ac8741b9d8d1e73e6,tm_92030ecb54da201f87056ae2
+TSIG,1,C,2,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,6174d364b89f448cb77531fc,wireguard_verified_sts_mac_fix2,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/csf12/STS_MAC_fix2.spthy,17932167c83b63dbb4c1b192b9eb7d8458fe9b159a062910f35dae91a6b19738,https://github.com/SoundVerification/wireguard,rule,208,"rule Init_2:
+  let epkI = 'g'^~ekI
+      sigI = sign{ '2', $I, $R, epkI, Y }~ltkI
+      sigR = sign{ '1', $I, $R, Y, epkI }~ltkR
+      keymat = Y^~ekI
+      key = KDF(keymat)
+  in
+    [ Init_1( $I, $R, ~ltkI, ~ekI )
+    , !Pk($R, pk(~ltkR))
+    , In( <$R, $I, Y, sigR, mac( keymat, sigR)
+      > ) ]
+  --[ AcceptedI(~ekI,$I,$R,epkI,Y, key) ]->
+    [ Out( <$I, $R, sigI, mac( keymat, sigI) > ),
+      !SessionKey(~ekI,$I,$R, key)
+    ]",599803be0dbc0490be62801795e90783be3737efbc5d8430eaa723eff8428235,tm_17932167c83b63dbb4c1b192
+TSIG,1,C,3,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bcbc1b926335dbcb8dac7a27,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Register_pk:
+  [ Fr(~ltkX) ]
+  -->
+  [ !Ltk($X, ~ltkX)
+  , !Pk($X, pk(~ltkX))
+  , Out(pk(~ltkX)) 
+  ]",fc160de3d59b809c98e55f728575bae19a5bb3a1835126c3a959d1ef79398f7d,tm_f839f721162bfb92bbafed06
+TSIG,1,D,1,70366486640986180,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,98b0cc7700ff095d0b30cad8,nonce_misuse_models_wpa3,nonce_misuse_models,knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/wpa3.spthy,efd225205d6480b5c5234dcf0bc729494b5188fa2961fc19bfd736b0cf0b5bdd,https://github.com/ANSSI-FR/tamarin-parser,rule,68,"rule FourWayAPCreateSession:
+	[
+		FourWayAPReady($AP, $Client, psk),
+		Random(~ANonce)
+	]
+	-->
+	[
+		APSentRandom($AP, $Client, psk, ~ANonce),
+		Out(< '1', ~ANonce >)
+	]",56173d118da5a60d47ebdf7e61aa901df870bfcc098f71e845f7be67302aa611,tm_efd225205d6480b5c5234dcf
+TSIG,1,D,2,70366486640986180,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,7c800fe5e4c53bd3f3db6faf,tamrl_case_studies_wireguard,tamrl_case_studies,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,36,"rule AgentKeyGen:
+    [ Fr(~ltk) ]
+    --[DHKey(~ltk)]->
+    [!AgentKey(~ltk), Out('g'^~ltk)]",b450e6684fe1d0db3ea442862d96a7bd1b097c0c3c9fc0ff7946bb382721cbdb,tm_03a4c5459ad19fa1d9d41e1b
+TSIG,1,D,3,70366486640986180,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,0bc9c651b905d9ca06c381f4,tamarin_prover_tpm_daa_joinquote_with_fix_nobsn,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/asiaccs20-eccDAA/QUOTE/TPM_DAA_JoinQuotePCR_with_fix_noBSN.spthy,f2a62e9a0d5efb4f8368db809767273b2d9c4000bf40fbf7265d38c3afa24fb7,https://github.com/tamarin-prover/tamarin-prover,rule,335,"rule TPM2_Quote:
+	let 
+		curlyP=quotePCR(pcrset, ~pcrset_values)
+		c=H_k_6(pcrData,R,S,T,W,E)
+		h1=H_k_2(c, H_6(curlyP))
+		n_Q=Nonce(~rnd_n_Q)
+		h2=H_n_2(n_Q, h1)
+		small_s=plus(~r_cv1,multp(h2,~f))
+		
+	in
+	[
+		In_S($AS, $PS, < pk(KDF_EK(~TPM_EK_Seed)), c, cv1val_in, pcrset, 'TPM2_Quote'>)
+		, !TPM_DAA_SK($PS, pk(KDF_EK(~TPM_EK_Seed)), ~f)
+		, !TPM_Commit_RCV1( $PS, $AS, pk(KDF_EK(~TPM_EK_Seed)), cv1val, ~r_cv1)
+		, Fr(~pcrset_values)
+		, Fr(~rnd_n_Q)
+	 ]
+	 
+	--[
+		TPM2_Created_PCRQuote_TPM($PS, $AS, pk(KDF_EK(~TPM_EK_Seed)))
+		, Eq(cv1val_in, cv1val) 
+		, QuotePCROnlyOnce('TPM2_Quote')
+	]->
+	
+	[Out_S($PS, $AS, < curlyP, small_s, n_Q, 'ret_TPM2_Quote'>)]",1eac6c66ebb172c358558097705b7b120de66dd7b69d57735b005fb32935ec81,tm_f2a62e9a0d5efb4f8368db80
+TSIG,2,B,1,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1fd6db7cbecc1086c2e56cde:0:1186,v2x_self_revocation_github_revocationdistributedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/distributed-time/theory.spthy,d969466648ee83a454921d0b198c4c8a5e44a41a67e2ead097db17799c970701,https://github.com/EricssonResearch/v2x-self-revocation,rule,180,"rule TC_process_heartbeat_revoke:
+    let HB = <prl, t_hb>
+    in
+        [   
+            !Time(t)
+          , !Parameters(tv)
+          , !Timeout(tout)
+          , !Pk('RA', pkRA)
+          , In(<HB, signature>)
+        ]
+        --[ 
+            
+            IsNotRevoked()
+          , IsLatestTimeout(tout)
+          , IsLatestTime(t)
+            
+          , HasTimeoutNotExpired(t, tout)
+            
+          , Eq(verify(signature, HB, pkRA), true)
+            
+          , GreaterEqualThan(t_hb + tv, t)
+            
+          , ShouldRevoke(prl)
+            
+          , HeartbeatProcessed(HB, t)
+          , NewTimeout(t_hb + tv)
+          , Revoked(t)
+        ]->
+        [
+            !Timeout(t_hb + tv)
+        ]",fb095089818f03f97f7a2239f0d1d6554b26ffa793588b8d4e1ce3475472d90b,
+TSIG,2,B,2,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+TSIG,2,B,3,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:4d133bfc1ca1e51664d9c4cb:0:972,wireguard_verified_um_three_pass_combined,vpn_secure_channel,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/dh/UM_three_pass_combined.spthy,03173c005a9e8c2083680ed42d56a24c8b2d64422f5b715133ff122194e634e1,https://github.com/SoundVerification/wireguard,rule,173,"rule UM1_I_Complete:
+  let X  = 'g'^~ex                         
+      sid = <$A, $B, X>                    
+      pB = 'g'^~eb                         
+                                           
+      k  = h(pB^~ex, pB^~ea, $A, $B, X, pB)
+  in
+  [ UM1_I_Act( ~ex, $A, $B )                   
+  , !Ltk( $A, ~ea )                        
+  , !Pk( $B, pB ) ]                        
+  --[ UM1_Complete( sid, 'I', k ) ]->          
+  [ UM1_I_Comp( sid )                          
+  , Out( <$B, $A, X> )                     
+  , !SessionKey( sid, $A, k ) ]",72f23b74689e2fb8c73c9c0e3cedd044a9cdfc2de52ae3b8e1b44f6b264afc2f,
+TSIG,2,C,1,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,afe902b27dba01aa01249244,tamarin_prover_sts_mac,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf12/STS_MAC.spthy,92030ecb54da201f87056ae2b1211d485d4767fe7f384bdf62b3a78e07df1e49,https://github.com/tamarin-prover/tamarin-prover,rule,158,"rule Resp_1:
+  let epkR = 'g'^~ekR
+      sigI = sign{ X, epkR }~ltkI
+      sigR = sign{ epkR, X }~ltkR
+      keymat = X^~ekR
+      key = KDF(keymat)
+  in
+    [ !Ltk($R, ~ltkR)
+    , Fr(~ekR)
+    , In( <$I, $R, X > ) ]
+  -->
+    [ Resp_1( $I, $R, ~ltkR, ~ekR, X )
+    , Out(< $R, $I, epkR, sigR, mac( keymat, sigR ) >) 
+    ]",e002d1ad01b007e8ff02639708ff06e6ba9e7e479d83010ac8741b9d8d1e73e6,tm_92030ecb54da201f87056ae2
+TSIG,2,C,2,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,6174d364b89f448cb77531fc,wireguard_verified_sts_mac_fix2,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/csf12/STS_MAC_fix2.spthy,17932167c83b63dbb4c1b192b9eb7d8458fe9b159a062910f35dae91a6b19738,https://github.com/SoundVerification/wireguard,rule,208,"rule Init_2:
+  let epkI = 'g'^~ekI
+      sigI = sign{ '2', $I, $R, epkI, Y }~ltkI
+      sigR = sign{ '1', $I, $R, Y, epkI }~ltkR
+      keymat = Y^~ekI
+      key = KDF(keymat)
+  in
+    [ Init_1( $I, $R, ~ltkI, ~ekI )
+    , !Pk($R, pk(~ltkR))
+    , In( <$R, $I, Y, sigR, mac( keymat, sigR)
+      > ) ]
+  --[ AcceptedI(~ekI,$I,$R,epkI,Y, key) ]->
+    [ Out( <$I, $R, sigI, mac( keymat, sigI) > ),
+      !SessionKey(~ekI,$I,$R, key)
+    ]",599803be0dbc0490be62801795e90783be3737efbc5d8430eaa723eff8428235,tm_17932167c83b63dbb4c1b192
+TSIG,2,C,3,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bcbc1b926335dbcb8dac7a27,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Register_pk:
+  [ Fr(~ltkX) ]
+  -->
+  [ !Ltk($X, ~ltkX)
+  , !Pk($X, pk(~ltkX))
+  , Out(pk(~ltkX)) 
+  ]",fc160de3d59b809c98e55f728575bae19a5bb3a1835126c3a959d1ef79398f7d,tm_f839f721162bfb92bbafed06
+TSIG,2,D,1,29623913281967857,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,5df8ff77518da6e24324aa77,nonce_misuse_models_bluetooth_valid_curve_bluetooth_nc_leak_always_2,nonce_misuse_models,knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/bluetooth_nc/bluetooth_nc_leak_always_2.spthy,abf16cce86ba526645b2752936285367e7291ef7c14332b605142707ad87ee9c,https://github.com/ANSSI-FR/tamarin-parser,rule,39,"rule GenRandom2:
+	[
+		Fr(~rN2)
+	]
+	-->
+	[
+		Out(~rN2),
+		Random2(~rN2)
+	]",1c3df87abea440d6e60c6559407e62e959347dea55ee5cc80ae7c81a05ccbbed,tm_abf16cce86ba526645b27529
+TSIG,2,D,2,29623913281967857,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,ae0c7a9561f6fa5d96d9ac70,tamarin_prover_dmnmessagetracingall5fixed,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/sapic/deprecated/csf21-acc-unbounded/mixnets/message-tracing/dmn-message-tracing-all-5-fixed.spthy,f26947828325f68e6bdd184db03b02434a6bd618781eaa6d62963d57d60e9d02,https://github.com/tamarin-prover/tamarin-prover,rule,369,"rule AInit:
+    let
+        m1 = 'M1'
+        m2 = 'M2'
+        m3 = 'M3'
+        m4 = 'M4'
+        m5 = 'M5'
+    in
+    [ Fr(~sid)
+    , Party($s1)
+    , Party($s2) ]
+  --[ Init(~sid)
+    , Once('init')
+    , IsMixer(<~sid, m5>, '0')
+    , IsMixer(<~sid, m4>, S('0'))
+    , IsMixer(<~sid, m3>, S(S('0')))
+    , IsMixer(<~sid, m2>, S(S(S('0'))))
+    , IsMixer(<~sid, m1>, S(S(S(S('0'))))) ]->
+    [ Sender(<~sid, $s1>)
+    , Sender(<~sid, $s2>)
+    , PostCount(<~sid, m1>, S(S('0')))
+    , PostCount(<~sid, m2>, S(S('0')))
+    , PostCount(<~sid, m3>, S(S('0')))
+    , PostCount(<~sid, m4>, S(S('0')))
+    , PostCount(<~sid, m5>, S(S('0')))
+    , !IMixer(<~sid, m5>, '0')
+    , !IMixer(<~sid, m4>, S('0'))
+    , !IMixer(<~sid, m3>, S(S('0')))
+    , !IMixer(<~sid, m2>, S(S(S('0'))))
+    , !IMixer(<~sid, m1>, S(S(S(S('0')))))
+    , Out(~sid) ]",cb79818d7bd310de5e84457e4ec7e0d097c2e7d287a086c0c8c0a42406a463f1,tm_f26947828325f68e6bdd184d
+TSIG,2,D,3,29623913281967857,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,9ec6624ce3f98983a4d5ee7f,tamarin_prover_statverif_security_device,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/auto-sources/tamarin-repo/related_work/StatVerif_ARR_CSF11/StatVerif_Security_Device-without-SL.spthy,db7c0bd39bb501a4fd7a19249c10d7eef7bfa01982ab74f9c2a7a81cf20b07c0,https://github.com/tamarin-prover/tamarin-prover,rule,28,"rule ConfigureDevice:
+    [ UnconfiguredDevice(sk), In(config) ]
+    -->
+    [ !ConfiguredDevice(sk, config) ]",3a5e7ac54deeb9dd2f855722a6bbdb5243bac77a396e1e7181bbf9610d3cfcb9,tm_db7c0bd39bb501a4fd7a1924
+TSIG,3,B,1,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1fd6db7cbecc1086c2e56cde:0:1186,v2x_self_revocation_github_revocationdistributedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/distributed-time/theory.spthy,d969466648ee83a454921d0b198c4c8a5e44a41a67e2ead097db17799c970701,https://github.com/EricssonResearch/v2x-self-revocation,rule,180,"rule TC_process_heartbeat_revoke:
+    let HB = <prl, t_hb>
+    in
+        [   
+            !Time(t)
+          , !Parameters(tv)
+          , !Timeout(tout)
+          , !Pk('RA', pkRA)
+          , In(<HB, signature>)
+        ]
+        --[ 
+            
+            IsNotRevoked()
+          , IsLatestTimeout(tout)
+          , IsLatestTime(t)
+            
+          , HasTimeoutNotExpired(t, tout)
+            
+          , Eq(verify(signature, HB, pkRA), true)
+            
+          , GreaterEqualThan(t_hb + tv, t)
+            
+          , ShouldRevoke(prl)
+            
+          , HeartbeatProcessed(HB, t)
+          , NewTimeout(t_hb + tv)
+          , Revoked(t)
+        ]->
+        [
+            !Timeout(t_hb + tv)
+        ]",fb095089818f03f97f7a2239f0d1d6554b26ffa793588b8d4e1ce3475472d90b,
+TSIG,3,B,2,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+TSIG,3,B,3,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:4d133bfc1ca1e51664d9c4cb:0:972,wireguard_verified_um_three_pass_combined,vpn_secure_channel,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/dh/UM_three_pass_combined.spthy,03173c005a9e8c2083680ed42d56a24c8b2d64422f5b715133ff122194e634e1,https://github.com/SoundVerification/wireguard,rule,173,"rule UM1_I_Complete:
+  let X  = 'g'^~ex                         
+      sid = <$A, $B, X>                    
+      pB = 'g'^~eb                         
+                                           
+      k  = h(pB^~ex, pB^~ea, $A, $B, X, pB)
+  in
+  [ UM1_I_Act( ~ex, $A, $B )                   
+  , !Ltk( $A, ~ea )                        
+  , !Pk( $B, pB ) ]                        
+  --[ UM1_Complete( sid, 'I', k ) ]->          
+  [ UM1_I_Comp( sid )                          
+  , Out( <$B, $A, X> )                     
+  , !SessionKey( sid, $A, k ) ]",72f23b74689e2fb8c73c9c0e3cedd044a9cdfc2de52ae3b8e1b44f6b264afc2f,
+TSIG,3,C,1,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,afe902b27dba01aa01249244,tamarin_prover_sts_mac,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf12/STS_MAC.spthy,92030ecb54da201f87056ae2b1211d485d4767fe7f384bdf62b3a78e07df1e49,https://github.com/tamarin-prover/tamarin-prover,rule,158,"rule Resp_1:
+  let epkR = 'g'^~ekR
+      sigI = sign{ X, epkR }~ltkI
+      sigR = sign{ epkR, X }~ltkR
+      keymat = X^~ekR
+      key = KDF(keymat)
+  in
+    [ !Ltk($R, ~ltkR)
+    , Fr(~ekR)
+    , In( <$I, $R, X > ) ]
+  -->
+    [ Resp_1( $I, $R, ~ltkR, ~ekR, X )
+    , Out(< $R, $I, epkR, sigR, mac( keymat, sigR ) >) 
+    ]",e002d1ad01b007e8ff02639708ff06e6ba9e7e479d83010ac8741b9d8d1e73e6,tm_92030ecb54da201f87056ae2
+TSIG,3,C,2,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,6174d364b89f448cb77531fc,wireguard_verified_sts_mac_fix2,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/csf12/STS_MAC_fix2.spthy,17932167c83b63dbb4c1b192b9eb7d8458fe9b159a062910f35dae91a6b19738,https://github.com/SoundVerification/wireguard,rule,208,"rule Init_2:
+  let epkI = 'g'^~ekI
+      sigI = sign{ '2', $I, $R, epkI, Y }~ltkI
+      sigR = sign{ '1', $I, $R, Y, epkI }~ltkR
+      keymat = Y^~ekI
+      key = KDF(keymat)
+  in
+    [ Init_1( $I, $R, ~ltkI, ~ekI )
+    , !Pk($R, pk(~ltkR))
+    , In( <$R, $I, Y, sigR, mac( keymat, sigR)
+      > ) ]
+  --[ AcceptedI(~ekI,$I,$R,epkI,Y, key) ]->
+    [ Out( <$I, $R, sigI, mac( keymat, sigI) > ),
+      !SessionKey(~ekI,$I,$R, key)
+    ]",599803be0dbc0490be62801795e90783be3737efbc5d8430eaa723eff8428235,tm_17932167c83b63dbb4c1b192
+TSIG,3,C,3,,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bcbc1b926335dbcb8dac7a27,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Register_pk:
+  [ Fr(~ltkX) ]
+  -->
+  [ !Ltk($X, ~ltkX)
+  , !Pk($X, pk(~ltkX))
+  , Out(pk(~ltkX)) 
+  ]",fc160de3d59b809c98e55f728575bae19a5bb3a1835126c3a959d1ef79398f7d,tm_f839f721162bfb92bbafed06
+TSIG,3,D,1,57202190582635577,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,ba059df3ef606beade072e48,tamarin_prover_kcl07,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/KCL07.spthy,4ec5959b8ae295b9fb217d631b6185268c588feace0a6941a8ae85b56dfbeef7,https://github.com/tamarin-prover/tamarin-prover,rule,53,"rule Setup:
+   [ Fr( ~k )
+   , Fr(~id) 
+   ]
+ --[ OnlyOnce( ) ]-> 
+   [ !Reader( ~k, ~id )
+   , !Tag( ~k, ~id ) 
+   ]",3f2bc095924e192f2663c9d2d0d1d413c1b91ac55abb736bf9f5bf7785881e17,tm_4ec5959b8ae295b9fb217d63
+TSIG,3,D,2,57202190582635577,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,c0a18e86d2e1ce56d998a27f,tamarin_prover_tesla_scheme1,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/TESLA_Scheme1.spthy,bb3609183627b36800318f2cdeb0337036a9ce01ecf137f72f5aab3a6706594e,https://github.com/tamarin-prover/tamarin-prover,rule,93,"rule Send1:
+  let data1 = <~m1, f(~k2)>
+  in
+    [ Sender1(S, ~k1)
+    , Fr(~m1)
+    , Fr(~k2)
+    ]
+  --[ Sent(S, data1)
+    ]->
+    [ Sender(S, ~k1, ~k2)
+    , Out( < data1, MAC{data1}~k1 > )
+    ]",cd99ba18c91e570ba5108e896dd667124a5f5f2d3b3406085ad899f713493273,tm_bb3609183627b36800318f2c
+TSIG,3,D,3,57202190582635577,6c08a84b55027a39ae07b0cf3d2b8451eed6892051c9f7ddb59b27d253c902a9,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,d3bb295f45dd128439522697,tamrl_case_studies_signalrevealing,tamrl_case_studies,knowledge_base/protocol_census/sources/tamrl/eval/signal_looping_for_good/base_c/SignalRevealing.spthy,99adbc92e4442256eade173df6f7b0af32f874d5c5aa3bd1ed05b621128240b5,https://github.com/MatCos/TamRL,rule,247,"rule ReceiverStart:
+  let dh1 = ltpk^~prek
+      dh2 = pc^~ltk
+      dh3 = pc^~prek
+      ss = kdf(<dh1, dh2, dh3>)
+      rk = kdf(<'rk', ss>)
+      ck = kdf(<'ck', ss>)
+      mk = kdf(<'mk', ck>)
+  in
+  [ Fr(~id)
+  , !SecretKeys($A, ~ltk, ~prek)
+  , !PublicKeys($B, ltpk, prepk)
+  , In(<pc, enc>) ]
+  --[ Neq($A, $B)
+    , Neq(pc, DH_neutral)
+    , Neq(pc, 'g')
+    , RootKey(~id, $A, $B, rk)
+    , NewRootKey(~id, $A, $B, rk)
+    , Receive(~id, sdec(enc, mk), rk)
+    , Eq(decrypts(enc, mk), true) ]->
+  [ Session(~id, $A, 'R', ~prek, $B, pc, rk, ck) ]",5077b44dac2185934b5c20f7e898bb9be1e2b73553ac40fc2e9d8623344a8ff2,tm_99adbc92e4442256eade173d
+SRP,1,B,1,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+SRP,1,B,2,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1fd6db7cbecc1086c2e56cde:0:1186,v2x_self_revocation_github_revocationdistributedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/distributed-time/theory.spthy,d969466648ee83a454921d0b198c4c8a5e44a41a67e2ead097db17799c970701,https://github.com/EricssonResearch/v2x-self-revocation,rule,180,"rule TC_process_heartbeat_revoke:
+    let HB = <prl, t_hb>
+    in
+        [   
+            !Time(t)
+          , !Parameters(tv)
+          , !Timeout(tout)
+          , !Pk('RA', pkRA)
+          , In(<HB, signature>)
+        ]
+        --[ 
+            
+            IsNotRevoked()
+          , IsLatestTimeout(tout)
+          , IsLatestTime(t)
+            
+          , HasTimeoutNotExpired(t, tout)
+            
+          , Eq(verify(signature, HB, pkRA), true)
+            
+          , GreaterEqualThan(t_hb + tv, t)
+            
+          , ShouldRevoke(prl)
+            
+          , HeartbeatProcessed(HB, t)
+          , NewTimeout(t_hb + tv)
+          , Revoked(t)
+        ]->
+        [
+            !Timeout(t_hb + tv)
+        ]",fb095089818f03f97f7a2239f0d1d6554b26ffa793588b8d4e1ce3475472d90b,
+SRP,1,B,3,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:c38c0d58a428c6ee14f42bf4:0:1039,ikev2_ikev2,authenticated_key_exchange,knowledge_base/protocol_census/sources/tamarin-ikev2/ikev2-running-neq-completed.spthy,bf05b33db95a689bae1966c3665e4e80cf93ab211bff9ef1301c78f813529926,https://github.com/mnm-team/tamarin-ikev2,rule,319,"rule IKE_AUTH_I:
+let
+	
+	msg2 = <spiI, spiR, 'IKE_SA_INIT', '1', 'r', epR, nR>
+
+	
+	k = epR^eI
+	keymat = h(<nI, nR>, k)
+
+	
+	signed_octets = <msg1, nR, h(~idI, keymat)>
+	auth_pl = sign(signed_octets, skI)
+
+	
+	encr_pl = senc{<~idI, auth_pl, pkI>}keymat
+	integ_I = hmac(<spiI, spiR, 'IKE_AUTH', '2', 'i', encr_pl>, keymat)
+	msg3 = <spiI, spiR, 'IKE_AUTH', '2', 'i', encr_pl, integ_I>
+in
+	[ In(msg2)
+	, Fr(~idI)
+	, StateInitI($I, $R, spiI, eI, nI, msg1)
+	, !PrivKey($I, skI)
+	, !PubKey($I, pkI)
+	]
+	--[ Agreed(<spiI, spiR>, $I, 'initiator', $R, <nI, nR>, keymat)
+	]->
+	[
+	
+	  Out(msg3)
+	, StateAuthI($I, $R, ~idI, spiI, spiR, nI, nR, keymat, msg1, msg2, 'g'^eI, epR)
+	]",2acd9fcad61fb840d55140d570a779e0dfa3e3a2fb534f65df8227b66308dd86,
+SRP,1,C,1,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bcbc1b926335dbcb8dac7a27,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Register_pk:
+  [ Fr(~ltkX) ]
+  -->
+  [ !Ltk($X, ~ltkX)
+  , !Pk($X, pk(~ltkX))
+  , Out(pk(~ltkX)) 
+  ]",fc160de3d59b809c98e55f728575bae19a5bb3a1835126c3a959d1ef79398f7d,tm_f839f721162bfb92bbafed06
+SRP,1,C,2,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,e8bbcdb47b7e124055d281b8,wireguard_verified_alethead_vot_shhh,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/thesis-LaraSchmid-evoting/chapter3_Alethea/aletheaD_vot_ShHh.spthy,1160530993a7d053d6d416cd62c53b9892d366fc38db65a775136d201e404b5b,https://github.com/SoundVerification/wireguard,rule,360,"rule S_1:
+	[ AgSt_S0($S, <~skS, pk(~sskDa)+ pk(~sskDb)>), 
+	  
+	  In(sg(encp(va,ra,pk(~skS)),~sskDa)), 
+   	  In(sg(encp(vb,rb,pk(~skS)),~sskDb))
+        ]
+	--[  	Learn_S_ballot($S,sg(encp(va,ra,pk(~skS)),~sskDa)),
+		Learn_S_ballot($S,sg(encp(vb,rb,pk(~skS)),~sskDb))
+	]->
+	[ AgSt_S1($S, <~skS, pk(~sskDa)+ pk(~sskDb), sg(encp(va,ra,pk(~skS)),~sskDa) 
+					   	   + sg(encp(vb,rb,pk(~skS)),~sskDb)>)
+	, Out_A($S, <'b', sg(encp(va,ra,pk(~skS)),~sskDa) +
+			  sg(encp(vb,rb,pk(~skS)),~sskDb)>)
+	, Out_A($S, <'bPrime', encp(va,ra,pk(~skS)) +
+			       encp(vb,rb,pk(~skS))  >) 
+	, Out_A($S, <'v', va+vb>)
+	, Out_A($S, <'zkp', zkp(<encp(va,ra,pk(~skS)), encp(vb,rb,pk(~skS))>,
+				<va,vb>,~skS)>) ]",cf1ef7c72ed0c4406b0715ce87740a0ce4bb40ea304b11c1b9ed39a88e35a969,tm_1160530993a7d053d6d416cd
+SRP,1,C,3,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,17c7a5f06abc3d367b95223b,diodon_refinement_dh,diodon_refinement,knowledge_base/protocol_census/sources/diodon-artifact/dh/model/protocol-model.spthy,6b02e853a0e736296cbc897cd6b06d49363b253374432a04caa54cf05325e04a,https://github.com/viperproject/diodon-artifact,rule,125,"rule Alice_recvMsg:
+  let
+    key = kdf2(Y^~x)
+    mIn = format2('2', senc(msgOut, key))
+  in
+     [ St_Alice_2(ridA, A, B, skA, skB, ~x, Y),
+       In(mIn) ]
+      --[ AliceRecvLoop(Y^~x),
+          AliceRecvTransMsg(msgOut, key) ]->
+     [ St_Alice_2(ridA, A, B, skA, skB, ~x, Y),
+       Out(msgOut) ]",3d6d84ed69adf6c35f3378ebf598d191e1db2c880ba756e29327d0ee766b3f17,tm_6b02e853a0e736296cbc897c
+SRP,1,D,1,30951268137934076,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,ae0c7a9561f6fa5d96d9ac70,tamarin_prover_dmnmessagetracingall5fixed,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/sapic/deprecated/csf21-acc-unbounded/mixnets/message-tracing/dmn-message-tracing-all-5-fixed.spthy,f26947828325f68e6bdd184db03b02434a6bd618781eaa6d62963d57d60e9d02,https://github.com/tamarin-prover/tamarin-prover,rule,369,"rule AInit:
+    let
+        m1 = 'M1'
+        m2 = 'M2'
+        m3 = 'M3'
+        m4 = 'M4'
+        m5 = 'M5'
+    in
+    [ Fr(~sid)
+    , Party($s1)
+    , Party($s2) ]
+  --[ Init(~sid)
+    , Once('init')
+    , IsMixer(<~sid, m5>, '0')
+    , IsMixer(<~sid, m4>, S('0'))
+    , IsMixer(<~sid, m3>, S(S('0')))
+    , IsMixer(<~sid, m2>, S(S(S('0'))))
+    , IsMixer(<~sid, m1>, S(S(S(S('0'))))) ]->
+    [ Sender(<~sid, $s1>)
+    , Sender(<~sid, $s2>)
+    , PostCount(<~sid, m1>, S(S('0')))
+    , PostCount(<~sid, m2>, S(S('0')))
+    , PostCount(<~sid, m3>, S(S('0')))
+    , PostCount(<~sid, m4>, S(S('0')))
+    , PostCount(<~sid, m5>, S(S('0')))
+    , !IMixer(<~sid, m5>, '0')
+    , !IMixer(<~sid, m4>, S('0'))
+    , !IMixer(<~sid, m3>, S(S('0')))
+    , !IMixer(<~sid, m2>, S(S(S('0'))))
+    , !IMixer(<~sid, m1>, S(S(S(S('0')))))
+    , Out(~sid) ]",cb79818d7bd310de5e84457e4ec7e0d097c2e7d287a086c0c8c0a42406a463f1,tm_f26947828325f68e6bdd184d
+SRP,1,D,2,30951268137934076,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,47386b48417f5b5490169dbd,wireguard_verified_ch07,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/csf18-xor/CH07.spthy,be1d0fcce1c5c908e30588a4ac53f4888dbb6031737255c715780d199878e903,https://github.com/SoundVerification/wireguard,rule,146,"rule reader2:
+   [ Initiated( ~r1 )
+   , !Reader( ~k, ~id )
+   , In( <r2, lh(rot(~id,hash) XOR hash)> ) 
+   ]
+ --[ Alive( ~k, 'Tag' )
+   , Response(~k, 'Reader') 
+   , Eq( h((~r1⊕r2⊕~k)), hash )
+   , Running(<'T','R',<~k XOR ~r1 XOR r2>>)
+
+   , Commit(<'R','T',<~k XOR ~r1 XOR r2>>)
+
+   ]->
+   [ Out( rh(rot(~id,hash) XOR hash) ) ]",77d344c922b19b21cb37f0c8121694b1d8f9141eca06e08785afdd6fef54fbe4,tm_be1d0fcce1c5c908e30588a4
+SRP,1,D,3,30951268137934076,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f3ce5d71e9178a5b7932b09c,nonce_misuse_models_iso9798_2_6_979826_leak_always_1,nonce_misuse_models,knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-2-6/979826_leak_always_1.spthy,562ea07c400a20ad0c480c1f6d6069988c79cd1aba61445e86e29cf82b0e3f63,https://github.com/ANSSI-FR/tamarin-parser,rule,36,"rule GenRandom1:
+	[
+		Fr(~RA1)
+	]
+	-->
+	[
+		Out(~RA1),
+		Random1(~RA1)
+	]",64b9afccb935bf6d8fb4bfccd281b22ce42efd07cad8ff0bb6b130fc25dff816,tm_562ea07c400a20ad0c480c1f
+SRP,2,B,1,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+SRP,2,B,2,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1fd6db7cbecc1086c2e56cde:0:1186,v2x_self_revocation_github_revocationdistributedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/distributed-time/theory.spthy,d969466648ee83a454921d0b198c4c8a5e44a41a67e2ead097db17799c970701,https://github.com/EricssonResearch/v2x-self-revocation,rule,180,"rule TC_process_heartbeat_revoke:
+    let HB = <prl, t_hb>
+    in
+        [   
+            !Time(t)
+          , !Parameters(tv)
+          , !Timeout(tout)
+          , !Pk('RA', pkRA)
+          , In(<HB, signature>)
+        ]
+        --[ 
+            
+            IsNotRevoked()
+          , IsLatestTimeout(tout)
+          , IsLatestTime(t)
+            
+          , HasTimeoutNotExpired(t, tout)
+            
+          , Eq(verify(signature, HB, pkRA), true)
+            
+          , GreaterEqualThan(t_hb + tv, t)
+            
+          , ShouldRevoke(prl)
+            
+          , HeartbeatProcessed(HB, t)
+          , NewTimeout(t_hb + tv)
+          , Revoked(t)
+        ]->
+        [
+            !Timeout(t_hb + tv)
+        ]",fb095089818f03f97f7a2239f0d1d6554b26ffa793588b8d4e1ce3475472d90b,
+SRP,2,B,3,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:c38c0d58a428c6ee14f42bf4:0:1039,ikev2_ikev2,authenticated_key_exchange,knowledge_base/protocol_census/sources/tamarin-ikev2/ikev2-running-neq-completed.spthy,bf05b33db95a689bae1966c3665e4e80cf93ab211bff9ef1301c78f813529926,https://github.com/mnm-team/tamarin-ikev2,rule,319,"rule IKE_AUTH_I:
+let
+	
+	msg2 = <spiI, spiR, 'IKE_SA_INIT', '1', 'r', epR, nR>
+
+	
+	k = epR^eI
+	keymat = h(<nI, nR>, k)
+
+	
+	signed_octets = <msg1, nR, h(~idI, keymat)>
+	auth_pl = sign(signed_octets, skI)
+
+	
+	encr_pl = senc{<~idI, auth_pl, pkI>}keymat
+	integ_I = hmac(<spiI, spiR, 'IKE_AUTH', '2', 'i', encr_pl>, keymat)
+	msg3 = <spiI, spiR, 'IKE_AUTH', '2', 'i', encr_pl, integ_I>
+in
+	[ In(msg2)
+	, Fr(~idI)
+	, StateInitI($I, $R, spiI, eI, nI, msg1)
+	, !PrivKey($I, skI)
+	, !PubKey($I, pkI)
+	]
+	--[ Agreed(<spiI, spiR>, $I, 'initiator', $R, <nI, nR>, keymat)
+	]->
+	[
+	
+	  Out(msg3)
+	, StateAuthI($I, $R, ~idI, spiI, spiR, nI, nR, keymat, msg1, msg2, 'g'^eI, epR)
+	]",2acd9fcad61fb840d55140d570a779e0dfa3e3a2fb534f65df8227b66308dd86,
+SRP,2,C,1,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bcbc1b926335dbcb8dac7a27,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Register_pk:
+  [ Fr(~ltkX) ]
+  -->
+  [ !Ltk($X, ~ltkX)
+  , !Pk($X, pk(~ltkX))
+  , Out(pk(~ltkX)) 
+  ]",fc160de3d59b809c98e55f728575bae19a5bb3a1835126c3a959d1ef79398f7d,tm_f839f721162bfb92bbafed06
+SRP,2,C,2,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,e8bbcdb47b7e124055d281b8,wireguard_verified_alethead_vot_shhh,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/thesis-LaraSchmid-evoting/chapter3_Alethea/aletheaD_vot_ShHh.spthy,1160530993a7d053d6d416cd62c53b9892d366fc38db65a775136d201e404b5b,https://github.com/SoundVerification/wireguard,rule,360,"rule S_1:
+	[ AgSt_S0($S, <~skS, pk(~sskDa)+ pk(~sskDb)>), 
+	  
+	  In(sg(encp(va,ra,pk(~skS)),~sskDa)), 
+   	  In(sg(encp(vb,rb,pk(~skS)),~sskDb))
+        ]
+	--[  	Learn_S_ballot($S,sg(encp(va,ra,pk(~skS)),~sskDa)),
+		Learn_S_ballot($S,sg(encp(vb,rb,pk(~skS)),~sskDb))
+	]->
+	[ AgSt_S1($S, <~skS, pk(~sskDa)+ pk(~sskDb), sg(encp(va,ra,pk(~skS)),~sskDa) 
+					   	   + sg(encp(vb,rb,pk(~skS)),~sskDb)>)
+	, Out_A($S, <'b', sg(encp(va,ra,pk(~skS)),~sskDa) +
+			  sg(encp(vb,rb,pk(~skS)),~sskDb)>)
+	, Out_A($S, <'bPrime', encp(va,ra,pk(~skS)) +
+			       encp(vb,rb,pk(~skS))  >) 
+	, Out_A($S, <'v', va+vb>)
+	, Out_A($S, <'zkp', zkp(<encp(va,ra,pk(~skS)), encp(vb,rb,pk(~skS))>,
+				<va,vb>,~skS)>) ]",cf1ef7c72ed0c4406b0715ce87740a0ce4bb40ea304b11c1b9ed39a88e35a969,tm_1160530993a7d053d6d416cd
+SRP,2,C,3,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,17c7a5f06abc3d367b95223b,diodon_refinement_dh,diodon_refinement,knowledge_base/protocol_census/sources/diodon-artifact/dh/model/protocol-model.spthy,6b02e853a0e736296cbc897cd6b06d49363b253374432a04caa54cf05325e04a,https://github.com/viperproject/diodon-artifact,rule,125,"rule Alice_recvMsg:
+  let
+    key = kdf2(Y^~x)
+    mIn = format2('2', senc(msgOut, key))
+  in
+     [ St_Alice_2(ridA, A, B, skA, skB, ~x, Y),
+       In(mIn) ]
+      --[ AliceRecvLoop(Y^~x),
+          AliceRecvTransMsg(msgOut, key) ]->
+     [ St_Alice_2(ridA, A, B, skA, skB, ~x, Y),
+       Out(msgOut) ]",3d6d84ed69adf6c35f3378ebf598d191e1db2c880ba756e29327d0ee766b3f17,tm_6b02e853a0e736296cbc897c
+SRP,2,D,1,69279475761951453,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,1efa2037a3c3e05487b442cb,nonce_misuse_models_iso9798_2_6_979826_reuse_always_3,nonce_misuse_models,knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-2-6/979826_reuse_always_3.spthy,c5f6c2c0134b6f27fd9641d1e3e126031750fe72489e5e616a45920acdb0ef70,https://github.com/ANSSI-FR/tamarin-parser,rule,282,"rule RoleA_2:
+	[
+		Step1A(idP, $IdA, $IdB, ~kAP, ~RA, RB, ~Text2),
+		In(< Text5, senc(~kAP, < sid1_tp_cr, ~RA, ~kAB, $IdB, Text4 >), tokenPB >),
+		!Random3(~RA2),
+		Fr(~Text6),
+		Fr(~Text7)
+	]
+	--[
+		AUTO_OUT_TERM_1_0_1_1_1_1_1_1_0__RoleB_2(senc(~kAB, < sid3_tp_cr, ~RA2, RB, ~Text6 >)),
+		ASendTokenAB($IdA, $IdB, ~kAB, ~RA2, RB, ~Text6),
+		AStarted(idP, $IdA, $IdB, ~RA2, RB)
+	]->
+	[
+		Out(< ~Text7, tokenPB, senc(~kAB, < sid3_tp_cr, ~RA2, RB, ~Text6 >) >),
+		Step2A(idP, $IdA, $IdB, ~kAP, ~kAB, ~RA2, RB, ~Text2, ~Text6)
+	]",98e7102048171091b488056e17c0b963c7e49139c56db18c8a3e1aef66da13fc,tm_c5f6c2c0134b6f27fd9641d1
+SRP,2,D,2,69279475761951453,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,c746e2cbb03d90fd24059613,tamarin_prover_sts_mac_fix2,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf12/STS_MAC_fix2.spthy,7eff5fe595af61e3c503ad36a2a82fe40537ed3031a1928e328116e3b0177889,https://github.com/tamarin-prover/tamarin-prover,rule,176,"rule Resp_1:
+  let epkR = 'g'^~ekR
+      sigI = sign{ '2', $I, $R, X, epkR }~ltkI
+      sigR = sign{ '1', $I, $R, epkR, X }~ltkR
+      keymat = X^~ekR
+      key = KDF(keymat)
+  in
+    [ !Ltk($R, ~ltkR)
+    , Fr(~ekR)
+    , In( <$I, $R, X > ) ]
+  -->
+    [ Resp_1( $I, $R, ~ltkR, ~ekR, X )
+    , Out(< $R, $I, epkR, sigR, mac( keymat, sigR ) >) 
+    ]",05896ea6d389c021fd73eca21bc2b145e7e778f81eb37199ef80ccfe2750dc86,tm_7eff5fe595af61e3c503ad36
+SRP,2,D,3,69279475761951453,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3675d996379708d10d73dfa5,tamarin_prover_wmfrog,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/auto-sources/spore/Wide_Mouthed_Frog.spthy,ce26a399dcf03f56feb0600a4055d37e371ef8fc922e84d7e7b7c1260b640536,https://github.com/tamarin-prover/tamarin-prover,rule,100,"rule A_to_S:
+  [
+    !Ltk(~kas,$A)
+    , Fr(~ta)
+    , Fr(~kab)
+  ]
+  --[
+        Secret($A, $B, ~kab)
+      , Running_A($A, $B, <'A', 'B', ~kab>)
+    ]->
+  [
+    Out(<$A, senc(<'1', ~ta, $B, ~kab>, ~kas)>)
+  ]",97bb13aa2432ddaf22de4722071cfd34c80a613c037cd47e9cda729982eee551,tm_ce26a399dcf03f56feb0600a
+SRP,3,B,1,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+SRP,3,B,2,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1fd6db7cbecc1086c2e56cde:0:1186,v2x_self_revocation_github_revocationdistributedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/distributed-time/theory.spthy,d969466648ee83a454921d0b198c4c8a5e44a41a67e2ead097db17799c970701,https://github.com/EricssonResearch/v2x-self-revocation,rule,180,"rule TC_process_heartbeat_revoke:
+    let HB = <prl, t_hb>
+    in
+        [   
+            !Time(t)
+          , !Parameters(tv)
+          , !Timeout(tout)
+          , !Pk('RA', pkRA)
+          , In(<HB, signature>)
+        ]
+        --[ 
+            
+            IsNotRevoked()
+          , IsLatestTimeout(tout)
+          , IsLatestTime(t)
+            
+          , HasTimeoutNotExpired(t, tout)
+            
+          , Eq(verify(signature, HB, pkRA), true)
+            
+          , GreaterEqualThan(t_hb + tv, t)
+            
+          , ShouldRevoke(prl)
+            
+          , HeartbeatProcessed(HB, t)
+          , NewTimeout(t_hb + tv)
+          , Revoked(t)
+        ]->
+        [
+            !Timeout(t_hb + tv)
+        ]",fb095089818f03f97f7a2239f0d1d6554b26ffa793588b8d4e1ce3475472d90b,
+SRP,3,B,3,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:c38c0d58a428c6ee14f42bf4:0:1039,ikev2_ikev2,authenticated_key_exchange,knowledge_base/protocol_census/sources/tamarin-ikev2/ikev2-running-neq-completed.spthy,bf05b33db95a689bae1966c3665e4e80cf93ab211bff9ef1301c78f813529926,https://github.com/mnm-team/tamarin-ikev2,rule,319,"rule IKE_AUTH_I:
+let
+	
+	msg2 = <spiI, spiR, 'IKE_SA_INIT', '1', 'r', epR, nR>
+
+	
+	k = epR^eI
+	keymat = h(<nI, nR>, k)
+
+	
+	signed_octets = <msg1, nR, h(~idI, keymat)>
+	auth_pl = sign(signed_octets, skI)
+
+	
+	encr_pl = senc{<~idI, auth_pl, pkI>}keymat
+	integ_I = hmac(<spiI, spiR, 'IKE_AUTH', '2', 'i', encr_pl>, keymat)
+	msg3 = <spiI, spiR, 'IKE_AUTH', '2', 'i', encr_pl, integ_I>
+in
+	[ In(msg2)
+	, Fr(~idI)
+	, StateInitI($I, $R, spiI, eI, nI, msg1)
+	, !PrivKey($I, skI)
+	, !PubKey($I, pkI)
+	]
+	--[ Agreed(<spiI, spiR>, $I, 'initiator', $R, <nI, nR>, keymat)
+	]->
+	[
+	
+	  Out(msg3)
+	, StateAuthI($I, $R, ~idI, spiI, spiR, nI, nR, keymat, msg1, msg2, 'g'^eI, epR)
+	]",2acd9fcad61fb840d55140d570a779e0dfa3e3a2fb534f65df8227b66308dd86,
+SRP,3,C,1,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bcbc1b926335dbcb8dac7a27,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Register_pk:
+  [ Fr(~ltkX) ]
+  -->
+  [ !Ltk($X, ~ltkX)
+  , !Pk($X, pk(~ltkX))
+  , Out(pk(~ltkX)) 
+  ]",fc160de3d59b809c98e55f728575bae19a5bb3a1835126c3a959d1ef79398f7d,tm_f839f721162bfb92bbafed06
+SRP,3,C,2,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,e8bbcdb47b7e124055d281b8,wireguard_verified_alethead_vot_shhh,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/thesis-LaraSchmid-evoting/chapter3_Alethea/aletheaD_vot_ShHh.spthy,1160530993a7d053d6d416cd62c53b9892d366fc38db65a775136d201e404b5b,https://github.com/SoundVerification/wireguard,rule,360,"rule S_1:
+	[ AgSt_S0($S, <~skS, pk(~sskDa)+ pk(~sskDb)>), 
+	  
+	  In(sg(encp(va,ra,pk(~skS)),~sskDa)), 
+   	  In(sg(encp(vb,rb,pk(~skS)),~sskDb))
+        ]
+	--[  	Learn_S_ballot($S,sg(encp(va,ra,pk(~skS)),~sskDa)),
+		Learn_S_ballot($S,sg(encp(vb,rb,pk(~skS)),~sskDb))
+	]->
+	[ AgSt_S1($S, <~skS, pk(~sskDa)+ pk(~sskDb), sg(encp(va,ra,pk(~skS)),~sskDa) 
+					   	   + sg(encp(vb,rb,pk(~skS)),~sskDb)>)
+	, Out_A($S, <'b', sg(encp(va,ra,pk(~skS)),~sskDa) +
+			  sg(encp(vb,rb,pk(~skS)),~sskDb)>)
+	, Out_A($S, <'bPrime', encp(va,ra,pk(~skS)) +
+			       encp(vb,rb,pk(~skS))  >) 
+	, Out_A($S, <'v', va+vb>)
+	, Out_A($S, <'zkp', zkp(<encp(va,ra,pk(~skS)), encp(vb,rb,pk(~skS))>,
+				<va,vb>,~skS)>) ]",cf1ef7c72ed0c4406b0715ce87740a0ce4bb40ea304b11c1b9ed39a88e35a969,tm_1160530993a7d053d6d416cd
+SRP,3,C,3,,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,17c7a5f06abc3d367b95223b,diodon_refinement_dh,diodon_refinement,knowledge_base/protocol_census/sources/diodon-artifact/dh/model/protocol-model.spthy,6b02e853a0e736296cbc897cd6b06d49363b253374432a04caa54cf05325e04a,https://github.com/viperproject/diodon-artifact,rule,125,"rule Alice_recvMsg:
+  let
+    key = kdf2(Y^~x)
+    mIn = format2('2', senc(msgOut, key))
+  in
+     [ St_Alice_2(ridA, A, B, skA, skB, ~x, Y),
+       In(mIn) ]
+      --[ AliceRecvLoop(Y^~x),
+          AliceRecvTransMsg(msgOut, key) ]->
+     [ St_Alice_2(ridA, A, B, skA, skB, ~x, Y),
+       Out(msgOut) ]",3d6d84ed69adf6c35f3378ebf598d191e1db2c880ba756e29327d0ee766b3f17,tm_6b02e853a0e736296cbc897c
+SRP,3,D,1,20097939625175103,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,46a0e6110530dedb7381a075,tamarin_prover_djb,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/experiments/DJB.spthy,fc059d1abaf103b8ee16b8ede07bcddd7c067b8f4f4d3b7acc17444d1a9277f1,https://github.com/tamarin-prover/tamarin-prover,rule,106,"rule Init_1:
+  let key_scp = h(< pkR^~ekI >)
+  in
+  [ Fr(~ekI), !Ltk($I, ~ltkI), !Pk($R, pkR) ]
+  -->
+  [ Init_1( $I, $R, ~ltkI, ~ekI, pkR )
+  , Out( <$I, $R, 'g' ^ ~ekI, senc{ '0' }(key_scp)> ) ]",02163ed362951216b973e9bd8dedac8e08d015bbcbf390e73be12f90ee13519c,tm_fc059d1abaf103b8ee16b8ed
+SRP,3,D,2,20097939625175103,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bd397b9a116e8c799bdb4659,tamarin_prover_bp_ibs_1,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/idbased/BP_IBS_1.spthy,e10964449cebfadd2b1ae07f52d6732289cd8f657502d7bc05c2064a824b0dbd,https://github.com/tamarin-prover/tamarin-prover,rule,233,"rule Initiator_2recv_send:
+  let mIn = <Resp, resp_share, signature>
+      kgc_share = Auth_pk
+      key_seed = em(pmult(~a, kgc_share),resp_share) 
+      key = KDF(key_seed)
+      pkResp = IBPub(Resp, Sign_pk)
+      mOut = idsign(resp_share, Sign_sk)
+  in
+  [ St_Ini_1(~id, Ini, Auth_pk, Auth_sk, Sign_pk, Sign_sk, ini_share, ~a)
+  , In(mIn)
+  ]
+--[ Neq(resp_share, 'P') 
+  , Eq(true, idverify(signature,<ini_share, resp_share>, pkResp))
+  , IN_INI_1recv(mIn)
+  , OUT_INI_2send(mOut)
+  , Secret('KEY', Ini, key)  
+  , Honest(Ini)
+  , Running(Ini, Resp, <'Initiator', 'Responder', key>)
+  , Commit(Ini, Resp, <'Initiator', 'Responder', key>)
+  ]->
+  [ Out(mOut) ]",ba13700e8bca23f92fb90472c2bcedb90ec11de7c7b80d5ab0881781652c2083,tm_e10964449cebfadd2b1ae07f
+SRP,3,D,3,20097939625175103,4f876b4f587e39b6b45aec48521b26709d949ad8df694144c153b1ff22cc713e,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,7eb661eaf189be268d6c985c,tamarin_prover_keyless_ssl_modified,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/sapic/deprecated/accountability-old/wip/keyless.spthy,b3cc61497167f332cd3e6e829e089d08c8beffde3dc20d510a671e7d04d7647d,https://github.com/tamarin-prover/tamarin-prover,rule,198,"rule W_0:
+    let pkB = pk(~ltkB)
+        m1 = <'1',pkA,pkB,nc>
+        m2 = <'2',pkB,pkA,nc,~nw> in
+    [ St_W(~id, 'm1', cw)
+    , !F_StateInvariants(~id, 'W', ~ltkB, pkA)
+    , Fr(~nw)
+    , In(m1)
+    ]--[
+      Nonces(~id,nc,~nw)
+    , Counter(<~id,'m1'>, cw)
+    , Gen(~nw)
+    , Begin('W', <pkA,pkB>, S(cw))
+    , Injectivity(~id,cw,~nw)
+    ]->
+    [ St_W(~id, <'m3', nc, ~nw>, cw)
+    , Out(<m2,sign{m2}~ltkB>)
+    ]",2255f6ff307b478d7a5f1881fb4203ac87bc1509c54d31761b4c25470ba1b72a,tm_b3cc61497167f332cd3e6e82
+LIPKEY,1,B,1,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+LIPKEY,1,B,2,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:a9fd6ca1c3be7f492316dd46:0:592,wireguard_verified_um_one_pass_fix,vpn_secure_channel,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/dh/UM_one_pass_fix.spthy,0403cc8f335e0c5b6bcfd4d54d36831ad990b95def5346898c6aa0d916ef1f5e,https://github.com/SoundVerification/wireguard,rule,129,"rule R_Complete:
+  let pA  = 'g'^~ea                      
+                                         
+      sid = <$B, $A, X>                  
+                                         
+      k   = h(X^~eb, pA^~eb, $A, $B )
+  in
+  [ In( X )
+  , !Ltk( $B, ~eb )
+  , !Pk( $A, pA ) ]
+  --[ Activate(sid), Complete( sid, 'R', k ) ]-> 
+  [ R_Comp( sid )
+  , !SessionKey( sid, $B, k )
+  ]",d55be98ffa7193f8c3ad0557e41c2f9e4f3cc043c41b589956d7025f09ccc729,
+LIPKEY,1,B,3,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+LIPKEY,1,C,1,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,e5dd6420eccaa2431a8c8ef6,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,90,"rule B_1_receive:
+  [ !Pk($A, pk(skA))
+  , In(aenc(<$A, na>,skA))
+  ]
+--[ Recv($B, <$A, na>)
+  , Authentic($A,<$A, na>), Honest($B), Honest($A)
+  ]->
+  [ St_B_1($B, pk(skA), $A, <$A, na>)
+  ]",b38b2ef888374d84442f698c702affe07c00148d354787350d6113b6147cb3e3,tm_f839f721162bfb92bbafed06
+LIPKEY,1,C,2,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3c42906aea8a1c7d380a19cd,wireguard_verified_statverif_gm_contract_signing,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/related_work/StatVerif_ARR_CSF11/StatVerif_GM_Contract_Signing.spthy,c3f689d481c6c8ad3c1fffa0ee903f57437f454632edbd96b379e15886cebd4b,https://github.com/SoundVerification/wireguard,rule,53,"rule Witness_Resolved:
+  let resolveC = sign(skT, <sign(sk1, ct), sign(sk2, ct)>)
+  in
+    [ In(resolveC), !TTP(skT) ] --[ ResolveCert(ct) ]-> []",af28e50cc8de9e8017003742c2de21ca6fc91c67469d6301ba8d721a110df5bc,tm_c3f689d481c6c8ad3c1fffa0
+LIPKEY,1,C,3,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f095b6b818d68828e0eed038,tamarin_prover_auth_signing,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing.spthy,1f84ffed0bfe826f9719fe8dff4f1cbaad868cd1f3c847f3b2d503b4b885669e,https://github.com/tamarin-prover/tamarin-prover,rule,93,"rule B_1_receive:
+  [ !Ltk(B, ltkB)
+  , !Pk(A, pkA)
+  , In(<m,sig>)
+  ]
+--[ Recv(B, m)
+  , Eq(verify(sig,m,pkA),true) 
+  , Authentic(A,m), Honest(B), Honest(A)
+  ]->
+  [ St_B_1(B, ltkB, pkA, A, m)
+  ]",6b1fc87862779dd020e54ec58efbd3db1559c98c1bd19594db2b8cb289640cc4,tm_1f84ffed0bfe826f9719fe8d
+LIPKEY,1,D,1,62714799197783850,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,a83c4666c8f95e2630251f63,tamarin_prover_xorbasic,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/xor/basicfunctionality/xor-basic.spthy,093cfa0e436d6ae8707fb40b2568e0432f5e34514e040815282395f4daef2632,https://github.com/tamarin-prover/tamarin-prover,rule,64,"rule testsend:
+  [ Fr(~x), Fr(~y), Fr(~a), Fr(~b)]
+--[ OnlyOnce()
+  , Secret(~x ⊕ ~y) ]->
+  [ Out(<~x ⊕ ~a, ~y ⊕ ~b, ~a ⊕ ~b>)]",ae1c2c799535b2bcd308befd14ed51af753c8a9b8c3c8aa704eb1a02ebeb4fe3,tm_093cfa0e436d6ae8707fb40b
+LIPKEY,1,D,2,62714799197783850,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,073f14b2b7855267cb86448e,tamarin_prover_c8,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/fm24-cardpayments/offlineAndOnlineAuthorized/C8.spthy,ea9d75cb60da84fb8f15add013e3056e05c411f5d9365f360b36abd253517618,https://github.com/tamarin-prover/tamarin-prover,rule,126,"rule Terminal_Receives_GPO_Respondse_C8:
+    let z = blindedQC ^ dT
+        SKc = KDF_SKc(z)
+        SKi = KDF_SKi(z)
+    in
+    [ In(< AIP, 'AFL', blindedQC, senc{'CMC', r}SKc >),
+      Terminal_Sent_GPO_C8($Terminal, dT) ]
+  --[ ]->
+    [ Terminal_Received_GPO_Resonondse_C8($Terminal, AIP, blindedQC, dT, r, SKc, SKi) ]",e3fccad49c2e8550ab4e00d99c0dc9a4739f174bf2d311478525ba46e3f89b8e,tm_ea9d75cb60da84fb8f15add0
+LIPKEY,1,D,3,62714799197783850,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,65fc52aabd4d39c738ba121b,tamarin_prover_yubikeymultisets,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/related_work/YubiSecure_KS_STM12/Yubikey_multiset.spthy,6942f17d3477795be5cd8deb83eae8e558c172cb83516ddb0e6307688099c2bd,https://github.com/tamarin-prover/tamarin-prover,rule,46,"rule Yubikey_Plugin:
+	   [Y_counter(pid,sc), In(sc) ] 
+        
+        --[ Yubi(pid,sc + '1') ]-> 
+        [Y_counter(pid, sc + '1')]",234b3f0623ab56ef80efd79a050aaddf4f631fcf6c0def8f160a5b2b0e47623b,tm_6942f17d3477795be5cd8deb
+LIPKEY,2,B,1,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+LIPKEY,2,B,2,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:a9fd6ca1c3be7f492316dd46:0:592,wireguard_verified_um_one_pass_fix,vpn_secure_channel,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/dh/UM_one_pass_fix.spthy,0403cc8f335e0c5b6bcfd4d54d36831ad990b95def5346898c6aa0d916ef1f5e,https://github.com/SoundVerification/wireguard,rule,129,"rule R_Complete:
+  let pA  = 'g'^~ea                      
+                                         
+      sid = <$B, $A, X>                  
+                                         
+      k   = h(X^~eb, pA^~eb, $A, $B )
+  in
+  [ In( X )
+  , !Ltk( $B, ~eb )
+  , !Pk( $A, pA ) ]
+  --[ Activate(sid), Complete( sid, 'R', k ) ]-> 
+  [ R_Comp( sid )
+  , !SessionKey( sid, $B, k )
+  ]",d55be98ffa7193f8c3ad0557e41c2f9e4f3cc043c41b589956d7025f09ccc729,
+LIPKEY,2,B,3,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+LIPKEY,2,C,1,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,e5dd6420eccaa2431a8c8ef6,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,90,"rule B_1_receive:
+  [ !Pk($A, pk(skA))
+  , In(aenc(<$A, na>,skA))
+  ]
+--[ Recv($B, <$A, na>)
+  , Authentic($A,<$A, na>), Honest($B), Honest($A)
+  ]->
+  [ St_B_1($B, pk(skA), $A, <$A, na>)
+  ]",b38b2ef888374d84442f698c702affe07c00148d354787350d6113b6147cb3e3,tm_f839f721162bfb92bbafed06
+LIPKEY,2,C,2,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3c42906aea8a1c7d380a19cd,wireguard_verified_statverif_gm_contract_signing,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/related_work/StatVerif_ARR_CSF11/StatVerif_GM_Contract_Signing.spthy,c3f689d481c6c8ad3c1fffa0ee903f57437f454632edbd96b379e15886cebd4b,https://github.com/SoundVerification/wireguard,rule,53,"rule Witness_Resolved:
+  let resolveC = sign(skT, <sign(sk1, ct), sign(sk2, ct)>)
+  in
+    [ In(resolveC), !TTP(skT) ] --[ ResolveCert(ct) ]-> []",af28e50cc8de9e8017003742c2de21ca6fc91c67469d6301ba8d721a110df5bc,tm_c3f689d481c6c8ad3c1fffa0
+LIPKEY,2,C,3,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f095b6b818d68828e0eed038,tamarin_prover_auth_signing,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing.spthy,1f84ffed0bfe826f9719fe8dff4f1cbaad868cd1f3c847f3b2d503b4b885669e,https://github.com/tamarin-prover/tamarin-prover,rule,93,"rule B_1_receive:
+  [ !Ltk(B, ltkB)
+  , !Pk(A, pkA)
+  , In(<m,sig>)
+  ]
+--[ Recv(B, m)
+  , Eq(verify(sig,m,pkA),true) 
+  , Authentic(A,m), Honest(B), Honest(A)
+  ]->
+  [ St_B_1(B, ltkB, pkA, A, m)
+  ]",6b1fc87862779dd020e54ec58efbd3db1559c98c1bd19594db2b8cb289640cc4,tm_1f84ffed0bfe826f9719fe8d
+LIPKEY,2,D,1,4844841281717019,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,cf56ff646cbafb8c6de9d674,tamarin_prover_ch07,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/CH07.spthy,c3bf804acda2abb85837cccb8614c5c55a5c4c55e4b34807de23f2884d656494,https://github.com/tamarin-prover/tamarin-prover,rule,87,"rule tag2:
+   [ In( rh(rot(~id,hash) XOR hash) )
+   , !Tag( ~k, ~id) 
+   , TagState(~k, r1, ~r2, hash)
+   ]
+ --[ Alive( ~k, 'Reader' )
+   , Commit(<'T','R',<~k XOR r1 XOR ~r2>>)
+
+   ]->
+   [ ]",13740f29a1dc6328349283cf3501e39167e8b48c304aaca3b4264d67cdb2d229,tm_c3bf804acda2abb85837cccb
+LIPKEY,2,D,2,4844841281717019,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,e8dda91bf17d4308a7a3e524,tamarin_prover_dmnmessagetracingfirst1,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/accountability/csf21-acc-unbounded/mixnets/message-tracing/dmn-message-tracing-first-1.spthy,6892fab84301f1f648844c5c3ea90ac836f018053322b54217a3d4b3a42f9514,https://github.com/tamarin-prover/tamarin-prover,rule,101,"rule AInit:
+    [ Fr(~sid)
+    , Party($s1)
+    , Party($s2)
+    , Party($m1) ]
+  --[ Init(~sid)
+    , IsMixer(<~sid, $m1>, '0') ]->
+    [ Sender(<~sid, $s1>)
+    , Sender(<~sid, $s2>), !IMixer(<~sid, $m1>, '0')
+    , Out(~sid) ]",47274239a3b2253a78bf28ad0bfadec03fb02137ecc5edddd83f465e8e0da29d,tm_6892fab84301f1f648844c5c
+LIPKEY,2,D,3,4844841281717019,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,ba059df3ef606beade072e48,tamarin_prover_kcl07,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/KCL07.spthy,4ec5959b8ae295b9fb217d631b6185268c588feace0a6941a8ae85b56dfbeef7,https://github.com/tamarin-prover/tamarin-prover,rule,53,"rule Setup:
+   [ Fr( ~k )
+   , Fr(~id) 
+   ]
+ --[ OnlyOnce( ) ]-> 
+   [ !Reader( ~k, ~id )
+   , !Tag( ~k, ~id ) 
+   ]",3f2bc095924e192f2663c9d2d0d1d413c1b91ac55abb736bf9f5bf7785881e17,tm_4ec5959b8ae295b9fb217d63
+LIPKEY,3,B,1,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+LIPKEY,3,B,2,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:a9fd6ca1c3be7f492316dd46:0:592,wireguard_verified_um_one_pass_fix,vpn_secure_channel,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/dh/UM_one_pass_fix.spthy,0403cc8f335e0c5b6bcfd4d54d36831ad990b95def5346898c6aa0d916ef1f5e,https://github.com/SoundVerification/wireguard,rule,129,"rule R_Complete:
+  let pA  = 'g'^~ea                      
+                                         
+      sid = <$B, $A, X>                  
+                                         
+      k   = h(X^~eb, pA^~eb, $A, $B )
+  in
+  [ In( X )
+  , !Ltk( $B, ~eb )
+  , !Pk( $A, pA ) ]
+  --[ Activate(sid), Complete( sid, 'R', k ) ]-> 
+  [ R_Comp( sid )
+  , !SessionKey( sid, $B, k )
+  ]",d55be98ffa7193f8c3ad0557e41c2f9e4f3cc043c41b589956d7025f09ccc729,
+LIPKEY,3,B,3,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+LIPKEY,3,C,1,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,e5dd6420eccaa2431a8c8ef6,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,90,"rule B_1_receive:
+  [ !Pk($A, pk(skA))
+  , In(aenc(<$A, na>,skA))
+  ]
+--[ Recv($B, <$A, na>)
+  , Authentic($A,<$A, na>), Honest($B), Honest($A)
+  ]->
+  [ St_B_1($B, pk(skA), $A, <$A, na>)
+  ]",b38b2ef888374d84442f698c702affe07c00148d354787350d6113b6147cb3e3,tm_f839f721162bfb92bbafed06
+LIPKEY,3,C,2,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3c42906aea8a1c7d380a19cd,wireguard_verified_statverif_gm_contract_signing,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/related_work/StatVerif_ARR_CSF11/StatVerif_GM_Contract_Signing.spthy,c3f689d481c6c8ad3c1fffa0ee903f57437f454632edbd96b379e15886cebd4b,https://github.com/SoundVerification/wireguard,rule,53,"rule Witness_Resolved:
+  let resolveC = sign(skT, <sign(sk1, ct), sign(sk2, ct)>)
+  in
+    [ In(resolveC), !TTP(skT) ] --[ ResolveCert(ct) ]-> []",af28e50cc8de9e8017003742c2de21ca6fc91c67469d6301ba8d721a110df5bc,tm_c3f689d481c6c8ad3c1fffa0
+LIPKEY,3,C,3,,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f095b6b818d68828e0eed038,tamarin_prover_auth_signing,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing.spthy,1f84ffed0bfe826f9719fe8dff4f1cbaad868cd1f3c847f3b2d503b4b885669e,https://github.com/tamarin-prover/tamarin-prover,rule,93,"rule B_1_receive:
+  [ !Ltk(B, ltkB)
+  , !Pk(A, pkA)
+  , In(<m,sig>)
+  ]
+--[ Recv(B, m)
+  , Eq(verify(sig,m,pkA),true) 
+  , Authentic(A,m), Honest(B), Honest(A)
+  ]->
+  [ St_B_1(B, ltkB, pkA, A, m)
+  ]",6b1fc87862779dd020e54ec58efbd3db1559c98c1bd19594db2b8cb289640cc4,tm_1f84ffed0bfe826f9719fe8d
+LIPKEY,3,D,1,13806792161792178,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,fdb99b9bf2eacb89b5a556d7,tamarin_prover_whodunit_fixed,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/sapic/deprecated/accountability-old/WhoDunit_Fixed.spthy,8933a500599a3c6952506d95b652b5e118463ac109a6044524ab868f3d5a27e0,https://github.com/tamarin-prover/tamarin-prover,rule,82,"rule out_c_SA_11121111111: 
+ [State_11121111111($x, c_AJ, c_SA, c_SJ)] --[]-> [State_111211111111($x, c_AJ, c_SA, c_SJ), Out(c_SA)]",84d9a05f3b238561352268c4e7e98bdd3858b1447d879038267444de72180636,tm_8933a500599a3c6952506d95
+LIPKEY,3,D,2,13806792161792178,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,372e0ea87a7305640bdaeea3,tamarin_prover_ch07_uk1,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf26-ac/jcs19-xor-UD/diff-models/CH07-UK1.spthy,322398c6b0082119cc93b9a994285aaca6b3d3b034fc3c7a007fc3f8fc314987,https://github.com/tamarin-prover/tamarin-prover,rule,128,"rule tag1:
+   let hash = h(xorr(r1,~r2,~k)) in
+   [ In( r1 )
+   , Fr( ~r2 )
+   , TagRun( <~k, ~id>, phase )
+   ]
+ --[ Response( ~k, 'Tag' )
+   , Challenge(~r2, 'Tag') 
+   , Phase(phase)
+   ]->
+   [ Out( <~r2,lh(xorr(rot(~id,hash),hash))>)
+   , TagState(~k, ~id, r1, ~r2, hash, phase)
+   ]",e93f0de99b3b52334b98a0e8c1cdc68c635ffe653a92ba4acdbd674dec7d89e3,tm_322398c6b0082119cc93b9a9
+LIPKEY,3,D,3,13806792161792178,4bf7a32eb9bb188ca417dad15b205b6c03d7f4896c0930db246277c7769d0745,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bd08eb3f8afc84f3d24811ba,tamarin_prover_banconcreteandrewsecurerpc,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/auto-sources/spore/AS_Concrete_RPC.spthy,ac24659e3014450c3b8811cc2e9f346a244b775d0f7e9c2f7f15369ba69bb2b3,https://github.com/tamarin-prover/tamarin-prover,rule,48,"rule Create_Key:
+ [
+  Fr(~sk)
+ ]
+ --[Secret($A, $B, ~sk)]->
+ [
+   !Key($A,$B,~sk),
+   !Key($B,$A,~sk)
+ ]",f3a455fb0ee302039c05c2b04897392b3aab6f886ceeefa84cebff05ecf9a7d5,tm_ac24659e3014450c3b8811cc
+RADIUS,1,B,1,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+RADIUS,1,B,2,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:0f7e35315b2d09fcac2ab67d:0:375,v2x_self_revocation_github_revocationcentralizedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/centralized-time/theory.spthy,6b94bfd3462fe8399a92168bfbfaed5d50dfeeb1027a6ed5dd2ceba97839c3e2,https://github.com/EricssonResearch/v2x-self-revocation,rule,68,"rule RA_advance_time:
+    [
+        !Time('RA', t)
+      , In(t) 
+
+    ]
+    --[ 
+        
+        OnlyOnce(<'advance_time', t>)
+        
+      , NewTime('RA', t + '1')
+    ]->
+    [
+        !Time('RA', t + '1')
+    ]",0ef3fb4d516c3c061aff974834eb4a155e0129722581c1d08295a6b48f18d88d,
+RADIUS,1,B,3,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+RADIUS,1,C,1,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f095b6b818d68828e0eed038,tamarin_prover_auth_signing,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing.spthy,1f84ffed0bfe826f9719fe8dff4f1cbaad868cd1f3c847f3b2d503b4b885669e,https://github.com/tamarin-prover/tamarin-prover,rule,93,"rule B_1_receive:
+  [ !Ltk(B, ltkB)
+  , !Pk(A, pkA)
+  , In(<m,sig>)
+  ]
+--[ Recv(B, m)
+  , Eq(verify(sig,m,pkA),true) 
+  , Authentic(A,m), Honest(B), Honest(A)
+  ]->
+  [ St_B_1(B, ltkB, pkA, A, m)
+  ]",6b1fc87862779dd020e54ec58efbd3db1559c98c1bd19594db2b8cb289640cc4,tm_1f84ffed0bfe826f9719fe8d
+RADIUS,1,C,2,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3c42906aea8a1c7d380a19cd,wireguard_verified_statverif_gm_contract_signing,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/related_work/StatVerif_ARR_CSF11/StatVerif_GM_Contract_Signing.spthy,c3f689d481c6c8ad3c1fffa0ee903f57437f454632edbd96b379e15886cebd4b,https://github.com/SoundVerification/wireguard,rule,53,"rule Witness_Resolved:
+  let resolveC = sign(skT, <sign(sk1, ct), sign(sk2, ct)>)
+  in
+    [ In(resolveC), !TTP(skT) ] --[ ResolveCert(ct) ]-> []",af28e50cc8de9e8017003742c2de21ca6fc91c67469d6301ba8d721a110df5bc,tm_c3f689d481c6c8ad3c1fffa0
+RADIUS,1,C,3,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bcbc1b926335dbcb8dac7a27,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Register_pk:
+  [ Fr(~ltkX) ]
+  -->
+  [ !Ltk($X, ~ltkX)
+  , !Pk($X, pk(~ltkX))
+  , Out(pk(~ltkX)) 
+  ]",fc160de3d59b809c98e55f728575bae19a5bb3a1835126c3a959d1ef79398f7d,tm_f839f721162bfb92bbafed06
+RADIUS,1,D,1,26643099484487664,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,7cd82e5fcea03c75ee8bf3be,tamarin_prover_tpm_daa_joinquote_with_fix_nobsn,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/asiaccs20-eccDAA/QUOTE/TPM_DAA_JoinQuotePCR_with_fix_noBSN.spthy,f2a62e9a0d5efb4f8368db809767273b2d9c4000bf40fbf7265d38c3afa24fb7,https://github.com/tamarin-prover/tamarin-prover,rule,107,"rule Create_PCR_Sets:
+	let
+		pcrset=Pcr_Set(~pcr_set)
+	in
+	[
+	 Fr(~pcr_set) 
+	]
+	
+	--[
+		TPM2_Generic_PCRSet_Created($PS, $AS, pcrset)
+		, QuotePCROnlyOnce('TPM2_Create_Generic')
+	  ]->
+
+	[
+	 TPM_Created_PCRSet($PS, $AS,<pcrset, 'createdPCRSet'>)
+	]",3b115f49541b3a439db362dd99e8c1decdfa469382ed78a539f6733b67ba4f84,tm_f2a62e9a0d5efb4f8368db80
+RADIUS,1,D,2,26643099484487664,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,202ea20c2d099ef4c0ae54ce,tamarin_prover_wmfrog,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/auto-sources/spore/Wide_Mouthed_Frog.spthy,ce26a399dcf03f56feb0600a4055d37e371ef8fc922e84d7e7b7c1260b640536,https://github.com/tamarin-prover/tamarin-prover,rule,73,"rule B_from_S:
+  [
+      In(senc(<'2',ts, a, kab>, ~kbs))
+    , !Ltk(~kbs,$B)
+  ]
+  --[
+        Secret(a, $B, kab)
+      , Commit_B(a, $B, <'A', 'B', kab>)
+    ]->
+  []",f83981a0df95fe859a49ff83399564bda7138c97b97ebd785b8f3f01370368b3,tm_ce26a399dcf03f56feb0600a
+RADIUS,1,D,3,26643099484487664,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,c22f99ca574834f66b33b8fb,tamarin_prover_minimal_predicates,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/predicates/functionappl.spthy,2c9821824761a1c2087684bc756203e806c9d237c63cd660269bb19a9721e601,https://github.com/tamarin-prover/tamarin-prover,rule,22,"rule B:
+    [In(x), In(y)] --[ _restrict(Added(x,y))]-> []",ceb7c584f2b3a147c044a6ebe4e419684866faf9a02bdb633db72778cad0f316,tm_2c9821824761a1c2087684bc
+RADIUS,2,B,1,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+RADIUS,2,B,2,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:0f7e35315b2d09fcac2ab67d:0:375,v2x_self_revocation_github_revocationcentralizedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/centralized-time/theory.spthy,6b94bfd3462fe8399a92168bfbfaed5d50dfeeb1027a6ed5dd2ceba97839c3e2,https://github.com/EricssonResearch/v2x-self-revocation,rule,68,"rule RA_advance_time:
+    [
+        !Time('RA', t)
+      , In(t) 
+
+    ]
+    --[ 
+        
+        OnlyOnce(<'advance_time', t>)
+        
+      , NewTime('RA', t + '1')
+    ]->
+    [
+        !Time('RA', t + '1')
+    ]",0ef3fb4d516c3c061aff974834eb4a155e0129722581c1d08295a6b48f18d88d,
+RADIUS,2,B,3,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+RADIUS,2,C,1,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f095b6b818d68828e0eed038,tamarin_prover_auth_signing,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing.spthy,1f84ffed0bfe826f9719fe8dff4f1cbaad868cd1f3c847f3b2d503b4b885669e,https://github.com/tamarin-prover/tamarin-prover,rule,93,"rule B_1_receive:
+  [ !Ltk(B, ltkB)
+  , !Pk(A, pkA)
+  , In(<m,sig>)
+  ]
+--[ Recv(B, m)
+  , Eq(verify(sig,m,pkA),true) 
+  , Authentic(A,m), Honest(B), Honest(A)
+  ]->
+  [ St_B_1(B, ltkB, pkA, A, m)
+  ]",6b1fc87862779dd020e54ec58efbd3db1559c98c1bd19594db2b8cb289640cc4,tm_1f84ffed0bfe826f9719fe8d
+RADIUS,2,C,2,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3c42906aea8a1c7d380a19cd,wireguard_verified_statverif_gm_contract_signing,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/related_work/StatVerif_ARR_CSF11/StatVerif_GM_Contract_Signing.spthy,c3f689d481c6c8ad3c1fffa0ee903f57437f454632edbd96b379e15886cebd4b,https://github.com/SoundVerification/wireguard,rule,53,"rule Witness_Resolved:
+  let resolveC = sign(skT, <sign(sk1, ct), sign(sk2, ct)>)
+  in
+    [ In(resolveC), !TTP(skT) ] --[ ResolveCert(ct) ]-> []",af28e50cc8de9e8017003742c2de21ca6fc91c67469d6301ba8d721a110df5bc,tm_c3f689d481c6c8ad3c1fffa0
+RADIUS,2,C,3,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bcbc1b926335dbcb8dac7a27,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Register_pk:
+  [ Fr(~ltkX) ]
+  -->
+  [ !Ltk($X, ~ltkX)
+  , !Pk($X, pk(~ltkX))
+  , Out(pk(~ltkX)) 
+  ]",fc160de3d59b809c98e55f728575bae19a5bb3a1835126c3a959d1ef79398f7d,tm_f839f721162bfb92bbafed06
+RADIUS,2,D,1,57205681231131257,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,a83c4666c8f95e2630251f63,tamarin_prover_xorbasic,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/xor/basicfunctionality/xor-basic.spthy,093cfa0e436d6ae8707fb40b2568e0432f5e34514e040815282395f4daef2632,https://github.com/tamarin-prover/tamarin-prover,rule,64,"rule testsend:
+  [ Fr(~x), Fr(~y), Fr(~a), Fr(~b)]
+--[ OnlyOnce()
+  , Secret(~x ⊕ ~y) ]->
+  [ Out(<~x ⊕ ~a, ~y ⊕ ~b, ~a ⊕ ~b>)]",ae1c2c799535b2bcd308befd14ed51af753c8a9b8c3c8aa704eb1a02ebeb4fe3,tm_093cfa0e436d6ae8707fb40b
+RADIUS,2,D,2,57205681231131257,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,2ac972184f3538fe9ce53e51,sylph_tr_phase2_models_phase2_rats_tee_attestation,sylph_tr_phase2_models,knowledge_base/sources/sylph-tr-phase2-models/rats_tee_attestation.spthy,f5e25848c24cc8b7aab1c89017fa0538b0f01b67d552cf61bebb77e747c33f0c,workspace://sylph-tr/knowledge_base/sources/sylph-tr-phase2-models,rule,71,"rule TEE_Evidence:
+  [ !TEEKey($Attester,key), Fr(~nonce), In(<'challenge',~nonce>) ]
+  --[ EvidenceCreated($Attester,~nonce) ]->
+  [ Out(<'evidence',$Attester,~nonce,sign(h(<'measurement',~nonce>),key)>) ]",05bfbbbaf3156e3dd9a1a2d0d080d2150a04b62981dad85f550c569237fa7701,tm_f5e25848c24cc8b7aab1c890
+RADIUS,2,D,3,57205681231131257,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,8add1387bdb9e1122ee0c6ae,tamarin_prover_foo_vote_privacy,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/post17/foo_vote_privacy.spthy,55913d5f2480cfb6854cdb86f3a8629b8ce9aba0c715ce377bcb33e8537d9424,https://github.com/tamarin-prover/tamarin-prover,rule,54,"rule V_4:
+  let x = commit($vote,~r)
+  in
+    [ In(x), St_V_3(V, $vote, ~r) ]
+  --[ V_4( ) ]->
+    [ Out(~r) ]",c9aac8bfd439c79f9e1c249ce090cba80bac0d826f026223b6ef938ba1cebe45,tm_55913d5f2480cfb6854cdb86
+RADIUS,3,B,1,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+RADIUS,3,B,2,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:0f7e35315b2d09fcac2ab67d:0:375,v2x_self_revocation_github_revocationcentralizedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/centralized-time/theory.spthy,6b94bfd3462fe8399a92168bfbfaed5d50dfeeb1027a6ed5dd2ceba97839c3e2,https://github.com/EricssonResearch/v2x-self-revocation,rule,68,"rule RA_advance_time:
+    [
+        !Time('RA', t)
+      , In(t) 
+
+    ]
+    --[ 
+        
+        OnlyOnce(<'advance_time', t>)
+        
+      , NewTime('RA', t + '1')
+    ]->
+    [
+        !Time('RA', t + '1')
+    ]",0ef3fb4d516c3c061aff974834eb4a155e0129722581c1d08295a6b48f18d88d,
+RADIUS,3,B,3,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+RADIUS,3,C,1,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f095b6b818d68828e0eed038,tamarin_prover_auth_signing,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing.spthy,1f84ffed0bfe826f9719fe8dff4f1cbaad868cd1f3c847f3b2d503b4b885669e,https://github.com/tamarin-prover/tamarin-prover,rule,93,"rule B_1_receive:
+  [ !Ltk(B, ltkB)
+  , !Pk(A, pkA)
+  , In(<m,sig>)
+  ]
+--[ Recv(B, m)
+  , Eq(verify(sig,m,pkA),true) 
+  , Authentic(A,m), Honest(B), Honest(A)
+  ]->
+  [ St_B_1(B, ltkB, pkA, A, m)
+  ]",6b1fc87862779dd020e54ec58efbd3db1559c98c1bd19594db2b8cb289640cc4,tm_1f84ffed0bfe826f9719fe8d
+RADIUS,3,C,2,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3c42906aea8a1c7d380a19cd,wireguard_verified_statverif_gm_contract_signing,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/related_work/StatVerif_ARR_CSF11/StatVerif_GM_Contract_Signing.spthy,c3f689d481c6c8ad3c1fffa0ee903f57437f454632edbd96b379e15886cebd4b,https://github.com/SoundVerification/wireguard,rule,53,"rule Witness_Resolved:
+  let resolveC = sign(skT, <sign(sk1, ct), sign(sk2, ct)>)
+  in
+    [ In(resolveC), !TTP(skT) ] --[ ResolveCert(ct) ]-> []",af28e50cc8de9e8017003742c2de21ca6fc91c67469d6301ba8d721a110df5bc,tm_c3f689d481c6c8ad3c1fffa0
+RADIUS,3,C,3,,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bcbc1b926335dbcb8dac7a27,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Register_pk:
+  [ Fr(~ltkX) ]
+  -->
+  [ !Ltk($X, ~ltkX)
+  , !Pk($X, pk(~ltkX))
+  , Out(pk(~ltkX)) 
+  ]",fc160de3d59b809c98e55f728575bae19a5bb3a1835126c3a959d1ef79398f7d,tm_f839f721162bfb92bbafed06
+RADIUS,3,D,1,68380280484115252,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f374aac6340bd5bc22ad1fe0,tamarin_prover_cta,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/regression/trace/issue216.spthy,3455f56afd5bac0a001724f91584914fd879412e42604bfa5b6d2597db4ea453,https://github.com/tamarin-prover/tamarin-prover,rule,67,"rule Server_1:
+	[ In(pk), Fr(~n), !Pk($Server, $Auth, $Sibling, pk) ]
+	--[ InitAuth($Server, $Auth, $Sibling, enc(~n,pk)) ]->
+	[ Out(enc(~n, pk)), Server_1(pk, ~n) ]",423125a40d63eb018926a16078139b0dcab51edba407337cd414879bbb7282e1,tm_3455f56afd5bac0a001724f9
+RADIUS,3,D,2,68380280484115252,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,c106baf40081bd2067da58bb,tamarin_prover_kcl07_uk2,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/diff-models/KCL07-UK2.spthy,ab48c5f97aa6558012bfcbfade9092dae6a3d87aea0aeb385655f686287d5199,https://github.com/tamarin-prover/tamarin-prover,rule,76,"rule tag1:
+   [ In( r1 )
+   , Fr( ~r2 )
+   , TagRun( <~k, ~id> ) 
+   ]
+ --[ Response( ~k, 'Tag' )
+   ]->
+   [ Out( <~id XOR ~r2, h(<r1,~k>) XOR ~r2>)
+   ]",13edeecf28a27711c9c4168b48ccc0cf0db731ee899ab3d7b800887bb19f2acf,tm_ab48c5f97aa6558012bfcbfa
+RADIUS,3,D,3,68380280484115252,4f36455ab63871f1f3bfc2964698f641c68e480fdeeabcc75c5fd99f25118db2,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,8add1387bdb9e1122ee0c6ae,tamarin_prover_foo_vote_privacy,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/post17/foo_vote_privacy.spthy,55913d5f2480cfb6854cdb86f3a8629b8ce9aba0c715ce377bcb33e8537d9424,https://github.com/tamarin-prover/tamarin-prover,rule,54,"rule V_4:
+  let x = commit($vote,~r)
+  in
+    [ In(x), St_V_3(V, $vote, ~r) ]
+  --[ V_4( ) ]->
+    [ Out(~r) ]",c9aac8bfd439c79f9e1c249ce090cba80bac0d826f026223b6ef938ba1cebe45,tm_55913d5f2480cfb6854cdb86
+SKEY,1,B,1,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+SKEY,1,B,2,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+SKEY,1,B,3,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:0f7e35315b2d09fcac2ab67d:0:375,v2x_self_revocation_github_revocationcentralizedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/centralized-time/theory.spthy,6b94bfd3462fe8399a92168bfbfaed5d50dfeeb1027a6ed5dd2ceba97839c3e2,https://github.com/EricssonResearch/v2x-self-revocation,rule,68,"rule RA_advance_time:
+    [
+        !Time('RA', t)
+      , In(t) 
+
+    ]
+    --[ 
+        
+        OnlyOnce(<'advance_time', t>)
+        
+      , NewTime('RA', t + '1')
+    ]->
+    [
+        !Time('RA', t + '1')
+    ]",0ef3fb4d516c3c061aff974834eb4a155e0129722581c1d08295a6b48f18d88d,
+SKEY,1,C,1,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bcbc1b926335dbcb8dac7a27,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Register_pk:
+  [ Fr(~ltkX) ]
+  -->
+  [ !Ltk($X, ~ltkX)
+  , !Pk($X, pk(~ltkX))
+  , Out(pk(~ltkX)) 
+  ]",fc160de3d59b809c98e55f728575bae19a5bb3a1835126c3a959d1ef79398f7d,tm_f839f721162bfb92bbafed06
+SKEY,1,C,2,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3c42906aea8a1c7d380a19cd,wireguard_verified_statverif_gm_contract_signing,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/related_work/StatVerif_ARR_CSF11/StatVerif_GM_Contract_Signing.spthy,c3f689d481c6c8ad3c1fffa0ee903f57437f454632edbd96b379e15886cebd4b,https://github.com/SoundVerification/wireguard,rule,53,"rule Witness_Resolved:
+  let resolveC = sign(skT, <sign(sk1, ct), sign(sk2, ct)>)
+  in
+    [ In(resolveC), !TTP(skT) ] --[ ResolveCert(ct) ]-> []",af28e50cc8de9e8017003742c2de21ca6fc91c67469d6301ba8d721a110df5bc,tm_c3f689d481c6c8ad3c1fffa0
+SKEY,1,C,3,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f095b6b818d68828e0eed038,tamarin_prover_auth_signing,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing.spthy,1f84ffed0bfe826f9719fe8dff4f1cbaad868cd1f3c847f3b2d503b4b885669e,https://github.com/tamarin-prover/tamarin-prover,rule,93,"rule B_1_receive:
+  [ !Ltk(B, ltkB)
+  , !Pk(A, pkA)
+  , In(<m,sig>)
+  ]
+--[ Recv(B, m)
+  , Eq(verify(sig,m,pkA),true) 
+  , Authentic(A,m), Honest(B), Honest(A)
+  ]->
+  [ St_B_1(B, ltkB, pkA, A, m)
+  ]",6b1fc87862779dd020e54ec58efbd3db1559c98c1bd19594db2b8cb289640cc4,tm_1f84ffed0bfe826f9719fe8d
+SKEY,1,D,1,67828227860417367,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,ec140341abc7a90cc3ccdd17,wireguard_verified_dh,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/dh/model/dh.spthy,ffd5bdb629daaed8b1ceaf5ea75d93cdb5fd3ce1dcf5d1338527011aac1ed0c1,https://github.com/SoundVerification/wireguard,rule,49,"rule Bob_init: 
+     [ Fr(~rid), !Sk(B, skB), !Pubk(A, pk(skA)) ]
+     -->
+     [ Setup_Bob(~rid, B, A, skB, skA) ]",6d8d14d8f5e319f7f16a031bc50a5deecd225f8f3ad45c60b24dba55d4f9f3ee,tm_ffd5bdb629daaed8b1ceaf5e
+SKEY,1,D,2,67828227860417367,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f2cabc02527aef175bf32455,tamarin_prover_tpm_exclusive_secrets,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/features/auto-sources/tamarin-repo/related_work/TPM_DKRS_CSF11/TPM_Exclusive_Secrets-without-SL.spthy,b61561443ed78fecd21a5b4c352881b8a25b99c8516a3e93f8d2f8a0aea0c728,https://github.com/tamarin-prover/tamarin-prover,rule,57,"rule PCR_CertKey:
+    [ !AIK(aik)
+    , !KeyTable(x, sk)   
+    ]
+  --[ PCR_CertKey_Inst(x)
+    ]->
+    [ Out(sign{'certkey', x, pk(sk)}aik) ]",20d1e5187fddc2666dea561d4751886d5d2ed32c001b2d535bd6ac5f7d010b11,tm_b61561443ed78fecd21a5b4c
+SKEY,1,D,3,67828227860417367,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,847a3f1376be6be2e8e36692,tamarin_prover_tesla_scheme2_lossless,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/TESLA_Scheme2_lossless.spthy,3cae80e8e7c88c464e96aede63dbba9d3101d523766a7d9e089572227040668a,https://github.com/tamarin-prover/tamarin-prover,rule,74,"rule Sender1:
+  let msgOne = <mOne, MAC(kOne, mOne)>
+  in
+    [ Sender1( S, kZero ), NextKey( kZero, kOne ), Fr(mOne) ]
+  --[ Sent(S, msgOne) ]->
+    [ SenderN( S, kOne ), Out( msgOne ) ]",faf8cb00095bf46fbc287b31f02e521fb313a0f93265bb0991dd788e9251eb0e,tm_3cae80e8e7c88c464e96aede
+SKEY,2,B,1,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+SKEY,2,B,2,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+SKEY,2,B,3,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:0f7e35315b2d09fcac2ab67d:0:375,v2x_self_revocation_github_revocationcentralizedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/centralized-time/theory.spthy,6b94bfd3462fe8399a92168bfbfaed5d50dfeeb1027a6ed5dd2ceba97839c3e2,https://github.com/EricssonResearch/v2x-self-revocation,rule,68,"rule RA_advance_time:
+    [
+        !Time('RA', t)
+      , In(t) 
+
+    ]
+    --[ 
+        
+        OnlyOnce(<'advance_time', t>)
+        
+      , NewTime('RA', t + '1')
+    ]->
+    [
+        !Time('RA', t + '1')
+    ]",0ef3fb4d516c3c061aff974834eb4a155e0129722581c1d08295a6b48f18d88d,
+SKEY,2,C,1,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bcbc1b926335dbcb8dac7a27,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Register_pk:
+  [ Fr(~ltkX) ]
+  -->
+  [ !Ltk($X, ~ltkX)
+  , !Pk($X, pk(~ltkX))
+  , Out(pk(~ltkX)) 
+  ]",fc160de3d59b809c98e55f728575bae19a5bb3a1835126c3a959d1ef79398f7d,tm_f839f721162bfb92bbafed06
+SKEY,2,C,2,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3c42906aea8a1c7d380a19cd,wireguard_verified_statverif_gm_contract_signing,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/related_work/StatVerif_ARR_CSF11/StatVerif_GM_Contract_Signing.spthy,c3f689d481c6c8ad3c1fffa0ee903f57437f454632edbd96b379e15886cebd4b,https://github.com/SoundVerification/wireguard,rule,53,"rule Witness_Resolved:
+  let resolveC = sign(skT, <sign(sk1, ct), sign(sk2, ct)>)
+  in
+    [ In(resolveC), !TTP(skT) ] --[ ResolveCert(ct) ]-> []",af28e50cc8de9e8017003742c2de21ca6fc91c67469d6301ba8d721a110df5bc,tm_c3f689d481c6c8ad3c1fffa0
+SKEY,2,C,3,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f095b6b818d68828e0eed038,tamarin_prover_auth_signing,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing.spthy,1f84ffed0bfe826f9719fe8dff4f1cbaad868cd1f3c847f3b2d503b4b885669e,https://github.com/tamarin-prover/tamarin-prover,rule,93,"rule B_1_receive:
+  [ !Ltk(B, ltkB)
+  , !Pk(A, pkA)
+  , In(<m,sig>)
+  ]
+--[ Recv(B, m)
+  , Eq(verify(sig,m,pkA),true) 
+  , Authentic(A,m), Honest(B), Honest(A)
+  ]->
+  [ St_B_1(B, ltkB, pkA, A, m)
+  ]",6b1fc87862779dd020e54ec58efbd3db1559c98c1bd19594db2b8cb289640cc4,tm_1f84ffed0bfe826f9719fe8d
+SKEY,2,D,1,41932093288896152,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,47070eb09e68b23eddebee76,tamarin_prover_commitment_example,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf17/commitment-protocol.spthy,645f8fc3fb3988896a68d43b5d346544bae460b6f1fd5f046d0b37a1adf36bce,https://github.com/tamarin-prover/tamarin-prover,rule,40,"rule RegisterKey:
+    [ Fr(~ltkA) ]
+  --[ Key(~ltkA) ]->
+    [ !F_AgentKey(~ltkA), Out(pk(~ltkA)) ]",81108a3d29ede391a730afd724708e6d0d3bd116f81257d0b782fec63e2878ea,tm_645f8fc3fb3988896a68d43b
+SKEY,2,D,2,41932093288896152,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,8add1387bdb9e1122ee0c6ae,tamarin_prover_foo_vote_privacy,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/post17/foo_vote_privacy.spthy,55913d5f2480cfb6854cdb86f3a8629b8ce9aba0c715ce377bcb33e8537d9424,https://github.com/tamarin-prover/tamarin-prover,rule,54,"rule V_4:
+  let x = commit($vote,~r)
+  in
+    [ In(x), St_V_3(V, $vote, ~r) ]
+  --[ V_4( ) ]->
+    [ Out(~r) ]",c9aac8bfd439c79f9e1c249ce090cba80bac0d826f026223b6ef938ba1cebe45,tm_55913d5f2480cfb6854cdb86
+SKEY,2,D,3,41932093288896152,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,8e4a88955a00b8902cf1d025,wireguard_verified_scott,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/bilinear/Scott.spthy,13e39c5386a8a7be91eaee3cd3d3955ddb0d3b011e032d52f9bebcc29e162b76,https://github.com/SoundVerification/wireguard,rule,88,"rule Init_1:
+  let skA = pmult( ~s, hp($A) )
+      X   = em( skA, hp($B) )^~ex
+  in 
+  [ Fr( ~ex )
+  , !LTK( $A, skA )
+  ]
+  -->
+  [ Init( ~ex, $A, $B, X )
+  , Out( X )
+  ]",ff22bfae94f76efc6995dcb3b0059e1c792be7343f8d95b13e3dc3d93a68a6ff,tm_13e39c5386a8a7be91eaee3c
+SKEY,3,B,1,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+SKEY,3,B,2,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:1e055b93aa34992fd60e06f6:0:248,tamrl_case_studies_wireguard,wireless_pairing,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,35,"rule PSKKeyGen:
+    [ Fr(~psk) ]
+    --[PSKey(~psk)]->
+    [ !AgentPSK(~psk) ]",faae8f43531a3810750c029b38da3b55202b92ddd143988af4a958406c2e3c04,
+SKEY,3,B,3,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:0f7e35315b2d09fcac2ab67d:0:375,v2x_self_revocation_github_revocationcentralizedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/centralized-time/theory.spthy,6b94bfd3462fe8399a92168bfbfaed5d50dfeeb1027a6ed5dd2ceba97839c3e2,https://github.com/EricssonResearch/v2x-self-revocation,rule,68,"rule RA_advance_time:
+    [
+        !Time('RA', t)
+      , In(t) 
+
+    ]
+    --[ 
+        
+        OnlyOnce(<'advance_time', t>)
+        
+      , NewTime('RA', t + '1')
+    ]->
+    [
+        !Time('RA', t + '1')
+    ]",0ef3fb4d516c3c061aff974834eb4a155e0129722581c1d08295a6b48f18d88d,
+SKEY,3,C,1,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,bcbc1b926335dbcb8dac7a27,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Register_pk:
+  [ Fr(~ltkX) ]
+  -->
+  [ !Ltk($X, ~ltkX)
+  , !Pk($X, pk(~ltkX))
+  , Out(pk(~ltkX)) 
+  ]",fc160de3d59b809c98e55f728575bae19a5bb3a1835126c3a959d1ef79398f7d,tm_f839f721162bfb92bbafed06
+SKEY,3,C,2,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3c42906aea8a1c7d380a19cd,wireguard_verified_statverif_gm_contract_signing,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/related_work/StatVerif_ARR_CSF11/StatVerif_GM_Contract_Signing.spthy,c3f689d481c6c8ad3c1fffa0ee903f57437f454632edbd96b379e15886cebd4b,https://github.com/SoundVerification/wireguard,rule,53,"rule Witness_Resolved:
+  let resolveC = sign(skT, <sign(sk1, ct), sign(sk2, ct)>)
+  in
+    [ In(resolveC), !TTP(skT) ] --[ ResolveCert(ct) ]-> []",af28e50cc8de9e8017003742c2de21ca6fc91c67469d6301ba8d721a110df5bc,tm_c3f689d481c6c8ad3c1fffa0
+SKEY,3,C,3,,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,f095b6b818d68828e0eed038,tamarin_prover_auth_signing,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing.spthy,1f84ffed0bfe826f9719fe8dff4f1cbaad868cd1f3c847f3b2d503b4b885669e,https://github.com/tamarin-prover/tamarin-prover,rule,93,"rule B_1_receive:
+  [ !Ltk(B, ltkB)
+  , !Pk(A, pkA)
+  , In(<m,sig>)
+  ]
+--[ Recv(B, m)
+  , Eq(verify(sig,m,pkA),true) 
+  , Authentic(A,m), Honest(B), Honest(A)
+  ]->
+  [ St_B_1(B, ltkB, pkA, A, m)
+  ]",6b1fc87862779dd020e54ec58efbd3db1559c98c1bd19594db2b8cb289640cc4,tm_1f84ffed0bfe826f9719fe8d
+SKEY,3,D,1,45064113443169028,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,d7d01a49974193c908d0c4ff,tamarin_prover_crxor,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf18-xor/CRxor.spthy,a64f0b78bf648d5da6084d00a4e6af926fad17234a7ed2d7b7ec56b7e135f94b,https://github.com/tamarin-prover/tamarin-prover,rule,29,"rule initiator:
+  [ Fr(~na) ]
+--[ Challenge(~na) ]->
+  [ Out(~na), Initiated(~na) ]",0822d0829e0130375b4092c74de889dbd9552a4635b55d129da5e0ae329b3927,tm_a64f0b78bf648d5da6084d00
+SKEY,3,D,2,45064113443169028,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3b893d9da07229b56920fd05,tamarin_prover_dmnmessagetracingall1,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/accountability/csf21-acc-unbounded/mixnets/message-tracing/dmn-message-tracing-all-1.spthy,6f85110aa1d4e71156d2adf0ef3ac388402aea3223363670abf10b0cd0b17907,https://github.com/tamarin-prover/tamarin-prover,rule,119,"rule AInit:
+    [ Fr(~sid)
+    , Party($s1)
+    , Party($s2)
+    , Party($m1) ]
+  --[ Init(~sid)
+    , IsMixer(<~sid, $m1>, '0') ]->
+    [ Sender(<~sid, $s1>)
+    , Sender(<~sid, $s2>)
+    , PostCount(<~sid, $m1>, S(S('0')))
+    , !IMixer(<~sid, $m1>, '0')
+    , Out(~sid) ]",1ac03d90653c7f87eaaca070cd8fccfa25db0cc2ac1a7ecc48e08f53f163321e,tm_6f85110aa1d4e71156d2adf0
+SKEY,3,D,3,45064113443169028,412ea96dc8cc736f4d67034d749b8706d5e132288e1a5c25df8dbf1a8ce450a5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,fd73ffb498b54cd3ca9784ca,tamarin_prover_artificial,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/csf12/Artificial.spthy,32a86881f7ef7c419eb70df3b306b302d1d00b57d73493af2ea401bba25e1a71,https://github.com/tamarin-prover/tamarin-prover,rule,30,"rule Step1:
+  [ Fr(x), Fr(k) ] --> [ St(x, k), Out(senc(x,k)), Key(k) ]",fa6adb85703f65f71c2ab689359dcaf0630925dc6cf23f543c728a37e12d4678,tm_32a86881f7ef7c419eb70df3
+HIP,1,B,1,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+HIP,1,B,2,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:a9fd6ca1c3be7f492316dd46:0:592,wireguard_verified_um_one_pass_fix,vpn_secure_channel,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/dh/UM_one_pass_fix.spthy,0403cc8f335e0c5b6bcfd4d54d36831ad990b95def5346898c6aa0d916ef1f5e,https://github.com/SoundVerification/wireguard,rule,129,"rule R_Complete:
+  let pA  = 'g'^~ea                      
+                                         
+      sid = <$B, $A, X>                  
+                                         
+      k   = h(X^~eb, pA^~eb, $A, $B )
+  in
+  [ In( X )
+  , !Ltk( $B, ~eb )
+  , !Pk( $A, pA ) ]
+  --[ Activate(sid), Complete( sid, 'R', k ) ]-> 
+  [ R_Comp( sid )
+  , !SessionKey( sid, $B, k )
+  ]",d55be98ffa7193f8c3ad0557e41c2f9e4f3cc043c41b589956d7025f09ccc729,
+HIP,1,B,3,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:0f7e35315b2d09fcac2ab67d:0:375,v2x_self_revocation_github_revocationcentralizedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/centralized-time/theory.spthy,6b94bfd3462fe8399a92168bfbfaed5d50dfeeb1027a6ed5dd2ceba97839c3e2,https://github.com/EricssonResearch/v2x-self-revocation,rule,68,"rule RA_advance_time:
+    [
+        !Time('RA', t)
+      , In(t) 
+
+    ]
+    --[ 
+        
+        OnlyOnce(<'advance_time', t>)
+        
+      , NewTime('RA', t + '1')
+    ]->
+    [
+        !Time('RA', t + '1')
+    ]",0ef3fb4d516c3c061aff974834eb4a155e0129722581c1d08295a6b48f18d88d,
+HIP,1,C,1,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,e5dd6420eccaa2431a8c8ef6,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,90,"rule B_1_receive:
+  [ !Pk($A, pk(skA))
+  , In(aenc(<$A, na>,skA))
+  ]
+--[ Recv($B, <$A, na>)
+  , Authentic($A,<$A, na>), Honest($B), Honest($A)
+  ]->
+  [ St_B_1($B, pk(skA), $A, <$A, na>)
+  ]",b38b2ef888374d84442f698c702affe07c00148d354787350d6113b6147cb3e3,tm_f839f721162bfb92bbafed06
+HIP,1,C,2,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3c42906aea8a1c7d380a19cd,wireguard_verified_statverif_gm_contract_signing,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/related_work/StatVerif_ARR_CSF11/StatVerif_GM_Contract_Signing.spthy,c3f689d481c6c8ad3c1fffa0ee903f57437f454632edbd96b379e15886cebd4b,https://github.com/SoundVerification/wireguard,rule,53,"rule Witness_Resolved:
+  let resolveC = sign(skT, <sign(sk1, ct), sign(sk2, ct)>)
+  in
+    [ In(resolveC), !TTP(skT) ] --[ ResolveCert(ct) ]-> []",af28e50cc8de9e8017003742c2de21ca6fc91c67469d6301ba8d721a110df5bc,tm_c3f689d481c6c8ad3c1fffa0
+HIP,1,C,3,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,17c7a5f06abc3d367b95223b,diodon_refinement_dh,diodon_refinement,knowledge_base/protocol_census/sources/diodon-artifact/dh/model/protocol-model.spthy,6b02e853a0e736296cbc897cd6b06d49363b253374432a04caa54cf05325e04a,https://github.com/viperproject/diodon-artifact,rule,125,"rule Alice_recvMsg:
+  let
+    key = kdf2(Y^~x)
+    mIn = format2('2', senc(msgOut, key))
+  in
+     [ St_Alice_2(ridA, A, B, skA, skB, ~x, Y),
+       In(mIn) ]
+      --[ AliceRecvLoop(Y^~x),
+          AliceRecvTransMsg(msgOut, key) ]->
+     [ St_Alice_2(ridA, A, B, skA, skB, ~x, Y),
+       Out(msgOut) ]",3d6d84ed69adf6c35f3378ebf598d191e1db2c880ba756e29327d0ee766b3f17,tm_6b02e853a0e736296cbc897c
+HIP,1,D,1,9414185490660445,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,09853896db1a0a519e39910b,nonce_misuse_models_iso9798_2_6_979826_leak_always_0,nonce_misuse_models,knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/9798-2-6/979826_leak_always_0.spthy,45528aaa2249e5fc114174f9c91046d26fbe50df9660618e385d4c5877d1634c,https://github.com/ANSSI-FR/tamarin-parser,rule,36,"rule GenRandom0:
+	[
+		Fr(~RB0)
+	]
+	-->
+	[
+		Out(~RB0),
+		Random0(~RB0)
+	]",2722f64956cc5e89ef9f697910b4c922cde00792cbcabafdfdac523c4bde43c6,tm_45528aaa2249e5fc114174f9
+HIP,1,D,2,9414185490660445,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,a54ae0fb74fb08caa1778c86,tamarin_prover_tesla_scheme1,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/TESLA_Scheme1.spthy,bb3609183627b36800318f2cdeb0337036a9ce01ecf137f72f5aab3a6706594e,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Receiver0a:
+    [ Fr( ~nR ) ]
+  -->
+    [ Out( < $R, $S, ~nR > )
+    , Receiver0b( ~nR, $R, $S ) ]",84fdedc959d2193f4cb5a6d76769078613584f61c5407286aeb0abb5070ff3d3,tm_bb3609183627b36800318f2c
+HIP,1,D,3,9414185490660445,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,6795c45d986ab0b55b8b8177,wireguard_verified_sts_mac,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/csf12/STS_MAC.spthy,1c375a9a4cefe4501f091ddcda547b0e4984c9eec2d8fb0347529511d46e86ae,https://github.com/SoundVerification/wireguard,rule,167,"rule Resp_2:
+  let epkR = 'g'^~ekR
+      sigI = sign{ X, epkR }~ltkI
+      sigR = sign{ epkR, X }~ltkR
+      keymat = X^~ekR
+      key = KDF(keymat)
+  in
+    [ !Pk($I, pk(~ltkI))
+    , Resp_1( $I, $R, ~ltkR, ~ekR, X )
+    , In( <$I, $R, sigI, mac( keymat, sigI ) >)
+    ]
+  --[ AcceptedR(~ekR,$I,$R,X,epkR, key ) ]->
+    [ !SessionKey(~ekR,$I,$R, key) ]",b156fec6c0040ccea7f0fbc5426958cd2d52cd8c40d3886442ff3dc9a0ce2847,tm_1c375a9a4cefe4501f091ddc
+HIP,2,B,1,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+HIP,2,B,2,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:a9fd6ca1c3be7f492316dd46:0:592,wireguard_verified_um_one_pass_fix,vpn_secure_channel,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/dh/UM_one_pass_fix.spthy,0403cc8f335e0c5b6bcfd4d54d36831ad990b95def5346898c6aa0d916ef1f5e,https://github.com/SoundVerification/wireguard,rule,129,"rule R_Complete:
+  let pA  = 'g'^~ea                      
+                                         
+      sid = <$B, $A, X>                  
+                                         
+      k   = h(X^~eb, pA^~eb, $A, $B )
+  in
+  [ In( X )
+  , !Ltk( $B, ~eb )
+  , !Pk( $A, pA ) ]
+  --[ Activate(sid), Complete( sid, 'R', k ) ]-> 
+  [ R_Comp( sid )
+  , !SessionKey( sid, $B, k )
+  ]",d55be98ffa7193f8c3ad0557e41c2f9e4f3cc043c41b589956d7025f09ccc729,
+HIP,2,B,3,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:0f7e35315b2d09fcac2ab67d:0:375,v2x_self_revocation_github_revocationcentralizedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/centralized-time/theory.spthy,6b94bfd3462fe8399a92168bfbfaed5d50dfeeb1027a6ed5dd2ceba97839c3e2,https://github.com/EricssonResearch/v2x-self-revocation,rule,68,"rule RA_advance_time:
+    [
+        !Time('RA', t)
+      , In(t) 
+
+    ]
+    --[ 
+        
+        OnlyOnce(<'advance_time', t>)
+        
+      , NewTime('RA', t + '1')
+    ]->
+    [
+        !Time('RA', t + '1')
+    ]",0ef3fb4d516c3c061aff974834eb4a155e0129722581c1d08295a6b48f18d88d,
+HIP,2,C,1,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,e5dd6420eccaa2431a8c8ef6,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,90,"rule B_1_receive:
+  [ !Pk($A, pk(skA))
+  , In(aenc(<$A, na>,skA))
+  ]
+--[ Recv($B, <$A, na>)
+  , Authentic($A,<$A, na>), Honest($B), Honest($A)
+  ]->
+  [ St_B_1($B, pk(skA), $A, <$A, na>)
+  ]",b38b2ef888374d84442f698c702affe07c00148d354787350d6113b6147cb3e3,tm_f839f721162bfb92bbafed06
+HIP,2,C,2,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3c42906aea8a1c7d380a19cd,wireguard_verified_statverif_gm_contract_signing,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/related_work/StatVerif_ARR_CSF11/StatVerif_GM_Contract_Signing.spthy,c3f689d481c6c8ad3c1fffa0ee903f57437f454632edbd96b379e15886cebd4b,https://github.com/SoundVerification/wireguard,rule,53,"rule Witness_Resolved:
+  let resolveC = sign(skT, <sign(sk1, ct), sign(sk2, ct)>)
+  in
+    [ In(resolveC), !TTP(skT) ] --[ ResolveCert(ct) ]-> []",af28e50cc8de9e8017003742c2de21ca6fc91c67469d6301ba8d721a110df5bc,tm_c3f689d481c6c8ad3c1fffa0
+HIP,2,C,3,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,17c7a5f06abc3d367b95223b,diodon_refinement_dh,diodon_refinement,knowledge_base/protocol_census/sources/diodon-artifact/dh/model/protocol-model.spthy,6b02e853a0e736296cbc897cd6b06d49363b253374432a04caa54cf05325e04a,https://github.com/viperproject/diodon-artifact,rule,125,"rule Alice_recvMsg:
+  let
+    key = kdf2(Y^~x)
+    mIn = format2('2', senc(msgOut, key))
+  in
+     [ St_Alice_2(ridA, A, B, skA, skB, ~x, Y),
+       In(mIn) ]
+      --[ AliceRecvLoop(Y^~x),
+          AliceRecvTransMsg(msgOut, key) ]->
+     [ St_Alice_2(ridA, A, B, skA, skB, ~x, Y),
+       Out(msgOut) ]",3d6d84ed69adf6c35f3378ebf598d191e1db2c880ba756e29327d0ee766b3f17,tm_6b02e853a0e736296cbc897c
+HIP,2,D,1,19729392466805606,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,33c10622ecd80bba78783fe0,nonce_misuse_models_lorawan10_lorawan_10_reuse_always_0,nonce_misuse_models,knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/lorawan_10/lorawan_10_reuse_always_0.spthy,e7300029a328b304c42eef84d88d6714e48c416af90adcbfa339845c647d7832,https://github.com/ANSSI-FR/tamarin-parser,rule,173,"rule DeviceSendJoinRequest:
+	let
+		m = mac(~appkey, < 'JoinRequest', ~deveui, ~joineui, ~devnonce >)
+	in
+	[
+		!DeviceReady(~deveui, ~joineui, ~appkey),
+		!Random0(~devnonce)
+	]
+	--[
+		SendJoinRequest(~deveui, ~joineui, ~appkey, ~devnonce),
+		DevStarted(~deveui, ~joineui, ~appkey, ~devnonce)
+	]->
+	[
+		Out(< 'JoinRequest', ~deveui, ~joineui, ~devnonce, m >),
+		DeviceSendJoinRequest(~deveui, ~joineui, ~devnonce, ~appkey)
+	]",bdc14c6d8854644ce8db8753a881a1eed6e3d8a5e21b96547af07c516ae6dfbb,tm_e7300029a328b304c42eef84
+HIP,2,D,2,19729392466805606,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,8f85f4d82710063600089ada,tamarin_prover_wireguard,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/wireguard/wireguard.spthy,2ad04d3be90a89cabcd01cd4170c9e97cebfa4f4fac210c9856f3bd5f57f2034,https://github.com/tamarin-prover/tamarin-prover,rule,38,"rule AgentKeyGen:
+    [ Fr(~ltk) ]
+    --[DHKey(~ltk)]->
+    [!F_AgentKey(~ltk), Out('g'^~ltk)]",6ef466ac86fcbe56f8c1fffaa666fb9d598a6c082898d7de04452d996733f1e6,tm_2ad04d3be90a89cabcd01cd4
+HIP,2,D,3,19729392466805606,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,db50a238913eb16bb777e781,tamarin_prover_userdataleak,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/userdata-leak.spthy,27acbc26263b97f1576fa9b0cc9979c9582471a8b2648bdfdb5f2ee37375b083,https://github.com/tamarin-prover/tamarin-prover,rule,47,"rule RegisterManager:
+    [ In($x) ]
+  --[ IsManager($x)
+    , _restrict( not Ex #i. IsEmployee($x)@i ) ]->
+    [ !Manager($x) ]",879c312cb84c6dae2ac53f18b90a0d7d4a72441c9955819a8ec620a8d88995f4,tm_27acbc26263b97f1576fa9b0
+HIP,3,B,1,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:886e3e330e48f27083c72285:0:1137,tamarin_prover_typing_and_destructors,symmetric_key_protocol,knowledge_base/protocol_census/sources/tamarin-prover-official/examples/loops/Typing_and_Destructors.spthy,0041da6db27dfee3226038f0567e9aa16024c1c7d032cbf02ae09ebce25d3dfd,https://github.com/tamarin-prover/tamarin-prover,rule,83,"rule Responder:
+  
+  
+  
+  
+  
+  
+  
+  let body = sdec{msg}key
+      sec  = fst(body)
+      pub  = snd(body)
+  in
+    [ !Key(key), In( msg )
+    ]
+  --[ In_Responder(msg, pub)
+    , Secret(sec, key)
+    
+    
+    , NoFailureTerm(pub)
+    ]->
+    [ Out( pub ) ]",42f3c537da14250b5559b7ac56385f94454a5438841ff25d74b984a20feecb87,
+HIP,3,B,2,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:a9fd6ca1c3be7f492316dd46:0:592,wireguard_verified_um_one_pass_fix,vpn_secure_channel,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/ake/dh/UM_one_pass_fix.spthy,0403cc8f335e0c5b6bcfd4d54d36831ad990b95def5346898c6aa0d916ef1f5e,https://github.com/SoundVerification/wireguard,rule,129,"rule R_Complete:
+  let pA  = 'g'^~ea                      
+                                         
+      sid = <$B, $A, X>                  
+                                         
+      k   = h(X^~eb, pA^~eb, $A, $B )
+  in
+  [ In( X )
+  , !Ltk( $B, ~eb )
+  , !Pk( $A, pA ) ]
+  --[ Activate(sid), Complete( sid, 'R', k ) ]-> 
+  [ R_Comp( sid )
+  , !SessionKey( sid, $B, k )
+  ]",d55be98ffa7193f8c3ad0557e41c2f9e4f3cc043c41b589956d7025f09ccc729,
+HIP,3,B,3,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,public-reference:0f7e35315b2d09fcac2ab67d:0:375,v2x_self_revocation_github_revocationcentralizedtime,vehicular_credential_management,knowledge_base/protocol_census/sources/v2x-self-revocation/proofs/centralized-time/theory.spthy,6b94bfd3462fe8399a92168bfbfaed5d50dfeeb1027a6ed5dd2ceba97839c3e2,https://github.com/EricssonResearch/v2x-self-revocation,rule,68,"rule RA_advance_time:
+    [
+        !Time('RA', t)
+      , In(t) 
+
+    ]
+    --[ 
+        
+        OnlyOnce(<'advance_time', t>)
+        
+      , NewTime('RA', t + '1')
+    ]->
+    [
+        !Time('RA', t + '1')
+    ]",0ef3fb4d516c3c061aff974834eb4a155e0129722581c1d08295a6b48f18d88d,
+HIP,3,C,1,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,e5dd6420eccaa2431a8c8ef6,tamarin_prover_auth_signing_simple,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/auth-signing-simple.spthy,f839f721162bfb92bbafed0699a808eaa13a55d6044df1ea7fa688a5dbf74cbf,https://github.com/tamarin-prover/tamarin-prover,rule,90,"rule B_1_receive:
+  [ !Pk($A, pk(skA))
+  , In(aenc(<$A, na>,skA))
+  ]
+--[ Recv($B, <$A, na>)
+  , Authentic($A,<$A, na>), Honest($B), Honest($A)
+  ]->
+  [ St_B_1($B, pk(skA), $A, <$A, na>)
+  ]",b38b2ef888374d84442f698c702affe07c00148d354787350d6113b6147cb3e3,tm_f839f721162bfb92bbafed06
+HIP,3,C,2,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,3c42906aea8a1c7d380a19cd,wireguard_verified_statverif_gm_contract_signing,wireguard_verified,knowledge_base/protocol_census/sources/soundverification-wireguard/specification-generator/src/examples/related_work/StatVerif_ARR_CSF11/StatVerif_GM_Contract_Signing.spthy,c3f689d481c6c8ad3c1fffa0ee903f57437f454632edbd96b379e15886cebd4b,https://github.com/SoundVerification/wireguard,rule,53,"rule Witness_Resolved:
+  let resolveC = sign(skT, <sign(sk1, ct), sign(sk2, ct)>)
+  in
+    [ In(resolveC), !TTP(skT) ] --[ ResolveCert(ct) ]-> []",af28e50cc8de9e8017003742c2de21ca6fc91c67469d6301ba8d721a110df5bc,tm_c3f689d481c6c8ad3c1fffa0
+HIP,3,C,3,,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,17c7a5f06abc3d367b95223b,diodon_refinement_dh,diodon_refinement,knowledge_base/protocol_census/sources/diodon-artifact/dh/model/protocol-model.spthy,6b02e853a0e736296cbc897cd6b06d49363b253374432a04caa54cf05325e04a,https://github.com/viperproject/diodon-artifact,rule,125,"rule Alice_recvMsg:
+  let
+    key = kdf2(Y^~x)
+    mIn = format2('2', senc(msgOut, key))
+  in
+     [ St_Alice_2(ridA, A, B, skA, skB, ~x, Y),
+       In(mIn) ]
+      --[ AliceRecvLoop(Y^~x),
+          AliceRecvTransMsg(msgOut, key) ]->
+     [ St_Alice_2(ridA, A, B, skA, skB, ~x, Y),
+       Out(msgOut) ]",3d6d84ed69adf6c35f3378ebf598d191e1db2c880ba756e29327d0ee766b3f17,tm_6b02e853a0e736296cbc897c
+HIP,3,D,1,65953111887607524,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,0d754c3b10ad4cbff5b86639,tamarin_prover_secrecy_template,tamarin_prover,knowledge_base/protocol_census/sources/tamarin-prover-official/manual/code/secrecy-asymm-large.spthy,7d423b0d3048e0903488892f80d23e90fedbae4c93be3e6810d511c1a5c9abd4,https://github.com/tamarin-prover/tamarin-prover,rule,49,"rule Register_pk:
+  [ Fr(~ltkA) ]
+  -->
+  [ !Ltk($A, ~ltkA)
+  , !Pk($A, pk(~ltkA))
+  , Out(pk(~ltkA)) 
+  ]",31e96ac4dc473e36e969efd0063ade5528ccbe12543f4a28e840d7358ea23ccd,tm_7d423b0d3048e0903488892f
+HIP,3,D,2,65953111887607524,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,5b67308de46af5ce3fdaaf18,tamrl_case_studies_wireguard,tamrl_case_studies,knowledge_base/protocol_census/sources/tamrl/eval/wireguard/base_c/wireguard.spthy,03a4c5459ad19fa1d9d41e1bb56eb2b8bcf71720af8c64ee4dad1a599e374e0e,https://github.com/MatCos/TamRL,rule,169,"rule R_ConfirmedTransportMessage:
+    let mtr = <'4', sid, data> in
+    [ State(~id,<'transport_unconfirmed',sidR,pekI,pekR,cr>)
+    , SolveResp(~id, ~psk, <'transport_unconfirmed', sidR, pekI, pekR, cr>)
+    , !StateInvariants(~id,~psk,~ltkR,pkI,sisr)
+    , In(mtr)
+    ]--[
+      RConfirm(<pkI, 'g'^~ltkR, pekI, pekR, ~psk, cr>)
+      
+      
+    , Eq(verify(data, '0', cr), true)
+    ]->
+    [ State(~id,<'transport',sidR,cr>) ]",705122d9a3a11d0101c667423691830a769e6b840d46e6faad51b7e62f306459,tm_03a4c5459ad19fa1d9d41e1b
+HIP,3,D,3,65953111887607524,0ec342b21aa05e6b43bd8c287c14c7fdfac299bdf1b6be5200ee6922c9eb00e5,4ca92216bb1812c38da39cd08aa752e1c6b82617cf35995143dad08a299d4652,2238599d13854ea3eacb115e,nonce_misuse_models_wpa3_wpa3_basic,nonce_misuse_models,knowledge_base/protocol_census/sources/anssi-tamarin-parser/study/models/nonces_and_keys/wpa3/wpa3_basic.spthy,4780bf8aa16df1fa9558b00ce99b6db252fc5081187b0b74d6af84ca381a760c,https://github.com/ANSSI-FR/tamarin-parser,rule,74,"rule AttDerivePubKey:
+	let
+		pe = hpe($AP, $Client, psk)
+	in
+	[
+		!PskUsed(psk),
+		In(pe),
+		In(inv(pe^~m)),
+		In(add(~m, ~s))
+	]
+	-->
+	[
+		Out(pe^~s)
+	]",abd05e72118fea5f149ae1a48a49d2efbf21d4e99bdfaca13cd09bb7daa2076a,tm_4780bf8aa16df1fa9558b00c

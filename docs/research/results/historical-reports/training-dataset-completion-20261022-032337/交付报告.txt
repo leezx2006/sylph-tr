@@ -1,0 +1,36 @@
+新增63条完整开发探索候选；修复独立接收发现的真实缺口
+
+实际交付
+curated-iso-policies-v1/exploratory-candidates.jsonl为本轮63条；curation_index.jsonl为当前561核对的正式候选索引。保留producer557旧索引及snapshot-rebinding.json，原70条的输入/输出消息未被替换。
+63条是同一完整三消息/四角色步骤开发协议的显式比较策略：六个方向、nonce和身份检查的非空省略集合。每例先明确作者需求再生成代码；不是允许编译器删除冻结输入的比较。消息、两nonce池、动态身份关联、线性状态、解密/验密条件、9个观察和5个待验证目标保留。
+对每个实际目标的全部Eq条件做8个明确局部赋值核对，总504例、63个不同接受向量。正确字段均局部接受，只有明确省略相应比较的策略接受该错误字段。这说明当前局部guard关系不同，不证明全局协议非等价、这些输入的可达性或真实攻击。63条不算63个独立来源/协议家族，不抵扣完整原协议500配额；formal/strict新增0。
+每条有英文说明、v3需求、global/role计划、实际编译模型、独立整规则/公式检查、原5目标表达映射、真实RAG、tokenizer计数、局部见证及来源摘要。来源为compiler_reference，不冒充模型输出；人工审核false，作者开发规格不冒充已确认用户需求。
+冻结baseline v33的9061条索引参与代码结构去重，独立检查63向量唯一。lora另在升级plan-alpha契约，接收尚待其完成；不因为代码摘要不同就宣称已经完成所有协议级近重复审查。
+
+接收缺口及修复
+1. 父557把合法空前提关联身份产生器的两个public参数当unbound，surface-prechange.log实际复现。新verification/declared_surface_inputs.py从实际闭合DSL、Agent来源/类型、角色、allocated symbols和精确空前提/空事件/唯一Out元组独立确认，仅授权这一规则中的两个具体符号。未知$Ghost、其他规则借用、错origin/type/tuple/allocated符号、重算DSL哈希仍拒绝。通用未知来源审计保留，没有把所有public变量放行。
+2. 处理第一项后确认显式公有function/0也被旧词法审计当变量。仅独立验证DSL公共nullary元数据与实际functions/0、无额外方程和局部影射后当常量；其他未绑定项保持拒绝。这仍是自定义有限表面审计，非官方Tamarin parser结果。
+3. 扩大回归真实发现父快照旧入口的semantic_relations=None会触发扩展.get崩溃。已在父557独立复现。修复所有相关缺失feature查找，把缺失关系当未声明能力；显式签名绑定/possession请求仍需要实际记录，不能从空关系授予权限。保持None作为缺失源关系的语义，不凭此授予源确认/严格接受。
+4. 实际检查器TCB闭包还要求父冻结快照没有的3个tools/environment包装文件，已从当前工作区按SHA复制/绑定，不执行。最终私有运行时561文件，manifest 89c3bbd3b0bf0bf60f23b0c41233dd2ec3ff30ec3c283001084f6a906ab6d088，runtime-source-delta.json列出9个修改/新增源码及3个资源文件。原预计558的称呼作废，以561及摘要为准；与peer SSM556独立，不混用。
+5. 70份旧/新候选在561真实重编译后，目标字节、完整projection JSON和host wire全一致；源审计全部通过。随后禁止生成/展开/初始化入口，再次独立回放通过。资格变化只来自新完成的具体静态检查，不转移原生证明资格。旧557工件和7条原候选完全保留。
+
+真实验证与成本
+- 当前注册入口724通过，99.74秒；新增比较/接收测试及原有正式私有分组、通用surface/association/Verified-state测试全部实际执行，不继承历史通过数。
+- 早期135项定向/相关回归通过；source审计首轮31通过。第一次扩大回归708通过/6失败，发现旧None问题；下一次定向33通过/14失败，进一步发现possession None及TCB文件缺项；修复后47项定向通过，最终724全部通过。失败日志保留，没有删断言/skip/xfail。
+- 28份真实篡改compiled envelope与相应spthy已在surface-negatives落盘，并由真实checker全部拒绝；不是28次独立协议实验。
+- 候选收集57.032秒；在固定561上从零再做63次实际检索/编译/检查/tokenizer，57.5357秒，63个目标及完整训练record字节一致。第二次仅为干净复现，新增训练样本数0。当前总实际RAG准备126次，数据行仍63；无加速或泛化宣称。
+- 每份8个原子参考，最长完整序列13027，答案4128到4191；显式输出预算5120、上下文16384，无需求/计划/代码截断。公开目录未配置，只有atomic_only，不加载旧库；14隔离SHA核对无命中，参考中无公开协议/隐藏答案单元。
+- 当前统一指针捕获为artifacts/training-curated-merged-20261022-v33，9061条，尚不能把这63条或待接收7条加入总数。指针仅lora维护；本轮未修改。
+
+保持与未完成
+公共src451文件、封存父目录、现有Adapter及11个loss摘要未变。公共Core/API/Search未重跑；本报告不声称公共源已采用私有561。无前端变更。
+真实模型0、训练0、Lean0、真实Tamarin0、服务器操作0、上传0、大型下载0。TCB closure成功不是执行工具或核验Lean证明。
+完整原始MSR与当前guarded-destructor模型的源/目标行为覆盖、fresh/data-sort不变式、事件别名轨迹连接及真实执行/安全验证仍未完成，所有strict blocker保留。原协议12族仍各缺其尚未取得资格的500条，不能将开发训练行作为完整原模型配额。
+下一步先完成peer独立接收及plan-alpha v2核对，再推进原始源模型映射和其他完整家族缺口。目标24×500=12000未完成，不启动训练。
+
+复现命令（D:\sylph-tr）
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-032337/verify_delivery.py
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-032337/verify_sealed.py
+& artifacts/training-dataset-completion-20261022-032337/run_private_regression.ps1 -OutputDirectory D:\sylph-tr\.local\regression-runs\NEW-ISO-POLICY
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-032337/surface_repro.py --source artifacts/training-dataset-completion-20261022-025938/frozen-runtime/src --expect-rejected
+写入型脚本使用新输出目录：collect_policies.py --output NEW_ABSOLUTE_DIRECTORY；rebind_surface.py --output NEW_DIRECTORY；materialize_surface_negatives.py --output NEW_DIRECTORY。TCB日志和原始失败/成功记录均位于本目录。不要向封存目录写入。

@@ -1,0 +1,32 @@
+原 ISO nonce 对唯一性：显式输入、实际公式和保持性检查
+
+本轮新增完整原协议训练配对0、探索训练行0、严格合格0；完成1个完整开发主体组合候选。
+统一实际索引artifacts/training-curated-merged-20261022-v32=9051条探索行，未更改合并指针。相关开发行4231；我方12族完整原协议仍各缺500，合计6000。目标未完成，不启动训练。
+
+修改与前后证据：
+1. 私有root-nonce-uniqueness555，runtime manifest 9814f54fc34c06e41e256a7b5ffbfc7dc9e4996430d6bb60bba326f28cb290ac，改/增9个源码文件。父554完整工件未改，公共src451文件前后一致，Adapter与已有loss摘要一致。
+2. 父554拒绝相同新字段输入（pre-change-repro.log）。新显式sylph-tr.injective-uniqueness/1.0声明unique_commit_refs；源/环境/独立源上下文保持相同元数据，不能丢失、单边改写、从变量名推断或缺省回退。
+3. 保留完整running/commit身份和数据匹配，另外单独声明重复接受的唯一性字段。原ISO的RA/RB固定，重复事件中的其他身份参数重新量化。没有修改消息、状态、密钥、攻击者、动作计划或实际10条规则，最后的专门回归逐规则核对主体相同。
+4. 源当前版本、字段存在/类型、真实commit参数、源事件顺序和元数据闭包均校验。全局固定常量、局部证据能力、未知字段/版本、重复/空键、仅在running存在的别名、非单射目标等均拒绝。normalized public表示全局固定值/可获得性标记，不是机密性标签；元数据既不授予fresh，也不授予拥有者或认证能力。
+5. DSL同时保存源引用及unique_parameters，反查真实emitted commit字段、共享逻辑参数、类型与位置；不能靠改逻辑参数名换掉实际约束。直接编译需实验开关，profile.injective_uniqueness及对应concrete_refinement_unproved保留。
+6. 支持Verified及comparison-acceptance两条现有入口。原比较guard和原profile.comparison_acceptance仍有效；不增加虚构的已有blocker名称。
+7. 显式完整参数键产生与旧模型逐字相同的代码，但需求/投影身份不同，不能仅凭model SHA继承旧证据。单参数键也有独立回归，未将实现限定为两个例句或固定RA/RB字符串。
+8. 实际模型全部10规则、局部构造、事实/条件和6公式由独立源操作解释器核对，禁用生成/展开入口后回放通过。36份真实错误目标全部拒绝，含旧28项主体错误及8项唯一性/完整身份见证错误。
+9. 原始f66f248d…五个目标完整保留。在明确事件映射下，实际四项认证目标的完整alpha AST均匹配原表达，包括原先不等价的两个nonce对单射目标。第五项原功能性目标仍未表达，原始9个审计事件和整段源轨迹连接仍待完成；不宣称完整ISO、官方Tamarin安全或完整refinement。
+10. 四组有限公式观察区分单接受、跨身份相同nonce对、同身份重放和不同nonce对。新公式与原表达一致，旧默认公式会接受跨身份相同nonce对。这里只核对有限事件上的逻辑，没有证明这些事件在原协议可达，也不是原生攻击轨迹。
+11. 实际原子RAG准备1次，8个允许的原子操作参考；公开目录缺失时未加载旧库。宿主绑定/提示/实际Qwen tokenizer核对，完整序列11551、答案3518，满足16384/4096，未截断。未运行模型、训练、真实Tamarin、Lean、服务器、上传、下载或系统迁移。
+
+实际测试：
+- targeted-attempt1：45通过；新增组合与目标变异回归后attempt2有2失败、46通过（新测试误用了不存在的concrete blocker名称；变异脚本未容纳公式正文外括号），原日志保留。
+- 修正为真实原比较profile回归和保持括号的真实目标变异，不删除安全断言；attempt3定向48通过，8.17秒。再补主体不变及同代码不同来源身份断言，最终正式私有入口共468通过（父419+新49），51.55秒。
+- 所有Sylph导入绑定本555。verify_delivery.py只读复核通过；工件哈希只证明字节身份，不授予形式证明资格。
+- 新训练文件0，确认状态仍未确认，人工审核false，不将测试替身或当前Python检查称为真实工具结果。
+
+精确复现（仓库根目录）：
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-024347/verify_sealed.py
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-024347/verify_delivery.py
+& artifacts/training-dataset-completion-20261022-024347/run_private_regression.ps1 -OutputDirectory D:\sylph-tr\.local\regression-runs\NEW-UNIQUENESS
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-024347/minimal_repro.py --source artifacts/training-dataset-completion-20261022-021849/frozen-runtime/src --expect-rejected
+写入型脚本必须使用新输出目录：probe_uniqueness.py --output NEW；check_current.py --output NEW；prepare_rag_input.py --output NEW。
+
+下一步明确为原始9个观察事件、第五项独立参数功能性目标、原始MSR与实际目标的完整映射。仍有未证明研究义务，全部继续阻断。历史测试、工具记录和已有数据未被改写。

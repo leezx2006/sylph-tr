@@ -1,0 +1,712 @@
+[
+  {
+    "protocol": "CCITT_X509_1",
+    "original_status": "extraction_invalid",
+    "original_sha256": "43222876ef5edd3fa9ca434294caecb3c76d511dc5dca543b1570c9576a2af04",
+    "status": "needs_outline_confirmation",
+    "ready_to_resolve": true,
+    "accepted": false,
+    "changes": 5,
+    "remaining": [],
+    "blocking": {
+      "review.model_question": 24,
+      "review.unresolved_choice": 5,
+      "requirement_plan.value_initialization_unknown": 6,
+      "review.needs_clarification": 33
+    }
+  },
+  {
+    "protocol": "Denning_Sacco",
+    "original_status": "extraction_invalid",
+    "original_sha256": "6d159bcf830e15fa55afd329a16e494af0875cd733bbfe529f2fe1da5155b8b8",
+    "status": "needs_outline_confirmation",
+    "ready_to_resolve": true,
+    "accepted": false,
+    "changes": 5,
+    "remaining": [],
+    "blocking": {
+      "review.model_question": 12,
+      "requirement_plan.value_initialization_unknown": 2,
+      "review.needs_clarification": 28
+    }
+  },
+  {
+    "protocol": "EDHOC",
+    "original_status": "provider_error",
+    "original_sha256": "5c0d870b33efc6ca7e40f931b027911a2235cc805709ba9a297f37300dd87bc2",
+    "status": "extraction_invalid",
+    "ready_to_resolve": false,
+    "accepted": false,
+    "changes": 2,
+    "remaining": [
+      {
+        "code": "review.question_scope_invalid",
+        "target": "authentications/ResponderAuthentication/kind",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "authentications/InitiatorAuthentication/kind",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "authentications/OuterCiphertext_3",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "shared_keys/K_2m/derivation_ref",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "dh_exchanges/EphemeralECDH/session_key_ref",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "messages/message_2/fields",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "messages/message_1/fields",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "transcripts/data_2/components",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "behavior_constraints/InitiatorAfterMessage3/verified_refs",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "states/InitiatorProtocolState/lifecycle",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "messages/ErrorAfterMessage1/sender",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "messages/ErrorAfterMessage2/sender",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "behavior_constraints/RejectAfterMessage1",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "messages/ErrorAfterMessage1/fields",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "security_intents/InitiatorImplicitKeyAuthentication/kind",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "security_intents/ResponderExplicitKeyConfirmation/kind",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "security_intents/InitiatorImplicitKeyAuthentication/session_ref",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "requirement_plan.transcript",
+        "target": "transcripts/Protected_R/components",
+        "detail": "requirement_plan.transcript at transcripts/Protected_R/components: transcript must bind at least two unique components"
+      },
+      {
+        "code": "requirement_plan.transcript",
+        "target": "transcripts/data_3/components",
+        "detail": "requirement_plan.transcript at transcripts/data_3/components: transcript must bind at least two unique components"
+      },
+      {
+        "code": "requirement_plan.transcript",
+        "target": "transcripts/Protected_I/components",
+        "detail": "requirement_plan.transcript at transcripts/Protected_I/components: transcript must bind at least two unique components"
+      },
+      {
+        "code": "requirement_plan.message_fields",
+        "target": "messages/ErrorAfterMessage1/fields",
+        "detail": "requirement_plan.message_fields at messages/ErrorAfterMessage1/fields: fields must be nonempty and unique"
+      },
+      {
+        "code": "requirement_plan.message_fields",
+        "target": "messages/ErrorAfterMessage2/fields",
+        "detail": "requirement_plan.message_fields at messages/ErrorAfterMessage2/fields: fields must be nonempty and unique"
+      },
+      {
+        "code": "requirement_plan.message_fields",
+        "target": "messages/ErrorAfterMessage3/fields",
+        "detail": "requirement_plan.message_fields at messages/ErrorAfterMessage3/fields: fields must be nonempty and unique"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/RejectAfterMessage1",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/RejectAfterMessage1: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/RejectAfterMessage2",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/RejectAfterMessage2: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/RejectOuterMessage3",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/RejectOuterMessage3: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/RejectInitiatorAuthentication",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/RejectInitiatorAuthentication: verification-failure branches are outside the finite executable subset"
+      }
+    ],
+    "blocking": {
+      "review.source_evidence_insufficient": 4,
+      "review.question_scope_invalid": 17,
+      "review.model_question": 8,
+      "review.unresolved_choice": 2,
+      "requirement_plan.value_initialization_unknown": 12,
+      "requirement_plan.transcript": 3,
+      "requirement_plan.message_fields": 3,
+      "requirement_plan.semantics_unsupported": 4,
+      "review.needs_clarification": 105
+    }
+  },
+  {
+    "protocol": "Example",
+    "original_status": "unsupported_semantics",
+    "original_sha256": "3b64ea1b90ea716620a2c1b4e7ff37bc3d974b5ad16bd148ab216217988865f7",
+    "status": "unsupported_semantics",
+    "ready_to_resolve": false,
+    "accepted": false,
+    "changes": 0,
+    "remaining": [
+      {
+        "code": "review.fresh_symmetric_key_unsupported",
+        "target": "base_values/k/kind",
+        "detail": "The source explicitly creates a fresh symmetric key. This executable contract has no fresh transported-key constructor; preserve the key declaration and do not relabel it as a nonce or payload."
+      }
+    ],
+    "blocking": {
+      "review.fresh_symmetric_key_unsupported": 1,
+      "review.model_question": 3,
+      "review.needs_clarification": 11
+    }
+  },
+  {
+    "protocol": "Kao_Chow_v1",
+    "original_status": "extraction_invalid",
+    "original_sha256": "957d994541453ee6f84daa02783902092928d39a781672d275dc1d5d5e47e331",
+    "status": "needs_outline_confirmation",
+    "ready_to_resolve": true,
+    "accepted": false,
+    "changes": 7,
+    "remaining": [],
+    "blocking": {
+      "review.model_question": 33,
+      "review.unresolved_choice": 1,
+      "requirement_plan.value_initialization_unknown": 2,
+      "review.needs_clarification": 35
+    }
+  },
+  {
+    "protocol": "KEMTLS",
+    "original_status": "provider_error",
+    "original_sha256": "9fb2ee9f21239b53460043914994a991a9478f065211d7d69b5457e54550eeb4",
+    "status": "extraction_invalid",
+    "ready_to_resolve": false,
+    "accepted": false,
+    "changes": 13,
+    "remaining": [
+      {
+        "code": "review.address_unknown",
+        "target": "issues/26/target",
+        "detail": "extraction_invalid: target 'behavior_constraints/HelloRetryRequestOccurrence/guard_id' does not exist in this draft"
+      },
+      {
+        "code": "review.address_unknown",
+        "target": "issues/27/target",
+        "detail": "extraction_invalid: target 'behavior_constraints/RetryClientHelloOccurrence/guard_id' does not exist in this draft"
+      },
+      {
+        "code": "review.address_unknown",
+        "target": "issues/28/target",
+        "detail": "extraction_invalid: target 'behavior_constraints/ServerHelloOccurrence/guard_id' does not exist in this draft"
+      },
+      {
+        "code": "review.address_unknown",
+        "target": "issues/49/target",
+        "detail": "extraction_invalid: target 'behavior_constraints/ClientAcceptServer/state_access' does not exist in this draft"
+      },
+      {
+        "code": "review.address_unknown",
+        "target": "issues/50/target",
+        "detail": "extraction_invalid: target 'behavior_constraints/ClientAcceptServer/state_id' does not exist in this draft"
+      },
+      {
+        "code": "review.address_unknown",
+        "target": "issues/54/target",
+        "detail": "extraction_invalid: target 'behavior_constraints/ClientHelloAfterTCP/first_kind' does not exist in this draft"
+      },
+      {
+        "code": "review.address_unknown",
+        "target": "issues/55/target",
+        "detail": "extraction_invalid: target 'behavior_constraints/ClientHelloAfterTCP/first_ref' does not exist in this draft"
+      },
+      {
+        "code": "review.reference_unknown",
+        "target": "states/KeySchedule_dHS/fields",
+        "detail": "extraction_invalid: references undeclared dHS"
+      },
+      {
+        "code": "review.reference_unknown",
+        "target": "states/KeySchedule_dAHS/fields",
+        "detail": "extraction_invalid: references undeclared dAHS"
+      },
+      {
+        "code": "requirement_plan.transcript",
+        "target": "transcripts/KeyScheduleTranscript/components",
+        "detail": "requirement_plan.transcript at transcripts/KeyScheduleTranscript/components: transcript must bind at least two unique components"
+      },
+      {
+        "code": "requirement_plan.transcript",
+        "target": "transcripts/ClientFinishedTranscript/components",
+        "detail": "requirement_plan.transcript at transcripts/ClientFinishedTranscript/components: transcript must bind at least two unique components"
+      },
+      {
+        "code": "requirement_plan.transcript",
+        "target": "transcripts/ServerFinishedTranscript/components",
+        "detail": "requirement_plan.transcript at transcripts/ServerFinishedTranscript/components: transcript must bind at least two unique components"
+      },
+      {
+        "code": "requirement_plan.message_fields",
+        "target": "messages/HelloRetryRequest/fields",
+        "detail": "requirement_plan.message_fields at messages/HelloRetryRequest/fields: fields must be nonempty and unique"
+      },
+      {
+        "code": "requirement_plan.message_fields",
+        "target": "messages/ClientHelloAfterRetry/fields",
+        "detail": "requirement_plan.message_fields at messages/ClientHelloAfterRetry/fields: fields must be nonempty and unique"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/ClientHelloAfterTCP",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/ClientHelloAfterTCP: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/ClientHelloBeforeServerHello",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/ClientHelloBeforeServerHello: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/ServerHelloAfterClientHello",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/ServerHelloAfterClientHello: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/RetryRequestAfterClientHello",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/RetryRequestAfterClientHello: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/ClientHelloAfterRetryRequest",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/ClientHelloAfterRetryRequest: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/ServerHelloOccurrence",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/ServerHelloOccurrence: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/HelloRetryRequestOccurrence",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/HelloRetryRequestOccurrence: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/RetryClientHelloOccurrence",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/RetryClientHelloOccurrence: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/CertificateBeforeClientKem",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/CertificateBeforeClientKem: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/ClientKemBeforeClientFinished",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/ClientKemBeforeClientFinished: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/ClientKemBeforeApplicationData",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/ClientKemBeforeApplicationData: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/ClientApplicationDataOccurrence",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/ClientApplicationDataOccurrence: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/ServerFinishedAfterClientFinished",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/ServerFinishedAfterClientFinished: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/ServerApplicationDataAfterClientFinished",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/ServerApplicationDataAfterClientFinished: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/ReceiveBeforeVerifyServerFinished",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/ReceiveBeforeVerifyServerFinished: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/VerifyBeforeClientAccept",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/VerifyBeforeClientAccept: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/ClientAcceptServer",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/ClientAcceptServer: verification-failure branches are outside the finite executable subset"
+      }
+    ],
+    "blocking": {
+      "review.source_evidence_insufficient": 2,
+      "review.model_question": 49,
+      "review.unresolved_choice": 13,
+      "review.address_unknown": 7,
+      "review.reference_unknown": 2,
+      "requirement_plan.value_initialization_unknown": 4,
+      "requirement_plan.transcript": 3,
+      "requirement_plan.message_fields": 2,
+      "requirement_plan.semantics_unsupported": 17,
+      "review.needs_clarification": 58
+    }
+  },
+  {
+    "protocol": "LAK06",
+    "original_status": "provider_error",
+    "original_sha256": "8531024ab031a9a10bf8b47b4a4494daa3ffd45049313920147c5a640b4b02b1",
+    "status": "extraction_invalid",
+    "ready_to_resolve": false,
+    "accepted": false,
+    "changes": 9,
+    "remaining": [
+      {
+        "code": "review.address_unknown",
+        "target": "issues/0/target",
+        "detail": "extraction_invalid: target 'hash_bindings/TagResponseHash/input_ref' does not exist in this draft"
+      },
+      {
+        "code": "review.address_unknown",
+        "target": "issues/1/target",
+        "detail": "extraction_invalid: target 'hash_bindings/BackendResponseHash/input_ref' does not exist in this draft"
+      },
+      {
+        "code": "review.address_unknown",
+        "target": "issues/2/target",
+        "detail": "extraction_invalid: target 'hash_bindings/ReaderConfirmationHash/input_ref' does not exist in this draft"
+      },
+      {
+        "code": "review.address_unknown",
+        "target": "issues/3/target",
+        "detail": "extraction_invalid: target 'hash_bindings/TagConfirmationHash/input_ref' does not exist in this draft"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "shared_keys/k_next",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "behavior_constraints/TagConfirmationCheck/right_ref",
+        "detail": "extraction_invalid: question prerequisites must name current declarations or fields"
+      },
+      {
+        "code": "review.question_scope_invalid",
+        "target": "base_values/TagID/initialization",
+        "detail": "extraction_invalid: affected_fields must name existing fields within the question target"
+      },
+      {
+        "code": "review.reference_unknown",
+        "target": "hash_bindings/NextK/input_ref",
+        "detail": "extraction_invalid: references undeclared k"
+      },
+      {
+        "code": "review.reference_unknown",
+        "target": "states/TagKeyState/fields",
+        "detail": "extraction_invalid: references undeclared k"
+      }
+    ],
+    "blocking": {
+      "review.address_unknown": 4,
+      "review.question_scope_invalid": 3,
+      "review.model_question": 12,
+      "review.unresolved_choice": 4,
+      "review.reference_unknown": 2,
+      "review.needs_clarification": 42
+    }
+  },
+  {
+    "protocol": "Naxos",
+    "original_status": "extraction_invalid",
+    "original_sha256": "6843f96cedca5d65e5e6bc147ac5200e8825f941fe0d669967e8ad94dae5a82e",
+    "status": "needs_outline_confirmation",
+    "ready_to_resolve": true,
+    "accepted": false,
+    "changes": 5,
+    "remaining": [],
+    "blocking": {
+      "review.model_question": 19,
+      "review.unresolved_choice": 1,
+      "requirement_plan.value_initialization_unknown": 2,
+      "review.needs_clarification": 26
+    }
+  },
+  {
+    "protocol": "Neuman_Stubblebine",
+    "original_status": "provider_error",
+    "original_sha256": "d4b2af4274fe52bc332b79b3af6bc9d146d14a13f6d176d5c8b9f44acbf83e2c",
+    "status": "no_admitted_proposal",
+    "diagnostics": [
+      "provider.timeout"
+    ]
+  },
+  {
+    "protocol": "NSPK",
+    "original_status": "extraction_invalid",
+    "original_sha256": "1d2870626447a81e0d4441151c98565a5d432e7078a86b13f3d3602e0a8a3576",
+    "status": "needs_outline_confirmation",
+    "ready_to_resolve": true,
+    "accepted": false,
+    "changes": 1,
+    "remaining": [],
+    "blocking": {
+      "review.source_semantic_conflict": 1,
+      "review.model_question": 4,
+      "review.unresolved_choice": 1,
+      "requirement_plan.value_initialization_unknown": 2,
+      "review.needs_clarification": 14
+    }
+  },
+  {
+    "protocol": "NSSK",
+    "original_status": "extraction_invalid",
+    "original_sha256": "5ecabe4a77c007b90cf512a4f54c710739e57ce9ea433e17bf42a3fa1eafb300",
+    "status": "needs_outline_confirmation",
+    "ready_to_resolve": true,
+    "accepted": false,
+    "changes": 6,
+    "remaining": [],
+    "blocking": {
+      "review.source_evidence_insufficient": 1,
+      "review.source_semantic_conflict": 4,
+      "review.model_question": 24,
+      "review.unresolved_choice": 2,
+      "review.needs_clarification": 28
+    }
+  },
+  {
+    "protocol": "Otway_Rees",
+    "original_status": "extraction_invalid",
+    "original_sha256": "b31c7040f140ea058eeb30e11fba78f9cc62bdb792d2a3a287d763c0d4952532",
+    "status": "needs_outline_confirmation",
+    "ready_to_resolve": true,
+    "accepted": false,
+    "changes": 4,
+    "remaining": [],
+    "blocking": {
+      "review.model_question": 14,
+      "review.unresolved_choice": 3,
+      "requirement_plan.value_initialization_unknown": 2,
+      "review.needs_clarification": 33
+    }
+  },
+  {
+    "protocol": "sigfox",
+    "original_status": "needs_outline_confirmation",
+    "original_sha256": "a66414e35414c104cf3f2bbc82a89fc95ddb4f864cf7db2747eab6908333a246",
+    "status": "needs_outline_confirmation",
+    "ready_to_resolve": true,
+    "accepted": false,
+    "changes": 0,
+    "remaining": [],
+    "blocking": {
+      "review.model_question": 6,
+      "review.needs_clarification": 10
+    }
+  },
+  {
+    "protocol": "SPLICE",
+    "original_status": "extraction_invalid",
+    "original_sha256": "69cc5e28b6b81d3114a579314bcfb3077b41e4edac408a25a3c224c8627dcf95",
+    "status": "needs_outline_confirmation",
+    "ready_to_resolve": true,
+    "accepted": false,
+    "changes": 13,
+    "remaining": [],
+    "blocking": {
+      "review.source_semantic_conflict": 2,
+      "review.model_question": 29,
+      "review.unresolved_choice": 11,
+      "requirement_plan.value_initialization_unknown": 4,
+      "review.needs_clarification": 33
+    }
+  },
+  {
+    "protocol": "SSH",
+    "original_status": "extraction_invalid",
+    "original_sha256": "0494a943b5dca9779384d00962d5f0c837bb7626d4544844f2b8a4d27cd7b7e0",
+    "status": "needs_outline_confirmation",
+    "ready_to_resolve": true,
+    "accepted": false,
+    "changes": 5,
+    "remaining": [],
+    "blocking": {
+      "review.source_evidence_insufficient": 1,
+      "review.model_question": 23,
+      "review.unresolved_choice": 18,
+      "requirement_plan.value_initialization_unknown": 2,
+      "review.needs_clarification": 28
+    }
+  },
+  {
+    "protocol": "Toy",
+    "original_status": "extraction_invalid",
+    "original_sha256": "d77253d526bad80d3ba9662ea24c510cb2c390941caf1ace581d3f4bc489ec9b",
+    "status": "extraction_invalid",
+    "ready_to_resolve": false,
+    "accepted": false,
+    "changes": 1,
+    "remaining": [
+      {
+        "code": "review.reference_unknown",
+        "target": "states/AlexKeyInstalled/fields",
+        "detail": "extraction_invalid: references undeclared SK"
+      },
+      {
+        "code": "review.reference_unknown",
+        "target": "states/BlakeKeyInstalled/fields",
+        "detail": "extraction_invalid: references undeclared SK"
+      },
+      {
+        "code": "requirement_plan.state_fields",
+        "target": "states/AlexDone/fields",
+        "detail": "requirement_plan.state_fields at states/AlexDone/fields: fields must be nonempty and unique"
+      },
+      {
+        "code": "requirement_plan.state_fields",
+        "target": "states/BlakeDone/fields",
+        "detail": "requirement_plan.state_fields at states/BlakeDone/fields: fields must be nonempty and unique"
+      }
+    ],
+    "blocking": {
+      "review.source_semantic_conflict": 1,
+      "review.model_question": 9,
+      "review.unresolved_choice": 1,
+      "review.reference_unknown": 2,
+      "requirement_plan.state_fields": 2,
+      "review.needs_clarification": 13
+    }
+  },
+  {
+    "protocol": "Woo_Lam",
+    "original_status": "extraction_invalid",
+    "original_sha256": "355152d88c4eaa613955f4e80a943fa790d1a7c87ede539aa886249eb3c2dd09",
+    "status": "unsupported_semantics",
+    "ready_to_resolve": false,
+    "accepted": false,
+    "changes": 4,
+    "remaining": [
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/AIdentityBeforeChallenge",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/AIdentityBeforeChallenge: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/AChallengeBeforeResponse",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/AChallengeBeforeResponse: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/BIdentityBeforeChallenge",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/BIdentityBeforeChallenge: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/BChallengeBeforeReply",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/BChallengeBeforeReply: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/BReplyBeforeServerRequest",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/BReplyBeforeServerRequest: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/BServerRequestBeforeResponse",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/BServerRequestBeforeResponse: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/SServerRequestBeforeResponse",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/SServerRequestBeforeResponse: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/BServerResponseBeforeAcceptance",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/BServerResponseBeforeAcceptance: verification-failure branches are outside the finite executable subset"
+      },
+      {
+        "code": "requirement_plan.semantics_unsupported",
+        "target": "behavior_constraints/BChallengeStateUntilAcceptance",
+        "detail": "requirement_plan.semantics_unsupported at behavior_constraints/BChallengeStateUntilAcceptance: verification-failure branches are outside the finite executable subset"
+      }
+    ],
+    "blocking": {
+      "review.model_question": 12,
+      "review.unresolved_choice": 1,
+      "requirement_plan.value_initialization_unknown": 1,
+      "requirement_plan.semantics_unsupported": 9,
+      "review.needs_clarification": 24
+    }
+  },
+  {
+    "protocol": "Yahalom",
+    "original_status": "extraction_invalid",
+    "original_sha256": "5bc56f467739d824b26149a4cabeb549644a5a5a3663f1e0020c4bfd4174a027",
+    "status": "needs_outline_confirmation",
+    "ready_to_resolve": true,
+    "accepted": false,
+    "changes": 3,
+    "remaining": [],
+    "blocking": {
+      "review.source_evidence_insufficient": 1,
+      "review.source_semantic_conflict": 2,
+      "review.model_question": 12,
+      "review.unresolved_choice": 1,
+      "requirement_plan.value_initialization_unknown": 2,
+      "review.needs_clarification": 18
+    }
+  }
+]

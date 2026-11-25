@@ -1,0 +1,219 @@
+theory MSCHAPv2_Success
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: challenge_response/2, first8/1, fst/1, md4/1, pair/2, sha1/1,
+           snd/1
+equations: fst(<x.1, x.2>) = x.1, snd(<x.1, x.2>) = x.2
+
+rule (modulo E) Provision_Account:
+   [ Fr( ~password ) ]
+  --[ AccountProvisioned( $auth, $domain, $user, ~password ) ]->
+   [
+   !PeerPassword( $auth, $domain, $user, ~password ),
+   !VerifierHash( $auth, $domain, $user, md4(~password) ),
+   !Authenticator( $auth )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Authenticator_Send_Challenge:
+   [ !Authenticator( a ), In( $ident ), Fr( ~ac ) ]
+  --[ ChallengeSent( a, $ident, ~ac ) ]->
+   [
+   AuthWaiting( a, $ident, ~ac ),
+   Out( <'Challenge', $ident, ~ac, 'empty_name'> )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Peer_Send_Response:
+   [
+   !PeerPassword( a, d, u, pw ),
+   In( <'Challenge', ident, ac, challenge_name> ), Fr( ~pc )
+   ]
+  --[
+  PeerResponded( a, d, u, ident, ac, ~pc,
+                 challenge_response(first8(sha1(<~pc, ac, u>)), md4(pw))
+  )
+  ]->
+   [
+   Out( <'Response', ident, 
+         <~pc, 'zero8', challenge_response(first8(sha1(<~pc, ac, u>)), md4(pw)), 
+          'zero1'>, 
+         d, u>
+   ),
+   PeerWaiting( a, d, u, ident, ac, ~pc,
+                challenge_response(first8(sha1(<~pc, ac, u>)), md4(pw)),
+                <'S', 
+                 sha1(<
+                       sha1(<md4(md4(pw)), 
+                             challenge_response(first8(sha1(<~pc, ac, u>)), md4(pw)), 'magic1'>), 
+                       first8(sha1(<~pc, ac, u>)), 'magic2'>)
+                >
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Authenticator_Verify_Response:
+   [
+   AuthWaiting( a, ident, ac ), !VerifierHash( a, d, u, ph ),
+   In( <'Response', ident, 
+        <pc, 'zero8', challenge_response(first8(sha1(<pc, ac, u>)), ph), 'zero1'
+        >, 
+        d, u>
+   )
+   ]
+  --[
+  AuthenticatorCompleted( a, d, u, ident, ac, pc,
+                          challenge_response(first8(sha1(<pc, ac, u>)), ph),
+                          <'S', 
+                           sha1(<
+                                 sha1(<md4(ph), challenge_response(first8(sha1(<pc, ac, u>)), ph), 
+                                       'magic1'>), 
+                                 first8(sha1(<pc, ac, u>)), 'magic2'>)
+                          >
+  )
+  ]->
+   [
+   Out( <'Success', ident, 
+         <'S', 
+          sha1(<
+                sha1(<md4(ph), challenge_response(first8(sha1(<pc, ac, u>)), ph), 
+                      'magic1'>), 
+                first8(sha1(<pc, ac, u>)), 'magic2'>)
+         >, 
+         'access_granted'>
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Peer_Verify_Success:
+   [
+   PeerWaiting( a, d, u, ident, ac, pc, nt, token ),
+   In( <'Success', ident, token, printable> )
+   ]
+  --[ PeerCompleted( a, d, u, ident, ac, pc, nt, token ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Peer_Reject_Success:
+   [
+   PeerWaiting( a, d, u, ident, ac, pc, nt, expected ),
+   In( <'Success', ident, received, printable> )
+   ]
+  --[
+  Neq( received, expected ),
+  PeerRejected( a, d, u, ident, ac, pc, nt, received )
+  ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+restriction Inequality:
+  "∀ x y #i. (Neq( x, y ) @ #i) ⇒ (¬(x = y))"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Neq( x, y ) @ #i) ⇒ (¬(x = y))"
+  */
+
+lemma honest_complete:
+  exists-trace
+  "∃ a d u ident ac pc nt token #c #r #s #p.
+    ((((((ChallengeSent( a, ident, ac ) @ #c) ∧
+         (PeerResponded( a, d, u, ident, ac, pc, nt ) @ #r)) ∧
+        (AuthenticatorCompleted( a, d, u, ident, ac, pc, nt, token ) @ #s)) ∧
+       (PeerCompleted( a, d, u, ident, ac, pc, nt, token ) @ #p)) ∧
+      (#c < #r)) ∧
+     (#r < #s)) ∧
+    (#s < #p)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ a d u ident ac pc nt token #c #r #s #p.
+  (ChallengeSent( a, ident, ac ) @ #c) ∧
+  (PeerResponded( a, d, u, ident, ac, pc, nt ) @ #r) ∧
+  (AuthenticatorCompleted( a, d, u, ident, ac, pc, nt, token ) @ #s) ∧
+  (PeerCompleted( a, d, u, ident, ac, pc, nt, token ) @ #p)
+ ∧
+  (#c < #r) ∧ (#r < #s) ∧ (#s < #p)"
+*/
+by sorry
+
+lemma authenticator_authenticates_peer:
+  all-traces
+  "∀ a d u ident ac pc nt token #s.
+    (AuthenticatorCompleted( a, d, u, ident, ac, pc, nt, token ) @ #s) ⇒
+    (∃ peer_id #r.
+      (PeerResponded( a, d, u, peer_id, ac, pc, nt ) @ #r) ∧ (#r < #s))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a d u ident ac pc nt token #s.
+  (AuthenticatorCompleted( a, d, u, ident, ac, pc, nt, token ) @ #s)
+ ∧
+  ∀ peer_id #r.
+   (PeerResponded( a, d, u, peer_id, ac, pc, nt ) @ #r) ⇒ ¬(#r < #s)"
+*/
+by sorry
+
+lemma peer_authenticates_authenticator:
+  all-traces
+  "∀ a d u ident ac pc nt token #p.
+    (PeerCompleted( a, d, u, ident, ac, pc, nt, token ) @ #p) ⇒
+    (∃ auth_id #s.
+      (AuthenticatorCompleted( a, d, u, auth_id, ac, pc, nt, token ) @ #s) ∧
+      (#s < #p))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a d u ident ac pc nt token #p.
+  (PeerCompleted( a, d, u, ident, ac, pc, nt, token ) @ #p)
+ ∧
+  ∀ auth_id #s.
+   (AuthenticatorCompleted( a, d, u, auth_id, ac, pc, nt, token ) @ #s)
+  ⇒
+   ¬(#s < #p)"
+*/
+by sorry
+
+lemma symbolic_password_secrecy:
+  all-traces
+  "∀ a d u pw #i.
+    (AccountProvisioned( a, d, u, pw ) @ #i) ⇒ (¬(∃ #j. K( pw ) @ #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a d u pw #i.
+  (AccountProvisioned( a, d, u, pw ) @ #i) ∧ ∃ #j. (K( pw ) @ #j)"
+*/
+by sorry
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.2.1
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: /mnt/d/sylph-tr/artifacts/supplement-20261125/holdout/cases/R__MSCHAPv2__3/candidate.spthy
+
+  processing time: 0.85s
+  
+  honest_complete (exists-trace): analysis incomplete (1 steps)
+  authenticator_authenticates_peer (all-traces): analysis incomplete (1 steps)
+  peer_authenticates_authenticator (all-traces): analysis incomplete (1 steps)
+  symbolic_password_secrecy (all-traces): analysis incomplete (1 steps)
+
+==============================================================================

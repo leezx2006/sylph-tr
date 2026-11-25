@@ -1,0 +1,74 @@
+{
+  "date": "2026-11-06",
+  "url": "http://127.0.0.1:3000",
+  "scope": "真实生产前端与本地后端；没有拦截替换 API；公开 SignedChallenge 样例",
+  "result": "审核与保存链路通过，完整生成证明未通过运行条件",
+  "extraction": {
+    "clarification_id": "3fde1330e47c477285494047",
+    "status": "extraction_invalid",
+    "objects": 24,
+    "direct_errors": 5,
+    "unknowns": 6,
+    "model_questions": 3,
+    "call_count": 1,
+    "usage_record_count": 1,
+    "prompt_tokens": 14776,
+    "completion_tokens": 3063,
+    "total_tokens": 17839,
+    "cached_tokens": 0,
+    "provider": "deepseek",
+    "configured_model": "deepseek-chat",
+    "response_model": "deepseek-flash",
+    "duration_seconds": 13.156
+  },
+  "saved": {
+    "clarification_id": "bf4bc10d1456457db367bb1b",
+    "parent_clarification_id": "3fde1330e47c477285494047",
+    "status": "extraction_invalid",
+    "direct_errors": 4,
+    "accepted": false,
+    "change": "messages/AliceToBob/fields: AliceSignature → AliceSignature_Evidence",
+    "source_bound": true
+  },
+  "validation": {
+    "unit_and_render_tests": 267,
+    "unit_failures": 0,
+    "typecheck": "passed",
+    "lint": "passed",
+    "live_checks": 19,
+    "live_check_failures": 0,
+    "uncaught_browser_errors": 0,
+    "proof_calls": 0,
+    "confirmation_calls": 0,
+    "generation_calls": 0
+  },
+  "fixes": [
+    "原文首尾空白中文提示、显式清理、提取前阻断",
+    "保存与确认页明确显示草案仍不能确认及剩余错误"
+  ],
+  "blockers": [
+    "草案仍有 4 个直接错误、6 个未知项、3 个模型追问，另有不支持语义诊断；均保留待审。",
+    "Tamarin 已安装，但当前 WSL 内存硬限制未被验证，证明执行受阻。",
+    "Codex App CLI 不可用，本轮使用已配置的 DeepSeek。"
+  ],
+  "untested": [
+    "用户确认需求",
+    "生成新协议或模型",
+    "Tamarin 安全证明",
+    "严格接受、模型下载",
+    "完整生成任务取消与恢复"
+  ],
+  "evidence": [
+    "extracted-draft.json",
+    "saved-draft.json",
+    "health.json",
+    "trial-checks.json",
+    "trial-attempts.json",
+    "tests.log",
+    "typecheck.log",
+    "lint.log",
+    "07-real-saved-message.png",
+    "08-confirm-blocked-fixed.png",
+    "review-390.png"
+  ]
+}

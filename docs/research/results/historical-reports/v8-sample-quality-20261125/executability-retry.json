@@ -1,0 +1,31 @@
+[
+  {
+    "line": 5141,
+    "family": "tls13-certificate-handshake",
+    "id": "certificate-dh-expanded_s0011_k01_r0_m1_i1_b0",
+    "steps": [
+      "ServerEnroll",
+      "CAIssue",
+      "ServerInstallCredential",
+      "ClientStart",
+      "ServerRespond",
+      "ClientAccept",
+      "ServerFinish"
+    ],
+    "steps_named_in_query": [
+      "ServerEnroll",
+      "CAIssue",
+      "ServerInstallCredential",
+      "ClientStart",
+      "ServerRespond",
+      "ClientAccept",
+      "ServerFinish"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (19 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "                          server_nonce, client_share, server_share\n   ) @ #j)\n ∧\n  ∀ #i.\n   (Event_ServerAuthenticationRunning( 'server_id', client_nonce,\n                                       server_nonce, client_share, server_share\n    ) @ #i)\n  ⇒\n   ((¬(#i < #j)) ∨\n    (∃ #i2.\n      (Event_ServerAuthenticationCommit( 'server_id', client_nonce,\n                                         server_nonce, client_share, server_share\n       ) @ #i2)\n     ∧\n      ¬(#j = #i2)))\"\n*/\nby sorry\n\nlemma ClientSessionSecrecy:\n  all-traces\n  \"∀ session_key client_nonce #i.\n    (Event_ClientSessionSecrecySecret( session_key, client_nonce ) @ #i) ⇒\n    (¬(∃ #j. K( session_key ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ session_key client_nonce #i.\n  (Event_ClientSessionSecrecySecret( session_key, client_nonce ) @ #i)\n ∧\n  ∃ #j. (K( session_key ) @ #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmpvojih7_j/sample.spthy\n\n  processing time: 115.26s\n  \n  HostDerivedExecutability (exists-trace): verified (19 steps)\n  ServerAuthentication (all-traces): analysis incomplete (1 steps)\n  ClientSessionSecrecy (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  }
+]

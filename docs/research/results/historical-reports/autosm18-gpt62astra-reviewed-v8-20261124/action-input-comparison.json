@@ -1,0 +1,78 @@
+{
+  "current_action_format": "sylph-tr.v8-exploratory-action-plan/1",
+  "current_typed_operations_across_admitted_cases": {
+    "send_message": 56,
+    "receive_message": 56
+  },
+  "current_local_crypto_and_guard_field": "steps[].source_required_local_actions_and_guards",
+  "deployed_demo_filename": "artifacts\\v8-gpu-inference\\example.json",
+  "deployed_demo_sha256": "326f70c8d185c4b9ad09c53409f51fc03b708caa24736e5c52339e9f428c9edd",
+  "deployed_demo_action_format": "sylph-tr.semantic-action-plan/1.0",
+  "deployed_demo_first_steps": [
+    {
+      "step_id": "Conceal",
+      "role": "UE",
+      "operations": [
+        {
+          "kind": "build_pair",
+          "output_ref": "IdentityRandom",
+          "left_ref": "SUPI",
+          "right_ref": "R"
+        },
+        {
+          "kind": "encrypt_registered",
+          "key_ref": "HomeEncryptionPublicKey",
+          "message_ref": "IdentityRandom",
+          "output_ref": "ConcealedSUPI"
+        },
+        {
+          "kind": "send_message",
+          "message_id": "AttachRequest"
+        }
+      ]
+    },
+    {
+      "step_id": "Recover",
+      "role": "HN",
+      "operations": [
+        {
+          "kind": "receive_message",
+          "message_id": "AttachRequest"
+        },
+        {
+          "kind": "decrypt_owned",
+          "key_ref": "HomeDecryptionPrivateKey",
+          "ciphertext_ref": "ConcealedSUPI",
+          "output_ref": "PlainSeen"
+        },
+        {
+          "kind": "project_pair",
+          "output_ref": "SupiSeen",
+          "pair_ref": "PlainSeen",
+          "index": 0
+        },
+        {
+          "kind": "project_pair",
+          "output_ref": "RandomSeen",
+          "pair_ref": "PlainSeen",
+          "index": 1
+        },
+        {
+          "kind": "compare_bound_field",
+          "left_ref": "HomeSeen",
+          "right_ref": "HomeID"
+        },
+        {
+          "kind": "compare_bound_field",
+          "left_ref": "KeySeen",
+          "right_ref": "HomeKeyID"
+        },
+        {
+          "kind": "create_state",
+          "state_id": "RecoveredSubscriber"
+        }
+      ]
+    }
+  ],
+  "controlled_ablation": "not_run"
+}

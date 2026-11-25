@@ -1,0 +1,52 @@
+{
+  "key": "IC__MSCHAPv2__3",
+  "candidate_sha256": "55ccd23ef385b8770f78276328ee18360e37bb8b448c2aa280ef29b56b8a82b5",
+  "parse": "ok",
+  "strict": "ok",
+  "honest": "verified",
+  "endpoint_screen": {
+    "eligible": true,
+    "reason": "eligible",
+    "formula": "Ex a u id name ac pc nt s txt #i #j #k #l.\n       ChallengeSent(a,id,ac) @ i\n     & PeerResponded(u,a,id,name,ac,pc,nt) @ j\n     & AuthenticatorCompleted(a,u,id,name,ac,pc,nt,s,txt) @ k\n     & PeerCompleted(u,a,id,name,ac,pc,nt,s,txt) @ l\n     & #i < #j & #j < #k & #k < #l",
+    "candidate_role_actions": {
+      "ChallengeSent": [
+        "Authenticator_Send_Challenge"
+      ],
+      "PeerResponded": [
+        "Peer_Send_Response"
+      ],
+      "AuthenticatorCompleted": [
+        "Authenticator_Verify_Response_Send_Success"
+      ],
+      "PeerCompleted": [
+        "Peer_Verify_Success_Continue_Call"
+      ]
+    },
+    "ordered_pairs": [
+      [
+        "ChallengeSent",
+        "PeerResponded"
+      ],
+      [
+        "ChallengeSent",
+        "AuthenticatorCompleted"
+      ],
+      [
+        "ChallengeSent",
+        "PeerCompleted"
+      ],
+      [
+        "PeerResponded",
+        "AuthenticatorCompleted"
+      ],
+      [
+        "PeerResponded",
+        "PeerCompleted"
+      ],
+      [
+        "AuthenticatorCompleted",
+        "PeerCompleted"
+      ]
+    ]
+  }
+}

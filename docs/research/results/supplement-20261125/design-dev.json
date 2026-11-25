@@ -1,0 +1,12 @@
+{
+  "version":1,"study":"development-corpus source fidelity","corpus":"all 18 AutoSM development sources, all 72 existing first drafts from autosm18-module-ablation-20261125, no regeneration",
+  "arms":["I0R0","I1R0","I0R1","I1R1"],"repeats":1,
+  "protocols":["CCITT_X509_1","Denning_Sacco","EDHOC","Example","Kao_Chow_v1","KEMTLS","LAK06","Naxos","Neuman_Stubblebine","NSPK","NSSK","Otway_Rees","sigfox","SPLICE","SSH","Toy","Woo_Lam","Yahalom"],
+  "rubric":"Draw solely from source; freeze line ranges, requirements, allowed interpretations and non-applicable domains per protocol before evaluating candidates. Observable pass needs executable constructs (or an applicable lemma for a goal), comments alone insufficient. Seven domains: roles/direction, field binding, key ownership, acceptance checks, state progress, same-session link, explicit goals.",
+  "primary":"Per protocol retained / all applicable frozen requirements; unknown in denominator. Across protocols equal weight. Primary contrast interpretation ON minus OFF averaged over the two RAG conditions. Missing review recorded separately; no imputing a partial review as a finding.",
+  "secondaries":"Counts conflict, omission, indeterminate and extra assumptions. Raw two-reader agreement and nominal unweighted Cohen kappa on matched scored rows. Human adjudication first; if absent, report model-only agreement and primary estimate separately by reader; unresolved rows left open, also show matched-case consensus and disagreement bounds where applicable.",
+  "blinding":"Random opaque IDs and two independently shuffled reading orders. No arm, performance, hashes, process artifacts or cross-reader output in reviewer prompts. Line numbering matches stored file bytes. For absence cite inspected relevant rules or searched range, distinguished from positive evidence.",
+  "model_pre_review_budget":"Two independent ratings per candidate or its protocol batch, isolated no-tool CLI where used. Maximum 72 candidate reviews per reader, 18 source rubric jobs plus at most one format-only recovery per failed job. Human reviews pending unless real people actually supply ratings.",
+  "uncertainty":"For each reader protocol-level paired percentile bootstrap 20000 resamples, seed 20261125, conditional on development set; improved/tied/worse by protocol. Additional token/elapsed counts tracked separately for all model assessments.",
+  "parse_failures":"All candidates kept; judge readable requirements normally; indeterminate for unreadable evidence."
+}

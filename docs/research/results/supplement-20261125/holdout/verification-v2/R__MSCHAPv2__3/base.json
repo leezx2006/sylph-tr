@@ -1,0 +1,52 @@
+{
+  "key": "R__MSCHAPv2__3",
+  "candidate_sha256": "96c9d1951296d590cd9f025605bc758e64ad1c1bd78130ac39ee5290916f8ba6",
+  "parse": "ok",
+  "strict": "ok",
+  "honest": "verified",
+  "endpoint_screen": {
+    "eligible": true,
+    "reason": "eligible",
+    "formula": "Ex a d u ident ac pc nt token #c #r #s #p.\n       ChallengeSent(a,ident,ac) @ c\n     & PeerResponded(a,d,u,ident,ac,pc,nt) @ r\n     & AuthenticatorCompleted(a,d,u,ident,ac,pc,nt,token) @ s\n     & PeerCompleted(a,d,u,ident,ac,pc,nt,token) @ p\n     & c < r & r < s & s < p",
+    "candidate_role_actions": {
+      "ChallengeSent": [
+        "Authenticator_Send_Challenge"
+      ],
+      "PeerResponded": [
+        "Peer_Send_Response"
+      ],
+      "AuthenticatorCompleted": [
+        "Authenticator_Verify_Response"
+      ],
+      "PeerCompleted": [
+        "Peer_Verify_Success"
+      ]
+    },
+    "ordered_pairs": [
+      [
+        "ChallengeSent",
+        "PeerResponded"
+      ],
+      [
+        "ChallengeSent",
+        "AuthenticatorCompleted"
+      ],
+      [
+        "ChallengeSent",
+        "PeerCompleted"
+      ],
+      [
+        "PeerResponded",
+        "AuthenticatorCompleted"
+      ],
+      [
+        "PeerResponded",
+        "PeerCompleted"
+      ],
+      [
+        "AuthenticatorCompleted",
+        "PeerCompleted"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,222 @@
+theory TSIG_Query_Response
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: fst/1, mac/2, octet_length/1, pair/2, snd/1, tick/1
+equations: fst(<x.1, x.2>) = x.1, snd(<x.1, x.2>) = x.2
+
+function: mac (Any, Any) : Any 
+
+function: octet_length (Any) : Any 
+
+function: tick (Any) : Any 
+
+macros: tsig_vars( n, t ) =  <n, 'ANY', 'zero', 'hmac', t, 'one_tick', 
+                              'noerror', 'zero', 'empty'>,
+        packet( w, b, v, i, m ) =  <w, b, 'tsig', v, i, octet_length(m), m>,
+        query_mac( k, i, b, v ) =  mac(k, <<i, b>, v>),
+        answer_mac( k, qm, i, b, v ) =  mac(k,
+                                            <<octet_length(qm), qm>, <i, b>, v>)
+
+rule (modulo E) Start_Clock:
+   [ ] --[ ClockStarted( ) ]-> [ Clock( 'epoch' ) ]
+
+restriction Single_Clock:
+  "∀ #i #j. ((ClockStarted( ) @ #i) ∧ (ClockStarted( ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+rule (modulo E) Advance_Clock:
+   [ Clock( p ) ] --> [ Clock( tick(p) ) ]
+
+restriction Check_Signed_Time:
+  "∀ t p #i.
+    (TimeChecked( t, p ) @ #i) ⇒
+    (((t = p) ∨ (t = tick(p))) ∨ (t = tick(tick(p))))"
+  // safety formula
+
+rule (modulo E) Provision_Shared_Key:
+   [ Fr( ~name ), Fr( ~key ) ]
+  --[ KeyProvisioned( $C, $S, ~name, ~key ) ]->
+   [
+   !ClientKey( $C, $S, ~name, ~key ), !ServerKey( $S, $C, ~name, ~key ),
+   Out( ~name )
+   ]
+
+restriction Distinct_Endpoints:
+  "∀ c s n k #i. (KeyProvisioned( c, s, n, k ) @ #i) ⇒ (¬(c = s))"
+  // safety formula
+
+rule (modulo E) Client_Send_Query:
+   [ !ClientKey( c, s, n, k ), Clock( p ), Fr( ~id ), In( question ) ]
+  --[
+  ClientSentQuery( c, s,
+                   <<~id, 'query', question>, tsig_vars(n, tick(p)), 
+                    query_mac(k, ~id, <'query', question>, tsig_vars(n, tick(p)))>
+  )
+  ]->
+   [
+   Clock( p ),
+   AwaitingAnswer( c, s, n, k,
+                   <<~id, 'query', question>, tsig_vars(n, tick(p)), 
+                    query_mac(k, ~id, <'query', question>, tsig_vars(n, tick(p)))>
+   ),
+   Out( packet(~id, <'query', question>, tsig_vars(n, tick(p)), ~id,
+               query_mac(k, ~id, <'query', question>, tsig_vars(n, tick(p))))
+   )
+   ]
+
+rule (modulo E) Server_Accept_Query:
+   [
+   !ServerKey( s, c, n, k ), Clock( p ),
+   In( packet(w, <'query', question>, tsig_vars(n, t), oid,
+              query_mac(k, oid, <'query', question>, tsig_vars(n, t)))
+   )
+   ]
+  --[
+  TimeChecked( t, p ),
+  ServerAcceptedQuery( c, s,
+                       <<oid, 'query', question>, tsig_vars(n, t), 
+                        query_mac(k, oid, <'query', question>, tsig_vars(n, t))>,
+                       w
+  )
+  ]->
+   [
+   Clock( p ),
+   AcceptedQuery( c, s, n, k,
+                  <<oid, 'query', question>, tsig_vars(n, t), 
+                   query_mac(k, oid, <'query', question>, tsig_vars(n, t))>,
+                  w, question
+   )
+   ]
+
+rule (modulo E) Prepare_Full_Answer:
+   [ AcceptedQuery( c, s, n, k, req, w, question ), In( answer_data ) ]
+  -->
+   [
+   ReadyToSign( c, s, n, k, req, w,
+                <'response', question, 'tc_clear', answer_data>
+   )
+   ]
+
+rule (modulo E) Prepare_Truncated_Answer:
+   [ AcceptedQuery( c, s, n, k, req, w, question ) ]
+  -->
+   [
+   ReadyToSign( c, s, n, k, req, w,
+                <'response', question, 'tc_set', 'noerror', 'empty'>
+   )
+   ]
+
+rule (modulo E) Server_Send_Signed_Answer:
+   [ ReadyToSign( c, s, n, k, <qdns, qvars, qm>, w, body ), Clock( p ) ]
+  --[
+  ServerCompleted( c, s, <qdns, qvars, qm>,
+                   <<w, body>, tsig_vars(n, tick(p)), 
+                    answer_mac(k, qm, w, body, tsig_vars(n, tick(p)))>
+  )
+  ]->
+   [
+   Clock( p ),
+   Out( packet(w, body, tsig_vars(n, tick(p)), w,
+               answer_mac(k, qm, w, body, tsig_vars(n, tick(p))))
+   )
+   ]
+
+rule (modulo E) Client_Accept_Signed_Answer:
+   [
+   AwaitingAnswer( c, s, n, k, <<id, 'query', question>, qvars, qm> ),
+   Clock( p ),
+   In( packet(id, <'response', question, answer_fields>, tsig_vars(n, t),
+              oid,
+              answer_mac(k, qm, oid, <'response', question, answer_fields>,
+                         tsig_vars(n, t)))
+   )
+   ]
+  --[
+  TimeChecked( t, p ),
+  ClientCompleted( c, s, <<id, 'query', question>, qvars, qm>,
+                   <<oid, 'response', question, answer_fields>, tsig_vars(n, t), 
+                    answer_mac(k, qm, oid, <'response', question, answer_fields>,
+                               tsig_vars(n, t))
+                   >
+  )
+  ]->
+   [ Clock( p ) ]
+
+lemma honest_complete:
+  exists-trace
+  "∃ c s req resp w #i #j #k #l.
+    ((((((ClientSentQuery( c, s, req ) @ #i) ∧
+         (ServerAcceptedQuery( c, s, req, w ) @ #j)) ∧
+        (ServerCompleted( c, s, req, resp ) @ #k)) ∧
+       (ClientCompleted( c, s, req, resp ) @ #l)) ∧
+      (#i < #j)) ∧
+     (#j < #k)) ∧
+    (#k < #l)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ c s req resp w #i #j #k #l.
+  (ClientSentQuery( c, s, req ) @ #i) ∧
+  (ServerAcceptedQuery( c, s, req, w ) @ #j) ∧
+  (ServerCompleted( c, s, req, resp ) @ #k) ∧
+  (ClientCompleted( c, s, req, resp ) @ #l)
+ ∧
+  (#i < #j) ∧ (#j < #k) ∧ (#k < #l)"
+*/
+by sorry
+
+lemma accepted_query_origin:
+  all-traces
+  "∀ c s req w #j.
+    (ServerAcceptedQuery( c, s, req, w ) @ #j) ⇒
+    (∃ #i. (ClientSentQuery( c, s, req ) @ #i) ∧ (#i < #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ c s req w #j.
+  (ServerAcceptedQuery( c, s, req, w ) @ #j)
+ ∧
+  ∀ #i. (ClientSentQuery( c, s, req ) @ #i) ⇒ ¬(#i < #j)"
+*/
+by sorry
+
+lemma signed_answer_requires_accepted_query:
+  all-traces
+  "∀ c s req resp #j.
+    (ServerCompleted( c, s, req, resp ) @ #j) ⇒
+    (∃ w #i. (ServerAcceptedQuery( c, s, req, w ) @ #i) ∧ (#i < #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ c s req resp #j.
+  (ServerCompleted( c, s, req, resp ) @ #j)
+ ∧
+  ∀ w #i. (ServerAcceptedQuery( c, s, req, w ) @ #i) ⇒ ¬(#i < #j)"
+*/
+by sorry
+
+lemma accepted_answer_origin_and_request_binding:
+  all-traces
+  "∀ c s req resp #j.
+    (ClientCompleted( c, s, req, resp ) @ #j) ⇒
+    (∃ #i. (ServerCompleted( c, s, req, resp ) @ #i) ∧ (#i < #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ c s req resp #j.
+  (ClientCompleted( c, s, req, resp ) @ #j)
+ ∧
+  ∀ #i. (ServerCompleted( c, s, req, resp ) @ #i) ⇒ ¬(#i < #j)"
+*/
+by sorry
+
+lemma shared_key_secrecy:
+  all-traces
+  "∀ c s n k #i.
+    (KeyProvisioned( c, s, n, k ) @ #i) ⇒ (¬(∃ #j. K( k ) @ #j))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ c s n k #i. (KeyProvisioned( c, s, n, k ) @ #i) ∧ ∃ #j. (K( k ) @ #j)"
+*/
+by sorry
+
+end

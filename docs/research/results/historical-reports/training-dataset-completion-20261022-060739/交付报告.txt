@@ -1,0 +1,41 @@
+本轮新增完整训练样本0、新增严格合格0、新增原协议配额0。当前统一v37探索入口9513条；24族各500的目标仍未完成。本轮补齐真实阻断原NSL建模的局部身份—密钥查询能力，没有用辅助矩阵凑数，也没有启动训练。
+
+一、实际代码与适用边界
+在只读父565基础上建立私有567，修改10个既有模块，新增 compiler/registry_action_bindings.py 与 registry_action_component.py。公共src的451个Python文件、已有Adapter和全部loss保持不变；没有公共源码采用或统一运行时声明。
+registry/1.0继续只允许原初始化组件，旧固定主体动作仍被阻断。新增显式registry/2.0与rule_local_owner_lookup策略，要求每个实际加密关系都有发送/接收principal引用；加解密操作必须提供准确principal_ref。身份须有正确Agent类型、局部可获得性、来源和绑定；类型相同、角色标签或另一个已知名字均不能替代。
+同一规则内，静态key handle是局部槽；源principal引用及绑定令牌发生覆盖时不能继续沿用旧槽。不同规则重新查询，不以变量名推断同一密钥实例或会话身份。内部令牌只用于宿主检查，没有生成协议事实。
+实际降级使用公共RegistryPk(owner,publicKey)、RegistryLtk(owner,privateKey)。登记者是任意公开名称，可重复登记多把fresh私钥；公开其公钥，保留任意时间的owner/key泄露。取消固定角色SetupLtk和固定角色泄露回退。源pending状态没有增加密钥字段，因此允许同一owner在后续步骤重新选择登记密钥。
+
+二、实际主链与明确阻断
+compile_registry_action_component复用实际v3展开、typed IR、DSL、同一个canonical规则降级器、scoped IR与表面审核，导出6规则动作组件。源6个开发目标和Host存在性义务保存在unemitted字段，目标文件没有安全lemma；这不是完整协议候选。
+完整compile_semantic_action_plan对v2仍返回 plan.registry_goal_bindings_unimplemented。两个核心refinement blocker保留：public_key_registry、arbitrary_public_name_choice。移除组件状态布尔值也不能获得独立源证明。没有将未发出的目标伪装成通过或删除冻结输入。
+这6个开发目标来自原有开发控制，不等于公开原NSL的4个目标。原模型7条规则/4个目标完整保留在审计侧，线性Secret输出、独立Secrecy_claim和4目标绑定仍未完成。
+
+三、独立核对与真实有限执行
+独立解释器从实际源操作与实际目标构造项、owner查询、状态、事件和Equality读取对应关系，不调用生成器取得预期模型。完整比较6条规则及所有局部项；任何额外lemma、隐藏restriction、固定owner回退、错误恢复身份、错误私钥owner或状态字段交换均拒绝。它的输入边界使用共享纯schema形状合同，实际规则解释另行实现；解析/编码/Python逻辑仍属于可信计算基，不是官方语义证明。
+8类自定义有限执行已实际重算：未登记发起者首飞；两个完整开发会话（不同owner及相同owner）；同owner错私钥；响应所需peer公钥尚未登记；跨会话响应错绑；线性状态重复消费；实际generic owner/key泄露。成功会话确实在首飞与末飞选择了不同的同owner密钥。
+同时直接执行两个公开原始模型中的Register_pk→I_1前缀，并与实际canonical组件的两步前缀比较网络输出、状态字段和消息观察。使用明确的1↔tag1等公开tag置换，原始file摘要与分析文本摘要分别记录。这只证明所选具体前缀相符，没有证明所有行为覆盖、官方Tamarin语义或性质转移；完整原始会话计数仍为0。
+原始两例分别为NSPK3/NSLPK3，作者及来源注释未改。源代码/结果均在审计侧，未进入RAG或模型提示，未计入训练行。
+
+四、测试与修复前后证据
+64项定向通过。正式私有入口运行400项，399通过、1失败、0跳过；失败是父快照已有的schema全局禁止"events"断言，与更早trace_observations.events冲突。已重新在确切父565执行原测试，核对模块来源，未删除断言、不改为xfail或skip、不把全组写成通过。
+旧公开名称51项和registry/1.0初始化69项按原测试源码核验。旧schema隔离断言的父依据已重新从实际父565导出；仅为比较“除registry属性以外的schema是否改变”而投影掉该schema属性，没有改输入需求、环境、目标或验收字段。相关原测试与源文件摘要均保留。
+修复前，父565拒绝新的v2源，错误为requirement.registry_context；现在真实动作组件可降级，完整协议仍明确阻断。负例还复现了非法owner原子触发公共nullary检查器TypeError的问题，现返回受控SemanticActionError。原失败日志保留，没有将工具异常当作有效反例。
+8场景保存记录重新运行，而非相信cached passed；伪造成功、引擎/输入身份、密钥值或native结果字段，即使重算摘要也不能替代重执行。
+原无registry开发控制的实际模型保持逐字一致，v1声明不会自动获得v2动作支持。没有将历史大测试数继承为本轮结果。
+
+五、输入、成本与资源
+final-case-v1保存先写入的冻结输入、实际环境、组件、目标、独立核对、表面检查、执行/源前缀及阻断。私有567 manifest为16edb19acf5622d4603102e11cfe5f83f8dd85441f4dd3236a1825595ad05b41。
+当前单个6规则组件编译0.1271秒，8场景加独立重执行0.6679秒，构建本批证据总计1.0508秒；仅是该固定规模本机成本记录，不宣称加速或泛化。
+本轮模型/训练/服务器/下载/原生Tamarin/Lean调用均为0，未更动权重、loss或全局数据指针。没有涉及前端，不宣称公共Core/API/Search或真实形式工具通过。真实Tamarin良构/性质验证与Lean语义连接尚未执行；离线解释器不授予其资格。
+
+六、剩余义务与下一步
+优先补源Secret(I,R,m)的线性输出及独立claim消费规则，保留任意调度；不能用端点直接发Secret事件代替。随后把实际Actor/Peer与generic RevLtk关系接到原4个公式，包括types[sources]中的KU/时间条件、nonce_secrecy、跨actor参数唯一性injective_agree、session_key_setup_possible。不能用现有6个开发目标冒充原4个。
+还需要完整源计划/动作计划、源7规则到实际目标的独立连接、官方Tamarin和Lean关系、完整执行性及逐目标真实检查。任一前提未满足，严格验收继续阻断。当前动作组件没有RAG训练配对或正式数据资格。
+与lora继续分工，其独占统一数据指针；本轮不请求合并辅助数据。最新9513已排除38条真实拒绝和108条同生成模式待核对的加密响应标签；这些是另一侧证据，本轮没有继承其工具授权或声称自己执行了native检查。
+
+七、只读复现（输出目录必须不存在）
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261022-060739\verify_delivery.py --output artifacts\NEW-REGISTRY-ACTION-VERIFY
+.venv\Scripts\python.exe -X utf8 artifacts\training-dataset-completion-20261022-060739\run_tests.py --output artifacts\NEW-REGISTRY-ACTION-TESTS
+测试入口预期仍非零并保存上述旧断言失败。verify_delivery核对精确source/输入/输出、8场景重执行和2原始前缀；其通过不代表测试全绿、协议安全、训练准入或完成12000目标。
+交付分类：标准MSR/类型技术用于工程实现；有限执行是本地实测；正式定理及真实工具结果为未执行/未完成；Secret与4公式连接是下一步工作，未作已实现声明。

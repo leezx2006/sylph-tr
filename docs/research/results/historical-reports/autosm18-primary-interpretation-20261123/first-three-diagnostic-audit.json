@@ -1,0 +1,150 @@
+{
+  "Example": {
+    "source_sha256": "486a3af4b5d1ec858bcad4c72aa8f580960801ba3319218d616fc192192a8454",
+    "original_plan_sha256": "33e0575e79cbdcdc4563918d5659ee9ca00104cee19abc094e3fe62f0741b0bd",
+    "direct_errors": [
+      {
+        "target": "threat_model",
+        "code": "review.question_scope_invalid",
+        "question": "extraction_invalid: affected_fields must name existing fields within the question target",
+        "common_cause": null
+      }
+    ],
+    "additional_unsupported": [
+      {
+        "target": "base_values/k/kind",
+        "code": "review.fresh_symmetric_key_unsupported"
+      }
+    ]
+  },
+  "Toy": {
+    "source_sha256": "2b9978b9b8995b89b62e456ee4a2bb1f6deb42a44c5b28de5a64bd03e1448867",
+    "original_plan_sha256": "1dacad2d49f2a724e98ff9e925bb43ea5383a0b294c491d6b4d38162c3698eff",
+    "direct_errors": [
+      {
+        "target": "security_intents/BothReachDone",
+        "code": "review.question_scope_invalid",
+        "question": "extraction_invalid: affected_fields must name existing fields within the question target",
+        "common_cause": null
+      },
+      {
+        "target": "states/AlexKeyInstalled/fields",
+        "code": "review.reference_unknown",
+        "question": "extraction_invalid: references undeclared SK",
+        "common_cause": {
+          "namespace": "values",
+          "reference": "SK"
+        }
+      },
+      {
+        "target": "states/AlexDone/fields",
+        "code": "review.reference_unknown",
+        "question": "extraction_invalid: references undeclared SK",
+        "common_cause": {
+          "namespace": "values",
+          "reference": "SK"
+        }
+      },
+      {
+        "target": "states/BlakeKeyInstalled/fields",
+        "code": "review.reference_unknown",
+        "question": "extraction_invalid: references undeclared SK",
+        "common_cause": {
+          "namespace": "values",
+          "reference": "SK"
+        }
+      },
+      {
+        "target": "states/BlakeDone/fields",
+        "code": "review.reference_unknown",
+        "question": "extraction_invalid: references undeclared SK",
+        "common_cause": {
+          "namespace": "values",
+          "reference": "SK"
+        }
+      },
+      {
+        "target": "security_intents/BlakeDoneKeySecrecy/secret_ref",
+        "code": "review.reference_unknown",
+        "question": "extraction_invalid: references undeclared SK",
+        "common_cause": {
+          "namespace": "values",
+          "reference": "SK"
+        }
+      },
+      {
+        "target": "security_intents/BlakeDoneKeySecrecy/data_refs",
+        "code": "review.reference_unknown",
+        "question": "extraction_invalid: references undeclared SK",
+        "common_cause": {
+          "namespace": "values",
+          "reference": "SK"
+        }
+      }
+    ],
+    "additional_unsupported": []
+  },
+  "NSPK": {
+    "source_sha256": "4c3103317f64dd3bc7269de2b38c08750faf7da8012a5cf90aab436362f577ba",
+    "original_plan_sha256": "ac9867034eb172ba3cc09614e34643798fa4b909e44e7206dbf8b89fd8e917a6",
+    "direct_errors": [
+      {
+        "target": "encryptions/EncryptFirst/key_initialization",
+        "code": "review.question_scope_invalid",
+        "question": "extraction_invalid: affected_fields must name existing fields within the question target",
+        "common_cause": null
+      },
+      {
+        "target": "security_intents/FinalMessageOrigin/verified_ref",
+        "code": "review.question_scope_invalid",
+        "question": "extraction_invalid: affected_fields must name existing fields within the question target",
+        "common_cause": null
+      }
+    ],
+    "additional_unsupported": [],
+    "offline_diagnostic_control": {
+      "changes_only_in_copy": [
+        {
+          "target": "encryptions/EncryptFirst/key_initialization",
+          "before": [
+            "encryptions/EncryptFirst/key_initialization",
+            "encryptions/EncryptFinal/key_initialization"
+          ],
+          "after": [
+            "encryptions/EncryptFirst/key_initialization"
+          ]
+        },
+        {
+          "target": "security_intents/FinalMessageOrigin/verified_ref",
+          "before": [
+            "security_intents/FinalMessageOrigin/verified_ref",
+            "security_intents/FinalMessageOrigin/acceptance_id"
+          ],
+          "after": [
+            "security_intents/FinalMessageOrigin/verified_ref"
+          ]
+        }
+      ],
+      "checker": "structured_requirement_review.build_review",
+      "before": "extraction_invalid",
+      "after": "needs_outline_confirmation",
+      "before_counts": {
+        "objects": 28,
+        "direct_errors": 2,
+        "unknowns": 11,
+        "model_questions": 2
+      },
+      "after_counts": {
+        "objects": 28,
+        "direct_errors": 0,
+        "unknowns": 11,
+        "model_questions": 4
+      },
+      "before_plan_sha256": "ac9867034eb172ba3cc09614e34643798fa4b909e44e7206dbf8b89fd8e917a6",
+      "after_plan_sha256": "ac9867034eb172ba3cc09614e34643798fa4b909e44e7206dbf8b89fd8e917a6",
+      "originality_check": true,
+      "model_calls": 0,
+      "applied_to_benchmark_result": false
+    }
+  }
+}

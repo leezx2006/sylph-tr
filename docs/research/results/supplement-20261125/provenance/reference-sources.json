@@ -1,0 +1,98 @@
+{
+  "MSCHAPv2": {
+    "kind": "secrecy",
+    "observable_and_event_mapping": "peer and authenticator; shared password or password-equivalent long-term key, distinct from the authenticator response",
+    "archived_goal": "sec_kab1 / sec_kab2",
+    "ref_sha256": "624aea65fcd68da0263f96741d949c7fae71e08e290f5942b58992e5e5db95ce",
+    "line": 99,
+    "original_line": " secrecy_of sec_kab1, sec_kab2  % Addresses G12",
+    "ref_url": "https://raw.githubusercontent.com/CSecLab/avispa-project-web/d1cbcefd695760797c15cc6e3e369ea3dc044d6f/library/CHAPv2.html",
+    "expected": "verified",
+    "basis": "bounded typed OFMC named problem, Moedersheim 2007 table 18.3; shared goal abstraction only",
+    "version_note": "compare only shared scope and hypotheses; symbolic setting, uncompromised honest parties"
+  },
+  "DHCP-Auth": {
+    "kind": "secrecy",
+    "observable_and_event_mapping": "client and authorised server; shared DHCP authentication key used for keyed integrity",
+    "archived_goal": "sec_k",
+    "ref_sha256": "3c4983a3d97278f4c8e542d40472ebfdebadfb2c0cc792f71485812c67a4b513",
+    "line": 127,
+    "original_line": "  secrecy_of sec_k % addresses G12",
+    "ref_url": "https://raw.githubusercontent.com/CSecLab/avispa-project-web/d1cbcefd695760797c15cc6e3e369ea3dc044d6f/library/DHCP-delayed-auth.html",
+    "expected": "verified",
+    "basis": "bounded typed OFMC named problem, Moedersheim 2007 table 18.3; shared goal abstraction only",
+    "version_note": "compare only shared scope and hypotheses; symbolic setting, uncompromised honest parties"
+  },
+  "TSIG": {
+    "kind": "noninjective",
+    "observable_and_event_mapping": "client acceptance after response MAC validation paired with prior server sending that response, same client, server and authenticated response (including query association when represented)",
+    "archived_goal": "client_server_k_ba",
+    "ref_sha256": "85a19166e7ab23c2a058130eae807b626e2532c716daed2e0e8e7eeaa6136a5e",
+    "line": 103,
+    "original_line": "  weak_authentication_on client_server_k_ba % addresses G1,G2 ",
+    "ref_url": "https://raw.githubusercontent.com/CSecLab/avispa-project-web/d1cbcefd695760797c15cc6e3e369ea3dc044d6f/library/TSIG.html",
+    "expected": "verified",
+    "basis": "bounded typed OFMC named problem, Moedersheim 2007 table 18.3; shared goal abstraction only",
+    "version_note": "compare only shared scope and hypotheses; symbolic setting, uncompromised honest parties"
+  },
+  "SRP": {
+    "kind": "secrecy",
+    "observable_and_event_mapping": "client and authenticating server; mutually derived session key K (or directly corresponding established key), distinct from the password/verifier",
+    "archived_goal": "sec_i_K / sec_r_K",
+    "ref_sha256": "105befe922ca10b968a3bdc368c044237d5627ebd19d56c40741e4e5880468f2",
+    "line": 148,
+    "original_line": "    secrecy_of sec_i_K, sec_r_K",
+    "ref_url": "https://raw.githubusercontent.com/CSecLab/avispa-project-web/d1cbcefd695760797c15cc6e3e369ea3dc044d6f/library/SRP.html",
+    "expected": "verified",
+    "basis": "bounded typed OFMC named problem, Moedersheim 2007 table 18.3; shared goal abstraction only",
+    "version_note": "compare only shared scope and hypotheses; symbolic setting, uncompromised honest parties"
+  },
+  "LIPKEY": {
+    "kind": "secrecy",
+    "observable_and_event_mapping": "named initiating user and authenticated target; password in initiator credential transfer",
+    "archived_goal": "sec_i_Pwd",
+    "ref_sha256": "08b17a059f5177f014ea01f84bb625c0cf6a31659f4189b042f56ead937f7c07",
+    "line": 143,
+    "original_line": "  secrecy_of sec_i_Log, sec_i_Pwd, % adresses G7, G10",
+    "ref_url": "https://raw.githubusercontent.com/CSecLab/avispa-project-web/d1cbcefd695760797c15cc6e3e369ea3dc044d6f/library/lipkey-spkm-known-initiator.html",
+    "expected": "verified",
+    "basis": "bounded typed OFMC named problem, Moedersheim 2007 table 18.3; shared goal abstraction only",
+    "version_note": "compare only shared scope and hypotheses; symbolic setting, uncompromised honest parties"
+  },
+  "RADIUS": {
+    "kind": "secrecy",
+    "observable_and_event_mapping": "NAS (RADIUS client) and RADIUS server; their shared RADIUS secret, distinct from the end user password",
+    "archived_goal": "sec_c_Kcs / sec_s_Kcs",
+    "ref_sha256": "7a3758390c42bf60255844554e9715cc795430392d38a23329e414eb0765a920",
+    "line": 144,
+    "original_line": "  secrecy_of sec_c_Kcs, sec_s_Kcs",
+    "ref_url": "https://raw.githubusercontent.com/CSecLab/avispa-project-web/d1cbcefd695760797c15cc6e3e369ea3dc044d6f/library/RADIUS-RFC2865.html",
+    "expected": "unconfirmed",
+    "basis": "AVISPA archive lists the goal and no known attacks, no independent solver verdict established; exclude from reference-verdict denominator",
+    "version_note": "compare only shared scope and hypotheses; symbolic setting, uncompromised honest parties"
+  },
+  "SKEY": {
+    "kind": "injective",
+    "observable_and_event_mapping": "server acceptance of OTP with client identity tied to earlier client emission of that same OTP; no second distinct acceptance of that OTP under the same registration",
+    "archived_goal": "m",
+    "ref_sha256": "71ba2c230c29ef861bbe421858b3952c103047d99fe606a16f58b4ae15855105",
+    "line": 164,
+    "original_line": "  authentication_on m",
+    "ref_url": "https://raw.githubusercontent.com/CSecLab/avispa-project-web/d1cbcefd695760797c15cc6e3e369ea3dc044d6f/library/skey.html",
+    "expected": "unconfirmed",
+    "basis": "AVISPA archive lists the goal and no known attacks, no independent solver verdict established; exclude from reference-verdict denominator",
+    "version_note": "compare only shared scope and hypotheses; symbolic setting, uncompromised honest parties"
+  },
+  "HIP": {
+    "kind": "secrecy",
+    "observable_and_event_mapping": "initiator and responder; secret DH-derived key material for the established HIP association, excluding public DH shares",
+    "archived_goal": "hash_dh",
+    "ref_sha256": "788e9078d19c3040314fe459b1d4fcbbffc4e77c3b59b079e0ee609ee36dc7ba",
+    "line": 167,
+    "original_line": "        secrecy_of hash_dh                            % addresses G9 and G10",
+    "ref_url": "https://raw.githubusercontent.com/CSecLab/avispa-project-web/d1cbcefd695760797c15cc6e3e369ea3dc044d6f/library/hip.html",
+    "expected": "verified",
+    "basis": "bounded typed OFMC named problem, Moedersheim 2007 table 18.3; shared goal abstraction only",
+    "version_note": "historical model uses draft-ietf-hip-base-03; only common DH secrecy eligible; different inputs are archived"
+  }
+}

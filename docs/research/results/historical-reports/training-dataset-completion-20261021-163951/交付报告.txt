@@ -1,0 +1,47 @@
+加密 sign-and-MAC DH 训练数据交付
+
+本轮实际新增500条完整候选，500条按用户“助手判断有用即可纳入”的标准进入探索训练材料。human_reviewed=false，不等待人工；严格资格0，完整标准协议配额0。24族×500的12000目标尚未完成，没有用功能、来源文件或测试数量代替样本。
+
+数据
+curated-sigma-500/ 包含英文v3需求+完整动作计划+实际RAG→完整Tamarin代码。train SHA d01235a549f83504e2633b57170799d6e38aeb76d8021cf85c4aba9de2e07ca3，子manifest SHA ba4678104fe762f1ef120216f2d1faf79bedca589e09e862f7ba3c879788b64e，3012文件。
+1024个源先冻结计划全部编译，再按固定顺序做强结构去重选择500，不按安全工具结果筛选。变化来自8类实际签名输入、8类实际MAC输入、双方凭据登记政策和双方线性/持久状态政策；名称、注释、RAG、提示改写不计差异。coverage.json记录每个轴的实际数量，不把这些练习当500个独立协议。
+RAG实际为350正常、100受控冗余、50受控空。最大prompt9823、完整序列12350，16K容量，预留6144输出；未截断需求、计划或代码。actual-rag-audit.json遍历真正送入模型的来源摘要及原路径，14个已确认隔离来源零命中，未依赖布尔声明。只加载本地固定tokenizer，未加载7B权重。
+
+当前协议范围
+固定Alice/Bob角色，DH fresh exponent和share、分域hash派生MAC/加密材料、registered签名凭据、三次网络消息。后两次实际加密身份、签名、MAC；接收方执行sdec、嵌套fst/snd、身份比较及验签/MAC/密文检查。Alice成功收验块才发出回复。每例四个认证目标、两个会话保密目标及完整路径公式全部保留。
+这是SIGMA-I相关作者开发core，未证明与原始论文/作者模型完全对应；不包含证书链、动态身份/通用PKI或身份隐藏等价。原IACR概念参考PDF链接本轮读取返回403，没有下载模型或冒充精确来源模型。三项成功检查不等于三种独立身份认证；decrypt和verify具有重复cipher-image Eq。
+保密观察只发生在成功的原子收验规则中，不覆盖每个未认证临时DH计算。share定位不等于已证明会话唯一。持久接受规则的485项条件可复用观察涉及368例，仅是实际目标表面的静态条件诊断，未证明可达，不当native攻击或安全结果。所有真实Tamarin解析/执行性/安全实验以及样本Lean协议证明仍为not_run。
+
+实际修复与前后依据
+1. source_secrecy.py/source_semantics.py原仅接纳Nonce/Challenge/SessionId作为目标定位参数。实际share定位输入在完整schema通过后报goal_context_conflict。新增DhShare定位支持，仍需实际状态/观察参数携带；不授予fresh、唯一、认证或refinement结论，不允许fresh_value直接造share，也不允许密钥/签名/身份值代替定位参数。sigma-before-v2、dh-context-before.log保留修前失败，公开正例逐字节生成后通过。
+2. structured_requirement_review.py旧MAC initial-only分支误拦已有显式derived来源，现与完整展开器一致允许derived；来源、角色、密钥和实际派生仍独立检查，registered等不改写initial。真实本地HTTP链保留未确认400、确认后requires_fidelity、accepted=false及全部三守卫。public-targeted.log记录10单元+1 HTTP通过。
+3. 作者准备过程先后遇到保密data_refs漏定位值、Bob多次派生造成观察触发歧义、直接攻击者句式不在受限文本桥接内。最终在作者规格中明确完整对应数据、显式保存本地DH结果并在消费/读取状态的成功收验块观察，采用等义明确威胁陈述；没有改威胁解析器、攻击者或降低目标。原作者尝试与失败全部保留，不把这些准备问题算生产缺陷。
+4. 新作者metadata曾将baseline自身作为parent。原metadata与执行版生成器保留；family_lineage.json显式将唯一该边归一到作者规格节点，其他样本指向baseline。当前生成器已修正这一元数据字段，不改需求、动作、目标或训练messages。不得照搬原自环建立祖先图。
+
+检查的含义与信任边界
+独立sigma checker不导入compiler、planner、renderer或作者生成器，以实际源操作独立构造全部规则义务，比较每项局部计算、前提/事件/结论和全部目标/路径公式。1024正例通过，8个覆盖各轴的代表上152个目标错误、48个源错误均受控拒绝。5个生成/展开函数替身设为禁止调用仍能完成实际正例检查。
+curated-sigma-support/ 为8文件检查器/解析器/报告/身份包，manifest SHA f41609761fab87f7ca8bb3934c6ae627b9b3c386f53201b6a80a773b57166582。可信计算基包括Python及本检查逻辑、结构DH幂解析器和仓库规则/项/公式解析器。此检查无DH代数证明、真实可达性、安全性、官方Tamarin语义或完整trace refinement结论。canonical原profile/feature blocker继续保留，不以检查器返回passed替代严格验收。
+另一chat对固定base fixture只读审阅未发现阻断源码/目标忠实性的项；partner-review/保留原来源及摘要。这是助手审读，不是人工审核、全500审查或真实工具证明。
+
+与旧数据和当前源码的关系
+v7原3586条manifest及7个显式父根已独立核验；3586条在本轮公共冻结源码下全量重编译，全部目标字节一致，199.453秒。新500对v7强alpha/let/pair归一化零重复，待统一合并预期4086。旧工具记录只支持其原快照，不作为当前证明。合并由lora维护，实际合并及其manifest另行核对，不能将预期数量当已发布结果。
+本批源变更仅3个需求文件；SHA及精确补丁见public-changes.json/patch。所有用户修改及历史成果保留。537个当前源码及正式测试身份全程不变，registered-checks/逐项记录命令、时间、PID、退出码和原始日志：
+check: exit=0, 0.078s
+core: exit=0, 1242.406s
+api: exit=0, 903.000s
+search: exit=0, 4.781s
+lake-build: exit=0, 2.187s
+canonical-build: exit=0, 1.875s
+v4-build: exit=0, 1.859s
+canonicalv1-audit: exit=0, 4.484s
+canonicalv2-audit: exit=0, 2.906s
+canonicalv3-audit: exit=0, 2.875s
+canonicalv4-audit: exit=0, 2.891s
+base-audit: exit=0, 2.906s
+Core实际4426+62子测试，API1043+2子测试+1原有opt-in真实Tamarin用例跳过，Search171+12子测试。8项既有Lean工程编译/公理审计全部完成；这是形式工程检查，不是500个样本的协议证明。未涉及前端代码，未追加无关前端构建。
+
+交付与下一步
+双方12+12归属不变，root已有相关开发样本AEAD500、signed-DH500、本批SIGMA-style500，另外9个指定族仍未完成；完整标准对应配额不冒报。所有材料是开发暴露数据，不构造独立验证/测试集。未运行模型推理、训练、服务器操作、付费调用、下载权重或系统迁移。
+旧Adapter仍为SHA 4fcb7356863f3b080aede438e2ce232006038aef9c09a0d8fe96ee5e44264a1e，4个原始loss/监测文件与原manifest一致。后续继续实际补齐缺口，12000完成并冻结前不启动新微调。需要真实模型/证明实验时另行准备具体输入、预算和授权；本轮不以缺人工或未完成证明阻止探索数据整理。
+
+复现命令见复现命令.txt。所有失败、原输入、实际模型、RAG、tokenizer、源/目标检查及工具日志均保留。最终root manifest只证明工件身份，不授予证明或生产资格。

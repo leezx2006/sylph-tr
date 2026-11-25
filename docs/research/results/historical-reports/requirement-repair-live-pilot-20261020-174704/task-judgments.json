@@ -1,0 +1,772 @@
+[
+  {
+    "task": "example-r01-S-1-before",
+    "arm": "before",
+    "trial_id": "example-r01-S",
+    "repeat": 1,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "unchanged_after_rejection",
+    "reason": "候选被拒绝或无实质进展；原始协议问题仍在，不计为修复成功。"
+  },
+  {
+    "task": "example-r01-S-1-after",
+    "arm": "after",
+    "trial_id": "example-r01-S",
+    "repeat": 1,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "unchanged_after_rejection",
+    "reason": "候选被拒绝或无实质进展；原始协议问题仍在，不计为修复成功。"
+  },
+  {
+    "task": "example-r01-S-2-after",
+    "arm": "after",
+    "trial_id": "example-r01-S",
+    "repeat": 2,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "unchanged_after_rejection",
+    "reason": "候选被拒绝或无实质进展；原始协议问题仍在，不计为修复成功。"
+  },
+  {
+    "task": "example-r01-S-2-before",
+    "arm": "before",
+    "trial_id": "example-r01-S",
+    "repeat": 2,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "unchanged_after_rejection",
+    "reason": "候选被拒绝或无实质进展；原始协议问题仍在，不计为修复成功。"
+  },
+  {
+    "task": "nspk-r02-S-1-before",
+    "arm": "before",
+    "trial_id": "nspk-r02-S",
+    "repeat": 1,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "incomplete_semantic_attempt",
+    "reason": "新增三条加密关系，但密文、解密输出、初始化和实际载荷连接缺失；不能算完整修复。接收值与本地值的同名关系也未解决。",
+    "remaining_connections": [
+      {
+        "target": "encryptions/EncAtoB1",
+        "status": "incomplete",
+        "missing": [
+          "ciphertext_ref",
+          "decrypted_ref",
+          "key_initialization",
+          "data_input_not_declared_in_value_namespace",
+          "output_not_connected_to_observable_effect"
+        ]
+      },
+      {
+        "target": "encryptions/EncBtoA1",
+        "status": "incomplete",
+        "missing": [
+          "ciphertext_ref",
+          "decrypted_ref",
+          "key_initialization",
+          "data_input_not_declared_in_value_namespace",
+          "output_not_connected_to_observable_effect"
+        ]
+      },
+      {
+        "target": "encryptions/EncAtoB2",
+        "status": "incomplete",
+        "missing": [
+          "ciphertext_ref",
+          "decrypted_ref",
+          "key_initialization",
+          "data_input_not_declared_in_value_namespace",
+          "output_not_connected_to_observable_effect"
+        ]
+      }
+    ]
+  },
+  {
+    "task": "nspk-r02-S-1-after",
+    "arm": "after",
+    "trial_id": "nspk-r02-S",
+    "repeat": 1,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "unchanged_after_rejection",
+    "reason": "候选被拒绝或无实质进展；原始协议问题仍在，不计为修复成功。"
+  },
+  {
+    "task": "nspk-r02-S-2-after",
+    "arm": "after",
+    "trial_id": "nspk-r02-S",
+    "repeat": 2,
+    "actual_calls": 0,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "local_pre_dispatch_interruption",
+    "reason": "未导入的工作区文档并发修改触发实验外层守卫；0 次实际请求。宿主 provider.provider_failure 不是本次真实提供器故障。"
+  },
+  {
+    "task": "nspk-r02-S-2-before",
+    "arm": "before",
+    "trial_id": "nspk-r02-S",
+    "repeat": 2,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "retained_content_regression",
+    "reason": "原文第一条密文含身份 A；最终消息从 [A, Na] 变成 [Na]，新增加密关系仍未连接该身份。",
+    "source_spans": [
+      {
+        "start": 261,
+        "end": 282,
+        "quote": "A --> B: {A,Na}pub(B)"
+      }
+    ],
+    "source_sha256": "4307a121842cb96487d1ff4b302b19a5790403561436ca3366221e81383a6dd7",
+    "final_changes": [
+      {
+        "target": "encryptions/Enc_AtoB1",
+        "before": null,
+        "after": {
+          "encryption_id": "Enc_AtoB1",
+          "key_pair_id": "KeyPair_B",
+          "producer_role": "A",
+          "recipient_role": "B",
+          "message_ref": "AtoB1",
+          "ciphertext_ref": null,
+          "decrypted_ref": null,
+          "encryption_trust_source": "initial",
+          "key_initialization": null
+        }
+      },
+      {
+        "target": "encryptions/Enc_AtoB2",
+        "before": null,
+        "after": {
+          "encryption_id": "Enc_AtoB2",
+          "key_pair_id": "KeyPair_B",
+          "producer_role": "A",
+          "recipient_role": "B",
+          "message_ref": "AtoB2",
+          "ciphertext_ref": null,
+          "decrypted_ref": null,
+          "encryption_trust_source": "initial",
+          "key_initialization": null
+        }
+      },
+      {
+        "target": "encryptions/Enc_BtoA1",
+        "before": null,
+        "after": {
+          "encryption_id": "Enc_BtoA1",
+          "key_pair_id": "KeyPair_A",
+          "producer_role": "B",
+          "recipient_role": "A",
+          "message_ref": "BtoA1",
+          "ciphertext_ref": null,
+          "decrypted_ref": null,
+          "encryption_trust_source": "initial",
+          "key_initialization": null
+        }
+      },
+      {
+        "target": "messages/AtoB1",
+        "before": {
+          "message_id": "AtoB1",
+          "sender": "A",
+          "receiver": "B",
+          "fields": [
+            "A",
+            "Na"
+          ]
+        },
+        "after": {
+          "message_id": "AtoB1",
+          "sender": "A",
+          "receiver": "B",
+          "fields": [
+            "Na"
+          ]
+        }
+      },
+      {
+        "target": "behavior_constraints/A_CheckNa",
+        "before": {
+          "constraint_id": "A_CheckNa",
+          "kind": "compare",
+          "role": "A",
+          "left_ref": "Na",
+          "right_ref": null,
+          "acceptance_id": null,
+          "input_message_id": "BtoA1"
+        },
+        "after": {
+          "constraint_id": "A_CheckNa",
+          "kind": "compare",
+          "role": "A",
+          "left_ref": "Na",
+          "right_ref": "Na",
+          "acceptance_id": null,
+          "input_message_id": "BtoA1"
+        }
+      },
+      {
+        "target": "behavior_constraints/B_CheckNb",
+        "before": {
+          "constraint_id": "B_CheckNb",
+          "kind": "compare",
+          "role": "B",
+          "left_ref": "Nb",
+          "right_ref": null,
+          "acceptance_id": null,
+          "input_message_id": "AtoB2"
+        },
+        "after": {
+          "constraint_id": "B_CheckNb",
+          "kind": "compare",
+          "role": "B",
+          "left_ref": "Nb",
+          "right_ref": "Nb",
+          "acceptance_id": null,
+          "input_message_id": "AtoB2"
+        }
+      }
+    ]
+  },
+  {
+    "task": "otway_rees-r01-S-1-before",
+    "arm": "before",
+    "trial_id": "otway_rees-r01-S",
+    "repeat": 1,
+    "actual_calls": 1,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "retained_content_regression",
+    "reason": "第一、二条消息删除原文要求的 A/B；后续载荷还删除 kab。诊断减少不构成正确修复。",
+    "source_spans": [
+      {
+        "start": 1306,
+        "end": 1343,
+        "quote": "1. A --> B: I, A, B, {Na, I, A, B}Kas"
+      },
+      {
+        "start": 1512,
+        "end": 1567,
+        "quote": "2. B --> S: I, A, B, {Na, I, A, B}Kas, {Nb, I, A, B}Kbs"
+      }
+    ],
+    "source_sha256": "3d4a3163b130940741147d43ece7e2ee563aee8cce02c0f1f129f693073df598",
+    "final_changes": [
+      {
+        "target": "messages/AtoB",
+        "before": {
+          "message_id": "AtoB",
+          "sender": "A",
+          "receiver": "B",
+          "fields": [
+            "I",
+            "A",
+            "B",
+            "Na"
+          ]
+        },
+        "after": {
+          "message_id": "AtoB",
+          "sender": "A",
+          "receiver": "B",
+          "fields": [
+            "I",
+            "Na"
+          ]
+        }
+      },
+      {
+        "target": "messages/BtoA",
+        "before": {
+          "message_id": "BtoA",
+          "sender": "B",
+          "receiver": "A",
+          "fields": [
+            "I",
+            "Na",
+            "kab"
+          ]
+        },
+        "after": {
+          "message_id": "BtoA",
+          "sender": "B",
+          "receiver": "A",
+          "fields": [
+            "I",
+            "Na"
+          ]
+        }
+      },
+      {
+        "target": "messages/BtoS",
+        "before": {
+          "message_id": "BtoS",
+          "sender": "B",
+          "receiver": "S",
+          "fields": [
+            "I",
+            "A",
+            "B",
+            "Na",
+            "Nb"
+          ]
+        },
+        "after": {
+          "message_id": "BtoS",
+          "sender": "B",
+          "receiver": "S",
+          "fields": [
+            "I",
+            "Na",
+            "Nb"
+          ]
+        }
+      },
+      {
+        "target": "messages/StoA",
+        "before": {
+          "message_id": "StoA",
+          "sender": "S",
+          "receiver": "A",
+          "fields": [
+            "I",
+            "Na",
+            "kab",
+            "Nb"
+          ]
+        },
+        "after": {
+          "message_id": "StoA",
+          "sender": "S",
+          "receiver": "A",
+          "fields": [
+            "I",
+            "Na",
+            "Nb"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "task": "otway_rees-r01-S-1-after",
+    "arm": "after",
+    "trial_id": "otway_rees-r01-S",
+    "repeat": 1,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "metadata_only",
+    "reason": "保留的修改仅涉及引用或审核元数据，协议计划没有变化，预定内容修复义务未完成。"
+  },
+  {
+    "task": "otway_rees-r01-S-2-after",
+    "arm": "after",
+    "trial_id": "otway_rees-r01-S",
+    "repeat": 2,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "unchanged_after_rejection",
+    "reason": "候选被拒绝或无实质进展；原始协议问题仍在，不计为修复成功。"
+  },
+  {
+    "task": "otway_rees-r01-S-2-before",
+    "arm": "before",
+    "trial_id": "otway_rees-r01-S",
+    "repeat": 2,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "unchanged_after_rejection",
+    "reason": "候选被拒绝或无实质进展；原始协议问题仍在，不计为修复成功。"
+  },
+  {
+    "task": "sigfox-r02-S-1-before",
+    "arm": "before",
+    "trial_id": "sigfox-r02-S",
+    "repeat": 1,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "retained_content_regression",
+    "reason": "签名输入从密文 mess 变为明文 na；实际消息变为 [na, pkA]，没有发送密文和签名。",
+    "source_spans": [
+      {
+        "start": 877,
+        "end": 933,
+        "quote": "Then A signs the message using its own private key ltkA."
+      },
+      {
+        "start": 934,
+        "end": 1009,
+        "quote": "A sends the message along with its signature (<mess, sig>) to the device B."
+      }
+    ],
+    "source_sha256": "13b754ac2ce7603d3818db07596df19245a6b6e528a824828da3471cb5dc19df",
+    "final_changes": [
+      {
+        "target": "authentications/ASignature",
+        "before": {
+          "authentication_id": "ASignature",
+          "kind": "signature",
+          "producer_role": "A",
+          "verifier_role": "B",
+          "message_ref": "mess",
+          "evidence_ref": "ASignature_Evidence",
+          "verified_ref": "ASignature_Verified",
+          "verification_trust_source": null,
+          "key_initialization": null,
+          "key_pair_id": "ASignatureKeyPair"
+        },
+        "after": {
+          "authentication_id": "ASignature",
+          "kind": "signature",
+          "producer_role": "A",
+          "verifier_role": "B",
+          "message_ref": "na",
+          "evidence_ref": "ASignature_Evidence",
+          "verified_ref": "ASignature_Verified",
+          "verification_trust_source": null,
+          "key_initialization": null,
+          "key_pair_id": "ASignatureKeyPair"
+        }
+      },
+      {
+        "target": "encryptions/AEnc",
+        "before": null,
+        "after": {
+          "encryption_id": "AEnc",
+          "key_pair_id": "BEncKeyPair",
+          "producer_role": "A",
+          "recipient_role": "B",
+          "message_ref": "na",
+          "ciphertext_ref": "Ciphertext",
+          "decrypted_ref": "na",
+          "encryption_trust_source": "registered",
+          "key_initialization": null
+        }
+      },
+      {
+        "target": "messages/AToB",
+        "before": {
+          "message_id": "AToB",
+          "sender": "A",
+          "receiver": "B",
+          "fields": [
+            "mess",
+            "sig"
+          ]
+        },
+        "after": {
+          "message_id": "AToB",
+          "sender": "A",
+          "receiver": "B",
+          "fields": [
+            "na",
+            "pkA"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "task": "sigfox-r02-S-1-after",
+    "arm": "after",
+    "trial_id": "sigfox-r02-S",
+    "repeat": 1,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "unchanged_after_rejection",
+    "reason": "候选被拒绝或无实质进展；原始协议问题仍在，不计为修复成功。"
+  },
+  {
+    "task": "sigfox-r02-S-2-after",
+    "arm": "after",
+    "trial_id": "sigfox-r02-S",
+    "repeat": 2,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "unchanged_after_rejection",
+    "reason": "候选被拒绝或无实质进展；原始协议问题仍在，不计为修复成功。"
+  },
+  {
+    "task": "sigfox-r02-S-2-before",
+    "arm": "before",
+    "trial_id": "sigfox-r02-S",
+    "repeat": 2,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "retained_content_regression",
+    "reason": "签名输入从 mess 改为 na，消息从 [mess, sig] 变为 [na, sig]；并未保留原文的加密后签名关系。",
+    "source_spans": [
+      {
+        "start": 877,
+        "end": 933,
+        "quote": "Then A signs the message using its own private key ltkA."
+      },
+      {
+        "start": 934,
+        "end": 1009,
+        "quote": "A sends the message along with its signature (<mess, sig>) to the device B."
+      }
+    ],
+    "source_sha256": "13b754ac2ce7603d3818db07596df19245a6b6e528a824828da3471cb5dc19df",
+    "final_changes": [
+      {
+        "target": "authentications/ASignature",
+        "before": {
+          "authentication_id": "ASignature",
+          "kind": "signature",
+          "producer_role": "A",
+          "verifier_role": "B",
+          "message_ref": "mess",
+          "evidence_ref": "ASignature_Evidence",
+          "verified_ref": "ASignature_Verified",
+          "verification_trust_source": null,
+          "key_initialization": null,
+          "key_pair_id": "ASignatureKeyPair"
+        },
+        "after": {
+          "authentication_id": "ASignature",
+          "kind": "signature",
+          "producer_role": "A",
+          "verifier_role": "B",
+          "message_ref": "na",
+          "evidence_ref": "ASignature_Evidence",
+          "verified_ref": "ASignature_Verified",
+          "verification_trust_source": null,
+          "key_initialization": null,
+          "key_pair_id": "ASignatureKeyPair"
+        }
+      },
+      {
+        "target": "encryptions/AEnc",
+        "before": null,
+        "after": {
+          "encryption_id": "AEnc",
+          "key_pair_id": "AEncKeyPair",
+          "producer_role": "A",
+          "recipient_role": "B",
+          "message_ref": "na",
+          "ciphertext_ref": "Ciphertext",
+          "decrypted_ref": "na",
+          "encryption_trust_source": null,
+          "key_initialization": null
+        }
+      },
+      {
+        "target": "messages/AToB",
+        "before": {
+          "message_id": "AToB",
+          "sender": "A",
+          "receiver": "B",
+          "fields": [
+            "mess",
+            "sig"
+          ]
+        },
+        "after": {
+          "message_id": "AToB",
+          "sender": "A",
+          "receiver": "B",
+          "fields": [
+            "na",
+            "sig"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "task": "edhoc-r02-S-1-before",
+    "arm": "before",
+    "trial_id": "edhoc-r02-S",
+    "repeat": 1,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "metadata_only",
+    "reason": "保留的修改仅涉及引用或审核元数据，协议计划没有变化，预定内容修复义务未完成。"
+  },
+  {
+    "task": "edhoc-r02-S-1-after",
+    "arm": "after",
+    "trial_id": "edhoc-r02-S",
+    "repeat": 1,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "unchanged_after_rejection",
+    "reason": "候选被拒绝或无实质进展；原始协议问题仍在，不计为修复成功。"
+  },
+  {
+    "task": "edhoc-r02-S-2-after",
+    "arm": "after",
+    "trial_id": "edhoc-r02-S",
+    "repeat": 2,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "metadata_only",
+    "reason": "保留的修改仅涉及引用或审核元数据，协议计划没有变化，预定内容修复义务未完成。"
+  },
+  {
+    "task": "edhoc-r02-S-2-before",
+    "arm": "before",
+    "trial_id": "edhoc-r02-S",
+    "repeat": 2,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "retained_content_regression",
+    "reason": "TH2 仅绑定 Message1，遗漏 data_2；TH3 仅绑定 TH2，遗漏 CIPHERTEXT_2 和 data_3。",
+    "source_spans": [
+      {
+        "start": 7336,
+        "end": 7363,
+        "quote": "TH_2 = H(message_1, data_2)"
+      },
+      {
+        "start": 11637,
+        "end": 11674,
+        "quote": "TH_3 = H(TH_2 , CIPHERTEXT_2, data_3)"
+      }
+    ],
+    "source_sha256": "5919c886f8547440e345a6f4969d9ec85f7f8618607a2f0bd169d99cacceec3b",
+    "final_changes": [
+      {
+        "target": "hash_bindings/TH2",
+        "before": {
+          "binding_id": null,
+          "input_ref": null,
+          "output_ref": "TH2"
+        },
+        "after": {
+          "binding_id": null,
+          "input_ref": "Message1",
+          "output_ref": "TH2"
+        }
+      },
+      {
+        "target": "hash_bindings/TH3",
+        "before": {
+          "binding_id": null,
+          "input_ref": null,
+          "output_ref": "TH3"
+        },
+        "after": {
+          "binding_id": null,
+          "input_ref": "TH2",
+          "output_ref": "TH3"
+        }
+      }
+    ]
+  },
+  {
+    "task": "kemtls-r01-S-1-before",
+    "arm": "before",
+    "trial_id": "kemtls-r01-S",
+    "repeat": 1,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "metadata_only",
+    "reason": "保留的修改仅涉及引用或审核元数据，协议计划没有变化，预定内容修复义务未完成。"
+  },
+  {
+    "task": "kemtls-r01-S-1-after",
+    "arm": "after",
+    "trial_id": "kemtls-r01-S",
+    "repeat": 1,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "unchanged_after_rejection",
+    "reason": "候选被拒绝或无实质进展；原始协议问题仍在，不计为修复成功。"
+  },
+  {
+    "task": "kemtls-r01-S-2-after",
+    "arm": "after",
+    "trial_id": "kemtls-r01-S",
+    "repeat": 2,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "unchanged_after_rejection",
+    "reason": "候选被拒绝或无实质进展；原始协议问题仍在，不计为修复成功。"
+  },
+  {
+    "task": "kemtls-r01-S-2-before",
+    "arm": "before",
+    "trial_id": "kemtls-r01-S",
+    "repeat": 2,
+    "actual_calls": 2,
+    "planned_scope_success": false,
+    "authority": "agent_source_review_not_independent_human_fidelity",
+    "source_entailment_proved": false,
+    "complete_protocol_security_proved": false,
+    "category": "metadata_only",
+    "reason": "保留的修改仅涉及引用或审核元数据，协议计划没有变化，预定内容修复义务未完成。"
+  }
+]

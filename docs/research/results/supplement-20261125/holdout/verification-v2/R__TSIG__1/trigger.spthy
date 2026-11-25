@@ -1,0 +1,176 @@
+theory TSIG_Query_Response
+begin
+
+/* One signed DNS query and its signed answer, with concurrent exchanges
+   over a public network. Each canonical key name identifies one secret
+   shared by a client and a server. The configured algorithm is HMAC.
+
+   Tuples represent unambiguous wire encodings. A packet has a DNS header
+   ID, a body, and exactly one final TSIG. Removing that TSIG recovers the
+   body with its pre-TSIG additional-record count. Counts and RR framing
+   lengths are implicit. The MAC input uses the Original ID from the TSIG,
+   which can differ from the header ID after forwarding. */
+
+functions: mac/2, octet_length/1, tick/1
+
+macros:
+  tsig_vars(n,t) =
+    <n,'ANY','zero','hmac',t,'one_tick','noerror','zero','empty'>,
+  packet(w,b,v,i,m) =
+    <w,b,<'tsig',v,i,octet_length(m),m>>,
+  query_mac(k,i,b,v) =
+    mac(k,<<i,b>,v>),
+  answer_mac(k,qm,i,b,v) =
+    mac(k,<<octet_length(qm),qm>,<i,b>,v>)
+
+/* TSIG variables are ordered as key name, class, TTL, algorithm,
+   Time Signed, Fudge, TSIG Error, Other Len, and Other Data.
+   The answer MAC prefixes the length and value of the stored query MAC.
+   A packet's own MAC length is checked by its wire pattern. */
+
+/* A single discrete clock and a fixed one-tick fudge model the validity
+   test. Clock(p) means the current time is tick(p). Either endpoint can
+   act repeatedly within a tick, including receiving a replay. */
+rule Start_Clock:
+  [ ]
+  --[ ClockStarted() ]->
+  [ Clock('epoch') ]
+
+restriction Single_Clock:
+  "All #i #j. ClockStarted() @ i & ClockStarted() @ j ==> #i = #j"
+
+rule Advance_Clock:
+  [ Clock(p) ]
+  -->
+  [ Clock(tick(p)) ]
+
+restriction Check_Signed_Time:
+  "All t p #i. TimeChecked(t,p) @ i
+     ==> (t = p | t = tick(p) | t = tick(tick(p)))"
+
+rule Provision_Shared_Key:
+  [ Fr(~name), Fr(~key) ]
+  --[ KeyProvisioned($C,$S,~name,~key) ]->
+  [ !ClientKey($C,$S,~name,~key),
+    !ServerKey($S,$C,~name,~key),
+    Out(~name) ]
+
+restriction Distinct_Endpoints:
+  "All c s n k #i. KeyProvisioned(c,s,n,k) @ i ==> not (c = s)"
+
+/* The question and ordinary answer data are public inputs. A fresh
+   symbolic DNS ID distinguishes honest queries, abstracting from reuse
+   of the finite ID space. It becomes public on transmission.
+   req records the normalized query, its TSIG variables, and its MAC. */
+rule Client_Send_Query:
+  let
+    body = <'query',question>
+    vars = tsig_vars(n,tick(p))
+    qm   = query_mac(k,~id,body,vars)
+    req  = <<~id,body>,vars,qm>
+  in
+  [ !ClientKey(c,s,n,k), Clock(p), Fr(~id), In(question) ]
+  --[ ClientSentQuery(c,s,req) ]->
+  [ Clock(p), AwaitingAnswer(c,s,n,k,req),
+    Out(packet(~id,body,vars,~id,qm)) ]
+
+/* Matching the final RR checks the configured key name and algorithm,
+   the TSIG fields, and the recomputed MAC. The received header ID w is
+   retained for the reply. The authenticated query contains oid. */
+rule Server_Accept_Query:
+  let
+    body = <'query',question>
+    vars = tsig_vars(n,t)
+    qm   = query_mac(k,oid,body,vars)
+    req  = <<oid,body>,vars,qm>
+  in
+  [ !ServerKey(s,c,n,k), Clock(p),
+    In(packet(w,body,vars,oid,qm)) ]
+  --[ TimeChecked(t,p), ServerAcceptedQuery(c,s,req,w) ]->
+  [ Clock(p), AcceptedQuery(c,s,n,k,req,w,question) ]
+
+/* The choice of answer form abstracts the wire-size test. If the full
+   signed answer would exceed the limit, the DNS body retains only the
+   question, sets TC, and carries DNS RCODE NOERROR. */
+rule Prepare_Full_Answer:
+  [ AcceptedQuery(c,s,n,k,req,w,question), In(answer_data) ]
+  -->
+  [ ReadyToSign(c,s,n,k,req,w,
+      <'response',question,<'tc_clear',answer_data>>) ]
+
+rule Prepare_Truncated_Answer:
+  [ AcceptedQuery(c,s,n,k,req,w,question) ]
+  -->
+  [ ReadyToSign(c,s,n,k,req,w,
+      <'response',question,<'tc_set','noerror','empty'>>) ]
+
+/* Server completion is transmission of the signed answer. resp records
+   its normalized DNS message, TSIG variables, and MAC. */
+rule Server_Send_Signed_Answer:
+  let
+    req  = <qdns,qvars,qm>
+    vars = tsig_vars(n,tick(p))
+    rm   = answer_mac(k,qm,w,body,vars)
+    resp = <<w,body>,vars,rm>
+  in
+  [ ReadyToSign(c,s,n,k,req,w,body), Clock(p) ]
+  --[ ServerCompleted(c,s,req,resp) ]->
+  [ Clock(p), Out(packet(w,body,vars,w,rm)) ]
+
+/* Client completion consumes the outstanding query. The delivered header
+   ID and question must match that query. For MAC verification the client
+   uses the answer's Original ID and its locally retained request MAC. */
+rule Client_Accept_Signed_Answer:
+  let
+    req  = <<id,<'query',question>>,qvars,qm>
+    body = <'response',question,answer_fields>
+    vars = tsig_vars(n,t)
+    rm   = answer_mac(k,qm,oid,body,vars)
+    resp = <<oid,body>,vars,rm>
+  in
+  [ AwaitingAnswer(c,s,n,k,req), Clock(p),
+    In(packet(id,body,vars,oid,rm)) ]
+  --[ TimeChecked(t,p), ClientCompleted(c,s,req,resp) ]->
+  [ Clock(p) ]
+
+/* Failed checks have no accepting transition. Diagnostic error returns,
+   TCP retries, and subsequent TCP envelopes are outside this exchange. */
+
+/* Both endpoints complete on the same request and answer, in order. */
+lemma honest_complete:
+  exists-trace
+  "Ex c s req resp w #i #j #k #l.
+       ClientSentQuery(c,s,req) @ i
+     & ServerAcceptedQuery(c,s,req,w) @ j
+     & ServerCompleted(c,s,req,resp) @ k
+     & ClientCompleted(c,s,req,resp) @ l
+     & #i < #j & #j < #k & #k < #l"
+
+/* The observed query includes the original ID, question, timers, other
+   covered TSIG variables, and MAC. Agreement permits repeated delivery
+   within the validity window. */
+lemma accepted_query_origin:
+  "All c s req w #j. ServerAcceptedQuery(c,s,req,w) @ j
+     ==> (Ex #i. ClientSentQuery(c,s,req) @ i & #i < #j)"
+
+/* Every signed answer follows acceptance of the request whose MAC the
+   server used in the answer digest. */
+lemma signed_answer_requires_accepted_query:
+  "All c s req resp #j. ServerCompleted(c,s,req,resp) @ j
+     ==> (Ex w #i. ServerAcceptedQuery(c,s,req,w) @ i & #i < #j)"
+
+/* The client and server agree on the stored request MAC and the complete
+   normalized answer, including its answer fields and signed timers. */
+lemma accepted_answer_origin_and_request_binding:
+  "All c s req resp #j. ClientCompleted(c,s,req,resp) @ j
+     ==> (Ex #i. ServerCompleted(c,s,req,resp) @ i & #i < #j)"
+
+/* The observed secret is the provisioned MAC key. Its name is public. */
+lemma shared_key_secrecy:
+  "All c s n k #i. KeyProvisioned(c,s,n,k) @ i
+     ==> not (Ex #j. K(k) @ j)"
+
+lemma supplement_trigger:
+  exists-trace "Ex c s req resp #j. ClientCompleted(c,s,req,resp) @ j"
+
+end

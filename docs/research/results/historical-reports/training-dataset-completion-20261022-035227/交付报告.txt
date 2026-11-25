@@ -1,0 +1,32 @@
+本轮新增训练行0、形式化合格0；为已有64条补齐原始源码连接证据
+
+实际进展
+已独立核对并绑定v34真实9131行及训练文件SHA67b7662907aa115d4fa057b7d0ff667f5a29ab0bf1167b34d09d059577fc2f1e。
+上一轮70条已由lora独立接收合并；本轮不重复计数，也不修改统一指针。对其中1个原始ISO开发基线+63个显式比较策略，逐一关联真实训练record、实际请求、目标和plan-dedup-v2；nonce supply其他6变体不在本轮原始源映射覆盖范围。
+new source-overlay-final-63为权威证据目录；早期source-overlay-63和早期probe只是保留的原型记录，不增加数据或资格。current-v34-binding/current-record-bindings.jsonl给出64个现有全局行的绑定。
+
+实现
+source_rule_connection.py直接读取原始f66源文件及实际目标文本；不调用展开器、计划器、生成器或编译器来获得预期模型。两个输入的全部10条规则、实际参数/资源/构造项、fresh来源、9观察及8别名均核对；5项原目标完整表达和trace kind也核对。
+源密文模式与目标解密/投影/Eq通过保存的构造规范化推导相连。源和目标分别做所有生产者fresh来源闭包，才能恢复被表示为普通消息变量的fresh字段；这是一项有限数据流检查，尚非Lean归纳不变式。
+source_policy_variants.py从原始输入的实际接收模式生成明确红线，不读目标生成答案。63个变体完整保留状态、消息输出、观察和目标；只把各自明确省略的接收比较对应为独立输入变量。63/63与各自实际模型匹配，63/63拒绝冒充未改原始源码；这些是不同作者规格，不是63次攻击或独立家族。
+certificate_replay.py对保存证书完整重算，而非只读passed/哈希；篡改推导、伪造Lean/配额字段、过期检查器、重算错误模型哈希和未知字段的回归均拒绝。证据适用性另外绑定当前训练record和实际计划。
+复制并采用peer已封存plan_dedup_v2.py，原误报字段是nonce_source.supply；mode同样保留。当前64请求全部实际重算并与v34索引一致，7个真实nonce策略请求v2也均不同。没有随机修改摘要或放松去重。
+
+真实检查与失败记录
+107项来源/规范化回归及8项证书/去重回归，加上相关32项surface输入和6项通用parser回归，当前正式私有入口153通过，3.08秒。首次99项通过后，审读未封存原型发现Eq-only未绑定变量可能被合一消除，prototype-defect-before.json保存真实误接受；已在解构前补原始作用域、let顺序/影射和公式自由变量检查，当前回归及真实负例拒绝。
+首次正例在RevLtk来源排序不一致处被拒绝；修复为源、目标分别推导同一fresh来源约束，没有把所有消息变量当fresh。第一次组合测试缺少旧probe测试依赖，collection error原日志保留；明确加入已封存测试支持目录后全部通过，没有删测试或skip。
+33份真实源/目标错误对保存到actual-negative-connections；分类为源合同变化、目标规则/目标漂移及非法作用域。另有63份“已声明变体不等于原始协议”的拒绝，不能混算真实协议攻击。
+verify_delivery.py读取当前真实train.jsonl中的64条消息，核对计划、目标及证书，禁止4个生成入口后重新计算全部连接及负例，并逐条确认实际严格桥接仍profile.trace_observations阻断。当前结果见delivery-verification.json。
+公共src451文件、私有runtime561、上轮全部2723工件、原始源文件、已有Adapter和11个loss文件摘要不变。本轮只增加独立离线审核器与证据，没有采用新生产编译路径。公共Core/API/Search及前端不重复运行，不宣称公共源已通过新能力验收。
+
+已完成与未证明
+完成的是原始源/实际目标的有限规则规范形、来源上下文和完整公式对应，不是官方Tamarin parse、实际MSR执行、Lean证明项或全局轨迹refinement。
+仍缺规范化与来源闭包的内核证明、官方构造/攻击者语义连接、初态及完整执行覆盖、事件/时间顺序投影、目标性质转移和真实非空/安全验证。remaining-proof-obligations.json列出实际11个concrete blocker及当前桥接错误。旧严格门槛均保留，完整原协议配额新增0，不能把64条静态连接当成64条形式化合格数据。
+本轮模型调用0、训练0、Tamarin0、Lean0、服务器0、上传0、下载0、新RAG0。收到的其他chat运行环境消息不作为本侧执行或证明证据。此前两个nonce原生实验仍未运行。
+目标24族×500=12000未完成；我方完整原协议配额缺口未被静态证据减少。下一步是非空成对执行证据与实际形式内核连接，再继续其他协议的完整来源适配。
+
+复现（D:\sylph-tr）
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-035227/verify_sealed.py
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-035227/verify_delivery.py
+& artifacts/training-dataset-completion-20261022-035227/run_private_regression.ps1 -OutputDirectory D:\sylph-tr\.local\regression-runs\NEW-SOURCE-CONNECTION
+写入型命令使用新目录：build_source_overlay.py --output NEW_DIRECTORY；bind_current_index.py --output NEW_DIRECTORY；materialize_negatives.py --output NEW_DIRECTORY。不要写入封存目录。

@@ -1,0 +1,78 @@
+完整输入对应与官方语义连接专项交付
+时间：2026-10-28T20:09:33.580411+08:00
+
+结论：取得新的“解码后的完整可执行合同投影 ↔ 实际源程序”的运行语义保证；
+已接入实际 SignedChallenge 认证与独立非空执行实例。完整原始输入对应和官方
+Tamarin 语义链仍未闭合，严格接受仍为 false。没有删除任何 refinement blocker。
+
+基线：HEAD 311a60cabcee12de9cde1d55c8c3cdd07d4550f5；保留原有 930 项未提交记录。
+最终冻结摘要：09492ad58dce44a7ee92b6067fe0718c670f5d68662d7aaa47470f74d599d36c；冻结后漂移为 0。
+本轮修改 22 个文件，列表和摘要见 modifications.json、final.json、final.diff。
+历史通过数未计入本轮结果，原始输入与模型未更改。
+
+一、新增实际结果
+1. SourceContractV7：16 个泛型证明，覆盖逐操作、整块、执行、攻击者步骤和任意有限
+   运行；证书接受后，两侧初态、终态、事件批次、顺序和轨迹完全一致。
+   不是只证明列表相等：named evalOp/evalOps 独立实现，再证明运行语义对应。
+   共享消息代数、数值地址存储和执行准入/更新等基础语义已列入文档。
+2. 实际四个程序 BobChallenge/AliceResponse/BobAccept/登记，操作数量 3/5/7/1。
+   actualNamedContractsChecked、actualNamedRunCorrespondence 均由实际闭合实例检查。
+   actualNamedInjectiveAgreement0 转移原有认证定理；
+   actualNamedOperationalExecutability 包含 trace ≠ [] 及实际执行性公式。
+   旧 actualAuthentication0、actualUniqueCommit0、actualInjectiveAgreement0、
+   actualSourceInjectiveAgreement0、actualOperationalExecutability 全部重新编译复用。
+3. 实际模型全部字节、4条规则、1个restriction、2个lemma及密码声明有完整消费清单。
+   该清单是 Python 工程证据，没有声称官方 AST 或官方执行语义证明。
+4. 修复真实公式解析错误：==> 改右结合，<=> 改为更低且不可直接连续结合；
+   F ==> T ==> F 修复前后真假不同。实际公开带括号模型保持不变。
+5. 新 --require-input-contract 强制要求完整合同、认证和独立执行性声明。
+   存盘 passed/重算hash/替身均不授予证明资格；变更后旧证据失效。
+
+二、本轮测试与真实工具结果
+targeted-final: 92 passed in 54.14s
+core-final: 4851 passed, 62 subtests passed in 1507.89s (0:25:07)
+api-final: 1101 passed, 1 skipped, 2 subtests passed in 994.92s (0:16:34)
+search-final: 171 passed, 12 subtests passed in 3.91s
+正式 Lean 构建与7个审计入口通过，共 487 条逐声明审计。
+实际实例 104 条声明审计通过；真实CLI重编译通过。
+实际公理：Classical.choice, Quot.sound, propext。
+标准逻辑基础与全库个别 Classical.choice 依赖在逐声明日志中分别列出。
+未新增 sorry/admit/公理；没有把 #eval 或进程成功作为协议安全证明。
+API 的1项原有跳过为 SYLPH_THREE_FIX_REAL 未开启的真实证明实验；
+具体原因见 existing-opt-in-skip.log，未新增 skip/xfail。
+定向测试是正式分组的子集，不累加为额外独立样本或实验。
+
+三、失败记录与范围
+contract-compat-v1.log 保留 7 项开发失败：新绑定表的 tuple/list 存盘不一致；
+已修复，lifecycle-after-v1.log 和本轮正式分组复核通过。
+surface-work、contract-formal、tests-work 保留开发证明/测试夹具/缺少olean等失败日志。
+受控负例的假证书编译失败属于预期拒绝，不是发现了真实协议攻击；工具故障不算负例成功。
+
+四、仍未完成
+原始 JSON 字节解析、Python 类型/目标/威胁/行为约束/原子组检查、规范化、
+命名投影提取与Lean字面量渲染仍在可信计算基。declaration_inventory/static_contract_scope
+是保留来源记录，不是这些全部字段均获Lean证明。
+五项官方数学义务全部开放，精确下一步命题见 proof-obligations-final.json。
+核心 guard/Eq 等价定理没有被当作官方 restriction 连接。
+用户确认和独立自然语言保真仍缺失；公开输入仍为未确认草案。
+typed_signature_key_identity.concrete_refinement_unproved 保持 blocking。
+
+五、资源与未执行
+本轮重新检查版本、二进制身份和受控64/128MiB能力探针；资源 ready=False，
+memory-child退出码=4，硬内存门控仍不通过。
+Tamarin是带未提交修改的本地1.12.0构建，不称为未经修改的官方发布版。
+真实Tamarin协议/parse-only=0，模型调用=0，训练=0，服务器/系统迁移/部署/上传=0。
+仅下载三份固定官方小文本用于语法核对，不执行下载内容；来源/摘要在surface-work。
+两个目标性质的待授权方案：tamarin-readiness/pending-plan.json。
+最多2次串行、各120秒、4GiB硬限制、1线程、每次1MiB输出、零重试；
+资源/身份失败、unknown/timeout/取消/反例/异常立即停止。当前不请求无法执行的授权。
+
+六、复现及完整工件
+命令：reproduce.ps1 和各 *.command.json；原始日志为同名 *.log。
+实际原文/输入/合同/程序/模型：actual-final/；可重编译实例：
+actual-final/bundle/ActualSourceStatefulV6.lean；真实回执：actual-final/check/report.json。
+证据关系：证据关系.mmd；问题：问题处理清单.json；负例：negative-case-matrix.json。
+支持边界/TCB：docs/development/input-semantics-bridge.md、formal/TRUST_MODEL.md。
+当前最小待证步骤：为实际接收的目标语法子集建立正式词法/声明解析关系，证明
+实际 surface decoder 的接受结果忠实对应官方语法；同时减少原始JSON→命名投影的TCB。
+在这些连接完成前，本轮只能称为自定义核心上的真实合同运行对应，不能称为完整协议安全。

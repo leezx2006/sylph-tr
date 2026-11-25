@@ -1,0 +1,504 @@
+[
+  {
+    "line": 479,
+    "family": "iso9798-3-4-signature-challenge",
+    "id": "primitive-signature-e9c5b4e27dc864",
+    "steps": [
+      "BobChallenge",
+      "AliceRespond",
+      "BobAcceptRespond",
+      "AliceAccept",
+      "AliceReceiptClose",
+      "BobReceiptClose"
+    ],
+    "steps_named_in_query": [
+      "BobChallenge",
+      "AliceRespond",
+      "BobAcceptRespond",
+      "AliceAccept",
+      "AliceReceiptClose",
+      "BobReceiptClose"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (14 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "_a, nonce_b, BASent\n    ) @ #i)\n  ⇒\n   ((¬(#i < #j)) ∨\n    (∃ #i2.\n      (Event_BAInjectiveCommit( 'alice_id', 'bob_id', nonce_a, nonce_b, BASent\n       ) @ #i2)\n     ∧\n      ¬(#j = #i2)))\"\n*/\nby sorry\n\nlemma BAAgreement:\n  all-traces\n  \"∀ nonce_a nonce_b BASent #j.\n    (Event_BAAgreementCommit( 'alice_id', 'bob_id', nonce_a, nonce_b, BASent\n     ) @ #j) ⇒\n    (∃ #i.\n      (Event_BAAgreementRunning( 'alice_id', 'bob_id', nonce_a, nonce_b, BASent\n       ) @ #i) ∧\n      (#i < #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ nonce_a nonce_b BASent #j.\n  (Event_BAAgreementCommit( 'alice_id', 'bob_id', nonce_a, nonce_b, BASent\n   ) @ #j)\n ∧\n  ∀ #i.\n   (Event_BAAgreementRunning( 'alice_id', 'bob_id', nonce_a, nonce_b, BASent\n    ) @ #i)\n  ⇒\n   ¬(#i < #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmpf9p97o2j/sample.spthy\n\n  processing time: 0.41s\n  \n  HostDerivedExecutability (exists-trace): verified (14 steps)\n  ABInjective (all-traces): analysis incomplete (1 steps)\n  ABAgreement (all-traces): analysis incomplete (1 steps)\n  BAInjective (all-traces): analysis incomplete (1 steps)\n  BAAgreement (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 562,
+    "family": "iso9798-4-4-mac-challenge",
+    "id": "architecture-batch4-mac-001",
+    "steps": [
+      "BobChallenge",
+      "AliceRespond",
+      "BobAcceptRespond",
+      "AliceAccept"
+    ],
+    "steps_named_in_query": [
+      "BobChallenge",
+      "AliceRespond",
+      "BobAcceptRespond",
+      "AliceAccept"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (12 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "_a, nonce_b, BASent\n    ) @ #i)\n  ⇒\n   ((¬(#i < #j)) ∨\n    (∃ #i2.\n      (Event_BAInjectiveCommit( 'alice_id', 'bob_id', nonce_a, nonce_b, BASent\n       ) @ #i2)\n     ∧\n      ¬(#j = #i2)))\"\n*/\nby sorry\n\nlemma BAAgreement:\n  all-traces\n  \"∀ nonce_a nonce_b BASent #j.\n    (Event_BAAgreementCommit( 'alice_id', 'bob_id', nonce_a, nonce_b, BASent\n     ) @ #j) ⇒\n    (∃ #i.\n      (Event_BAAgreementRunning( 'alice_id', 'bob_id', nonce_a, nonce_b, BASent\n       ) @ #i) ∧\n      (#i < #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ nonce_a nonce_b BASent #j.\n  (Event_BAAgreementCommit( 'alice_id', 'bob_id', nonce_a, nonce_b, BASent\n   ) @ #j)\n ∧\n  ∀ #i.\n   (Event_BAAgreementRunning( 'alice_id', 'bob_id', nonce_a, nonce_b, BASent\n    ) @ #i)\n  ⇒\n   ¬(#i < #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmp5aqq5x1n/sample.spthy\n\n  processing time: 0.34s\n  \n  HostDerivedExecutability (exists-trace): verified (12 steps)\n  ABInjective (all-traces): analysis incomplete (1 steps)\n  ABAgreement (all-traces): analysis incomplete (1 steps)\n  BAInjective (all-traces): analysis incomplete (1 steps)\n  BAAgreement (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 1256,
+    "family": "signed-one-pass-authentication",
+    "id": "primitive-onepass-6c5504591b6172",
+    "steps": [
+      "SignAndSend",
+      "ReceiveAndQueue",
+      "VerifyAndAccept"
+    ],
+    "steps_named_in_query": [
+      "SignAndSend",
+      "ReceiveAndQueue",
+      "VerifyAndAccept"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (9 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "er_id', 'receiver_id', message_nonce,\n                                protected_data, Sent\n        ) @ #i) ∧\n       (#i < #j)) ∧\n      (¬(∃ #i2.\n          (Event_FreshnessCommit( 'sender_id', 'receiver_id', message_nonce,\n                                  protected_data, Sent\n           ) @ #i2) ∧\n          (¬(#j = #i2)))))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ message_nonce protected_data Sent #j.\n  (Event_FreshnessCommit( 'sender_id', 'receiver_id', message_nonce,\n                          protected_data, Sent\n   ) @ #j)\n ∧\n  ∀ #i.\n   (Event_FreshnessRunning( 'sender_id', 'receiver_id', message_nonce,\n                            protected_data, Sent\n    ) @ #i)\n  ⇒\n   ((¬(#i < #j)) ∨\n    (∃ #i2.\n      (Event_FreshnessCommit( 'sender_id', 'receiver_id', message_nonce,\n                              protected_data, Sent\n       ) @ #i2)\n     ∧\n      ¬(#j = #i2)))\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmpi6kocxto/sample.spthy\n\n  processing time: 0.64s\n  \n  HostDerivedExecutability (exists-trace): verified (9 steps)\n  Agreement (all-traces): analysis incomplete (1 steps)\n  Freshness (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 2016,
+    "family": "signed-challenge-two-flight-authored",
+    "id": "architecture-signed-one-pass-authentication-013",
+    "steps": [
+      "BobChallenge",
+      "AliceResponse",
+      "BobAccept",
+      "BobFinish"
+    ],
+    "steps_named_in_query": [
+      "BobChallenge",
+      "AliceResponse",
+      "BobAccept",
+      "BobFinish"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (9 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "                                   auth_transcript\n       ) @ #i2)\n     ∧\n      ¬(#j = #i2)))\"\n*/\nby sorry\n\nlemma RecipientAgreement:\n  all-traces\n  \"∀ challenge auth_transcript #j.\n    (Event_RecipientAgreementCommit( 'alice_id', 'bob_id', challenge,\n                                     auth_transcript\n     ) @ #j) ⇒\n    (∃ #i.\n      (Event_RecipientAgreementRunning( 'alice_id', 'bob_id', challenge,\n                                        auth_transcript\n       ) @ #i) ∧\n      (#i < #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ challenge auth_transcript #j.\n  (Event_RecipientAgreementCommit( 'alice_id', 'bob_id', challenge,\n                                   auth_transcript\n   ) @ #j)\n ∧\n  ∀ #i.\n   (Event_RecipientAgreementRunning( 'alice_id', 'bob_id', challenge,\n                                     auth_transcript\n    ) @ #i)\n  ⇒\n   ¬(#i < #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmpq3no_6tl/sample.spthy\n\n  processing time: 0.19s\n  \n  HostDerivedExecutability (exists-trace): verified (9 steps)\n  InjectiveAgreement (all-traces): analysis incomplete (1 steps)\n  RecipientAgreement (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 2372,
+    "family": "signed-challenge-development",
+    "id": "lora_auxiliary-aux-f5a11d052cc288c45db0",
+    "steps": [
+      "Leg0BobChallenge",
+      "Leg0AliceResponse",
+      "Leg0BobAccept",
+      "Leg1BobChallenge",
+      "Leg1AliceResponse",
+      "Leg1BobAccept"
+    ],
+    "steps_named_in_query": [
+      "Leg0BobChallenge",
+      "Leg0AliceResponse",
+      "Leg0BobAccept",
+      "Leg1BobChallenge",
+      "Leg1AliceResponse",
+      "Leg1BobAccept"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (14 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "ript #j.\n    (Event_Leg1InjectiveAgreementCommit( 'alice_id', 'carol_id',\n                                         Leg1challenge, Leg1challenge_1, Leg1auth_transcript\n     ) @ #j) ⇒\n    (∃ #i.\n      (Event_Leg1InjectiveAgreementRunning( 'alice_id', 'carol_id',\n                                            Leg1challenge, Leg1challenge_1, Leg1auth_transcript\n       ) @ #i) ∧\n      (#i < #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ Leg1challenge Leg1challenge_1 Leg1auth_transcript #j.\n  (Event_Leg1InjectiveAgreementCommit( 'alice_id', 'carol_id',\n                                       Leg1challenge, Leg1challenge_1, Leg1auth_transcript\n   ) @ #j)\n ∧\n  ∀ #i.\n   (Event_Leg1InjectiveAgreementRunning( 'alice_id', 'carol_id',\n                                         Leg1challenge, Leg1challenge_1, Leg1auth_transcript\n    ) @ #i)\n  ⇒\n   ¬(#i < #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmpsycr93ir/sample.spthy\n\n  processing time: 0.31s\n  \n  HostDerivedExecutability (exists-trace): verified (14 steps)\n  Leg0InjectiveAgreement (all-traces): analysis incomplete (1 steps)\n  Leg1InjectiveAgreement (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 2966,
+    "family": "wpa2-four-way-handshake",
+    "id": "lora_wpa2-wpa2-interaction_8967b43c206d",
+    "steps": [
+      "APSend1",
+      "StationSend2",
+      "APSend3",
+      "StationSend4",
+      "APFinish"
+    ],
+    "steps_named_in_query": [
+      "APSend1",
+      "StationSend2",
+      "APSend3",
+      "StationSend4",
+      "APFinish"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (13 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "crecy:\n  all-traces\n  \"∀ anonce ptk #i.\n    (Event_AccessPointPendingPtkSecrecySecret( anonce, ptk ) @ #i) ⇒\n    (¬(∃ #j. K( ptk ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ anonce ptk #i.\n  (Event_AccessPointPendingPtkSecrecySecret( anonce, ptk ) @ #i)\n ∧\n  ∃ #j. (K( ptk ) @ #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmp85dntwby/sample.spthy\n\n  processing time: 0.70s\n  \n  HostDerivedExecutability (exists-trace): verified (13 steps)\n  StationNoncesAgreement (all-traces): analysis incomplete (1 steps)\n  StationNoncesInjective (all-traces): analysis incomplete (1 steps)\n  StationKeyAgreement (all-traces): analysis incomplete (1 steps)\n  StationKeyInjective (all-traces): analysis incomplete (1 steps)\n  AccessPointNoncesAgreement (all-traces): analysis incomplete (1 steps)\n  AccessPointNoncesInjective (all-traces): analysis incomplete (1 steps)\n  AccessPointKeyAgreement (all-traces): analysis incomplete (1 steps)\n  AccessPointKeyInjective (all-traces): analysis incomplete (1 steps)\n  StationPendingPtkSecrecy (all-traces): analysis incomplete (1 steps)\n  AccessPointPendingPtkSecrecy (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 3065,
+    "family": "signed-diffie-hellman",
+    "id": "architecture_signed_dh-signed-dh-bob_omits_initiator_identity",
+    "steps": [
+      "AliceInitiate",
+      "BobRespond",
+      "AliceAcceptRespond",
+      "BobAccept"
+    ],
+    "steps_named_in_query": [
+      "AliceInitiate",
+      "BobRespond",
+      "AliceAcceptRespond",
+      "BobAccept"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (14 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "#i) ⇒\n    (¬(∃ #j. K( session_key ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ nonce_a nonce_b session_key #i.\n  (Event_AliceSessionSecrecySecret( nonce_a, nonce_b, session_key ) @ #i)\n ∧\n  ∃ #j. (K( session_key ) @ #j)\"\n*/\nby sorry\n\nlemma BobSessionSecrecy:\n  all-traces\n  \"∀ nonce_a nonce_b session_key #i.\n    (Event_BobSessionSecrecySecret( nonce_a, nonce_b, session_key ) @ #i) ⇒\n    (¬(∃ #j. K( session_key ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ nonce_a nonce_b session_key #i.\n  (Event_BobSessionSecrecySecret( nonce_a, nonce_b, session_key ) @ #i)\n ∧\n  ∃ #j. (K( session_key ) @ #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmps3ezkgit/sample.spthy\n\n  processing time: 4.49s\n  \n  HostDerivedExecutability (exists-trace): verified (14 steps)\n  BAInjective (all-traces): analysis incomplete (1 steps)\n  BAAgreement (all-traces): analysis incomplete (1 steps)\n  ABInjective (all-traces): analysis incomplete (1 steps)\n  ABAgreement (all-traces): analysis incomplete (1 steps)\n  AliceSessionSecrecy (all-traces): analysis incomplete (1 steps)\n  BobSessionSecrecy (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 3557,
+    "family": "dh-derived-aead-envelope-control",
+    "id": "dh-derived-envelope-control",
+    "steps": [
+      "AliceInitiate",
+      "BobRespond",
+      "AliceAcceptRespond",
+      "BobAccept"
+    ],
+    "steps_named_in_query": [
+      "AliceInitiate",
+      "BobRespond",
+      "AliceAcceptRespond",
+      "BobAccept"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (15 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "t_value_4\n       ) @ #i) ∧\n      (#i < #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ agreement_value_0 agreement_value_1 agreement_value_2\n   agreement_value_3 agreement_value_4 #j.\n  (Event_EnvelopeAgreementCommit( agreement_value_0, agreement_value_1,\n                                  agreement_value_2, agreement_value_3, agreement_value_4\n   ) @ #j)\n ∧\n  ∀ #i.\n   (Event_EnvelopeAgreementRunning( agreement_value_0, agreement_value_1,\n                                    agreement_value_2, agreement_value_3, agreement_value_4\n    ) @ #i)\n  ⇒\n   ¬(#i < #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmp6i03tgy3/sample.spthy\n\n  processing time: 7.28s\n  \n  HostDerivedExecutability (exists-trace): verified (15 steps)\n  BAInjective (all-traces): analysis incomplete (1 steps)\n  BAAgreement (all-traces): analysis incomplete (1 steps)\n  ABInjective (all-traces): analysis incomplete (1 steps)\n  ABAgreement (all-traces): analysis incomplete (1 steps)\n  AliceSessionSecrecy (all-traces): analysis incomplete (1 steps)\n  BobSessionSecrecy (all-traces): analysis incomplete (1 steps)\n  EnvelopeAgreement (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 3563,
+    "family": "derived-aead-development-control",
+    "id": "derived-aead-reverse_nonce_order-recomputed",
+    "steps": [
+      "BobChallenge",
+      "AliceRespond",
+      "BobAcceptRespond",
+      "AliceAccept"
+    ],
+    "steps_named_in_query": [
+      "BobChallenge",
+      "AliceRespond",
+      "BobAcceptRespond",
+      "AliceAccept"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (10 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "e_2, agreement_value_3, agreement_value_4\n     ) @ #j) ⇒\n    (∃ #i.\n      (Event_BAAgreementRunning( agreement_value_0, agreement_value_1,\n                                 agreement_value_2, agreement_value_3, agreement_value_4\n       ) @ #i) ∧\n      (#i < #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ agreement_value_0 agreement_value_1 agreement_value_2\n   agreement_value_3 agreement_value_4 #j.\n  (Event_BAAgreementCommit( agreement_value_0, agreement_value_1,\n                            agreement_value_2, agreement_value_3, agreement_value_4\n   ) @ #j)\n ∧\n  ∀ #i.\n   (Event_BAAgreementRunning( agreement_value_0, agreement_value_1,\n                              agreement_value_2, agreement_value_3, agreement_value_4\n    ) @ #i)\n  ⇒\n   ¬(#i < #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmpzv7_jtzm/sample.spthy\n\n  processing time: 0.31s\n  \n  HostDerivedExecutability (exists-trace): verified (10 steps)\n  ABInjective (all-traces): analysis incomplete (1 steps)\n  ABAgreement (all-traces): analysis incomplete (1 steps)\n  BAInjective (all-traces): analysis incomplete (1 steps)\n  BAAgreement (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 4038,
+    "family": "sigma-i",
+    "id": "sigma-encrypted-s7_m5_k00_t00",
+    "steps": [
+      "AliceInitiate",
+      "BobRespond",
+      "AliceCheckRespond",
+      "BobCheck"
+    ],
+    "steps_named_in_query": [
+      "AliceInitiate",
+      "BobRespond",
+      "AliceCheckRespond",
+      "BobCheck"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (12 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "ret( session_key, alice_share ) @ #i) ⇒\n    (¬(∃ #j. K( session_key ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ session_key alice_share #i.\n  (Event_AliceSessionSecrecySecret( session_key, alice_share ) @ #i)\n ∧\n  ∃ #j. (K( session_key ) @ #j)\"\n*/\nby sorry\n\nlemma BobSessionSecrecy:\n  all-traces\n  \"∀ session_key bob_share #i.\n    (Event_BobSessionSecrecySecret( session_key, bob_share ) @ #i) ⇒\n    (¬(∃ #j. K( session_key ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ session_key bob_share #i.\n  (Event_BobSessionSecrecySecret( session_key, bob_share ) @ #i)\n ∧\n  ∃ #j. (K( session_key ) @ #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmpjohq7ryu/sample.spthy\n\n  processing time: 13.99s\n  \n  HostDerivedExecutability (exists-trace): verified (12 steps)\n  ABInjective (all-traces): analysis incomplete (1 steps)\n  ABAgreement (all-traces): analysis incomplete (1 steps)\n  BAInjective (all-traces): analysis incomplete (1 steps)\n  BAAgreement (all-traces): analysis incomplete (1 steps)\n  AliceSessionSecrecy (all-traces): analysis incomplete (1 steps)\n  BobSessionSecrecy (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 4610,
+    "family": "oauth-dpop-resource-access",
+    "id": "tbound-combination-0560",
+    "steps": [
+      "ClientKeyRequest",
+      "IssueToken",
+      "ClientStart",
+      "ResourceChallenge",
+      "ClientProof",
+      "ResourceAccept"
+    ],
+    "steps_named_in_query": [
+      "ClientKeyRequest",
+      "IssueToken",
+      "ClientStart",
+      "ResourceChallenge",
+      "ClientProof",
+      "ResourceAccept"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (25 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "j = #i2)))))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ method uri jti server_nonce TokenWireSent CarriedClientKey ProofSent\n   #j.\n  (Event_ProofSingleAcceptanceCommit( 'client_id', 'resource_id', method,\n                                      uri, jti, server_nonce, TokenWireSent, CarriedClientKey, ProofSent\n   ) @ #j)\n ∧\n  ∀ #i.\n   (Event_ProofSingleAcceptanceRunning( 'client_id', 'resource_id', method,\n                                        uri, jti, server_nonce, TokenWireSent, CarriedClientKey, ProofSent\n    ) @ #i)\n  ⇒\n   ((¬(#i < #j)) ∨\n    (∃ #i2.\n      (Event_ProofSingleAcceptanceCommit( 'client_id', 'resource_id', method,\n                                          uri, jti, server_nonce, TokenWireSent, CarriedClientKey, ProofSent\n       ) @ #i2)\n     ∧\n      ¬(#j = #i2)))\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmp2kxhpnup/sample.spthy\n\n  processing time: 2.27s\n  \n  HostDerivedExecutability (exists-trace): verified (25 steps)\n  IssuerAuthorization (all-traces): analysis incomplete (1 steps)\n  RequestAgreement (all-traces): analysis incomplete (1 steps)\n  ProofSingleAcceptance (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 5141,
+    "family": "tls13-certificate-handshake",
+    "id": "certificate-dh-expanded_s0011_k01_r0_m1_i1_b0",
+    "steps": [
+      "ServerEnroll",
+      "CAIssue",
+      "ServerInstallCredential",
+      "ClientStart",
+      "ServerRespond",
+      "ClientAccept",
+      "ServerFinish"
+    ],
+    "steps_named_in_query": [
+      "ServerEnroll",
+      "CAIssue",
+      "ServerInstallCredential",
+      "ClientStart",
+      "ServerRespond",
+      "ClientAccept",
+      "ServerFinish"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "timeout_30s",
+    "log_tail": "maude tool: 'maude'\n checking version: 3.2.1. OK.\n checking installation: OK.\n[Theory SylphTR_CertificateDH_expanded_s0011_k01_r0_m1_i1_b0] Theory loaded\n[Theory SylphTR_CertificateDH_expanded_s0011_k01_r0_m1_i1_b0] Theory translated\n[Theory SylphTR_CertificateDH_expanded_s0011_k01_r0_m1_i1_b0] Derivation checks started\n[Theory SylphTR_CertificateDH_expanded_s0011_k01_r0_m1_i1_b0] Derivation checks ended\n[Theory SylphTR_CertificateDH_expanded_s0011_k01_r0_m1_i1_b0] Theory closed\n"
+  },
+  {
+    "line": 6189,
+    "family": "iso9798-2-4-aead-challenge",
+    "id": "aead-matrix-ba_omits_alice_identity-persistent_persistent-both_queues-after_ab_commit",
+    "steps": [
+      "BobChallenge",
+      "AliceRespond",
+      "BobAcceptRespondPrepare",
+      "BobAcceptRespond",
+      "AliceAcceptPrepare",
+      "AliceAccept"
+    ],
+    "steps_named_in_query": [
+      "BobChallenge",
+      "AliceRespond",
+      "BobAcceptRespondPrepare",
+      "BobAcceptRespond",
+      "AliceAcceptPrepare",
+      "AliceAccept"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (13 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "e_2, agreement_value_3, agreement_value_4\n     ) @ #j) ⇒\n    (∃ #i.\n      (Event_BAAgreementRunning( agreement_value_0, agreement_value_1,\n                                 agreement_value_2, agreement_value_3, agreement_value_4\n       ) @ #i) ∧\n      (#i < #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ agreement_value_0 agreement_value_1 agreement_value_2\n   agreement_value_3 agreement_value_4 #j.\n  (Event_BAAgreementCommit( agreement_value_0, agreement_value_1,\n                            agreement_value_2, agreement_value_3, agreement_value_4\n   ) @ #j)\n ∧\n  ∀ #i.\n   (Event_BAAgreementRunning( agreement_value_0, agreement_value_1,\n                              agreement_value_2, agreement_value_3, agreement_value_4\n    ) @ #i)\n  ⇒\n   ¬(#i < #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmp_pwz4rlf/sample.spthy\n\n  processing time: 0.37s\n  \n  HostDerivedExecutability (exists-trace): verified (13 steps)\n  ABInjective (all-traces): analysis incomplete (1 steps)\n  ABAgreement (all-traces): analysis incomplete (1 steps)\n  BAInjective (all-traces): analysis incomplete (1 steps)\n  BAAgreement (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 6662,
+    "family": "cryptographic-domain-validation",
+    "id": "cdv-combination-boundary-094-ca_id",
+    "steps": [
+      "PublishCaa",
+      "StartValidation",
+      "AnswerValidation",
+      "AcceptValidation"
+    ],
+    "steps_named_in_query": [
+      "PublishCaa",
+      "StartValidation",
+      "AnswerValidation",
+      "AcceptValidation"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (11 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "idationSent\n        ) @ #i) ∧\n       (#i < #j)) ∧\n      (¬(∃ #i2.\n          (Event_OneShotValidationCommit( 'domain', 'ca_id', 'account_uri', nonce,\n                                          CaaSent, ValidationSent\n           ) @ #i2) ∧\n          (¬(#j = #i2)))))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ nonce CaaSent ValidationSent #j.\n  (Event_OneShotValidationCommit( 'domain', 'ca_id', 'account_uri', nonce,\n                                  CaaSent, ValidationSent\n   ) @ #j)\n ∧\n  ∀ #i.\n   (Event_OneShotValidationRunning( 'domain', 'ca_id', 'account_uri', nonce,\n                                    CaaSent, ValidationSent\n    ) @ #i)\n  ⇒\n   ((¬(#i < #j)) ∨\n    (∃ #i2.\n      (Event_OneShotValidationCommit( 'domain', 'ca_id', 'account_uri', nonce,\n                                      CaaSent, ValidationSent\n       ) @ #i2)\n     ∧\n      ¬(#j = #i2)))\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmpnzkcxjmi/sample.spthy\n\n  processing time: 0.27s\n  \n  HostDerivedExecutability (exists-trace): verified (11 steps)\n  DomainValidation (all-traces): analysis incomplete (1 steps)\n  OneShotValidation (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 7293,
+    "family": "needham-schroeder-lowe",
+    "id": "AsymmetricNonce_unbound_both_PL_I_OO_Inj",
+    "steps": [
+      "InitiatorStart",
+      "ResponderChallenge",
+      "InitiatorFinish",
+      "ResponderFinish"
+    ],
+    "steps_named_in_query": [
+      "InitiatorStart",
+      "ResponderChallenge",
+      "InitiatorFinish",
+      "ResponderFinish"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (13 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "ey( 'Bob' ) @ #s) ⇒ ⊥)\"\n*/\nby sorry\n\nlemma BobResponderNonceSecret:\n  all-traces\n  \"∀ nr #i.\n    (Event_BobResponderNonceSecretSecret( nr ) @ #i) ⇒\n    (((¬(∃ #j. K( nr ) @ #j)) ∨\n      (∃ #r. Reveal_AliceKeyDecryptionPrivateKey( 'Alice' ) @ #r)) ∨\n     (∃ #s. Reveal_BobKeyDecryptionPrivateKey( 'Bob' ) @ #s))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ nr #i.\n  (Event_BobResponderNonceSecretSecret( nr ) @ #i)\n ∧\n  (∃ #j. (K( nr ) @ #j)) ∧\n  (∀ #r. (Reveal_AliceKeyDecryptionPrivateKey( 'Alice' ) @ #r) ⇒ ⊥) ∧\n  (∀ #s. (Reveal_BobKeyDecryptionPrivateKey( 'Bob' ) @ #s) ⇒ ⊥)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmpm530f9gd/sample.spthy\n\n  processing time: 2.47s\n  \n  HostDerivedExecutability (exists-trace): verified (13 steps)\n  ResponderAgreement (all-traces): analysis incomplete (1 steps)\n  InitiatorAgreement (all-traces): analysis incomplete (1 steps)\n  AliceInitiatorNonceSecret (all-traces): analysis incomplete (1 steps)\n  AliceResponderNonceSecret (all-traces): analysis incomplete (1 steps)\n  BobInitiatorNonceSecret (all-traces): analysis incomplete (1 steps)\n  BobResponderNonceSecret (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 7792,
+    "family": "5g-aka",
+    "id": "SuciConcealment_none_initial_repeatable_at_most_once_repeatable_False_none_PublicRelay",
+    "steps": [
+      "Conceal",
+      "Forward",
+      "Recover",
+      "Observe"
+    ],
+    "steps_named_in_query": [
+      "Conceal",
+      "Forward",
+      "Recover",
+      "Observe"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (9 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "eredSubscriber( 'HN', ~initial_SUPI ) ▶₀ #l )\n          case Step_Recover\n          solve( !KU( aenc(<~initial_SUPI, z>, pk(~ltk_HomeDecryptionPrivateKey))\n                 ) @ #vk.10 )\n            case Step_Conceal\n            solve( !KU( aenc(<~initial_SUPI, ~initial_R>,\n                             pk(~ltk_HomeDecryptionPrivateKey))\n                   ) @ #vk.2 )\n              case Step_Conceal\n              SOLVED // trace found\n            qed\n          qed\n        qed\n      qed\n    qed\n  qed\nqed\n\nlemma SupiConfidentiality:\n  all-traces\n  \"∀ SupiSeen #i.\n    (Event_SupiConfidentialitySecret( SupiSeen ) @ #i) ⇒\n    ((¬(∃ #j. K( SupiSeen ) @ #j)) ∨\n     (∃ #r. Reveal_HomeDecryptionPrivateKey( 'HN' ) @ #r))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ SupiSeen #i.\n  (Event_SupiConfidentialitySecret( SupiSeen ) @ #i)\n ∧\n  (∃ #j. (K( SupiSeen ) @ #j)) ∧\n  (∀ #r. (Reveal_HomeDecryptionPrivateKey( 'HN' ) @ #r) ⇒ ⊥)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmp7iv921qi/sample.spthy\n\n  processing time: 0.22s\n  \n  HostDerivedExecutability (exists-trace): verified (9 steps)\n  SupiConfidentiality (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 8003,
+    "family": "openid4vci-holder-binding",
+    "id": "openid-scenario-issuance-minimal-request-one-shot",
+    "steps": [
+      "EnrollHonestHolder",
+      "ProvisionPrerequisite",
+      "RequirePresentation",
+      "PresentHolderCredential",
+      "AcceptHolderPresentation",
+      "RequestCredential",
+      "CheckCredentialRequest"
+    ],
+    "steps_named_in_query": [
+      "EnrollHonestHolder",
+      "ProvisionPrerequisite",
+      "RequirePresentation",
+      "PresentHolderCredential",
+      "AcceptHolderPresentation",
+      "RequestCredential",
+      "CheckCredentialRequest"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (27 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "oken, IssuanceHolderKey, KeyProofSent\n     ) @ #j) ⇒\n    (∃ #i.\n      (Event_IssuanceRequestAgreementRunning( 'ci_id', 'subject', auth_session,\n                                              nonce, access_token, IssuanceHolderKey, KeyProofSent\n       ) @ #i) ∧\n      (#i < #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ auth_session nonce access_token IssuanceHolderKey KeyProofSent #j.\n  (Event_IssuanceRequestAgreementCommit( 'ci_id', 'subject', auth_session,\n                                         nonce, access_token, IssuanceHolderKey, KeyProofSent\n   ) @ #j)\n ∧\n  ∀ #i.\n   (Event_IssuanceRequestAgreementRunning( 'ci_id', 'subject', auth_session,\n                                           nonce, access_token, IssuanceHolderKey, KeyProofSent\n    ) @ #i)\n  ⇒\n   ¬(#i < #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmpk3s5qv3m/sample.spthy\n\n  processing time: 1.68s\n  \n  HostDerivedExecutability (exists-trace): verified (27 steps)\n  HolderPresentationBinding (all-traces): analysis incomplete (1 steps)\n  OneShotPresentation (all-traces): analysis incomplete (1 steps)\n  IssuanceRequestAgreement (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 8092,
+    "family": "derived-key-state-disclosure-development",
+    "id": "auxiliary-StateDisclosure-UE-linear-UpdatedKey",
+    "steps": [
+      "Start",
+      "Receive",
+      "ObserveUE",
+      "ObserveRAN"
+    ],
+    "steps_named_in_query": [
+      "Start",
+      "Receive",
+      "ObserveUE",
+      "ObserveRAN"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (9 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "       ) ▶₁ #l )\n            case Step_Start\n            solve( !KU( ~Target ) @ #vk )\n              case Step_Start\n              SOLVED // trace found\n            qed\n          qed\n        qed\n      qed\n    qed\n  qed\nqed\n\nlemma UEKeySecret:\n  all-traces\n  \"∀ UpdatedKey Target #i.\n    (Event_UEKeySecretSecret( UpdatedKey, Target ) @ #i) ⇒\n    (¬(∃ #j. K( UpdatedKey ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ UpdatedKey Target #i.\n  (Event_UEKeySecretSecret( UpdatedKey, Target ) @ #i)\n ∧\n  ∃ #j. (K( UpdatedKey ) @ #j)\"\n*/\nby sorry\n\nlemma RANKeySecret:\n  all-traces\n  \"∀ UpdatedKey Target #i.\n    (Event_RANKeySecretSecret( UpdatedKey, Target ) @ #i) ⇒\n    (¬(∃ #j. K( UpdatedKey ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ UpdatedKey Target #i.\n  (Event_RANKeySecretSecret( UpdatedKey, Target ) @ #i)\n ∧\n  ∃ #j. (K( UpdatedKey ) @ #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmpkrky3ysf/sample.spthy\n\n  processing time: 0.12s\n  \n  HostDerivedExecutability (exists-trace): verified (9 steps)\n  UEKeySecret (all-traces): analysis incomplete (1 steps)\n  RANKeySecret (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 8348,
+    "family": "derived-key-multiround-update-development",
+    "id": "auxiliary-update-3-sss-ctx7-RAN-1-persistent",
+    "steps": [
+      "Send1",
+      "Receive1",
+      "Send2",
+      "Receive2",
+      "Send3",
+      "Receive3",
+      "ObserveUE",
+      "ObserveRAN"
+    ],
+    "steps_named_in_query": [
+      "Send1",
+      "Receive1",
+      "Send2",
+      "Receive2",
+      "Send3",
+      "Receive3",
+      "ObserveUE",
+      "ObserveRAN"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (19 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "∧\n  ∃ #j. (K( Key2 ) @ #j)\"\n*/\nby sorry\n\nlemma UEKeySecret3:\n  all-traces\n  \"∀ Key3 Target3 #i.\n    (Event_UEKeySecret3Secret( Key3, Target3 ) @ #i) ⇒\n    (¬(∃ #j. K( Key3 ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ Key3 Target3 #i.\n  (Event_UEKeySecret3Secret( Key3, Target3 ) @ #i)\n ∧\n  ∃ #j. (K( Key3 ) @ #j)\"\n*/\nby sorry\n\nlemma RANKeySecret3:\n  all-traces\n  \"∀ Key3 Target3 #i.\n    (Event_RANKeySecret3Secret( Key3, Target3 ) @ #i) ⇒\n    (¬(∃ #j. K( Key3 ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ Key3 Target3 #i.\n  (Event_RANKeySecret3Secret( Key3, Target3 ) @ #i)\n ∧\n  ∃ #j. (K( Key3 ) @ #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmpkg6_inca/sample.spthy\n\n  processing time: 0.33s\n  \n  HostDerivedExecutability (exists-trace): verified (19 steps)\n  UEKeySecret1 (all-traces): analysis incomplete (1 steps)\n  RANKeySecret1 (all-traces): analysis incomplete (1 steps)\n  UEKeySecret2 (all-traces): analysis incomplete (1 steps)\n  RANKeySecret2 (all-traces): analysis incomplete (1 steps)\n  UEKeySecret3 (all-traces): analysis incomplete (1 steps)\n  RANKeySecret3 (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  },
+  {
+    "line": 8994,
+    "family": "adversary-key-resource-development",
+    "id": "auxiliary-keyrecord-3-sps-ctx5-RAN-1-two",
+    "steps": [
+      "Send1",
+      "Receive1",
+      "Send2",
+      "Receive2",
+      "Send3",
+      "Receive3",
+      "ObserveUE",
+      "ObserveRAN"
+    ],
+    "steps_named_in_query": [
+      "Send1",
+      "Receive1",
+      "Send2",
+      "Receive2",
+      "Send3",
+      "Receive3",
+      "ObserveUE",
+      "ObserveRAN"
+    ],
+    "exists_query": true,
+    "missing_step_markers": [],
+    "status": "verified (19 steps)",
+    "exit": 0,
+    "warnings": false,
+    "log_tail": "∧\n  ∃ #j. (K( Key2 ) @ #j)\"\n*/\nby sorry\n\nlemma UEKeySecret3:\n  all-traces\n  \"∀ Key3 Target3 #i.\n    (Event_UEKeySecret3Secret( Key3, Target3 ) @ #i) ⇒\n    (¬(∃ #j. K( Key3 ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ Key3 Target3 #i.\n  (Event_UEKeySecret3Secret( Key3, Target3 ) @ #i)\n ∧\n  ∃ #j. (K( Key3 ) @ #j)\"\n*/\nby sorry\n\nlemma RANKeySecret3:\n  all-traces\n  \"∀ Key3 Target3 #i.\n    (Event_RANKeySecret3Secret( Key3, Target3 ) @ #i) ⇒\n    (¬(∃ #j. K( Key3 ) @ #j))\"\n/*\nguarded formula characterizing all counter-examples:\n\"∃ Key3 Target3 #i.\n  (Event_RANKeySecret3Secret( Key3, Target3 ) @ #i)\n ∧\n  ∃ #j. (K( Key3 ) @ #j)\"\n*/\nby sorry\n\n/* All wellformedness checks were successful. */\n\n/*\nGenerated from:\nTamarin version 1.12.0\nMaude version 3.2.1\nGit revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master\nCompiled at: 2026-03-07 14:22:39.174278293 UTC\n*/\n\nend\n\n==============================================================================\nsummary of summaries:\n\nanalyzed: /tmp/tmpx1t1ws0p/sample.spthy\n\n  processing time: 0.36s\n  \n  HostDerivedExecutability (exists-trace): verified (19 steps)\n  UEKeySecret1 (all-traces): analysis incomplete (1 steps)\n  RANKeySecret1 (all-traces): analysis incomplete (1 steps)\n  UEKeySecret2 (all-traces): analysis incomplete (1 steps)\n  RANKeySecret2 (all-traces): analysis incomplete (1 steps)\n  UEKeySecret3 (all-traces): analysis incomplete (1 steps)\n  RANKeySecret3 (all-traces): analysis incomplete (1 steps)\n\n==============================================================================\n"
+  }
+]

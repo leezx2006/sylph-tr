@@ -1,0 +1,52 @@
+{
+  "key": "R__TSIG__1",
+  "candidate_sha256": "20e22de227f3a6667b422355f5753f803f15059ce8d700f25bced4d3aeb4f29f",
+  "parse": "ok",
+  "strict": "ok",
+  "honest": "timeout",
+  "endpoint_screen": {
+    "eligible": true,
+    "reason": "eligible",
+    "formula": "Ex c s req resp w #i #j #k #l.\n       ClientSentQuery(c,s,req) @ i\n     & ServerAcceptedQuery(c,s,req,w) @ j\n     & ServerCompleted(c,s,req,resp) @ k\n     & ClientCompleted(c,s,req,resp) @ l\n     & #i < #j & #j < #k & #k < #l",
+    "candidate_role_actions": {
+      "ClientSentQuery": [
+        "Client_Send_Query"
+      ],
+      "ServerAcceptedQuery": [
+        "Server_Accept_Query"
+      ],
+      "ServerCompleted": [
+        "Server_Send_Signed_Answer"
+      ],
+      "ClientCompleted": [
+        "Client_Accept_Signed_Answer"
+      ]
+    },
+    "ordered_pairs": [
+      [
+        "ClientSentQuery",
+        "ServerAcceptedQuery"
+      ],
+      [
+        "ClientSentQuery",
+        "ServerCompleted"
+      ],
+      [
+        "ClientSentQuery",
+        "ClientCompleted"
+      ],
+      [
+        "ServerAcceptedQuery",
+        "ServerCompleted"
+      ],
+      [
+        "ServerAcceptedQuery",
+        "ClientCompleted"
+      ],
+      [
+        "ServerCompleted",
+        "ClientCompleted"
+      ]
+    ]
+  }
+}

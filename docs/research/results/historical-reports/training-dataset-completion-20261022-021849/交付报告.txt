@@ -1,0 +1,35 @@
+ISO 三步联合配对与实际身份目标例外
+
+本轮新增完整原协议训练配对0、探索训练行0、严格合格0。完成2个完整开发主体组合候选，不把它们计入完整原协议配额。
+全局实际统一索引artifacts/training-curated-merged-20261022-v32=9051条探索样本；我方相关开发行4231。12族完整原协议仍各缺500，合计缺6000；双方12000目标未完成，不交接启动训练。
+
+实际改造与证据：
+1. 新私有root-association-exceptions554，runtime manifest 9780db045255dd93fb11723b94c9502c5f36b51b699aba767df251df9782f1b7。父root-nullary553未变；本轮改/增6源码。公共src451个Python文件及已有Adapter/loss摘要不变。文件数相同的其他SSM分支不是本运行时。
+2. 新sylph-tr.association-auth-exception/1.0明确声明association_id、key_id、两个有序实际身份引用与any_time/before_commit目标例外。不能从泄露能力推断例外，不能由例外增加能力。未声明版本、缺少身份、固定角色/nonce代替、错关联/密钥、时序未知或重复均阻断。
+3. 源展开和已有环境导入均核对关联拥有关系、实际事件产生角色与身份位置。性质投影使用逻辑参数，DSL另外绑定identity_parameters并反查实际emitted action参数，不能把源字段名称直接塞进公式或换成固定角色。
+4. 真实公式分别对每个实际身份发出一元AssocReveal查询；any_time不加时间限制，before_commit严格早于接受。执行泄露能力仍为any_time，测试明确核对未被收窄。
+5. 直接DSL需显式实验开关。profile.association_goal_exceptions与association_authentication_goal_exceptions.concrete_refinement_unproved继续阻断严格接受，公共准入未改。
+6. 组成同一个v3需求和动作计划：两个独立环境nonce池、任意公开身份对、repeatable关联密钥和joint会话、四个诚实动作、三条消息、Text1..5、线性状态和完整嵌套密文。RA保留在第二消息密文内，Bob从实际解密结果恢复RA，后续逐字段检查方向/RB/IdB；Alice检查方向/RA/IdB。完整输出见iso-body-final-any、iso-body-final-before。
+7. 纯源操作解释器独立解释源计划，核对实际全部10规则、所有局部构造项、事实多重集、Eq条件和6公式。禁止调用编译/展开器的只读复核通过。56份实际错误目标全部拒绝，保留文件、SHA和诊断。
+8. 原始f66f248d…模型的完整5个目标保持原字节和原AST。在显式事件重命名下，两个非单射公式与实际输出做完整alpha AST比较一致，包含量词、身份、数据、顺序和两个泄露分支；这是表达对应，不是事件轨迹覆盖定理。两个原单射目标的RA/RB跨身份唯一性及原功能性目标仍不等价/未接入，未用默认目标顶替。
+9. 实际候选RAG处理2次，均atomic_only，受信公开目录缺失时未加载旧库。每次8个真实原子操作参考，宿主绑定、wire与实际Qwen tokenizer复核通过，最长完整序列11563、最大答案3591，16384/4096合同满足，未截断需求、动作或代码。另有空参考长度控制，最长8466；不冒充实际RAG结果。
+
+验证结果：
+- 新增49定向测试，10.97秒；最终正式私有受影响分组419通过（父370+新49），43.21秒。实际Sylph导入全部在本554。初轮418随后增加真实RAG路径一项并完整重跑，旧日志保留。
+- 56错误目标包括身份/密钥来源、nonce池替代、明文RA泄露、消息字段、解密投影、比较、状态持久性、真实泄露事件、性质身份、泄露时序、目标遗漏和额外restriction。
+- 早期probe记录了威胁文本歧义保护、逻辑参数映射缺失和会话字段关联不足的拒绝。已将助手编写的说明改为明确分句，保留同一无限时泄露能力；没有关闭文本冲突检查。RB在两个角色中是独立局部绑定的消息字段引用，Alice从网络接收，Bob从资源消费；没有把名称当会话身份或新增全局相等事实。
+- 新目标变异脚本首版只匹配无时间限制的括号形式，before_commit分支触发生成断言；改用平衡括号移除完整分支并区分时序变异，重跑两个候选全部56错误文件，未把脚本异常计为预期负例。
+- 部分旧回归实际执行原有原子RAG路径；上面的2次是本批候选的实际准备数量，不宣称整个测试过程RAG调用为0。
+- 未运行模型、训练、真实Tamarin协议实验、Lean、服务器操作、上传、下载或系统迁移。没有新的训练数据文件，没有自动确认需求。
+
+剩余限制与下一步：
+remaining-source-obligations.json逐项目列出准确状态。完整原ISO配额仍为0；不存在完整refinement、官方Tamarin安全结果或源协议安全结论。
+下一步先补显式nonce对唯一性，再连接原始9个审计事件及独立参数的功能性目标，最后做原始source/实际编译产物的完整对应。新设计仅见next-source-support-plan.json，未冒充实现。
+
+精确复现（仓库根目录，封存目录只读）：
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-021849/verify_sealed.py
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-021849/verify_delivery.py
+& artifacts/training-dataset-completion-20261022-021849/run_private_regression.ps1 -OutputDirectory D:\sylph-tr\.local\regression-runs\NEW-ASSOCIATION-EXCEPTIONS
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-021849/minimal_repro.py --source artifacts/training-dataset-completion-20261022-020641/frozen-runtime/src --expect-rejected
+写入型重建：probe_iso_body.py --output NEW_DIRECTORY --timing any_time|before_commit；prepare_rag_inputs.py --output NEW_DIRECTORY；独立检查check_body_delivery.py --output NEW_DIRECTORY。它们不会调用真实模型或证明工具。
+最终源码以frozen-runtime和runtime-source-delta.json为准。patch_runtime.py只是保留的初版推导过程，不能当作最终重建器。冻结需求、实际代码、原始日志、输入/源码/输出身份均在本批。

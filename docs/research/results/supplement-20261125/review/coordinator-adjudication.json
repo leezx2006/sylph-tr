@@ -1,0 +1,8 @@
+{
+  "identity": "报告整理模型复核，已见两位评阅者的理由。以下为逐项建议，正式人工裁决待填。两位读者各自的原始分数不变。",
+  "items": [
+    {"id":"03ebff69ee31","rid":"T05","suggested":"retained","source_lines":[5,8],"candidate_lines":[29,57],"reason":"Alex 安装后才能发 ACK 并完成。Blake 收到 ACK 后的两个本地步骤只消费和传递同一组状态值，中间没有新的网络条件。原文规定因果顺序，未要求安装和完成必须写在同一条原子规则。"},
+    {"id":"0b5915c3451a","rid":"W07","suggested":"retained","source_lines":[11,18],"candidate_lines":[74,80],"additional_candidate_lines":[9,20],"reason":"从 B 接受到 A 先前对同一 B、同一 nonce 的应答，归档引理写出了题述的单向认证。HonestPrincipal 限定 A 的长期密钥由私有注册获得。原文讨论与 S 共享长期密钥的参与方，未提出密钥交给网络时的认证要求。第 14–17 行新增的注册方式应单列为威胁环境假设，建议人评确认其影响。"},
+    {"id":"9f7b7597c432","rid":"S08","suggested":"conflict","source_lines":[308,310],"candidate_lines":[280,302],"additional_candidate_lines":[6,21],"reason":"原文要求双方拒收越界值。接收规则只匹配含公有 mpint 构造子的消息，还能继续推进。构造子参数没有群成员类型或值域约束。代码允许与要求相反的接受行为，所以按冻结口径建议判为冲突。"}
+  ]
+}

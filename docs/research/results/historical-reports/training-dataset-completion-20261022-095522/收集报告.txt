@@ -1,0 +1,33 @@
+本轮新增完整原协议候选：0；新增合格训练行：0；新增原协议配额：0。
+辅助开发控制候选：1。12,000条目标未完成，保持原24族各500条范围。
+
+本轮实际改进
+原始 Signed-DH 的 kdf1/1 与 kdf2/1 是不同的自由一元构造器。父运行时只表达普通h/1或固定KDF/2，不能保持这一差异。新增闭合合同 NAMED_UNARY_KDF，版本 sylph-tr.named-unary-kdf/1.0，显式 function_id，限定输入为DH SessionKey、输出为显式派生SharedKey。没有新增方程或初始化密钥。
+函数ID经保留大小写的注入映射进入后端独占 sylph_kdf_u_ 命名空间。实际需求、环境导入、动作展开、DSL、作用域、派生密钥使用及渲染链均保留区别。当前DH输入的局部绑定须携带实际DH计算来源；名字或类型本身不足。接收前像保持不透明。
+原始12规则、7目标及全部来源文本已做新的无损清点，没有删规则、泄露、循环或目标。辅助控制不是原始Signed-DH，不抵扣其配额。
+
+验证与证据
+targeted-final：36通过。
+affected-final：368通过、1失败、3通过子测试，无跳过。
+失败是父快照已有的 source-trace 嵌套events与旧“任何events都禁止”断言冲突；parent-existing-failure-v2 已在全部模块来源均为父快照的情况下重新复现。断言未删除、未弱化。
+第一次父回归尝试被根conftest切换到公共路径，虽显示1通过，但来源审计失败；existing-failure-recheck 与 parent-existing-failure 的该结果无效，不能计为父快照通过。有效依据仅v2。
+独立KDF检查器只从冻结需求/动作和实际目标文本检查闭合函数声明及4次直接let应用，没有调用生成器得到预期模型。错误函数、参数、元数、遗漏、额外计算和新增方程均有实际目标负例。该检查不是DH代数验证、全部动作对应、性质保真或完整轨迹refinement。
+actual RAG 经生产提示构造链获得8条固定原子引用，核对14个隔离来源身份；未加载旧库或答案。使用现有本地Qwen tokenizer，未加载模型权重：输入5639、答案1223、总6862 token，输出预留4096、上下文16384；未截断计划、引用或完整代码。单例内部准备耗时见preparation-final/candidate/summary.json；这是一个小输入的实际成本，无加速或泛化结论。
+
+资格与未完成项
+保留 named_unary_kdf.concrete_refinement_unproved，并在独立内核桥接以 profile.named_unary_kdf 明确unsupported；此输入不获Lean、生产严格接受或训练合格资格。
+完整Signed-DH仍缺：源extract/verify2签名代数、透明format2/format5投影、源peer-secret见证到公钥视图映射、任意DH输入、全部12源规则与4条传输循环、7项目标和Corrupt例外、完整独立对应及真实工具/Lean资格。
+原有英文否定误判仍未修改，旧父包有实际复现；该问题不能算本轮已修复。本辅助控制使用显式“所有密钥均不泄露”的自己合同，不代替原始Signed-DH的可泄露合同。
+没有进行真实模型调用、训练、原生Tamarin、Lean、服务器、下载、上传或迁移。所有未执行项保持未执行。
+
+身份和兼容性
+这是090416私有572文件运行时的子快照，新增1模块、修改10个现有模块，最终573文件。旧封存目录只读；公共451个src Python文件未修改。现有Adapter及11个loss文件逐项重新核对。普通h/1、KDF/2及79项签名视图回归保留。未宣称公共Core/API/Search重新验收。
+runtime-source-delta.json、runtime-changes.diff和patch-reconstruction-final是最终差异与机械字节重建依据；install_named_kdf.py是操作记录，不是单独含新模块的安装包。
+
+复现（输出必须新建，不能覆盖已封存目录）
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-095522/run_tests.py --group targeted --output artifacts/kdf-recheck-targeted-NEW
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-095522/run_tests.py --group affected --output artifacts/kdf-recheck-affected-NEW
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-095522/receive_delivery.py --output artifacts/kdf-receive-NEW
+受影响组预期仍返回1并保留上述既有失败，不能解释为全部通过。接收脚本重新编译、独立检查、重新检索RAG及重新tokenize，对比全部记录，写入新目录。
+
+全局数据以family-board.json及其绑定的指针/索引摘要为准，属于重新清点已有资格字段，不是重新完成全部历史工具核验。探索行、辅助控制、完整原协议配额和正式合格样本分别统计。lora独占合并与数据指针，本对话未写指针；批次协作不是启动训练的交接。

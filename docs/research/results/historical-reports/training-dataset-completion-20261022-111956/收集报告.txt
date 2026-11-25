@@ -1,0 +1,55 @@
+本批范围：完整 Signed-DH 的私有离线合同与配对检查。不是生产源整改或训练交接。
+
+本批实际新增：1 个完整结构草案（原始12规则/7目标，目标12规则/8目标，新增仅Host执行义务）。
+新增探索训练行0，完整原协议配额增量0。历史320条经典协议派生候选另有封存，不重复计入本批。
+公开451个Python源码与基线逐文件一致；保留用户修改。Adapter及11份loss摘要均未变。
+
+实际实现：
+私有requirements新增显式外部输入/公开输出边界、独立plain senc关系、完整SignedDH事件/7目标合同；
+接入透明format2/format5投影、注册物理密钥视图、双命名KDF、线性状态回入、源事件和公开I/R项。
+仅准确匹配完整原协议的候选开关可使用，默认生产编译仍阻断；新透明格式kernel仍unsupported。
+没有引入虚假的外部诚实发送者、AEAD验证事件、终止步骤、非泄露或诚实DH输入假设。
+
+独立检查：
+independent_signed_dh_goals.py比较实际原始7个公式，保留sources属性、存在性、任意时刻Corrupt例外及forward_secrecy前时刻限制。
+signed_dh_surface.py自行解析实际规则和有限项片段，不使用生成器获得答案；这不是官方Tamarin解析器。
+independent_signed_dh_body.py核对12规则全部前后资源、多重集、原始动作顺序、签名/密文/格式像约束和全部代数声明。
+状态对应显式将源peer私钥见证skPeer投影为pk(skPeer)，Bob身份槽按实际顺序重排，不宣称原始字段逐字等同。
+源目标public标签采用说明中的全域换位置换；局部检查只消费源像，跨全部轨迹的对应仍待证明。
+生成器/展开器禁用回归已通过，未知构造符/错元数/丢失fresh sort/错注册owner sort继续拒绝。
+
+有限执行：
+实际源/目标解析规则，空状态启动，重复同owner注册、显式选择物理密钥、真实fresh会话；
+2例分别身份不同/相同，各19步，共38对步骤，均满足实际完整Host存在式的10个时间点和参数绑定。
+12个有限探针包括错误物理公钥、跨会话签名、线性消费/握手重放拒绝及任意公开原子/配对DH基接受。
+原应用循环重放被源目标同时接受，准确保留，不伪装成已防重放。
+公开知识闭包、精确自由方程及本轨迹ground DH幂积正规化均为自定义有限Python辅助，非官方全DH推导器。
+不能把这些有限证据称为全轨迹refinement、全状态空间安全证明或非空官方工具证明。
+
+实际英文训练wire：v3需求+动作计划+原子RAG。Qwen固定tokenizer，无模型权重加载。
+全局16K不变；原始8引用按现有预算器完整移除末尾3个，实际5引用均做精确允许列表/隔离身份核验。
+输入10109、完整答案4147、合计14256 token；输出预算6144；需求、计划、完整目标不截断，assistant-only loss。
+4096输出预算失败的旧尝试保留；没有更改全局上下文限制来掩盖超限。
+
+最终本批定向：73 passed，77 subtests passed。
+最终受影响：424 passed，1 failed，57 subtests passed。
+失败：tests/unit/test_requirement_semantic_plan.py:108 的全字符串禁止\"events\"断言。
+父103158快照已经单独复现同一失败，parent-known-failure-recheck保存原始日志及来源。
+未删除/修改断言、skip或xfail，最终分组不记为全通过。旧失败尝试与本轮修复日志一并保留。
+finalization首试失败为内存tuple/JSON array比较；全部JSON wire字段完整比较后重跑，未删字段，实际模型始终字节相同。
+本批未运行公开Core/API/Search、真实Lean或Tamarin；不能继承历史通过数。
+
+仍需完成：全局初始/转移模拟，任意交错下公钥物理见证/公开owner/会话fresh不变式，
+全目标像逆向条件，官方代数/guardedness/执行与逐性质检查，以及新增语义的Lean证明。
+用户确认false，人工审核false（已按用户要求移除其人为前置，但不伪造工具和证明资格）。
+本批网络/模型/训练/原生证明均0；不修改统一指针，不上传，不自动发起原生批量实验。
+
+精确本轮命令（在封存前执行，输出目录均新建）：
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-111956/run_tests.py --group targeted --output artifacts/training-dataset-completion-20261022-111956/targeted-offline-final-v1
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-111956/run_tests.py --group affected --output artifacts/training-dataset-completion-20261022-111956/affected-offline-final-v1
+.\.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-111956/finalize_static_signed_dh.py --output full-source-offline-verification-v3
+原始stdout/stderr、invocation、JUnit、输入前后SHA、模块路径保存在各测试目录。
+独立复跑须用新的输出目录；要重跑写入型finalize先复制此快照到新的artifacts目录，不能写入封存原件。
+
+数据库数量以global-database-count-checkpoint.json为本次只读观测，统一合并仍由lora chat独占。
+数量目标缺口与每族完整原协议配额是不同指标，任何待验证/辅助行不提前抵扣后者。

@@ -1,0 +1,29 @@
+完整目标文本解析保真与执行连接专项 — 交付报告
+生成时间：2026-10-29T19:51:48.686083+08:00
+
+本轮取得的保证：实际完整 SignedChallenge 文本在项目受限语法下的解析覆盖、全部实际公式对应，以及解释规则投影与已有认证核心的双向有限运行覆盖。复用原认证与独立非空执行定理；没有改变协议、攻击者、登记、并发或安全目标。
+完整官方语义链仍未闭合；accepted=False；discharged_blockers=[]。公开需求未确认，没有独立自然语言保真资格。
+
+源码：HEAD 311a60cabcee12de9cde1d55c8c3cdd07d4550f5。基线 2547f86c3aaf7f92bbcd35d95f3c5afff2fadbcfc17f7e13f574c1659827a2a2；终验冻结 ecf568cc6ad2ebb92e66273744b15744acc6d5439320b0407cbea07671bf4eec。具体修改见 final-v2.diff 与 final-v2.json，共 22 个本轮变更文件。原有未提交成果保留，未提交/上传仓库。
+原需求、展开输入和实际目标与上一轮逐字节相同：candidate-invariance.json。不得继承上一轮通过数；本轮结果如下。
+
+- core-final-v2: exit=0, 1999.19s; 4933 passed, 62 subtests passed in 1997.60s (0:33:17)
+- api-final-v2: exit=0, 1006.22s; 1101 passed, 1 skipped, 2 subtests passed in 1005.16s (0:16:45)
+- search-final-v2: exit=0, 5.51s; 171 passed, 12 subtests passed in 4.42s
+- formal-final-v2: exit=0, 31.56s; 
+- instance-final-v2: exit=0, 36.28s; 
+- negative-final-v2: exit=0, 35.73s; 
+
+API 中原有真实 Tamarin opt-in 用例单独记录为跳过，不计通过。existing-optin-skip.json 与 existing-optin-skip-audit.log 复核了原有跳过条件，并确认测试实验体未执行；本轮没有新增 skip/xfail。
+
+证据链：actual-final-v2/original-request.json → actual-inputs.json → bundle/actual-model.spthy → actual-full-theory.json → bundle/ActualSourceStatefulV6.lean → check/lean.stdout.log 与 check/report.json。evidence-chain.mmd 为关系图；complete-text-coverage.json 为完整文本覆盖表。公理逐声明输出在最终实例及 formal-final-v2 的原始日志中；仅采用实际审计列出的标准逻辑基础，不含项目新公理或证明占位符。
+
+新增定理的方向与边界：checked_chunk_theory 从可执行证书接受推出完整字符词法与独立受限理论语法；checked_formula 推出显式优先级解析和作用域解析。RuleExecutionV10 从每条规则的 CoreEquivalent 覆盖推出单步、任意有限运行及批次内不敏感公式保持；实际候选双向覆盖，原单射认证与独立执行见证转移到解析投影。没有将事件批次内部排列推广为任意顺序敏感性质等价，也没有证明官方 Tamarin 实现。
+
+尚未证明：原始 JSON 到协议含义、官方语法包含、官方等式/攻击者/运行覆盖、restriction 和公式解释。实际 Tamarin 验证未执行；本轮没有模型、服务器、训练、下载、部署或上传调用。真实 Tamarin 后续必须重新核对固定模型/二进制、硬内存与时间门控并取得本轮专项授权。旧资源探针和授权不沿用。无前端修改，未执行无关前端构建。
+
+失败处理：开发过程的超时、编译错误和两次诊断断言失败全部保留。第一轮 Core 为 4932 通过、双密钥用例 1 超时；为修正该回归，中止了尚未完成的 API，未将其计为通过。interrupted-validation.json 和 interrupted-cleanup.json 保存取消及进程树清理记录；随后在新冻结版本重新执行全部正式入口。actual-dev-05 的 Lean 编译虽然成功，但期间审计源码变化导致工具身份失效，未计为最终证明。负例中的 Lean 错误恢复 sorryAx 只出现在被拒绝的日志；最终合格实例不得含该依赖。没有修改超时上限、弱化测试或使用新增 skip/xfail。
+
+复现命令：在 D:\sylph-tr 使用 .venv/Scripts/python.exe。正式组为 tools/testing/run_test_group.py core/api/search；正式形式验证为 tools/reproducibility/reproduce.py formal --lake D:\sylph-tr\tools\environment\lake-wsl.cmd --output <新的输出目录>。实际实例：.venv/Scripts/python.exe artifacts/full-surface-semantics-20261029-164706/prepare_actual.py <新的实例目录名>。所有已执行的精确 argv、环境、耗时和日志 SHA 均在 *.command.json；不覆盖现有目录。
+
+修改文件及行为、兼容影响见 change-summary.json。问题及修改前后依据见 issue-treatment.json；负例分类见 negative-case-matrix.json；成本与输入规模见 cost-evidence.json；可信边界见 scope-and-trust.json；每项 blocker 状态见 proof-obligations-final.json。下一步最小研究命题是项目受限理论语法到固定官方语法结构的包含/解释对应，随后才能推进官方运行与性质连接。

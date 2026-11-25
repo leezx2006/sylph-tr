@@ -1,0 +1,311 @@
+theory MSCHAPv2_Success
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: des/2, first8/1, fst/1, keypart1/1, keypart2/1, keypart3/1,
+           md4/1, pad21/1, pair/2, sha1/1, snd/1
+equations: fst(<x.1, x.2>) = x.1, snd(<x.1, x.2>) = x.2
+
+macros: challenge8( pc, ac, u ) =  first8(sha1(<pc, ac, u>)),
+        nt_response( c, ph ) =  <des(c, keypart1(pad21(ph))), 
+                                 des(c, keypart2(pad21(ph))), des(c, keypart3(pad21(ph)))>,
+        success_response( c, nt, ph ) =  <'S', 
+                                          sha1(<sha1(<md4(ph), nt, 'magic1'>), c, 'magic2'>)>
+
+rule (modulo E) Provision_Account:
+   [ Fr( ~pw ) ]
+  --[ AccountProvisioned( $a, $u ) ]->
+   [
+   !Authenticator( $a ), !PeerPassword( $u, $a, ~pw ),
+   !AuthenticatorVerifier( $a, $u, md4(~pw) ), !AccountName( $a, $u, $u ),
+   !AccountName( $a, $u, <'qualified', $domain, $u> )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+restriction One_Credential_Per_Account:
+  "∀ a u #i #j.
+    ((AccountProvisioned( a, u ) @ #i) ∧ (AccountProvisioned( a, u ) @ #j)) ⇒
+    (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ a u #i #j.
+    ((AccountProvisioned( a, u ) @ #i) ∧ (AccountProvisioned( a, u ) @ #j)) ⇒
+    (#i = #j)"
+  */
+
+rule (modulo E) Authenticator_Send_Challenge:
+   [ !Authenticator( a ), Fr( ~ac ) ]
+  --[ ChallengeSent( a, $id, ~ac ) ]->
+   [
+   AwaitResponse( a, $id, ~ac ),
+   Out( <'challenge', $id, ~ac, 'empty_name'> )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Peer_Send_Response:
+   [
+   !PeerPassword( u, a, pw ), !AccountName( a, u, wire_name ),
+   In( <'challenge', id, ac, challenge_name> ), Fr( ~pc )
+   ]
+  --[
+  PeerResponded( u, a, id, wire_name, ac, ~pc,
+                 nt_response(challenge8(~pc, ac, u), md4(pw))
+  )
+  ]->
+   [
+   Out( <'response', id, 
+         <~pc, 'zero8', nt_response(challenge8(~pc, ac, u), md4(pw)), 'zero1'>, 
+         wire_name>
+   ),
+   AwaitSuccess( u, a, id, wire_name, ac, ~pc,
+                 nt_response(challenge8(~pc, ac, u), md4(pw)),
+                 success_response(challenge8(~pc, ac, u),
+                                  nt_response(challenge8(~pc, ac, u), md4(pw)), md4(pw))
+   )
+   ]
+
+  /*
+  rule (modulo AC) Peer_Send_Response:
+     [
+     !PeerPassword( u, a, pw ), !AccountName( a, u, wire_name ),
+     In( <'challenge', id, ac, challenge_name> ), Fr( ~pc )
+     ]
+    --[
+    PeerResponded( u, a, id, wire_name, ac, ~pc,
+                   <des(first8(sha1(<~pc, ac, u>)), keypart1(pad21(md4(pw)))), 
+                    des(first8(sha1(<~pc, ac, u>)), keypart2(pad21(md4(pw)))), 
+                    des(first8(sha1(<~pc, ac, u>)), keypart3(pad21(md4(pw))))>
+    )
+    ]->
+     [
+     Out( <'response', id, 
+           <~pc, 'zero8', 
+            <des(first8(sha1(<~pc, ac, u>)), keypart1(pad21(md4(pw)))), 
+             des(first8(sha1(<~pc, ac, u>)), keypart2(pad21(md4(pw)))), 
+             des(first8(sha1(<~pc, ac, u>)), keypart3(pad21(md4(pw))))>, 
+            'zero1'>, 
+           wire_name>
+     ),
+     AwaitSuccess( u, a, id, wire_name, ac, ~pc,
+                   <des(first8(sha1(<~pc, ac, u>)), keypart1(pad21(md4(pw)))), 
+                    des(first8(sha1(<~pc, ac, u>)), keypart2(pad21(md4(pw)))), 
+                    des(first8(sha1(<~pc, ac, u>)), keypart3(pad21(md4(pw))))>,
+                   <'S', 
+                    sha1(<
+                          sha1(<md4(md4(pw)), 
+                                <des(first8(sha1(<~pc, ac, u>)), keypart1(pad21(md4(pw)))), 
+                                 des(first8(sha1(<~pc, ac, u>)), keypart2(pad21(md4(pw)))), 
+                                 des(first8(sha1(<~pc, ac, u>)), keypart3(pad21(md4(pw))))>, 
+                                'magic1'>), 
+                          first8(sha1(<~pc, ac, u>)), 'magic2'>)
+                   >
+     )
+     ]
+  */
+
+rule (modulo E) Authenticator_Verify_Response_Send_Success:
+   [
+   AwaitResponse( a, id, ac ), !AccountName( a, u, wire_name ),
+   !AuthenticatorVerifier( a, u, ph ),
+   In( <'response', id, 
+        <pc, 'zero8', nt_response(challenge8(pc, ac, u), ph), 'zero1'>, wire_name
+       >
+   )
+   ]
+  --[
+  AuthenticatorCompleted( a, u, id, wire_name, ac, pc,
+                          nt_response(challenge8(pc, ac, u), ph),
+                          success_response(challenge8(pc, ac, u),
+                                           nt_response(challenge8(pc, ac, u), ph), ph),
+                          $text
+  )
+  ]->
+   [
+   Out( <'success', id, 
+         success_response(challenge8(pc, ac, u),
+                          nt_response(challenge8(pc, ac, u), ph), ph), 
+         $text>
+   )
+   ]
+
+  /*
+  rule (modulo AC) Authenticator_Verify_Response_Send_Success:
+     [
+     AwaitResponse( a, id, ac ), !AccountName( a, u, wire_name ),
+     !AuthenticatorVerifier( a, u, ph ),
+     In( <'response', id, 
+          <pc, 'zero8', 
+           <des(first8(sha1(<pc, ac, u>)), keypart1(pad21(ph))), 
+            des(first8(sha1(<pc, ac, u>)), keypart2(pad21(ph))), 
+            des(first8(sha1(<pc, ac, u>)), keypart3(pad21(ph)))>, 
+           'zero1'>, 
+          wire_name>
+     )
+     ]
+    --[
+    AuthenticatorCompleted( a, u, id, wire_name, ac, pc,
+                            <des(first8(sha1(<pc, ac, u>)), keypart1(pad21(ph))), 
+                             des(first8(sha1(<pc, ac, u>)), keypart2(pad21(ph))), 
+                             des(first8(sha1(<pc, ac, u>)), keypart3(pad21(ph)))>,
+                            <'S', 
+                             sha1(<
+                                   sha1(<md4(ph), 
+                                         <des(first8(sha1(<pc, ac, u>)), keypart1(pad21(ph))), 
+                                          des(first8(sha1(<pc, ac, u>)), keypart2(pad21(ph))), 
+                                          des(first8(sha1(<pc, ac, u>)), keypart3(pad21(ph)))>, 
+                                         'magic1'>), 
+                                   first8(sha1(<pc, ac, u>)), 'magic2'>)
+                            >,
+                            $text
+    )
+    ]->
+     [
+     Out( <'success', id, 
+           <'S', 
+            sha1(<
+                  sha1(<md4(ph), 
+                        <des(first8(sha1(<pc, ac, u>)), keypart1(pad21(ph))), 
+                         des(first8(sha1(<pc, ac, u>)), keypart2(pad21(ph))), 
+                         des(first8(sha1(<pc, ac, u>)), keypart3(pad21(ph)))>, 
+                        'magic1'>), 
+                  first8(sha1(<pc, ac, u>)), 'magic2'>)
+           >, 
+           $text>
+     )
+     ]
+  */
+
+rule (modulo E) Peer_Receive_Success:
+   [
+   AwaitSuccess( u, a, id, wire_name, ac, pc, nt, expected ),
+   In( <'success', id, received, txt> )
+   ]
+  -->
+   [
+   CheckSuccess( u, a, id, wire_name, ac, pc, nt, expected, received, txt )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Peer_Verify_Success_Continue_Call:
+   [ CheckSuccess( u, a, id, wire_name, ac, pc, nt, s, s, txt ) ]
+  --[ PeerCompleted( u, a, id, wire_name, ac, pc, nt, s, txt ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) Peer_Reject_Success_End_Session:
+   [
+   CheckSuccess( u, a, id, wire_name, ac, pc, nt, expected, received, txt )
+   ]
+  --[
+  Unequal( expected, received ),
+  PeerEndedSession( u, a, id, ac, pc, received )
+  ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+restriction Unequal_Values:
+  "∀ x y #i. (Unequal( x, y ) @ #i) ⇒ (¬(x = y))"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Unequal( x, y ) @ #i) ⇒ (¬(x = y))"
+  */
+
+lemma honest_complete:
+  exists-trace
+  "∃ a u id name ac pc nt s txt #i #j #k #l.
+    ((((((ChallengeSent( a, id, ac ) @ #i) ∧
+         (PeerResponded( u, a, id, name, ac, pc, nt ) @ #j)) ∧
+        (AuthenticatorCompleted( a, u, id, name, ac, pc, nt, s, txt ) @ #k)) ∧
+       (PeerCompleted( u, a, id, name, ac, pc, nt, s, txt ) @ #l)) ∧
+      (#i < #j)) ∧
+     (#j < #k)) ∧
+    (#k < #l)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ a u id name ac pc nt s txt #i #j #k #l.
+  (ChallengeSent( a, id, ac ) @ #i) ∧
+  (PeerResponded( u, a, id, name, ac, pc, nt ) @ #j) ∧
+  (AuthenticatorCompleted( a, u, id, name, ac, pc, nt, s, txt ) @ #k) ∧
+  (PeerCompleted( u, a, id, name, ac, pc, nt, s, txt ) @ #l)
+ ∧
+  (#i < #j) ∧ (#j < #k) ∧ (#k < #l)"
+*/
+by sorry
+
+lemma authenticator_authenticates_peer:
+  all-traces
+  "∀ a u id name ac pc nt s txt #i.
+    (AuthenticatorCompleted( a, u, id, name, ac, pc, nt, s, txt ) @ #i) ⇒
+    (∃ peer_id peer_name #j.
+      (PeerResponded( u, a, peer_id, peer_name, ac, pc, nt ) @ #j) ∧
+      (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ a u id name ac pc nt s txt #i.
+  (AuthenticatorCompleted( a, u, id, name, ac, pc, nt, s, txt ) @ #i)
+ ∧
+  ∀ peer_id peer_name #j.
+   (PeerResponded( u, a, peer_id, peer_name, ac, pc, nt ) @ #j)
+  ⇒
+   ¬(#j < #i)"
+*/
+by sorry
+
+lemma peer_authenticates_authenticator:
+  all-traces
+  "∀ u a id name ac pc nt s txt #i.
+    (PeerCompleted( u, a, id, name, ac, pc, nt, s, txt ) @ #i) ⇒
+    (∃ auth_id auth_name auth_text #j.
+      (AuthenticatorCompleted( a, u, auth_id, auth_name, ac, pc, nt, s,
+                               auth_text
+       ) @ #j) ∧
+      (#j < #i))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ u a id name ac pc nt s txt #i.
+  (PeerCompleted( u, a, id, name, ac, pc, nt, s, txt ) @ #i)
+ ∧
+  ∀ auth_id auth_name auth_text #j.
+   (AuthenticatorCompleted( a, u, auth_id, auth_name, ac, pc, nt, s,
+                            auth_text
+    ) @ #j)
+  ⇒
+   ¬(#j < #i)"
+*/
+by sorry
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.2.1
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: /mnt/d/sylph-tr/artifacts/supplement-20261125/holdout/cases/IC__MSCHAPv2__3/candidate.spthy
+
+  processing time: 1.33s
+  
+  honest_complete (exists-trace): analysis incomplete (1 steps)
+  authenticator_authenticates_peer (all-traces): analysis incomplete (1 steps)
+  peer_authenticates_authenticator (all-traces): analysis incomplete (1 steps)
+
+==============================================================================

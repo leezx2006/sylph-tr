@@ -1,0 +1,38 @@
+ISO 原协议配对前置支持与目标边界核对
+
+本轮新增完整探索样本0、严格合格0、完整原协议配额0。没有把零元方向标签编码控制或旧文件登记计为新数据。
+当前实际统一索引：artifacts/training-curated-merged-20261022-v32，9051条探索行。双方12000目标未完成；我方12族完整原协议配额缺口仍合计6000，相关开发数据4231条与原协议配额分别统计。
+目标提示词已作为active任务登记；完整文件见 continuation-policy.json 绑定路径。先离线完成收集、统一去重和核对，再向微调端交接；不提前启动训练。
+
+已实际完成：
+1. 新私有root-nullary553运行时：manifest SHA 462118b315a94e75b6f4594d617ccf58160809e8677af2942e68e831dce58504。父runtime552逐文件未变；本轮改/增9文件，公共src451文件前后摘要一致。
+2. 显式sylph-tr.public-nullary/1.0元数据保留公共自由零元构造子与带引号公共名称的区别。只有无拥有者、公开、public来源的Payload可使用；禁止私密值、角色身份、fresh来源、任意原始项/方程、非零元、内建符号、重复与变量遮蔽。
+3. 源schema、完整展开、已有环境导入、状态初始化、类型化DSL、接收scope、实际函数声明及项渲染均贯通。直接DSL需显式实验开关；profile.public_nullary与public_nullary_constructor.concrete_refinement_unproved继续阻断。
+4. 同一个完整固定身份三飞行编码控制：父552实际拒绝，pre-change-repro.log；新553实际输出sid1_mut_cr/0和sid2_mut_cr/0裸构造项。所有实际规则、局部构造项、事实参数和8个公式经纯源操作解释器独立核对，禁止调用编译器的回放通过。这是编码控制，不是新的不同协议样本，也不是完整ISO翻译。
+5. 10份真实错误目标文件全部拒绝：全局改名、符号/引用引号化、错误元数、漏/增函数、规则或目标更名、删泄露输出、错公钥。文件/摘要/诊断见negative-target-checks.json。
+6. 实际重新检查旧AEAD18例：18例全部与当前v32逐字和保守结构去重命中，未重新计数。18例又在新553实际重编译，与原目标全部逐字一致（1.1478秒）；未继承旧Lean/native资格。
+7. 冻结原始ISO模型f66f248d…：原字节未变。限定读取器检查副本完整列出10规则、9个协议审计事件、5个原始目标；raw公式与检查AST同时保留。
+8. 对原agree_a与实际生产默认性质lowerer输出做4组有限观察对照。跨身份共用RA/RB时，原目标拒绝，默认全参数唯一性接受；同身份重放两者均拒绝，独立nonce对与单接受均接受。证明了这些公式不能直接替换；这些观察未证明在原协议可达，不是Tamarin攻击轨迹或协议安全结果。
+
+本轮验证：
+- 定向49通过，5.07秒；受影响正式私有入口370通过（父321+新49），32.46秒，所有sylph_tr导入均绑定本运行时。
+- affected-regression-attempt1为367项；增加原始目标边界三项与小型不改变输出的局部查找整理后，最终重跑attempt2=370。没有继承旧数。
+- nullary-attempt1中独立检查误以列表顺序比较同一规则的前提事实，已按原独立解释器的多重集规则比较，并继续逐项比较局部构造及有序公式；失败目录和日志保留。并非删除关键断言或弱化目标。
+- 最终verify_delivery.py只读重放通过；快照完整性另由verify_sealed.py核对。工件摘要不是形式化证明。
+- 真实模型/训练/Lean/Tamarin协议调用0；没有新检索、模型加载、服务器操作、上传或下载。本批没有新训练行，因此不需要伪造RAG提示。
+- Adapter字节摘要仍为4fcb7356…；现存loss文件新建只读指纹，无写入。SSM553属于另一个分支，不能因为文件数同为553而混称统一运行时。
+
+剩余明确阻断（iso-original-remaining-obligations.json）：
+- 两个独立nonce池、动态关联身份/密钥、四个诚实动作及全部Text1..5的完整联合源计划尚未编译。
+- 按实际身份的泄露例外尚未连接到原始四项认证目标，不能用固定角色替代。
+- 原目标的跨身份RA/RB唯一性需显式表达，不能默认使用完整身份元组唯一性。
+- 原功能性目标有两组独立身份、密钥和RA参数及四个无泄露条件，不能替换为更强的有序HostDerivedExecutability。
+- 全部9个原协议审计事件和精确密文项映射仍需连接；aead_enc(k,m)到senc(m,k)的项/方程对应不能只凭名称宣布等价。
+- 完整refinement与真实执行/性质结果仍未取得。所有相应研究和工具准入继续受阻，不宣称整个ISO源模型已经跑通。
+
+精确复现（仓库根目录）：
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-020641/verify_sealed.py
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-020641/verify_delivery.py
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-020641/minimal_repro.py --source artifacts/training-dataset-completion-20261022-013616/frozen-runtime/src --expect-rejected
+& artifacts/training-dataset-completion-20261022-020641/run_private_regression.ps1 -OutputDirectory D:\sylph-tr\.local\regression-runs\NEW-NULLARY-RUN
+写入型probe_nullary.py --output NEW_DIRECTORY；封存前准备脚本和审计脚本若重建，先复制批次到新目录，不覆写本封存目录。

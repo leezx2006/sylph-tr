@@ -1,0 +1,29 @@
+完整NSL来源适配：离线执行与实际主链边界
+
+本轮新增完整训练配对0、合格0、完整原协议配额新增0。已有统一探索数据仍9131；24族各500条目标未完成。两份原始公开模型属于同一Needham–Schroeder祖先家族，不能计成两个独立家族。
+
+输入与真实改动
+固定公开Tamarin源码commit5f0cbdb563c36d6db27788e534fb056558b4cf8c：NSPK3 SHA642774eb51458faafc3055ef0fedad90bc20ec529ae5d76d2f07381f5ead69ac，NSLPK3 SHA75fb9e3d693155dabc5ed87ac605afba64f60e98d4c236b1abbad86c4b3a754d。原文、英文说明、来源、原始合同均原字节保留，未下载。与14个已确认隔离来源按摘要及协议标识核对无冲突；本轮没有读取隐藏答案或新RAG调用。许可证据本轮未新增核验，材料仍只作候选来源。
+classic_source.py实际解析全部7规则和4原始性质，支持当前源码的aenc{...}key构造语法、带排序的变量、配对、嵌套注释及有界let宏展开。前向/循环宏、额外代数/限制/规则、缺目标和未绑定输出明确拒绝。自定义asymmetric_msr.py从上轮封存解释器复用并最小扩展为pk/aenc/adec，记录任意主体注册、确切键查找、公开密钥与私钥的区别、线性状态和Secret资源。原库和上轮封存目录均未改动。
+
+实际执行证据
+原始协议、Lowe修复版各10步完整诚实fixture，包括2次密钥登记、4个角色动作和4次独立线性Secret声明。中继fixture原版12步完成并出现Bob/Alice的具体injective_agree有限反例；修复版在第6步之后的I_2身份匹配处拒绝。修复版此前缀无Secret事件，因此功能性exists在该前缀为false，不代表完整模型不可执行或不安全。
+另存2步“仅登记响应者密钥、未登记发起者仍可发送第一消息”的源fixture。合计5份源执行、40次成功规则应用，全部实际证书从空状态重算；不预载状态、不信任passed/哈希。没有把变量名当会话身份，也没有添加不同角色身份必须不等的条件。
+仅在实际有限事件上计算原始injective_agree与session_key_setup_possible，共8个查询。types[sources]和nonce_secrecy涉及的KU/K及完整intruder事件语义尚未执行，原公式完整保留；不能用未检查或空洞为真冒充安全。
+
+实际v3/canonical路径
+使用现有AsymmetricNonce_bound_nr_LL请求，通过当前runtime561的真实需求展开、动作计划编译和独立表面检查。再编译目标SHA仍c2d7bb2da68a18954926c506ef25788b5dd859c24af83181d1f45fbe2095a597，与旧目标逐字节相同。
+给同一请求增加明确的public_key_registries探针时，真实需求入口以requirement_plan.fields拒绝，未进入生成。这是尚未支持的声明，不是需要放宽schema的错误。该探针不是完整新需求或正式输入合同。
+当前完整原模型与旧开发模型至少有4项已复现差异：任意主体共享公钥/私钥关系；不要求发起者自有密钥的首消息前缀；独立线性Secret声明时间；完整原始目标与intruder语义。现有固定Alice/Bob例子不能直接抵扣完整NSL配额，也不能用共享对称关联替代独立非对称密钥登记。
+
+测试与边界
+初始50项新定向回归通过；加入实际v3正负控制后，正式私有入口当前58通过（52本模块+6相关表面解析，1.66秒）。早期56项记录仅对应其当时测试范围，保留不继承为最终结果。5份证书和实际源/模型/输入摘要独立复核，生成器入口被禁止后只读重放成功。
+这是Python自定义构造、宏、DY和MSR片段下的源执行证据，不是官方Tamarin执行、Lean内核定理、全轨迹refinement或生产严格接受。原始代码未删行为，但解释器语义与官方工具的连接仍属待证明义务。所有正式资格保持0。
+生产src451、私有runtime561、上轮2017文件、既有Adapter和11个loss文件摘要不变。公共生产源没有修改，不宣称Core/API/Search主链获得新动态注册支持；未改前端。
+模型0、训练0、新Tamarin0、新Lean0、服务器0、上传0、下载0。其他chat报告的原生运行不作为本侧调用权限。下一步具体接口和成对验收条件见next-implementation-contract.json，优先把动态非对称登记及独立Secret声明接入现有canonical组合链，不能只停留于源解释器。
+
+复现（D:\sylph-tr）
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-045110/verify_sealed.py
+.venv\Scripts\python.exe -X utf8 artifacts/training-dataset-completion-20261022-045110/verify_delivery.py
+& artifacts/training-dataset-completion-20261022-045110/run_private_regression.ps1 -OutputDirectory D:\sylph-tr\.local\regression-runs\NEW-CLASSIC-SOURCE
+写入型准备命令封存后禁止原地重跑；全部原始日志、完整源码、未执行性质、实际v3正负控制和候选配对缺项保存在本目录。

@@ -1,0 +1,132 @@
+theory MSCHAPv2_Success
+begin
+
+/* LCP has selected MS-CHAPv2. Packets travel on the public network.
+   Tuples represent parsed fields. The account name is <domain,user>,
+   with 'no_domain' denoting an unqualified name. Only user is hashed.
+   The Challenge Name is empty. The CHAP identifier can be reused. */
+
+functions: md4/1, sha1/1, first8/1, challenge_response/2
+
+/* Hashes and truncation are idealized. challenge_response represents
+   the three DES operations with the padded NT password hash as key
+   material. The two public magic constants stand for the RFC literals.
+   <'S',digest> represents the canonical uppercase response string. */
+
+rule Provision_Account:
+  let ph = md4(~password)
+  in
+  [ Fr(~password) ]
+  --[ AccountProvisioned($auth,$domain,$user,~password) ]->
+  [ !PeerPassword($auth,$domain,$user,~password)
+  , !VerifierHash($auth,$domain,$user,ph)
+  , !Authenticator($auth)
+  ]
+
+/* Each provisioning creates an independent credential shared by the
+   named account and authenticator. The verifier needs only the NT hash.
+   Password guessing, credential compromise and hash collisions are
+   outside this symbolic model. */
+
+rule Authenticator_Send_Challenge:
+  [ !Authenticator(a), In($ident), Fr(~ac) ]
+  --[ ChallengeSent(a,$ident,~ac) ]->
+  [ AuthWaiting(a,$ident,~ac)
+  , Out(<'Challenge',$ident,~ac,'empty_name'>)
+  ]
+
+rule Peer_Send_Response:
+  let ch     = first8(sha1(<~pc,ac,u>))
+      ph     = md4(pw)
+      nt     = challenge_response(ch,ph)
+      digest = sha1(<md4(ph),nt,'magic1'>)
+      token  = <'S',sha1(<digest,ch,'magic2'>)>
+  in
+  [ !PeerPassword(a,d,u,pw)
+  , In(<'Challenge',ident,ac,challenge_name>)
+  , Fr(~pc)
+  ]
+  --[ PeerResponded(a,d,u,ident,ac,~pc,nt) ]->
+  [ Out(<'Response',ident,<~pc,'zero8',nt,'zero1'>,<d,u>>)
+  , PeerWaiting(a,d,u,ident,ac,~pc,nt,token)
+  ]
+
+/* The verifier looks up the received account. The input pattern checks
+   the outstanding identifier, the two zero fields and the recomputed
+   NT-Response. Consuming AuthWaiting closes this challenge. */
+
+rule Authenticator_Verify_Response:
+  let ch     = first8(sha1(<pc,ac,u>))
+      nt     = challenge_response(ch,ph)
+      digest = sha1(<md4(ph),nt,'magic1'>)
+      token  = <'S',sha1(<digest,ch,'magic2'>)>
+  in
+  [ AuthWaiting(a,ident,ac)
+  , !VerifierHash(a,d,u,ph)
+  , In(<'Response',ident,<pc,'zero8',nt,'zero1'>,<d,u>>)
+  ]
+  --[ AuthenticatorCompleted(a,d,u,ident,ac,pc,nt,token) ]->
+  [ Out(<'Success',ident,token,'access_granted'>) ]
+
+/* Both Success outcomes consume the peer's pending exchange. The parser
+   represents a missing response field by 'absent'. The printable text
+   is independent of the authenticator response and is ignored. */
+
+rule Peer_Verify_Success:
+  [ PeerWaiting(a,d,u,ident,ac,pc,nt,token)
+  , In(<'Success',ident,token,printable>)
+  ]
+  --[ PeerCompleted(a,d,u,ident,ac,pc,nt,token) ]->
+  [ ]
+
+rule Peer_Reject_Success:
+  [ PeerWaiting(a,d,u,ident,ac,pc,nt,expected)
+  , In(<'Success',ident,received,printable>)
+  ]
+  --[ Neq(received,expected)
+    , PeerRejected(a,d,u,ident,ac,pc,nt,received)
+    ]->
+  [ ]
+
+restriction Inequality:
+  "All x y #i. Neq(x,y) @ i ==> not (x = y)"
+
+/* Observe one exchange from Challenge through verified Success, including
+   both local completions, the common identifier and both response values. */
+lemma honest_complete:
+  exists-trace
+  "Ex a d u ident ac pc nt token #c #r #s #p.
+       ChallengeSent(a,ident,ac) @ c
+     & PeerResponded(a,d,u,ident,ac,pc,nt) @ r
+     & AuthenticatorCompleted(a,d,u,ident,ac,pc,nt,token) @ s
+     & PeerCompleted(a,d,u,ident,ac,pc,nt,token) @ p
+     & c < r & r < s & s < p"
+
+/* At verifier completion, observe peer participation for the account,
+   both challenges and the NT-Response. Each endpoint checks its local
+   identifier, but neither response calculation authenticates it. */
+lemma authenticator_authenticates_peer:
+  "All a d u ident ac pc nt token #s.
+     AuthenticatorCompleted(a,d,u,ident,ac,pc,nt,token) @ s
+     ==> (Ex peer_id #r.
+            PeerResponded(a,d,u,peer_id,ac,pc,nt) @ r & r < s)"
+
+/* At peer completion, observe the verifier's earlier acceptance for
+   the same account, challenges, NT-Response and authenticator response. */
+lemma peer_authenticates_authenticator:
+  "All a d u ident ac pc nt token #p.
+     PeerCompleted(a,d,u,ident,ac,pc,nt,token) @ p
+     ==> (Ex auth_id #s.
+            AuthenticatorCompleted(a,d,u,auth_id,ac,pc,nt,token) @ s
+          & s < p)"
+
+/* Observe secrecy of the provisioned password under the fresh-secret
+   abstraction above. Both transmitted response values are public. */
+lemma symbolic_password_secrecy:
+  "All a d u pw #i.
+     AccountProvisioned(a,d,u,pw) @ i ==> not (Ex #j. K(pw) @ j)"
+
+lemma supplement_trigger:
+  exists-trace "Ex a d u pw #i. AccountProvisioned(a,d,u,pw) @ i"
+
+end

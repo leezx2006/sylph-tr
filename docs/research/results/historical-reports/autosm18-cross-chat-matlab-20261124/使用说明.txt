@@ -1,0 +1,9 @@
+AutoSM 18 协议跨聊天实验比较
+
+打开 tables/跨聊天实验数据表.xlsx。第一张表的前六行使用同一批 12 个有参考标签的协议，后六行保留各方法自己的实际运行分母。历史性质汇总表同时给出按性质合并和按协议等权的分数。
+
+在 MATLAB 或 GNU Octave 中，切换到含 build_tables.m 的目录，运行
+    result = build_tables;
+即可从 comparison_input.json 重新计算全部结果，并导出 Excel、UTF-8 CSV 和 comparison.mat。保留旁边的 write_comparison_xlsx.m。本次实际使用 GNU Octave 8.4.0。MATLAB 运行分支另外在 result.tables 中返回原生 table。Octave 下可从 result.sheetNames 和 result.data 读取各表，Excel 打包调用 Python 3 的标准库。
+
+运行 python check_tables.py 可独立核对 Excel 单元格及汇总分。runs/ 保存另一个聊天的 26 份现有候选在统一预算下的新验证命令、输出和模型哈希。workspace/ 保存原始评分与关键来源。查询证据表记录的是原实验真实运行过的参考性质；Astra 和 V8 的文件判定不能代填该表。
